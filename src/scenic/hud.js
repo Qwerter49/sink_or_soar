@@ -65,7 +65,7 @@
     root.innerHTML = `
 <div id="scenicTop" hidden>
   <div class="sBox sLeg"><b id="scenicNo"></b><i id="scenicName"></i></div>
-  <div class="sBox sTo"><b id="scenicDist"></b><span id="scenicReach"></span></div>
+  <div class="sBox sTo" id="scenicTo"><b id="scenicDist"></b><span id="scenicReach"></span></div>
   <button class="sTool" id="scenicMenu" aria-label="Pause">II</button>
 </div>
 <div id="scenicMarks" hidden></div>
@@ -285,6 +285,7 @@
     const leg = N.leg,
       air = to === 'fly' || to === 'climb';
     show('top', air || to === 'plan' || to === 'down' || to === 'lift');
+    show('to', to !== 'plan'); // (while looking around, the marks and the panel say what is in reach)
     show('fly', to === 'flyover');
     show('arrive', to === 'arrive');
     show('journal', to === 'journal');

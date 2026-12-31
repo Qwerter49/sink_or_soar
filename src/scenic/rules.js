@@ -177,24 +177,25 @@
   }
 
   /* ---------- The look around ---------- */
-  const _line = {};
+  const _line = {},
+    _from = new THREE.Vector3();
   /* Every place that can be picked from here, left to right as seen looking at the field: { t (the thermal or the field), kind, name, x, y, z,
      d (m), over (m over the ground on arrival), ok (the glide gets there), side (rad from the line to the field, + right) }. */
   function look() {
     const leg = N.leg,
-      toField = Math.atan2(leg.field.x - S.pos.x, -(leg.field.z - S.pos.z)),
+      // seen from the middle of the circle, at the glider's height: what is in reach must not change with where on the circle the glider is
+      from = _from.set(leg.thermal ? leg.thermal.x : S.pos.x, S.pos.y, leg.thermal ? leg.thermal.z : S.pos.z),
+      toField = Math.atan2(leg.field.x - from.x, -(leg.field.z - from.z)),
       list = [];
     for (const t of [...N.air.thermals, leg.field]) {
       if (t === leg.thermal) continue;
-      const got = leg.targets.find(o => o.t === t) || { t, kind: t.kind, name: t.name, x: t.x, y: t.y, z: t.z };
-      N.flight.lineTo(t, _line);
+      const got = leg.targets.find(o => o.t === t) || { t, kind: t.kind, name: t.name, x: t.x, y: t.y, z: t.z },
+        to = Math.atan2(t.x - from.x, -(t.z - from.z)) - toField;
+      N.flight.lineTo(t, _line, from);
       got.d = _line.d;
       got.over = _line.over;
       got.ok = _line.ok;
-      got.side = Math.atan2(
-        Math.sin(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField),
-        Math.cos(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField)
-      );
+      got.side = Math.atan2(Math.sin(to), Math.cos(to));
       list.push(got);
     }
     leg.targets = list.sort((a, b) => a.side - b.side);
@@ -358,7 +359,7 @@
     leg.touch = { onField, dist, soft: at.soft, at };
     leg.t = 0;
     N.setPhase('down');
-    N.sound('land', at.soft);
+    N.sound('land', onField && dist <= cfg.land.spot ? 1 : 0.5 * at.soft); // (the bright note is for a landing right by the windsock)
     N.emit('touch', { onField, dist, soft: at.soft });
     return true;
   }
@@ -427,12 +428,15 @@
 
   /* ---------- The hooks ---------- */
   // A tap, Space or the controller's A (sim/launch.js, and flight.js for a tap while the glider circles). True: the mode has used it.
+  let pressed = -1e9; // ms: when a finger or the mouse last went down on the picture
+  window.addEventListener('pointerdown', () => (pressed = performance.now()), true);
   function tapped() {
     if (!N.active) return false;
     const leg = N.leg;
     if (!leg) return true;
     if (N.phase === 'flyover' && leg.t > cfg.flyover.skip) setOff();
-    else if (N.phase === 'plan' && leg.t > 0.6) go();
+    else if (N.phase === 'plan' && leg.t > 0.6 && performance.now() - pressed > 900)
+      go(); // (not a tap on the open picture: it may have been meant for a mark)
     else if (N.phase === 'fly' && leg.canCircle) N.flight.askCircle(leg.inside);
     else if (N.phase === 'climb' && leg.t > 1.5) {
       // high enough: the look around from here

@@ -299,21 +299,21 @@
     const d = Math.hypot(x - S.pos.x, z - S.pos.z) || 1;
     return S.pos.y - 2 - y - (d / glideAlong((x - S.pos.x) / d, (z - S.pos.z) / d)) * (1 + spare);
   }
-  /* What the straight glide from here to the target t ({ kind, x, z }) comes to, with cfg.plan.spare of the height it needs kept back:
+  /* What the straight glide to the target t ({ kind, x, z }) comes to, with cfg.plan.spare of the height it needs kept back:
      out = { d: m, at: m above sea level on arrival, over: m over the ground there, clear: the least m over the ground on the way,
-     ok: it gets there with enough in hand (cfg.plan) }. */
+     ok: it gets there with enough in hand (cfg.plan) }. from: where the glide starts ({ x, y, z }); left out, where the glider is. */
   const WAY = 60; // m between the looks at the ground on the way
-  function lineTo(t, out = {}) {
+  function lineTo(t, out = {}, from = S.pos) {
     const P = cfg.plan,
-      d = Math.hypot(t.x - S.pos.x, t.z - S.pos.z) || 1,
-      dx = (t.x - S.pos.x) / d,
-      dz = (t.z - S.pos.z) / d,
+      d = Math.hypot(t.x - from.x, t.z - from.z) || 1,
+      dx = (t.x - from.x) / d,
+      dz = (t.z - from.z) / d,
       slope = (1 + P.spare) / glideAlong(dx, dz),
       end = t.kind === 'field' ? d - 250 : d; // (a field is come down on: the last stretch is low by nature)
     let clear = 1e9;
-    for (let s = WAY; s < end; s += WAY) clear = Math.min(clear, S.pos.y - s * slope - E.groundAt(S.pos.x + dx * s, S.pos.z + dz * s));
+    for (let s = WAY; s < end; s += WAY) clear = Math.min(clear, from.y - s * slope - E.groundAt(from.x + dx * s, from.z + dz * s));
     out.d = d;
-    out.at = S.pos.y - d * slope;
+    out.at = from.y - d * slope;
     out.over = out.at - E.groundAt(t.x, t.z);
     out.clear = clear;
     out.ok = out.over >= (t.kind === 'field' ? P.field : P.cloud) && clear >= P.clear;

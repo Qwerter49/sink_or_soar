@@ -10,7 +10,8 @@
      clouds  the leg's thermals, each under its own cloud: { x, z } in the world's metres; r (m, how wide) and name may be added
      start   which of them the leg starts under (left out: the first)
      field   { name, x, z }: where the leg ends, by a windsock. own: true where the site has its own landing target and windsock there
-   The route's sights: { key, kind (what the effects build there), name, x, z, r (m: flown by this close it is seen; left out: cfg.sight.r) }.
+   The route's sights: { key, kind (what the effects build there), name, x, z, r (m: flown by this close it is seen; left out: cfg.sight.r),
+   and whatever the effects read for that kind (scenic/fx/sights.js), such as water: false for a pond that the map already has }.
 
    To add a leg: put the field on open, flat ground, and the clouds so that the gentlest glider gets from each to the next and from the last
    to the field (tests/scenic.cjs flies every leg with every glider and says where one falls short).
@@ -23,7 +24,7 @@ SW.scenic.addRoute({
   place: 'Lookout Mountain, Georgia',
   sights: [
     { key: 'barn', kind: 'barn', name: 'The red barn', x: 1850, z: -1450 },
-    { key: 'pond', kind: 'pond', name: 'The pond', x: 2925, z: -2600 },
+    { key: 'pond', kind: 'pond', name: 'The pond', x: 2925, z: -2600, water: false }, // (the map has a pond of its own there)
     { key: 'balloon', kind: 'balloon', name: 'The balloon', x: 4950, z: -3250 },
     { key: 'camp', kind: 'camp', name: 'The camp', x: 2925, z: -5350 },
     { key: 'chapel', kind: 'chapel', name: 'The chapel', x: 275, z: -3375 },
@@ -45,7 +46,7 @@ SW.scenic.addRoute({
       line: 'Too far for one glide in a gentle wing, so take a cloud on the way. Look out for the red barn.',
       hour: 10.75,
       clouds: [
-        { x: 200, z: -1650, name: 'the field cloud' },
+        { x: 50, z: -1650, name: 'the field cloud' },
         { x: 1500, z: -1450, name: 'the cloud before the barn' },
         { x: 1300, z: -800, name: 'the cloud at the slope' }
       ],

@@ -5,13 +5,16 @@
    Load order: last of this folder, after the mode's own files. Loads without doing anything when SW.scenic is not there.
 
    What is read, and when:
-     legStart      the landing field moves to N.leg.field; thermals and sights are built the first time (and again if their number changes)
+     legStart      the landing field moves to N.leg.field (field.own: the site's own target and windsock stand there, ours stay away);
+                   the leg's thermals are laid; the sights are built the first time (and again if their number changes)
      frame         the planned line (to N.leg.aim while planning, to N.leg.target while flying or climbing), the ring at N.leg.reach,
                    the brighter thermal (the one nearest a cloud that is aimed at or picked), the windsock, the sights
      touch         the touchdown puff          lift    the leaves
      dayEnd        dusk
+   A sight may carry water: false (a pond where the map has water already: no water of ours is laid there).
    The time of day comes from the leg's hour (N.leg.hour, 24 h): mist in the morning, dusk in the evening (tune.hours), and dusk after
-   dayEnd. A leg without an hour: mist on the first leg, dusk on the last (N.route.legs gives the number of legs). The mode can also set it itself: SW.scenicFx.stage.setDusk(0..1) and
+   dayEnd. A leg without an hour: mist on the first leg, dusk on the last (N.route.legs gives the number of legs).
+   The mode can also set it itself: SW.scenicFx.stage.setDusk(0..1) and
    setMist(0..1) override that until the next legStart. Numbers to tune: SW.scenicFx.tune. */
 (() => {
   'use strict';
@@ -22,15 +25,15 @@
   const TUNE = (FX.tune = {
     hdrGain: 2.2, // how much brighter the glowing shaders draw on Ultra and Max
     line: { plan: 0.9, fly: 0.45 }, // the planned line while planning, and once under way (fainter: the choice is made)
-    mist: { morning: 0.7, day: 0, dusk: 0.55 },
-    hours: { mist: [9, 11], dusk: [17.5, 19.5] }, // 24 h: the morning mist lifts between the first two, the evening comes on between the last two
-    sightSeen: 3500 // m: a sight is drawn within this of the camera
+    mist: { morning: 0.7, day: 0, dusk: 0.35 },
+    // 24 h: the morning mist lifts between the first two, the evening comes on between the last two
+    hours: { mist: [9, 11], dusk: [17.5, 19.5] },
+    sightSeen: 9000 // m: a sight is drawn within this of the camera
   });
 
   const E = SW.engine;
   let P = null,
     sights = [],
-    builtThermals = -1,
     builtSights = -1,
     dusk = 0,
     duskWant = 0,
@@ -60,13 +63,12 @@
   function buildWorld() {
     const th = (N.air && N.air.thermals) || [],
       si = (N.route && N.route.sights) || [];
-    if (th.length !== builtThermals) {
-      P.lift.setThermals(th);
-      builtThermals = th.length;
-    }
+    P.lift.setThermals(th); // every leg has its own clouds
     if (si.length !== builtSights) {
       sights.forEach(s => s.dispose());
-      sights = si.map((s, i) => FX.sights.place(s.kind, s.x, s.z, { parent: E.scene, quality: quality(), groundAt, seed: i + 1 }));
+      sights = si.map((s, i) =>
+        FX.sights.place(s.kind, s.x, s.z, { parent: E.scene, quality: quality(), groundAt, seed: i + 1, water: s.water })
+      );
       builtSights = si.length;
     }
   }
@@ -156,7 +158,7 @@
       n = (e && e.n) || 1,
       f = leg && leg.field;
     if (f) {
-      P.field.moveTo(f.x, f.z);
+      P.field.moveTo(f.x, f.z, { own: !!f.own }); // own: the site has its target and windsock there already
       P.mist.moveTo(f.x, f.z);
       P.flies.moveTo(f.x, groundAt(f.x, f.z), f.z);
     }
@@ -197,7 +199,7 @@
     sights = [];
     Object.values(P).forEach(p => p && p.dispose());
     P = null;
-    builtThermals = builtSights = -1;
+    builtSights = -1;
     dusk = duskWant = mistWant = 0;
   });
 

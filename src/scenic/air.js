@@ -7,12 +7,13 @@
 
    How it is done:
      - the day: SW.day.now is given numbers of our own (setDay): the hour's light, cloud base at cfg.sky.base, no gusts, none of the site's
-       thermals (strength, places and cover 0), a steady light breeze. SW.day.stop() puts midday back when the mode ends.
+       thermals (strength, places and cover 0), a steady light breeze. The game's clock cannot move them on, and the player's own Full day
+       is not written to while the mode is on. SW.day.stop() puts midday back when the mode ends.
      - the lift: SW.engine.liftAt is wrapped while the mode is on. What the site still gives (the ridge, the evening's glass-off) stays, and
        the thermals of the leg are added.
      - the clouds: each is a group of soft puffs, as the sites make theirs (world/worlds/site-air.js cloudGroup), so the engine merges it and
        Ultra and Max draw it as a real body of cloud (world/engine-world.js mergePuffs, render/ultra/clouds.js).
-   Uses: scenic/core.js; in a trip world/engine-world.js (E), sim/day.js, sim/wind.js (setWind, wind), util/util.js, THREE.
+   Uses: scenic/core.js; in a trip world/engine-world.js (E), sim/day.js, modes/full-day.js, sim/wind.js (setWind, wind), util/util.js, THREE.
    Used by: scenic/rules.js, scenic/view.js, scenic/flight.js. */
 'use strict';
 (() => {
@@ -25,15 +26,22 @@
      k (0..1: how much of it there is; it grows in when the leg starts), def (the leg's own entry). */
   const thermals = [];
   let liftBefore = null, // SW.engine.liftAt as the game has it
+    dayBefore = null, // SW.fullDay's launch and keepHour as the game has them
     tex = null,
     on = false;
   const base = () => SW.day.LZ_ASL + cfg.sky.base; // m above sea level
 
   /* ---------- The day ---------- */
-  // The numbers of the hour (sim/day.js), bent to the mode's weather. glass: 0..1, the evening's smooth lift along the ridge.
+  /* The numbers of the hour (sim/day.js), bent to the mode's weather. glass: 0..1, the evening's smooth lift along the ridge.
+     A day that is on has a clock, and the game moves it on every picture and works the hour's numbers out anew (ui/setup-area.js step,
+     SW.day.tick). The mode's day stands still at the leg's hour and keeps its own weather, so SW.day.now is given an object whose numbers
+     cannot be written over: each is read from `held`, and writing to it does nothing. */
+  const held = {};
+  let pinned = null;
   function setDay(hour, { glass = null, fog = 0 } = {}) {
     const now = SW.day.at(hour);
-    Object.assign(now, {
+    for (const k in held) delete held[k];
+    Object.assign(held, now, {
       base: base(),
       fog,
       wind: 1, // the whole of the light breeze, at every hour
@@ -49,7 +57,9 @@
       tall: 1,
       glass: glass === null ? now.glass : glass
     });
-    SW.day.now = now;
+    pinned = {};
+    for (const k in held) Object.defineProperty(pinned, k, { get: () => held[k], set() {}, enumerable: true });
+    SW.day.now = pinned;
     setWind(cfg.sky.wind);
     wind.dayCross = wind.dayOff = 0; // straight up the ridge
   }
@@ -174,12 +184,18 @@
     on = true;
     liftBefore = E.liftAt;
     E.liftAt = p => liftBefore(p) + thermalLift(p) - brake(p);
+    // A Full day writes its clock into the player's record at every launch and now and then (modes/full-day.js). The mode's hours are not
+    // that day's: while it is on, nothing is written.
+    dayBefore = { launch: SW.fullDay.launch, keepHour: SW.fullDay.keepHour };
+    SW.fullDay.launch = SW.fullDay.keepHour = () => {};
   }
   function end() {
     if (!on) return;
     on = false;
     E.liftAt = liftBefore;
     liftBefore = null;
+    Object.assign(SW.fullDay, dayBefore);
+    dayBefore = null;
     clearThermals();
     SW.day.stop();
   }

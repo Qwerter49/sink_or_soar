@@ -4,6 +4,7 @@
 
      const sight = FX.sights.place('barn', x, z, { parent: scene, groundAt: SW.engine.groundAt, seed: 1, heading: 0.4 });
        kind: 'barn' | 'pond' | 'balloon' | 'camp' | 'tower' | 'chapel'.  The ground height is read at (x, z); build on level ground.
+       A pond where the map already has water: add water: false (the dock, the boat and the reeds only).
      sight.update(dt, { dusk: 0, wind: { x, z } });     // each frame: smoke, the balloon's drift, windows lit at dusk
      sight.dispose();
      FX.sights.kinds                                    // the names it knows
@@ -198,19 +199,22 @@
       let low = 1e9;
       for (let a = 0; a < 6.28; a += 0.4) low = Math.min(low, o.groundAt(o.x + Math.cos(a) * R * 0.7, o.z + Math.sin(a) * R * 0.5));
       const y = Math.min(low, o.y) - o.y + 0.25; // water level, from the scene's origin
-      const rim = new THREE.Mesh(new THREE.CircleGeometry(R + 2.5, 40), mat(0x9c8f6c));
-      rim.rotation.x = -Math.PI / 2;
-      rim.scale.set(1, 0.72, 1);
-      rim.position.y = y - 0.08;
-      S.parts.push(rim);
-      const water = new THREE.Mesh(
-        new THREE.CircleGeometry(R, 40),
-        new THREE.MeshPhongMaterial({ color: 0x3f6f86, specular: 0xfff0d0, shininess: 90, transparent: true, opacity: 0.9 })
-      );
-      water.rotation.x = -Math.PI / 2;
-      water.scale.set(1, 0.72, 1);
-      water.position.y = y;
-      S.extra.push(water);
+      // (water: false where the map has water of its own there: only the dock, the boat and the reeds are built)
+      if (o.water !== false) {
+        const rim = new THREE.Mesh(new THREE.CircleGeometry(R + 2.5, 40), mat(0x9c8f6c));
+        rim.rotation.x = -Math.PI / 2;
+        rim.scale.set(1, 0.72, 1);
+        rim.position.y = y - 0.08;
+        S.parts.push(rim);
+        const water = new THREE.Mesh(
+          new THREE.CircleGeometry(R, 40),
+          new THREE.MeshPhongMaterial({ color: 0x3f6f86, specular: 0xfff0d0, shininess: 90, transparent: true, opacity: 0.9 })
+        );
+        water.rotation.x = -Math.PI / 2;
+        water.scale.set(1, 0.72, 1);
+        water.position.y = y;
+        S.extra.push(water);
+      }
       // the dock, out from the near bank, and a rowing boat tied to it
       S.parts.push(box(1.8, 0.2, 11, 0x8a6a48, 4, y + 0.45, 14.5));
       for (const z of [10, 14, 18.5]) for (const s of [-1, 1]) S.parts.push(cyl(0.12, 0.12, 1.6, 0x5a4028, 4 + s * 0.9, y - 0.7, z, 6));
@@ -277,7 +281,7 @@
     g.position.set(x, y, z);
     g.rotation.y = opts.heading == null ? (seed * 0.61) % 6.283 : opts.heading;
     const S = { group: g, parts: [], lit: [], extra: [] };
-    build(S, { x, y, z, groundAt, seed, quality: P.quality });
+    build(S, { x, y, z, groundAt, seed, quality: P.quality, water: opts.water });
     if (kind !== 'camp') g.scale.setScalar(SCALE);
     if (S.parts.length) g.add(FX.mergeMeshes(S.parts));
     S.extra.forEach(m => g.add(m));

@@ -530,6 +530,27 @@ body.scenic #pauseMenu #btnEnd {
     margin: 3px 0 2px;
     padding-top: 5px;
   }
+  /* the look around: a low strip, so that the view stays the picture */
+  #scenicPlan {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 6px 14px 8px;
+    gap: 1px;
+  }
+  #scenicPlan .sEyebrow,
+  #scenicPlan > i {
+    display: none;
+  }
+  #scenicPlan .sRow {
+    margin-top: 3px;
+  }
+  #scenicPlan .sGo {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  #scenic .sStep {
+    width: 36px;
+    height: 36px;
+  }
 }
 /* A phone held upright: the top boxes wrap, the cards span the width */
 @media (max-width: 560px) {

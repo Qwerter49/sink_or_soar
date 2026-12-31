@@ -4,6 +4,7 @@
 
      const field = FX.field({ parent: scene, groundAt: SW.engine.groundAt });
      field.moveTo(x, z);                               // a new leg's field (the marks are laid on the ground there)
+     field.moveTo(x, z, { own: true });                // a field with its own target and windsock: only the ring and the lanterns
      field.update(dt, { wind: { x, z }, dusk: 0 });    // wind in m/s, the way the air moves; dusk 0..1 lights the lanterns
 
    Sizes: RING (m, radius of the chalk ring), SPOT (m, radius of the spot), the pole is 7 m and stands SOCK_OUT m from the spot, off to
@@ -98,10 +99,13 @@
       heading = 0,
       fill = 0;
     return FX.extend(P, {
-      moveTo(x, z) {
+      // where.own: the place has a target and a windsock of its own. Only the wide ring and the lanterns are drawn there.
+      moveTo(x, z, where) {
+        const own = !!(where && where.own);
         ring.moveTo(x, z);
         spot.moveTo(x, z);
         spotRing.moveTo(x, z);
+        spot.group.visible = spotRing.group.visible = mast.visible = !own;
         const mx = x + SOCK_OUT * 0.8,
           mz = z + SOCK_OUT * 0.6;
         mast.position.set(mx, groundAt(mx, mz), mz);
