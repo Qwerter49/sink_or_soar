@@ -23,6 +23,8 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
 - The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
   by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
 - The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
+  Beside the card lies a sketch map of the leg to plan by: the clouds, the field, a question mark where a sight is still to be found, and a
+  dashed line round everything that one glide reaches in the glider in hand.
 
 ## The day at Lookout
 

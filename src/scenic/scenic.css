@@ -326,6 +326,104 @@ body.scenic #pauseMenu #btnEnd {
   gap: 6px;
   animation: scenicCardIn 0.7s ease both;
 }
+/* ---------- The leg's map: a sketch on a slip of paper, beside the card ---------- */
+#scenicMap {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: min(330px, 38vw);
+  background: var(--n-paper);
+  border-radius: 3px;
+  padding: 10px 12px 9px;
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.4),
+    0 18px 50px rgba(15, 25, 20, 0.35);
+  animation: scenicCardIn 0.7s 0.15s ease both;
+}
+#scenicMap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+#scenicMap i {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(10px, 1vw, 12px);
+  color: var(--n-soft);
+}
+#scenicMap .mReach {
+  fill: rgba(84, 96, 58, 0.1);
+  stroke: var(--n-ok);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+}
+#scenicMap .mCloud {
+  fill: #fbf8ee;
+  stroke: var(--n-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+#scenicMap .mFrom {
+  fill: var(--n-ink);
+}
+#scenicMap .mField circle {
+  fill: var(--n-ink);
+}
+#scenicMap .mField path {
+  fill: none;
+  stroke: var(--n-ink);
+  stroke-width: 1.3;
+}
+#scenicMap .mField .mSock {
+  fill: var(--n-gold);
+  stroke: none;
+}
+#scenicMap text {
+  text-anchor: middle;
+  font-family: var(--f-type, Georgia, serif);
+  font-size: 10px;
+  fill: var(--n-soft);
+}
+#scenicMap .mTo {
+  fill: var(--n-ink);
+  font-family: var(--f-hand, 'Barlow Condensed', sans-serif);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+#scenicMap .mYou {
+  fill: var(--n-gold);
+}
+#scenicMap .mStar {
+  fill: var(--n-gold);
+  font-size: 13px;
+}
+#scenicMap .mAsk {
+  fill: none;
+  stroke: var(--n-gold);
+  stroke-width: 1.1;
+  stroke-dasharray: 2.5 2;
+}
+#scenicMap .mQ {
+  fill: var(--n-gold);
+  font-family: var(--f-hand, 'Barlow Condensed', sans-serif);
+  font-weight: 700;
+  font-size: 10.5px;
+}
+#scenicMap .mBar {
+  fill: none;
+  stroke: var(--n-soft);
+  stroke-width: 1;
+}
+#scenicMap .mUnit {
+  text-anchor: start;
+  font-size: 9px;
+}
+
 #scenic .sCard.sWide {
   left: 50%;
   top: 50%;
@@ -533,6 +631,12 @@ body.scenic #pauseMenu #btnEnd {
     margin: 3px 0 2px;
     padding-top: 5px;
   }
+  #scenicMap {
+    right: 10px;
+    bottom: 10px;
+    width: min(270px, 32vw);
+    padding: 7px 9px 6px;
+  }
   /* the look around: a low strip, so that the view stays the picture */
   #scenicPlan {
     bottom: max(8px, env(safe-area-inset-bottom));
@@ -563,5 +667,8 @@ body.scenic #pauseMenu #btnEnd {
   #scenic .sCard {
     left: 3vw;
     width: 94vw;
+  }
+  #scenicMap {
+    display: none; /* (no room beside the card) */
   }
 }
