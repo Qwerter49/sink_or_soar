@@ -105,7 +105,7 @@ function d1() {
     shared = token => call('/sync', { token, rev: -1, kind: 'pc' });
   check(P.run('SW.careerLink.kind()') === 'phone', 'the page is a phone');
 
-  // The computer shows a code, the phone types it: the computer's career stays
+  // The computer shows a code, the phone types it: the computer's career is further and stays
   const pc = await call('/create', {
     copy: 'main',
     kind: 'pc',
@@ -214,6 +214,18 @@ function d1() {
     day() === 60 && kept()[0] === 2 && title() === 'Linked',
     "the computer's career comes to the phone by itself, and the phone's is kept"
   );
+  // Which one linking keeps: the further one, wherever it is
+  await P.run('SW.careerLink.leave()');
+  const keeps = async (more, kind = 'pc') => {
+    const t = await call('/create', { copy: 'main', kind, data: more }),
+      { code } = await call('/code', { token: t.token });
+    return (await P.run(`SW.careerLink.join('${code}')`)).keep;
+  };
+  const rated = save(4, 29, { air: 3 * 3600, headStart: { flights: 25, air: 3 * 3600 } });
+  check((await keeps(save(90, 40))) === 'mine', "the phone's career stays when it is further than the computer's");
+  check((await keeps(save(3, 61))) === 'theirs', 'more flights win over more days');
+  check((await keeps(rated)) === 'mine', "a rated pilot's head start does not count");
+  check((await keeps(save(60, 60))) === 'theirs', "level, the computer's career wins");
   check(!P.errors || !P.errors.length, 'no errors on the page ' + (P.errors || []).join(' | '));
   process.exit(bad ? 1 : 0);
 })().catch(e => {

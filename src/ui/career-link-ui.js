@@ -72,7 +72,7 @@ SW.careerLinkUi = (() => {
         p('Fly the same career on your phone and your computer. One shows a code, the other types it.', 'lede') +
           `<div class="ccGrid">${act('code:1', 'SHOW A CODE')}${act('enter:1', 'TYPE A CODE')}</div>` +
           p(
-            "The computer's career is kept, and the phone's is put aside, so you can go back to it. No account needed: your career and pilot name are saved online."
+            'If both have a career, the one further along is kept and the other is put aside, so you can go back to it. No account needed: your career and pilot name are saved online.'
           ) +
           kept,
         [CLOSE],

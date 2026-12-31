@@ -816,13 +816,14 @@
       order: 260,
       mins: 4,
       phone: true,
-      chose: "Linking keeps the computer's career. After that the newest save wins, and the last three replaced careers are kept.",
-      builds: 'Build 700',
+      chose:
+        'Linking keeps the career with more mountain flights, whichever device it is on. After that the newest save wins, and the last three replaced careers are kept.',
+      builds: 'Builds 700, 773',
       title: 'One career on phone and computer',
       do: 'Open this test on both. Computer: SHOW A CODE. Phone: TYPE A CODE, then LINK. BACK, and press CAREER on either.',
-      look: 'Both show the computer’s career (day 15). The phone’s (day 9) is under KEPT CAREERS and can be put back. These are test careers: yours are not touched.',
+      look: 'Both show the phone’s career (day 15), the further one. The computer’s (day 9) is under KEPT CAREERS and can be put back. These are test careers: yours are not touched.',
       run: () => {
-        SW.career.dev.jump(SW.careerLink.kind() === 'phone' ? 'ten' : 'free');
+        SW.career.dev.jump(SW.careerLink.kind() === 'phone' ? 'free' : 'ten');
         SW.careerUi.draw();
         later(SW.careerLinkUi.show);
       }

@@ -10,7 +10,9 @@
      leave()       unlink this device, which keeps its career
      backups()     careers that were replaced on this device, the newest first; restore(i) puts one back, and the career of now among the backups
    Which career wins
-     Linking       the computer's over the phone's. Two of a kind: the one of the device that shows the code. A device without a career takes the other's
+     Linking       the further one along: more mountain flights flown, then airtime, step, lesson, day and money (ahead). A rated pilot's head start does
+                   not count. Level: the computer's over the phone's, two of a kind the one of the device that shows the code. A device without a career takes
+                   the other's
      Later         the newest save. Each device says which save it had seen, so one that was away can't overwrite a newer one
      A clash       both devices flew without hearing of each other: you are asked. If one of them has no flight, day or money more than the save both know, the
                    other one wins without a question
@@ -95,10 +97,23 @@
   function about(data) {
     const s = parsed(data[CAREER]);
     if (!s) return null;
-    const n = v => Number(v) || 0;
-    return { day: n(s.day) || 1, flights: n(s.flights), money: n(s.money), step: n(s.step), lesson: n(s.lesson), air: n(s.air) };
+    const n = v => Number(v) || 0,
+      given = s.headStart || {};
+    return {
+      day: n(s.day) || 1,
+      flights: n(s.flights),
+      money: n(s.money),
+      step: n(s.step),
+      lesson: n(s.lesson),
+      air: n(s.air),
+      flown: n(s.flights) - n(given.flights), // (what you flew yourself: without a rated pilot's head start)
+      flownAir: n(s.air) - n(given.air)
+    };
   }
-  const mark = data => JSON.stringify(about(data));
+  // Which of two careers is further along: more than 0 for a, less for b, 0 when they are level
+  const ahead = (a, b) => ['flown', 'flownAir', 'step', 'lesson', 'day', 'money'].reduce((d, k) => d || a[k] - b[k], 0);
+  // (the save both sides know, as a link stored it before the head start was left out, still matches)
+  const mark = data => JSON.stringify(about(data), (k, v) => (k === 'flown' || k === 'flownAir' ? undefined : v));
   // Does career b go on from where a is, or at least as far? Otherwise a is worth keeping
   function further(a, b) {
     const [x, y] = [about(a), about(b)];
@@ -266,7 +281,8 @@
     const theirs = cleaned(r.data),
       mine = collect(),
       [a, b] = [about(mine), about(theirs)];
-    const keepMine = !b || (!!a && kind() === 'pc' && r.kind === 'phone');
+    const lead = a && b ? ahead(a, b) : 0,
+      keepMine = !b || (!!a && (lead > 0 || (!lead && kind() === 'pc' && r.kind === 'phone')));
     return {
       token: r.token,
       rev: r.rev,

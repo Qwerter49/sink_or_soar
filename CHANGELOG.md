@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 773 (DEV only): when you link two devices that both have a career, the one further along is kept, whether it is on the phone or the computer: the one with more mountain flights flown. A soaring rated start’s 25 free flights don’t count. The other is kept under LINK A DEVICE.
 - DEV Build 772: career mode, the third answer to Dusty is now I’M SOARING RATED. You start on a used Falcon with half its sail efficiency left and no upgrades, with a pod harness, a full face helmet, a parachute and a basic vario, and 25 flights in your log. It takes the place of the H3 start of Build 769.
 - DEV Build 771: after an update, a WHAT’S NEW card shows the highlights on one page: the Swiss Alps, Golden Hour, the van, the Tour, aerotow, new wings and the real cliffs. It comes once, only if you have played before, and What’s new at the top of the menu opens it again.
 - DEV Build 770 (DEV only): your first flight in the Swiss Alps is guided. Off each of the four launches, the first time, what Lena drew on her board stands in the air as task points, one after another: a post with its name, the pointer on your screen, and a line that says what to do. Land in one of the fields and they are done. Your van now stands by the set-up area at all four launches, and you set up your glider before you fly: TO THE RAMP with it still in the bag says so (that goes for Lookout and Henson’s Gap too; SKIP SET-UP is still there). (SOS-217)

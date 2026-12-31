@@ -690,6 +690,7 @@
       for (const key of ['welcome', 'h1', 'h2', 'rated']) s.seen[key] = 1; // (cards about the hills)
       store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
       if (soaring === true) rateSoaring(s);
+      s.headStart = { flights: s.flights, air: s.air }; // (not flown by you: linking two devices leaves it out, src/services/career-link.js)
     });
   }
   // The soaring rated pilot's log, gear and glider, on a save that is past the school
