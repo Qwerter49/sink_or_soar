@@ -522,6 +522,59 @@ const PARTS = {
   },
 
   // Landing out, trees, a totaled glider, and the recognition they cost
+  // Aerotow on a north or south wind day: from flight 10, $10 a tow, and no such days before (docs/AEROTOW.md)
+  async tow() {
+    const P = open({}),
+      A = act(P),
+      set = (flights, money) =>
+        P.run(`{ const s = SW.career.progress(); s.flights = ${flights}; s.money = ${money}; store.set('career', JSON.stringify(s)); }`),
+      up = () => P.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)'),
+      north = async () => {
+        P.run(`SW.fullDay.pickWeather('north'); SW.day.start(9)`);
+        await P.wait(1);
+      };
+    await A.jump('daily');
+    set(9, 50);
+    await north();
+    check(
+      'before flight 10 no day is an aerotow day',
+      !P.run('SW.fullDay.towDay()') && /TO THE RAMP/.test(P.text('#btnToRamp')),
+      P.text('#btnToRamp')
+    );
+    set(10, 50);
+    await north();
+    check('from flight 10 a north day is one', P.run('SW.fullDay.towDay()') === true);
+    check('the button says so, with the price', /AEROTOW FROM THE FIELD . \$10/.test(P.text('#btnToRamp')), P.text('#btnToRamp'));
+    P.run(`SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 9, from: 180 })`);
+    check('wind over the back of the mountain does not stop a tow', P.run('SW.career.stop()') === '', P.run('SW.career.stop()'));
+    set(10, 5);
+    await P.wait(1);
+    check('without $10 there is no tow', /tow costs \$10/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
+    check(
+      '...the button is shut, and work is on offer',
+      P.run(`$('btnToRamp').disabled`) && /WORK/.test(P.text('#setup')),
+      P.text('#setup')
+    );
+    set(10, 50);
+    await P.wait(1);
+    await A.ramp();
+    await P.wait(2);
+    check('a press puts you on the cart behind the tug', A.now().state === 'flying' && P.run('SW.aerotow.on()'), A.now().state);
+    check('...for $10', A.save().money === 40, A.save().money);
+    check('...with no flight counted yet', A.save().flights === 10, A.save().flights);
+    P.run('SW.aerotow.GUST.roll = SW.aerotow.GUST.lift = 0'); // (hands off in still air: off the cart and up behind the tug)
+    for (let i = 0; i < 40 && P.run('SW.aerotow.state.phase') !== 'tow'; i++) await P.wait(1);
+    await P.wait(10);
+    check('the tug takes you up', P.run('SW.aerotow.state.phase') === 'tow' && up() > 3, up());
+    P.run('SW.aerotow.tapped()');
+    await P.wait(1);
+    check('a tap lets go: a flight of the career like any other', !P.run('SW.aerotow.on()') && A.now().state === 'flying', A.now().state);
+    await A.end('perfect');
+    await A.read();
+    const after = A.save();
+    check('the landing counts the flight', after.flights === 11, after.flights);
+    check('...and the tow is not paid twice', after.money >= 40, after.money);
+  },
   async mishaps() {
     const P = open({}),
       A = act(P),

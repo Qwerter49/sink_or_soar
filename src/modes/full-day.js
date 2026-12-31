@@ -281,9 +281,9 @@
     }
     save();
   }
-  // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). Not in career mode, a
-  // competition or a Wingman Weekend yet.
-  const hasTug = () => kind() === 'full' && !!(SW.aerotow && SW.aerotow.feat());
+  // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). In career mode from
+  // the flight the tug pilot takes you (SW.career.mayTow); not in a competition or a Wingman Weekend.
+  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow()));
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
@@ -554,6 +554,7 @@
     weather: () => record().weather || null,
     // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)
     towDay: () => hasTug() && SW.dayWeather.towDay(record().weather),
+    towPrice: () => (kind() === 'career' ? SW.career.TOW.price : 0), // what a tow costs on this kind of day
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,

@@ -139,6 +139,7 @@
     WORK_TO = 20, // no work after this hour
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
+    TOW = { at: 10, price: 10 }, // an aerotow on a north or south wind day: flights before the tug takes you, and what a tow costs
     PRIZE = [1000, 500, 250];
   /* Every glider there is to fly, in the order of the shop: GL (its key in config/gliders.js), name, used (it comes with USED_H on the sail), and in $: price, sail (a new
      one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each, and BOXES in all. */
@@ -659,10 +660,16 @@
     if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
     const shut = hoursShut(s, hour);
     if (shut) return shut.words;
+    // (a north or south day: the mountain is shut whatever it blows, and the tug flies from the landing field)
+    if (SW.fullDay.towDay()) return s.money < TOW.price ? `A tow costs $${TOW.price}: work first.` : '';
     if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
     if (l && speed > Math.max(CALM, l.wind) * MPH) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
     return '';
   }
+
+  // Aerotow: the tug pilot takes you once you have TOW.at flights, and each tow is paid before the cart rolls
+  const mayTow = () => look().flights >= TOW.at,
+    payTow = () => change(s => (s.money -= TOW.price));
 
   /* ---------- Gear ---------- */
   const sailPts = w => Math.max(0, SAIL_PTS - Math.floor(w.h / SAIL_H + 1e-9)),
@@ -1324,6 +1331,9 @@
     TOTAL,
     LOSS,
     RIDE,
+    TOW,
+    mayTow,
+    payTow,
     ENERGY,
     REST,
     LATE,

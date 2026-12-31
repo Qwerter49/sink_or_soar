@@ -16,8 +16,14 @@ The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/de
 2. **Built, DEV Build 686.** North and south wind days, on a Full day ("Daily flying") where there is a tug: 1 day in 5 (`TOW` in `src/sim/day-weather.js`). The
    wind blows along the landing field from dawn to dusk at every height, which is across the launch (north) or over its back (south). The set-up area says
    "north wind, an aerotow day", TO THE RAMP reads AEROTOW FROM THE FIELD and starts on the cart (`src/ui/setup-area.js`), and the day's results say why.
-   Not in career mode, competitions or the Wingman Weekend yet: the owner has not said what a tow costs or who may take one.
-3. **Not built.** Wind days in career mode, competitions and the Wingman Weekend; remove the old start in the air; the tug and the cart in docs/ASSETS.md; what a tow costs in career mode (not asked for yet).
+3. **Built, DEV Build 688.** Wind days in career mode. The owner: "you can aero tow after your 10th flight" and "$10 a tow" (`TOW` in
+   `src/modes/career.js`: `at` and `price`). Before flight 10 no day of a career is a wind day (`hasTug` in `src/modes/full-day.js`), so a new pilot
+   is never left without a flight. From then on they come as often as in Daily flying. The button reads AEROTOW FROM THE FIELD · $10, the tow is
+   paid when the cart rolls (`payTow`), and without $10 the set-up area says "A tow costs $10: work first." The launch's wind limits do not count
+   on such a day; energy, a broken glider, grounding and the launch hours do. A day with a glass-off that is due stays a mountain day.
+   Competitions and Wingman Weekends have no wind days.
+4. **Not built.** Remove the old start in the air (the owner: once this is finished); the tug and the cart in docs/ASSETS.md; the tug's sound;
+   other pilots on tow.
 
 ## How it flies
 
@@ -43,6 +49,7 @@ The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the
 - `node tests/aerotow.cjs`: a good tow to 2,500 ft, a tap, pushing out and a low wing on the cart, a lockout, too high, too low, the tug's climb and its height
   over the ground.
 - `node tests/day-weather.cjs`: how many wind days there are, that they blow along the field at every height all day, and that the launch is shut on them.
+- `node tests/career.cjs tow`: no wind day before flight 10, the price on the button, no tow without $10, and $10 paid for the start on the cart.
 - Pictures: `tests/playtest/tow.cjs` (the models).
 - Not checked: how it feels by hand, on a phone or a controller. The numbers are first guesses. The owner's video (youtube 4m85zjDLUCw) could not be opened
   from the cloud; nothing here is taken from it.

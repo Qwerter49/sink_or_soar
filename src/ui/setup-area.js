@@ -101,7 +101,7 @@ const setupArea = (() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
-      if (SW.fullDay.towDay()) SW.aerotow.start(); // a north or south day: down in the landing field, on the cart behind the tug (sim/aerotow.js)
+      if (SW.fullDay.towDay() && SW.aerotow.start() && SW.fullDay.towPrice()) SW.career.payTow(); // a north or south day: down in the landing field, on the cart behind the tug (sim/aerotow.js). A career pays for the tow.
     });
   };
   const toSetup = () => fadeTo(stand);
@@ -532,7 +532,11 @@ const setupArea = (() => {
     rampBtn.classList.toggle('shut', !!shut);
     write(
       rampBtn.firstElementChild,
-      shut ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}` : SW.fullDay.towDay() ? 'AEROTOW FROM THE FIELD' : 'TO THE RAMP'
+      shut
+        ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
+        : SW.fullDay.towDay()
+          ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 $${SW.fullDay.towPrice()}` : ''}`
+          : 'TO THE RAMP'
     );
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
