@@ -338,6 +338,18 @@
       run: () => world(skipToFinal)
     },
     {
+      id: 'max-air',
+      group: 'world',
+      order: 5,
+      mins: 3,
+      max: true,
+      builds: 'Build 745',
+      title: 'Bluer sky and clearer air on Max',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Look all round from 7,500 ft, then try the Alps and Florida too.',
+      look: 'Is the sky blue enough? Is the distance clear enough, or too clear? Can you see where the map ends?',
+      run: () => air('l7500')
+    },
+    {
       id: 'max-woods',
       group: 'world',
       order: 5,

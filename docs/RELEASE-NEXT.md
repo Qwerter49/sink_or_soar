@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 745: clearer air and a bluer sky on Max, every map (`AIR.max.clear` in `src/render/ultra/core.js`: 0 milky, 1 clearest, now 0.9; `EDGE` and `VIEW` hide the end of the map). The owner asked for it. Ultra and lower levels are drawn as before. Seen at Lookout at midday, 8:12 AM and 7:24 PM; the Alps only from afar, Florida, Henson’s Gap and the training hills not yet. To try: the Build 745 entry in TEST CHANGES, and the Alps and Florida.
+
 Build 743: chalk talks (`src/ui/chalk-talk.js`; `talkDue` in `src/modes/career.js`; Lookout’s board behind `SW_FEATURES.chalkTalk`, the others come with their sites’ switches; test: `npm run chalk`). The owner asked for a guru with a chalk talk at each new site. Claude’s choices, waiting for the owner: who tells which (Bev is new and made up); it comes once, at the door of the van or at the set-up area, and in Florida before the first tow; Lookout has a board to ask for only, since Dusty teaches it in the air. To try: the three “Chalk talk” entries in TEST CHANGES; on a phone held upright too. Looked at in a headless browser only, not on a real phone, controller or graphics card.
 
 Build 742: how far single trees stand on Max follows your height over the woods (`follow`, `LOW`, `HIGH`, `UP` in `src/render/ultra/forest.js`). The owner asked for it. TREE DISTANCE still scales it. Claude’s choices: 1,000 m up to 80 m over the woods, 540 m from 400 m up. Compared at Lookout on a GTX 980 Ti at 960x540: no difference in time per picture that could be measured. To try: the Build 742 entry in TEST CHANGES, and whether it stays smooth at full window size.

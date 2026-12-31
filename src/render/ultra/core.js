@@ -16,7 +16,7 @@
    The air. One formula gives the sky's colour and the haze over the ground, so the horizon has no seam. x is how much of the view the air
    along it fills, per colour: 1 - exp(-(blue scattering by the air + grey scattering by haze) x path). Air scatters blue most, so far hills
    turn blue and a long path (the horizon) goes white. The numbers to change are in AIR below; Max has some of its own (AIR.max): there the
-   haze is a layer with a lid just over cloud base, as on a real summer day.
+   haze is a layer with a lid just over cloud base, and AIR.max.clear says how clear the air and how blue the sky is.
 
    How it reaches every material: three.js builds its materials' shaders from named pieces (THREE.ShaderChunk) when they are first drawn. The
    fog pieces are replaced here, and the shared values are added to the built-in materials' uniform lists. three.js copies vectors in those
@@ -36,10 +36,21 @@
     floor: 200, // m: height of the valley floor above the sea
     bright: 2.2, // how bright the lit air is, against sunlight of 3 (sun.intensity)
     knee: 1.55, // up: a darker, bluer horizon
-    /* On Max the haze lies as on a real summer day: evenly mixed by the thermals from the valley up to a lid just over cloud base, and gone
-       soon above it. From high up its top is a pale line all round, with deep blue over it. */
-    max: { haze: 1.9e-5, lid: 1750, fade: 260, light: [2.02, 2.36, 2.8], knee: 0.95 } // 1/m; m over the valley floor; m: how soon it is gone over the lid; the lit air's colour
+    /* On Max the haze is evenly mixed by the thermals from the valley up to a lid just over cloud base, and gone soon above it.
+       clear: how clear the air is and how blue the sky, 0..1: 0 a milky summer day, 1 the clearest day after a cold front. One number for every map;
+       what it does is in CLEAR. deep: how much more blue the sky has than the air before the land, x; low: up: the pale band along the horizon is
+       lower and bluer. */
+    max: { clear: 0.9, deep: 1.5625, low: 0.0512, haze: 1.9e-5, lid: 1750, fade: 260, light: [2.02, 2.36, 2.8], knee: 0.95 } // haze: 1/m, at clear 0; m over the valley floor; m: how soon it is gone over the lid; the lit air's colour
   };
+  // What clear air is, next to a milky day: each goes from the first number at clear 0 to the second at clear 1
+  const clearer = (a, b) => a + (b - a) * AIR.max.clear,
+    CLEAR = {
+      haze: clearer(1, 0.05), // x AIR.max.haze
+      thin: clearer(0, 0.6), // how much less blue the air itself lays over the land (as world.maxAir's thin)
+      light: [clearer(1, 0.8), clearer(1, 0.94), clearer(1, 1.1)] // x AIR.max.light
+    };
+  const VIEW = [28000, 39000], // m: and into the same colour between these distances: nothing is drawn past 40 km (engine-world.js, camera)
+    EDGE = 5000; // m: Max, over this last stretch the land fades into the horizon's colour, so that you do not see where the map ends
   const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
   const SHARED = {
     uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: 0 off, 1 Ultra, 2 Max (and 2 + how much thinner the air of a high world is: world.maxAir); y: haze, z: its height, w: the camera's height over the floor
@@ -53,6 +64,7 @@
     uDusk: { value: xyz(0, 0, 0, 0) }, // the warm light along the horizon under a low sun; w: how much of it takes uSunC's place there (swAirC below)
     uTwilight: { value: xyz(0, 0, 0, 0) }, // the rose light of twilight, and in w how much of it there is (render/day-sky.js)
     uBelt: SW.daySky.uniforms.uBelt,
+    uLand: { value: xyz(0, 0, 0, 0) }, // Max: the middle of all the land that is drawn (x, z) and half its size (z, w: along x, along z), m; 0: no edge to hide
     uCamM: { value: new Float32Array(9) }, // turns view directions into world directions
     uTime: { value: 0 } // s
   };
@@ -100,8 +112,8 @@ vec3 swTau(vec3 d, float m) { // up to a point m metres away
   return SW_BLUE * m + uAir.y * exp(-uAir.w / uAir.z) * thin * m;
 }
 vec3 swSky(vec3 d) { // all the way out
-  float y = max(d.y, 0.0), long_ = 1.0 / (y + 0.025 * exp(-11.0 * y));
-  if (uAir.x > 1.5) return swScatter(SW_BLUE * ${AIR.air.toFixed(1)} * long_
+  float y = max(d.y, 0.0), long_ = 1.0 / (y + (uAir.x > 1.5 ? ${AIR.max.low.toFixed(4)} : 0.025) * exp(-11.0 * y));
+  if (uAir.x > 1.5) return swScatter(SW_BLUE * ${(AIR.air * AIR.max.deep).toFixed(1)} * long_
     + uAir.y * (max(uAir.z - uAir.w, 0.0) + SW_FADE * exp(-max(uAir.w - uAir.z, 0.0) / SW_FADE)) * long_, d);
   return swScatter(SW_BLUE * ${AIR.air.toFixed(1)} * long_ + uAir.y * uAir.z * exp(-uAir.w / uAir.z) * min(long_, 30.0), d);
 }
@@ -112,7 +124,7 @@ vec3 swSky(vec3 d) { // all the way out
   C.fog_vertex = C.fog_vertex.replace('fogDepth = - mvPosition.z;', 'fogDepth = - mvPosition.z; vSwV = mvPosition.xyz;');
   C.fog_pars_fragment = C.fog_pars_fragment.replace(
     'varying float fogDepth;',
-    'varying float fogDepth; varying vec3 vSwV; uniform mat3 uCamM;\n' + GLSL
+    'varying float fogDepth; varying vec3 vSwV; uniform mat3 uCamM; uniform vec4 uLand;\n' + GLSL
   );
   C.fog_fragment = C.fog_fragment.replace(
     'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
@@ -120,6 +132,9 @@ vec3 swSky(vec3 d) { // all the way out
     float swM = length(vSwV); vec3 swD = uCamM * (vSwV / max(swM, 1e-3)), swT = swTau(swD, swM);
     // (max: at the rim of a sliver of a triangle far off, colours worked out between its corners can come out under 0: blue specks on the horizon)
     gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0) * exp(-swT) + swScatter(swT, swD);
+    if (uLand.z > 0.0 && swM > ${EDGE.toFixed(1)}) { // the edge of the map, never close by
+      vec2 swIn = uLand.zw - abs(cameraPosition.xz + swD.xz * swM - uLand.xy); float swRim = max((1.0 - smoothstep(0.0, ${EDGE.toFixed(1)}, min(swIn.x, swIn.y))) * smoothstep(${EDGE.toFixed(1)}, ${(EDGE * 1.6).toFixed(1)}, swM), smoothstep(${VIEW[0].toFixed(1)}, ${VIEW[1].toFixed(1)}, swM));
+      if (swRim > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, swSky(vec3(swD.x, 0.0, swD.z)), swRim); }
   } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`
   );
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points', 'sprite', 'dashed', 'toon'])
@@ -249,6 +264,15 @@ vec3 swSky(vec3 d) { // all the way out
     flat: 1,
     catch: 1
   };
+  // All the land that is drawn: the streamed tiles (terrain-tiles.js), or the far grid of a world without them
+  function edge({ tiles: T, far: F }) {
+    const s = T ? T.cell * 32 * 2 ** (T.levels - 1) : 0, // m: a root tile
+      x0 = T ? T.x0 : F.x0,
+      z0 = T ? T.z0 : F.z0,
+      x1 = T ? x0 + T.roots[0] * s : F.x1,
+      z1 = T ? z0 + T.roots[1] * s : F.z1;
+    Object.assign(SHARED.uLand.value, { x: (x0 + x1) / 2, y: (z0 + z1) / 2, z: (x1 - x0) / 2, w: (z1 - z0) / 2 });
+  }
   function light() {
     const w = E.world;
     if (!w) return;
@@ -288,13 +312,21 @@ vec3 swSky(vec3 d) { // all the way out
     Object.assign(SHARED.uTwilight.value, { x: dusk * rose.r, y: dusk * rose.g, z: dusk * rose.b, w: now.blush });
     /* world.maxAir (optional, Max only): the air of high mountains. thin: 0..1, how much less air there is than at sea level; haze and lid as in AIR.max */
     const high = (X.max && w.maxAir) || AIR.max;
-    if (X.max) Object.assign(SHARED.uAir.value, { x: 2 + (high.thin || 0), z: high.lid });
-    SHARED.uAir.value.y = (X.max ? high.haze : AIR.haze) * now.haze;
+    if (X.max) {
+      // Haze that the hour or the weather brings (now.haze over 1: mornings, overcast) comes on top of the clear day's, as thick as on a milky one
+      const more = Math.max(0, now.haze - 1);
+      Object.assign(SHARED.uAir.value, {
+        x: 2 + Math.max(high.thin || 0, CLEAR.thin / (1 + more)),
+        y: Math.min(high.haze, AIR.max.haze * CLEAR.haze) * Math.min(1, now.haze) + high.haze * more,
+        z: high.lid
+      });
+      edge(w);
+    } else SHARED.uAir.value.y = AIR.haze * now.haze;
     Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
     const { x: dx, y: dy, z: dz } = now === MIDDAY ? s : SW.dayLight.disc;
     Object.assign(SHARED.uDisc.value, { x: dx, y: dy, z: dz });
     const b = AIR.bright,
-      [x, y, z] = X.max ? AIR.max.light : [b * 0.86, b * 0.98, b * 1.12];
+      [x, y, z] = X.max ? AIR.max.light.map((v, i) => v * CLEAR.light[i]) : [b * 0.86, b * 0.98, b * 1.12];
     Object.assign(SHARED.uSunC.value, { x: x * sky.r * dim, y: y * sky.g * dim, z: z * sky.b * dim });
     const dawn = now === MIDDAY ? null : w.sunrise,
       u = dome.material.uniforms;
