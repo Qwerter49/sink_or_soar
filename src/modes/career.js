@@ -158,10 +158,7 @@
   const tripOpen = s => daily(s) && !(s.event && !s.event.over) && Alps.invited(s);
   // Is the day to start with the question? Once a day for a member, and once to tell you about it
   const sitePickDue = s =>
-    siteOpen(s) &&
-    (abroad(s)
-      ? Alps.of(s).siteDay !== s.day && Alps.tasksDone(s) >= Alps.RULE.tasks
-      : s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons));
+    siteOpen(s) && (abroad(s) ? Alps.of(s).siteDay !== s.day && Alps.choice(s) : s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons));
   const joinHensons = () =>
     change(s => {
       if (s.hensons || !sitesOpen(s) || s.money < HENSONS.price) return false;
@@ -1706,6 +1703,8 @@
   ];
   // Over there only Lena talks
   const ALPS_CARDS = [
+    ['alpsNieder', s => Alps.early(s)], // (you were here before the Niederhorn was)
+    ['alpsWall', s => !Alps.early(s) && Alps.open(s, 'murren')],
     ['alpsRidge', s => Alps.open(s, 'mannlichen')],
     ['alpsSummit', s => Alps.open(s, 'schilthorn')],
     ['alpsCup', s => Alps.cupOpen(s)]
@@ -1751,7 +1750,7 @@
       ...{ step: 4, day: 45, flights: 40, hensonsFlights: 6, air: SPORT_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 44 },
       hensons: 1
     },
-    ALPS_IN = { from: 28, there: 1, trips: 1, siteDay: 45 };
+    ALPS_IN = { from: 28, there: 1, trips: 1, main: 1, siteDay: 45 };
   const STAGES = [
     ['start', 'The welcome card', {}],
     ['h1', 'H1, the big hill', { lesson: 1 }],
@@ -1775,7 +1774,7 @@
       { step: 4, day: 50, flights: OPEN_CLASS.flights, air: OPEN_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 49 }
     ],
     ['alps', 'The Swiss Alps: invited', { ...ALPS_AT }],
-    ['alpsDay', 'In Mürren', { ...ALPS_AT, alps: { ...Alps.fresh(), ...ALPS_IN } }],
+    ['alpsDay', 'On the Niederhorn', { ...ALPS_AT, alps: { ...Alps.fresh(), ...ALPS_IN } }],
     [
       'alpsCup',
       'The Jungfrau Cup',
@@ -1829,7 +1828,7 @@
       s.done.hills = 1;
       if (key !== 'alps') s.seen.alps = 1;
       if (s.alpsCup) {
-        for (const card of ['talk_murren', 'alpsRidge']) s.seen[card] = 1;
+        for (const card of ['talk_niederhorn', 'alpsWall', 'alpsRidge']) s.seen[card] = 1;
         const [course] = Object.keys(Alps.SITES).flatMap(site => Alps.all().filter(t => t.course && t.site === site));
         if (course) s.done[course.key] = 1;
         s.alps.arrived = 1;

@@ -49,7 +49,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsRidge alpsSummit alpsCup'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -626,21 +626,21 @@
       mins: 3,
       phone: true,
       chose: "Five flights at Henson's Gap first, a ticket for every trip, and no aerotow, boxes, office or big jobs over there.",
-      builds: 'Build 729',
+      builds: 'Build 729, 747',
       title: 'Swiss Alps: the invitation, the ticket, the flight in',
       do: 'Read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
-      look: '$300 comes off, the peaks have their names, and you stand on the meadow in Mürren. Does it feel like a big deal?',
-      run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps') && k !== 'talk_murren')))
+      look: '$300 comes off, the peaks have their names, the flight ends over Interlaken at the ramp on the Niederhorn. Does it feel like a big deal?',
+      run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps') && k !== 'talk_niederhorn')))
     },
     {
       id: 'alpsDay',
       group: 'career',
       order: 280,
       mins: 7,
-      chose: 'What opens each Swiss launch.',
-      builds: 'Build 729',
-      title: 'Swiss Alps: a career day in Mürren',
-      do: 'Look at TASKS, SITE and WORK. Go to launch, run down the slope, fly past some places and land at Stechelberg.',
+      chose: 'You start at the Niederhorn. Two Alpine tasks open Mürren, five Männlichen, 14 places found the Schilthorn.',
+      builds: 'Build 729, 747',
+      title: 'Swiss Alps: a career day on the Niederhorn',
+      do: 'Look at TASKS, SITE and WORK. Go to the ramp, run off it, fly past some places and land at Lehn by the lake.',
       look: 'New places are found, an Alpine task is done, and the day goes on as at Lookout. No aerotow, office or boxes.',
       run: () =>
         career(
@@ -704,12 +704,12 @@
       group: 'career',
       order: 275,
       mins: 2,
-      chose: 'Lena draws each of the three launches the first time you stand on it; her hello is now part of Mürren’s board.',
-      builds: 'Build 743',
-      title: 'Chalk talk: Lena in Mürren',
+      chose: 'Lena draws each of the four launches the first time you stand on it; her hello is part of the Niederhorn’s board.',
+      builds: 'Build 743, 747',
+      title: 'Chalk talk: Lena on the Niederhorn',
       do: 'Read Lena’s board. Then open CHALK TALK at the set-up area.',
-      look: 'Do the launch, the wall, the field and the wind lie where you see them? Is the advice how it flies?',
-      run: () => career('alpsDay', s => read(s, ...ALL_CARDS.filter(k => k !== 'talk_murren')))
+      look: 'Do the ramp, the lake, the field and the wind lie where you see them? Is the advice how it flies?',
+      run: () => career('alpsDay', s => read(s, ...ALL_CARDS.filter(k => k !== 'talk_niederhorn')))
     },
     {
       id: 'chalkFlorida',

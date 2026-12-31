@@ -1,7 +1,7 @@
 /* Career mode's pages of the trip to the Swiss Alps (the rules: src/modes/career-alps.js, docs/ALPS-TRIP.md), on the overlay of ui/career-ui.js:
      ticket()        the lines on the page WHERE TO FLY at home: the trip, what it costs and what is missing for it. '' before the invitation
      go()            the ticket is bought: the boarding card, then off
-     site()          WHERE TO FLY over there: the three launches, and home
+     site()          WHERE TO FLY over there: the launches, and home
      results(then)   the standings of the Jungfrau Cup after each of its days, with the trophies after the last
      inTheLog()      the trip in the logbook
      POSTCARD        Lena's card, as html
@@ -23,7 +23,8 @@ SW.careerAlpsUi = (() => {
       head('THE BIG TRIP') +
       line(
         'The Swiss Alps',
-        why || 'Mürren, under the Eiger, Mönch and Jungfrau. There and back, all your gliders on board, and you stay as long as you like',
+        why ||
+          'The Niederhorn over Lake Thun, then the valleys under the Eiger, Mönch and Jungfrau. There and back, all your gliders on board, and you stay as long as you like',
         button('ticket:1', `TICKET \u00b7 ${money(Alps.RULE.price)}`, !!why),
         'on'
       )
@@ -34,11 +35,11 @@ SW.careerAlpsUi = (() => {
     if (!C.travel(true)) return;
     Ui.show({
       tag: 'BOARDING CARD',
-      title: 'Off to Mürren',
+      title: 'Off to Interlaken',
       goal: '',
       html:
         '<div class="boarding"><p><small>FROM</small><b>ATL</b><span>Atlanta</span></p><i aria-hidden="true">\u2708</i><p><small>TO</small><b>ZRH</b><span>Zürich</span></p></div>' +
-        `<p class="lede">Night flight, then three trains and a cable car. ${escHtml(C.WINGS[C.look().fly].name)} on the roof the whole way. You sleep like a stone.</p>` +
+        `<p class="lede">Night flight, then three trains and a gondola. ${escHtml(C.WINGS[C.look().fly].name)} on the roof the whole way. You sleep like a stone.</p>` +
         `<p class="fine">${money(Alps.RULE.price)} paid, ${money(C.look().money)} left. The way home is in it.</p>`,
       buttons: [['GOOD MORNING, SWITZERLAND', Ui.flyAnew]]
     });

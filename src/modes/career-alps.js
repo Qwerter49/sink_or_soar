@@ -26,25 +26,33 @@
     after: 10, // flights after the first Sport 3 or Gecko
     hensons: 5, // ...and flights at Henson's Gap
     oldFrom: 25, // a save that already had such a glider: as if bought at this flight
-    tasks: 3, // Alpine tasks that open Männlichen
-    places: 10, // places found that open the Schilthorn
+    // What opens the other launches: Alpine tasks done (murren, mannlichen), places found (schilthorn)
+    opens: { murren: 2, mannlichen: 5, schilthorn: 14 },
+    early: { murren: 0, mannlichen: 3, schilthorn: 10 }, // ...in a career whose first trip was before the Niederhorn was there: nothing closes again
     cup: 8 // Alpine tasks that open the Cup, one of them a course
   };
-  // The launches, in the order they open. field: the valley you land in
+  // The launches, in the order they open: the first is the main one, where every trip begins. field: the valley you land in
   const SITES = {
+    niederhorn: {
+      name: 'Niederhorn',
+      field: 'lehn',
+      about: 'A wooden ramp on the cliff, Lake Thun at your feet and the high Alps round the corner'
+    },
     murren: { name: 'Mürren', field: 'lauterbrunnen', about: 'A meadow over the Lauterbrunnen valley, the Jungfrau straight ahead' },
     mannlichen: { name: 'Männlichen', field: 'grindelwald', about: 'The ridge between the two valleys, under the Eiger’s north face' },
     schilthorn: { name: 'Schilthorn', field: 'lauterbrunnen', about: 'The summit, 9,700 ft up, and nearly 7,000 ft down to the field' }
   };
-  const FIELD = 420, // m from the middle of a landing field that count as in it
-    LANDED = { lauterbrunnen: 'murren', grindelwald: 'mannlichen' }; // whose world.lz each field is
+  const MAIN = 'niederhorn',
+    FIELD = 420, // m from the middle of a landing field that count as in it
+    LANDED = { lehn: 'niederhorn', lauterbrunnen: 'murren', grindelwald: 'mannlichen' }; // whose world.lz each field is
 
   const fresh = () => ({
     from: null, // flights behind you when you first owned a Sport 3 or a Gecko
     there: 0, // 1: you are in the Alps
     trips: 0,
     arrived: 0, // the trip whose flight in you have seen
-    site: 'murren',
+    main: 0, // 1: the first trip began at the Niederhorn. 0 in a career that was there before it (RULE.early)
+    site: MAIN,
     siteDay: 0, // the day you last picked the launch on
     flights: 0, // flown there
     cup: null, // the Cup under way: see enter()
@@ -62,14 +70,19 @@
   const tasksDone = s => count(s.done, 'alp.'),
     coursesDone = s => count(s.done, 'alp.course.'),
     places = s => count(s.sights, 'ju_');
-  const open = (s, site) => site === 'murren' || (site === 'mannlichen' ? tasksDone(s) >= RULE.tasks : places(s) >= RULE.places);
+  const early = s => of(s).trips > 0 && !of(s).main;
+  // What is left until a launch opens: tasks, or places for the Schilthorn
+  const left = (s, site) =>
+    site === MAIN ? 0 : Math.max(0, (early(s) ? RULE.early : RULE.opens)[site] - (site === 'schilthorn' ? places(s) : tasksDone(s)));
+  const open = (s, site) => !left(s, site),
+    choice = s => Object.keys(SITES).filter(site => open(s, site)).length > 1; // is there a launch to pick?
   // What a launch still waits for, in words; '' when it is open
   function needs(s, site) {
-    if (open(s, site)) return '';
-    const n = site === 'mannlichen' ? RULE.tasks - tasksDone(s) : RULE.places - places(s);
-    return site === 'mannlichen'
-      ? `Opens after ${n} more Alpine task${n === 1 ? '' : 's'}`
-      : `Opens after ${n} more place${n === 1 ? '' : 's'} found`;
+    const n = left(s, site);
+    if (!n) return '';
+    return site === 'schilthorn'
+      ? `Opens after ${n} more place${n === 1 ? '' : 's'} found`
+      : `Opens after ${n} more Alpine task${n === 1 ? '' : 's'}`;
   }
   // Is glider k (in WINGS) one that starts the count? Above the Falcon and the Malibu
   const bigWing = k => likeOf(SW.career.WINGS[k].GL) !== 'falcon';
@@ -110,8 +123,9 @@
     if (out) {
       if (!invited(s) || a.there || noTicket(s)) return false;
       s.money -= RULE.price;
+      if (!a.trips) a.main = 1;
       a.trips++;
-      a.site = 'murren';
+      a.site = MAIN;
       a.siteDay = s.day + 1;
       if (s.fly === 'school' || s.wings[s.fly].broken >= 3) s.fly = Object.keys(s.wings).find(k => k !== 'school' && s.wings[k].broken < 3);
     } else {
@@ -122,21 +136,27 @@
     a.there = out ? 1 : 0;
     return true;
   }
-  const siteOf = s => (of(s).cup && !of(s).cup.over ? cupDay(s)[0] : open(s, of(s).site) ? of(s).site : 'murren');
+  function siteOf(s) {
+    const a = of(s);
+    if (a.cup && !a.cup.over) return cupDay(s)[0];
+    return a.arrived >= a.trips && open(s, a.site) ? a.site : MAIN; // (the flight in ends at the main one)
+  }
 
   /* ---------- Tasks ---------- */
   const PEAKS = {
       eiger: { x: 3427, z: 1373 },
       joch: { x: 1471, z: 4667 },
       schilthorn: { x: -9608, z: 3699 },
-      kleine: { x: 36, z: 564 }
+      kleine: { x: 36, z: 564 },
+      lake: { x: -14500, z: -9200 },
+      crest: { x: -11881, z: -15646 } // the Gemmenalphorn
     },
     A = {}; // what this flight did there
   function reset() {
-    Object.assign(A, { eiger: Infinity, joch: Infinity, schilthorn: Infinity, kleine: Infinity });
+    Object.assign(A, { eiger: Infinity, joch: Infinity, schilthorn: Infinity, kleine: Infinity, lake: Infinity, crest: Infinity });
   }
   reset();
-  const HIGH = { eiger: 2700, joch: 3480, schilthorn: 2990, kleine: 0 }; // m above sea level that a pass has to be over
+  const HIGH = { eiger: 2700, joch: 3480, schilthorn: 2990, kleine: 0, lake: 0, crest: 2061 }; // m above sea level that a pass has to be over
   function step() {
     if (!isSite(E.world.key)) return;
     for (const k in PEAKS) if (S.pos.y > HIGH[k]) A[k] = Math.min(A[k], Math.hypot(S.pos.x - PEAKS[k].x, S.pos.z - PEAKS[k].z));
@@ -153,11 +173,11 @@
 
   const { task } = SW.careerTasks;
   const down = f => f.landed,
-    home = f => f.landed && !!f.alps.field, // in either valley's landing field
+    home = f => f.landed && !!f.alps.field, // in any of the landing fields
     inFeet = (v, most) => `${SW.util.clamp(Math.floor(v / FT / 10) * 10, 0, most)} of ${most} ft`,
     inMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`,
     inMiles = v => (v < 1e6 ? `${(v / MILE).toFixed(1)} mi off at the nearest` : '');
-  // at: only from this launch. after: the task that opens it (in place of the career's own order)
+  // at: only from this launch. inner: far from the Niederhorn, so it is on the list there only once Männlichen is open. after: the task that opens it (in place of the career's own order)
   const alp = (key, name, rec, pay, text, test, more) =>
     task(`alp.${key}`, name, rec, pay, text, f => !!f.alps && test(f), { alps: true, ...more });
   const TASKS = [
@@ -166,7 +186,7 @@
       'First Alpine flight',
       15,
       20,
-      'Fly off Mürren and land on your feet in the field at the foot of the wall.',
+      'Fly off your first launch here and land on your feet in the landing field, far below.',
       f => home(f) && f.feet
     ),
     alp('up15', 'A quarter of an hour', 15, 25, '15 minutes in the air, then land in a landing field.', f => home(f) && f.air >= 15 * MIN, {
@@ -183,6 +203,26 @@
       'Land on your feet within 75 ft of the target.',
       f => f.feet && f.spot !== null && f.spot <= 75 * FT
     ),
+    alp(
+      'lake',
+      'Over the lake',
+      15,
+      25,
+      'Fly out over the middle of Lake Thun, within half a mile, and land safely.',
+      f => down(f) && f.alps.lake < MILE / 2,
+      {
+        upTo: f => inMiles(f.alps.lake)
+      }
+    ),
+    alp(
+      'crest',
+      'Along the crest',
+      20,
+      35,
+      'From the Niederhorn, fly along the ridge and over the top of the Gemmenalphorn, and land safely.',
+      f => down(f) && f.alps.crest < 500,
+      { at: 'niederhorn', after: 'over1000', upTo: f => inMiles(f.alps.crest) }
+    ),
     alp('high', 'Ten thousand feet', 25, 40, 'Climb to 10,000 ft above sea level and land safely.', f => down(f) && f.top >= 10000 * FT, {
       after: 'over1000',
       upTo: f => inFeet(f.top, 10000)
@@ -195,6 +235,7 @@
       'Fly over the pass under the Eiger, within half a mile, and land safely.',
       f => down(f) && f.alps.kleine < MILE / 2,
       {
+        inner: true,
         after: 'up15',
         upTo: f => inMiles(f.alps.kleine)
       }
@@ -211,6 +252,7 @@
       'Pass within a mile of the Eiger’s summit, over 8,900 ft, and land safely.',
       f => down(f) && f.alps.eiger < MILE,
       {
+        inner: true,
         after: 'scheidegg',
         upTo: f => inMiles(f.alps.eiger)
       }
@@ -220,7 +262,7 @@
       'The other valley',
       35,
       50,
-      'Launch over one valley and land in the other’s field: Lauterbrunnen or Grindelwald.',
+      'Launch over one valley and land in the landing field of another: Lehn, Stechelberg or Grund.',
       f => home(f) && f.alps.field !== SITES[f.alps.site].field,
       { after: 'scheidegg' }
     ),
@@ -240,9 +282,9 @@
       'Back over the summit',
       40,
       60,
-      'From Mürren or Männlichen, fly over the summit of the Schilthorn and land safely.',
+      'From another launch, fly over the summit of the Schilthorn and land safely.',
       f => down(f) && f.alps.site !== 'schilthorn' && f.alps.schilthorn < 500,
-      { after: 'high', upTo: f => inMiles(f.alps.schilthorn) }
+      { inner: true, after: 'high', upTo: f => inMiles(f.alps.schilthorn) }
     ),
     alp(
       'joch',
@@ -252,6 +294,7 @@
       'Fly over the pass between Mönch and Jungfrau, 11,360 ft up, and land safely.',
       f => down(f) && f.alps.joch < 700,
       {
+        inner: true,
         after: 'eiger',
         upTo: f => inMiles(f.alps.joch)
       }
@@ -288,7 +331,10 @@
     if (cup && !cup.over) return [cupTask(s)];
     const list = TASKS.filter(
       t =>
-        !s.done[t.key] && (!t.at || t.at === site) && (!t.after || s.done[`alp.${t.after}`]) && (t.key !== 'alp.first' || site === 'murren')
+        !s.done[t.key] &&
+        (!t.at || t.at === site) &&
+        (!t.inner || site !== MAIN || open(s, 'mannlichen')) &&
+        (!t.after || s.done[`alp.${t.after}`])
     );
     if (tasksDone(s) < 2 || !bigWing(s.fly)) return list;
     return [...list, ...courses(site).filter(t => !s.done[t.key] && (!t.open || sportMade(s, site)))];
@@ -299,13 +345,11 @@
   const CUP = {
       name: 'Jungfrau Cup',
       days: 3,
-      sites: ['murren', 'mannlichen', 'schilthorn'], // by day
       entry: 100,
       prize: [1500, 750, 400],
       rec: [300, 180, 120], // XC recognition for the first three, and `rest` for everybody else
       rest: 40,
-      longest: 4000, // s: no course that takes a good pilot longer (the one over all three giants)
-      skip: ['mannlichen.xs2'], // never drawn: "Grindelwald valley", which a Sport 3 does not get round in tests/jungfrau-tasks.cjs
+      longest: 4000, // s: no course that takes a good pilot longer (the ones over all three giants), unless its class has no shorter one there
       again: 7 // days from the end of one to the next
     },
     POINTS = { dist: 500, goal: 100, speed: 300, land: 100 };
@@ -349,6 +393,12 @@
               : ''
     };
   }
+  // The launches of a Cup, by day: the main one first, then two of the others, the lower before the higher
+  function cupSites(rand) {
+    const rest = Object.keys(SITES).filter(k => k !== MAIN);
+    rest.splice(Math.floor(rand() * rest.length), 1);
+    return [MAIN, ...rest];
+  }
   // It begins the next morning (career.js ends the day)
   function enter(s, seed = 1 + Math.floor(Math.random() * 1e9)) {
     const offer = cupOffer(s);
@@ -361,9 +411,10 @@
       seed,
       stars: SW.tour && SW.tour.on() ? SW.tour.cupField(s, cls) : null, // [name, how good] of the Tour's pilots who came
       // [launch, course] of each day
-      tasks: CUP.sites.map(site => {
-        const keys = courseKeys(site, cls).filter(k => SW.worlds[site].xcTasks[k].ref <= CUP.longest && !CUP.skip.includes(`${site}.${k}`)),
-          from = keys.length ? keys : courseKeys(site);
+      tasks: cupSites(rand).map(site => {
+        const ref = k => SW.worlds[site].xcTasks[k].ref,
+          keys = courseKeys(site, cls).sort((a, b) => ref(a) - ref(b)),
+          from = keys.filter((k, i) => !i || ref(k) <= CUP.longest);
         return [site, from[Math.floor(rand() * from.length)] || null];
       }),
       best: null, // your best flight today
@@ -475,10 +526,11 @@
   function goal(s) {
     const { cup } = of(s);
     if (cup && !cup.over) return `win the ${CUP.name}, day ${cup.days.length + 1} of ${CUP.days}`;
-    const left = n => `${n} more Alpine task${n === 1 ? '' : 's'}`;
-    if (!open(s, 'mannlichen')) return `${left(RULE.tasks - tasksDone(s))} to fly from Männlichen`;
-    if (!open(s, 'schilthorn') && places(s) >= RULE.places / 2) return `${RULE.places - places(s)} more places to fly from the Schilthorn`;
-    if (tasksDone(s) < RULE.cup) return `${left(RULE.cup - tasksDone(s))} to enter the ${CUP.name}`;
+    const more = n => `${n} more Alpine task${n === 1 ? '' : 's'}`;
+    for (const site of ['murren', 'mannlichen']) if (!open(s, site)) return `${more(left(s, site))} to fly from ${SITES[site].name}`;
+    const n = left(s, 'schilthorn');
+    if (n && n <= RULE.opens.schilthorn / 2) return `${n} more place${n === 1 ? '' : 's'} to fly from the Schilthorn`;
+    if (tasksDone(s) < RULE.cup) return `${more(RULE.cup - tasksDone(s))} to enter the ${CUP.name}`;
     if (!cupOpen(s)) return `fly a course to goal to enter the ${CUP.name}`;
     if (cupIn(s)) return `the next ${CUP.name} in ${cupIn(s)} day${cupIn(s) === 1 ? '' : 's'}`;
     return of(s).best === 1 ? `win the ${CUP.name} again` : `win the ${CUP.name}: enter under EVENTS`;
@@ -509,6 +561,8 @@
     coursesDone,
     places,
     open,
+    early,
+    choice,
     needs,
     got,
     togo,

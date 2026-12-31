@@ -1,4 +1,4 @@
-# The Swiss Alps in career mode (DEV Build 729)
+# The Swiss Alps in career mode (DEV Builds 729, 747)
 
 The owner, 2026-12-31: the Alps "should unlock maybe 10 flights after you get a sport 3/gecko and it should be a big deal. You need to pay for your
 plane ticket there, $300. Build out a career progression out there. With sport and open tasks as well as discovery points and it ends in a
@@ -13,12 +13,16 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
 1. **The invitation.** 10 flights after your first Sport 3 or Gecko, and once you know Henson's Gap (5 flights there), Greg brings a postcard
    from Lena in Mürren. The goal line counts down to it from the day you buy the glider.
 2. **The ticket.** $300, there and back, every trip. You need your own glider, pod, helmet and parachute. All your gliders come along.
-3. **The arrival.** The camera flies past the Eiger, the Mönch and the Jungfrau and down to Mürren, and Lena meets you. You can skip it.
-4. **Three launches.** Mürren first. Three Alpine tasks open Männlichen, ten places found open the Schilthorn. Which one you fly is
-   picked in the morning, as at Henson's Gap.
+3. **The arrival.** The camera flies past the Eiger, the Mönch and the Jungfrau, over Interlaken
+   and down to the ramp on the Niederhorn, and Lena meets you. You can skip it.
+4. **Four launches.** The Niederhorn is the main one, where every trip begins (the owner, 2026-12-31: "probably make it the main one"). Two
+   Alpine tasks open Mürren, five open Männlichen, 14 places found open the Schilthorn. Which one you fly is picked in the morning, as at
+   Henson's Gap. A career whose first trip was before the Niederhorn was there keeps the old gates (`RULE.early`): nothing closes again.
 5. **Tasks.** Alpine ones (time, height, the Eiger, the Jungfraujoch, landing in the other valley), then the map's sport courses at each
-   launch, and its open ones once you have made goal on a sport course there. Any double surface glider may fly both.
-6. **The Jungfrau Cup.** Eight Alpine tasks, one of them a course to goal, open it. Three days, one launch and one course a day, your best
+   launch, and its open ones once you have made goal on a sport course there. Those far from the Niederhorn (the Eiger, the passes, the
+   Schilthorn) are on its list only once Männlichen is open. Any double surface glider may fly both.
+6. **The Jungfrau Cup.** Eight Alpine tasks, one of them a course to goal, open it. Three days, one launch and one course a day: the Niederhorn, then two of
+   the others, drawn. Your best
    flight of the day counts, ten other pilots, a trophy.
 7. **Home** whenever you like. The next trip is another ticket, and the Cup is back seven days after the last one.
 
@@ -26,7 +30,7 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
 
 With the Tour (docs/TOUR.md) the Cup also pays Tour points, once a season, and its field is the Tour's six rivals, Lena, Reto, Anouk and Greg.
 
-Ticket for each trip; 5 flights at Henson's first; 3 tasks for Männlichen, 10 places for the Schilthorn, 8 tasks for the Cup; Cup entry $100,
+Ticket for each trip; 5 flights at Henson's first; 2 tasks for Mürren, 5 for Männlichen, 14 places for the Schilthorn, 8 tasks for the Cup; Cup entry $100,
 prizes $1,500, $750 and $400, recognition 300, 180 and 120, for everybody else 40. A Cup flight is worth up to 1,000 points: 500 for the
 distance, 100 for goal, 300 for speed, 100 for a safe landing. The other pilots' results are worked out by their skill and the day, and
 `src/modes/cup-pilots.js` flies them round the course so on your first flight of the day: they wait in the air by launch and set out as the climb

@@ -70,14 +70,44 @@ SW.chalk = (() => {
         ]
       ]
     },
-    murren: {
+    niederhorn: {
       who: 'lena',
       points: [
         [
-          'Grüezi! I am Lena. Breathe first. You run down this meadow, and then the wall of the valley drops away under you.',
+          'Grüezi, Lena here. Breathe first. You run off this wooden ramp to the west, and the cliff falls away under your feet.',
           ['launch'],
           ['wind']
         ],
+        [
+          'The air climbs the cliff straight out in front. Circle there until you are well over the top.',
+          ['thermal', [-14809, -13192], 'CLIFF', true]
+        ],
+        [
+          'Then turn left, round the corner and along the sunny side over Beatenberg. Behind a crest, downwind, the air sinks.',
+          [
+            'path',
+            [
+              [-14809, -13192],
+              [-14700, -11900],
+              [-12700, -11700],
+              [-10546, -10010]
+            ]
+          ],
+          ['thermal', [-12762, -11921], 'BEATENBERG', true]
+        ],
+        [
+          'Land at Lehn, by the lake, 4,500 feet down. The wind there comes from the west. Never come in low over the water.',
+          ['field'],
+          ['wind', [-10300, -7700], [1, 0.09]],
+          ['text', [-13300, -7800], 'LAKE THUN'],
+          ['text', [-7700, -10700], 'INTERLAKEN']
+        ]
+      ]
+    },
+    murren: {
+      who: 'lena',
+      points: [
+        ['Mürren, my home. You run down this meadow, and then the wall of the valley drops away under you.', ['launch'], ['wind']],
         [
           'The sun is on the rock, so the air climbs the wall. Circle there and climb in steps. Snow gives you nothing.',
           ['thermal', [-5117, 3798], 'THE WALL']

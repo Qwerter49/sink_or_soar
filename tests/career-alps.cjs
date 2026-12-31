@@ -1,4 +1,4 @@
-/* Career mode's trip to the Swiss Alps (src/modes/career-alps.js, src/ui/career-alps-ui.js): when the invitation comes, the ticket, the three
+/* Career mode's trip to the Swiss Alps (src/modes/career-alps.js, src/ui/career-alps-ui.js): when the invitation comes, the ticket, the four
    launches, the tasks, a day there on the real map, the Jungfrau Cup and its prizes, and home again.
    Run: node tests/career-alps.cjs   (about 15 s) */
 'use strict';
@@ -48,24 +48,41 @@ is(`[A.noTicket(C.look()), C.travel(true)]`, ['$1 short', false], '$299 buys no 
 run(`save(s => { s.money = 300; s.flew = 0; s.night = false; })`);
 is(
   `const d = C.look().day; [C.travel(true), C.look().money, C.look().day - d, C.abroad(), C.site()]`,
-  [true, 0, 1, true, 'murren'],
-  '$300 does, and you wake up in Mürren the next day'
+  [true, 0, 1, true, 'niederhorn'],
+  '$300 does, and you wake up at the Niederhorn the next day'
 );
-is(`[C.card(), C.talkDue(), SW.chalk.has('murren')]`, [null, 'murren', true], 'Lena has a chalk talk for you');
-is(`C.readTalk('murren'); C.talkDue()`, null, 'once it is told it is not due again');
-is(`C.pickSite('schilthorn'); C.site()`, 'murren', 'the Schilthorn is shut at first');
+is(`[C.card(), C.talkDue(), SW.chalk.has('niederhorn')]`, [null, 'niederhorn', true], 'Lena has a chalk talk for you');
+is(`C.seenArrival(); C.readTalk('niederhorn'); C.talkDue()`, null, 'once it is told it is not due again');
+is(
+  `[['murren', 'mannlichen', 'schilthorn'].map(k => (C.pickSite(k), C.site())), A.choice(C.look())]`,
+  [['niederhorn', 'niederhorn', 'niederhorn'], false],
+  'the others are shut at first'
+);
 
 // What opens
 const TASKS = `A.TASKS.map(t => t.key)`;
 is(
-  `save(s => { for (const k of ${TASKS}.slice(0, 3)) s.done[k] = 1; }); C.pickSite('mannlichen'); [C.site(), C.card()]`,
-  ['mannlichen', 'alpsRidge'],
-  'three tasks open Männlichen'
+  `save(s => { for (const k of ${TASKS}.slice(0, 2)) s.done[k] = 1; }); C.pickSite('murren'); [C.site(), C.card(), C.tasks().filter(t => t.course).length]`,
+  ['murren', 'alpsWall', 2],
+  'two tasks open Mürren, and the courses'
 );
 is(
-  `save(s => { for (let i = 0; i < 10; i++) s.sights['ju_' + i] = 1; s.seen.alpsRidge = 1; }); C.pickSite('schilthorn'); [C.site(), C.card()]`,
+  `save(s => { s.seen.alpsWall = 1; for (const k of ${TASKS}.slice(0, 5)) s.done[k] = 1; }); C.pickSite('mannlichen'); [C.site(), C.card()]`,
+  ['mannlichen', 'alpsRidge'],
+  'five tasks open Männlichen'
+);
+// A career that began the trip before the Niederhorn was there
+is(
+  `(() => { const old = { ...C.progress(), done: {}, sights: {}, seen: {} }; old.alps = { from: 28, there: 1, trips: 1, arrived: 1, site: 'murren', siteDay: 0, flights: 3, cup: null, cupEnd: 0, cups: 0, best: 0 };
+   const was = A.siteOf(old), n = A.todo(old).some(t => t.key === 'alp.first'); for (const k of ${TASKS}.slice(0, 3)) old.done[k] = 1; for (let i = 0; i < 10; i++) old.sights['ju_' + i] = 1;
+   const all = Object.keys(A.SITES).filter(k => A.open(old, k)).length; old.alps.there = 0; old.money = 900; A.travel(old, true); return [was, n, all, A.siteOf(old), Object.keys(A.SITES).filter(k => A.open(old, k)).length]; })()`,
+  ['murren', true, 4, 'niederhorn', 4],
+  'a trip begun under the old rules goes on where it was, and nothing it had opened closes'
+);
+is(
+  `save(s => { for (let i = 0; i < 14; i++) s.sights['ju_' + i] = 1; s.seen.alpsRidge = 1; }); C.pickSite('schilthorn'); [C.site(), C.card()]`,
   ['schilthorn', 'alpsSummit'],
-  'ten places open the Schilthorn'
+  'fourteen places open the Schilthorn'
 );
 is(`C.tasks().filter(t => t.course).map(t => t.open)`, [false, false], 'its two sport courses are on the list, no open one yet');
 is(
@@ -111,7 +128,7 @@ is(
 is(
   `const l = SW.worlds.mannlichen.lz; [A.fieldAt(l.x + 50, l.z), A.fieldAt(0, 0), A.fieldAt(E.world.lz.x, E.world.lz.z)]`,
   ['grindelwald', '', 'lauterbrunnen'],
-  'both valleys\u2019 fields are known'
+  'the valleys\u2019 fields are known'
 );
 
 // The Cup
@@ -124,15 +141,15 @@ is(
 run(`C.readCard('alpsCup')`);
 is(
   `const m = C.look().money; [C.enter('cup'), m - C.look().money, C.next().title]`,
-  [true, 100, 'Jungfrau Cup, day 1 of 3, Mürren'],
+  [true, 100, 'Jungfrau Cup, day 1 of 3, Niederhorn'],
   'you enter for $100'
 );
-is(`C.alpsOf().cup.tasks.map(t => t[0])`, ['murren', 'mannlichen', 'schilthorn'], 'a launch a day');
+is(`const sites = C.alpsOf().cup.tasks.map(t => t[0]); [sites[0], new Set(sites).size]`, ['niederhorn', 3], 'a launch a day, the Niederhorn first');
 is(`C.alpsOf().cup.tasks.every(([w, k]) => SW.worlds[w].xcTasks[k].cls === 'sport')`, true, 'sport courses on a Sport 3');
 is(
-  `const drawn = new Set(); for (let i = 1; i < 200; i++) { const s = C.progress(); s.money = 9000; s.alps.cup = null; if (A.enter(s, i * 7717)) for (const [w, k] of s.alps.cup.tasks) drawn.add(w + '.' + k); } [drawn.size > 3, drawn.has('mannlichen.xs2'), drawn.has('mannlichen.xc')]`,
-  [true, false, true],
-  'the course that a Sport 3 does not get round is never drawn'
+  `const drawn = new Set(); for (let i = 1; i < 200; i++) { const s = C.progress(); s.money = 9000; s.alps.cup = null; if (A.enter(s, i * 7717)) for (const [w, k] of s.alps.cup.tasks) drawn.add(w + '.' + k); } drawn.size`,
+  8,
+  'over many Cups every sport course of the four launches is drawn'
 );
 is(
   `[C.course().course === C.alpsOf().cup.tasks[0][1], C.travel(false), C.siteOpen()]`,
@@ -140,7 +157,9 @@ is(
   'the day\u2019s course is set, and nobody goes home in the middle'
 );
 // The other pilots in the air on a Cup day: up at launch, clear of the hills, in goal when their time says so, and all down in the end
-run(`C.begin(); mode = 'free'; worldKey = 'murren'; E.loadWorld('murren'); applyGlider('sport'); beginCountdown(); SW.day.start(13);`);
+run(
+  `C.begin(); mode = 'free'; worldKey = 'niederhorn'; E.loadWorld('niederhorn'); applyGlider('sport'); beginCountdown(); SW.day.start(13);`
+);
 is(`SW.cupPilots.frame(0.1); SW.cupPilots.list.length`, 0, 'nobody is up while you stand at the set-up area');
 const day =
   run(`(() => { atSetup = false; SW.xc.select(C.course().course); state = 'flying'; const L = SW.cupPilots.list, near = [], late = [];

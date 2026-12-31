@@ -106,7 +106,7 @@ SW.talk = (() => {
     },
     lena: {
       name: 'Lena',
-      role: 'Pilot and guide in Mürren',
+      role: 'Pilot and guide from Mürren',
       pitch: 290,
       face: () =>
         face(

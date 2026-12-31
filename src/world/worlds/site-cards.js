@@ -50,7 +50,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-labels.js": 10243,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
   "src/world/worlds/jungfrau.js": 49389,
-  "src/world/worlds/jungfrau-career.js": 4022,
+  "src/world/worlds/jungfrau-career.js": 4992,
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
   "src/world/worlds/florida.js": 22677

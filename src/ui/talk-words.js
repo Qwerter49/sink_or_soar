@@ -186,29 +186,41 @@ SW.talkWords = (() => {
             'greg',
             '',
             'A postcard came for you. From Switzerland. Lena, a friend of mine from Mürren. I may have told her about you.',
-            '“Greg says you fly well. Here you start at 5,600 feet and look UP at the mountains. Come and see. There is a bed. Lena”',
+            '“Greg says you fly well. Here you run off a ramp at 6,300 feet, over a lake, and still look UP at the mountains. Come and see. There is a bed. Lena”',
             `Straight talk: this is the trip pilots save for. The ticket is $${SW.careerAlps.RULE.price}, there and back, and your gliders ride along.`,
-            'Three launches, real cross-country, and if you earn it, three days of the Jungfrau Cup. Your home hills won’t run away. Buy the ticket any morning: it’s on the map of where to fly.'
+            'Four launches, real cross-country, and if you earn it, three days of the Jungfrau Cup. Your home hills won’t run away. Buy the ticket any morning: it’s on the map of where to fly.'
           );
           rest[0].html = SW.careerAlpsUi.POSTCARD;
           return [second, ...rest];
         },
+        alpsNieder: () =>
+          says(
+            'lena',
+            'Good that you are back in the air. We have a new main launch now: the Niederhorn, a real hang gliding ramp over Lake Thun.',
+            'You land at Lehn, by the lake. It is under SITE in the morning, and the launches you know stay open.'
+          ),
+        alpsWall: () =>
+          says(
+            'lena',
+            'Good, the ramp and the lake you know now. Time for my home: Mürren, a meadow on the wall over the Lauterbrunnen valley.',
+            'The Jungfrau stands straight ahead of you there. You land at Stechelberg, at the foot of the wall. Pick the launch in the morning, under SITE.'
+          ),
         alpsRidge: () =>
           says(
             'lena',
             'Good flying. Now you are ready for Männlichen, the ridge between the two valleys. From there you go under the north face of the Eiger.',
-            'You land on the other side, at Grund by Grindelwald. Pick the launch in the morning, under SITE.'
+            'You land on the other side, at Grund by Grindelwald. It is under SITE.'
           ),
         alpsSummit: () =>
           says(
             'lena',
-            'You know this valley almost as well as I do now. So: the Schilthorn. The summit, 9,700 feet.',
+            'You know these mountains almost as well as I do now. So: the Schilthorn. The summit, 9,700 feet.',
             'It is short and stony, and there is nearly 7,000 feet of air under it. Run like you mean it. It is under SITE.'
           ),
         alpsCup: () =>
           says(
             'lena',
-            `${SW.careerAlps.CUP.name}! Three days, a launch and a course each day: Mürren, Männlichen, Schilthorn. Your best flight of each day counts.`,
+            `${SW.careerAlps.CUP.name}! Three days, a launch and a course each day: the Niederhorn first, then two of the others. Your best flight of each day counts.`,
             `Eleven of us fly it. Greg is coming over too. $${SW.careerAlps.CUP.entry} to enter, and $${fmtN(SW.careerAlps.CUP.prize[0])} for the winner. On a Litespeed or a T3 you fly the open class.`,
             'I have won it twice, and I will not go easy on you. Enter under EVENTS.'
           ),
@@ -470,7 +482,7 @@ SW.talkWords = (() => {
   // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
   function today(skipTo) {
     const lesson = weatherDay(skipTo);
-    if (SW.careerWeather.today()) return lesson; // (that says it all)
+    if (SW.careerWeather.today() || SW.career.abroad()) return lesson; // (that says it all; and Dusty stays at home when you go to the Alps)
     const C = SW.career,
       s = C.look(),
       l = C.limits(),

@@ -37,6 +37,22 @@
       return { key: `ju_${key}`, name, x, z, ...kind };
     };
   const SIGHTS = [
+    s('niederhorn', 'Niederhorn', NEAR, 'the top of the Niederhorn'),
+    s('lehn', [SITES.niederhorn.lz.x, SITES.niederhorn.lz.z], NEAR, 'the landing field at Lehn'),
+    s('beatenberg', 'Beatenberg', NEAR),
+    s('unterseen', 'Unterseen', NEAR),
+    s('justistal', [-15200, -13900], NEAR, 'the Justistal'),
+    s('burgfeldstand', 'Burgfeldstand', NEAR, 'the Burgfeldstand'),
+    s('laketh', 'Lake Thun', MID),
+    s('gemmenalp', 'Gemmenalphorn', MID, 'the Gemmenalphorn'),
+    s('rothorn', 'Sigriswiler Rothorn', MID, 'the Sigriswiler Rothorn'),
+    s('harder', 'Harder Kulm', MID),
+    s('merligen', 'Merligen', MID),
+    s('leissigen', 'Leissigen', MID),
+    s('wilderswil', 'Wilderswil', MID),
+    s('lakebr', 'Lake Brienz', PEAK),
+    s('augstmatt', 'Augstmatthorn', PEAK, 'the Augstmatthorn'),
+    s('morgenberg', 'Morgenberghorn', PEAK, 'the Morgenberghorn'),
     s('field', [SITES.murren.lz.x, SITES.murren.lz.z], NEAR, 'the landing field at Stechelberg'),
     s('murren', 'Mürren', NEAR),
     s('stechelberg', 'Stechelberg', NEAR),
@@ -59,7 +75,7 @@
     s('joch', 'Jungfraujoch', PEAK, 'the Jungfraujoch'),
     s('wetterhorn', 'Wetterhorn', PEAK, 'the Wetterhorn'),
     s('schynige', 'Schynige Platte', PEAK, 'the Schynige Platte'),
-    s('interlaken', 'Interlaken', PEAK)
+    s('interlaken', 'Interlaken', MID)
   ];
 
   const slope = (x, z, d = 12) => ({
@@ -70,7 +86,7 @@
     Object.assign(SW.worlds[key], {
       setup: setupOf(site),
       sights: SIGHTS,
-      launchAlt: height(site.start.x, site.start.z), // m above sea level
+      launchAlt: Math.max(height(site.start.x, site.start.z), site.ramp ? SW.worlds[key].surface(site.start.x, site.start.z) : 0), // m above sea level, on the planks of a ramp
       slopeAt: slope
     });
   }

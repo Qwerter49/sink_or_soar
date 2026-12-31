@@ -1,6 +1,6 @@
 /* The flight in to Switzerland, the first morning of every trip in career mode (docs/ALPS-TRIP.md): the camera comes over Grindelwald, passes the
-   north face of the Eiger, the Mönch and the Jungfrau with their names, crosses the Lauterbrunnen valley and comes down behind the launch at
-   Mürren. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
+   north face of the Eiger, the Mönch and the Jungfrau with their names, crosses Interlaken between its lakes and comes down behind the ramp on
+   the Niederhorn. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
      SW.alpsArrival.open(then)   play it on the map that is loaded; then: what comes after it, also when it is skipped
    To change it: the way in PATH (place, what it looks at, and when it is there), the words in NAMES.
    Uses: world/engine-world.js (E), render/camera.js (camera, easeFov), render/day-light.js, render/gfx.js, app/run-state.js (state, resetRun),
@@ -8,20 +8,23 @@
 'use strict';
 SW.alpsArrival = (() => {
   const HOUR = 10.5,
-    END = 21, // s
+    END = 28, // s
     FADE = 0.7; // s of black at both ends
   // s, where the camera is and what it looks at, m (x east, y above sea level, z south)
   const PATH = [
     [0, [9500, 3300, -5200], [3427, 3300, 1373]],
     [5, [4600, 3250, -2100], [3427, 3350, 1373]],
     [10, [200, 3500, -300], [2400, 3750, 3700]],
-    [14.5, [-3000, 3300, 1900], [194, 3500, 5931]]
+    [14.5, [-3400, 3300, 900], [194, 3500, 5931]],
+    [18.5, [-6500, 2900, -5000], [-8300, 900, -11500]],
+    [23.5, [-10600, 2500, -10900], [-14400, 1950, -12900]]
   ];
   const NAMES = [
     [1.2, 5.6, 'EIGER', '3,967 m · 13,015 ft'],
     [6.6, 10.2, 'MÖNCH', '4,110 m · 13,484 ft'],
     [11.2, 15, 'JUNGFRAU', '4,158 m · 13,642 ft'],
-    [16.2, END, 'MÜRREN', 'Bernese Oberland, Switzerland']
+    [17.6, 22, 'INTERLAKEN', 'Between Lake Thun and Lake Brienz'],
+    [23.4, END, 'NIEDERHORN', '1,963 m · 6,440 ft']
   ];
   const page = document.createElement('div');
   page.id = 'arrival';
