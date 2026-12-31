@@ -70,7 +70,9 @@ SW.careerUi = (() => {
     if ((C.alpsOf().cup || {}).unread) return SW.careerAlpsUi.results(fly); // (a day of the Jungfrau Cup)
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
-    const due = ['daily', 'alpsHello'].includes(C.card()) ? null : C.card(); // (those two are told at the set-up area: entered)
+    // (what waits at a thing in the van is told there: ui/van-home.js; and those two at the set-up area: entered)
+    const first = C.cards().find(key => !SW.vanHome.keeps(key)),
+      due = ['daily', 'alpsHello'].includes(first) ? null : first;
     // A new career opens at the set-up area: Dusty's hello and the great flying day (src/scenes/great-day.js), then a night, and on
     const { step, lesson, seen } = C.progress();
     if (due === 'welcome' && !step && !lesson && !seen.greatDay) {
@@ -97,7 +99,7 @@ SW.careerUi = (() => {
       return ensureWorld(fly, toMenu);
     }
     if (due) return showCard(due);
-    if (C.sitePickDue()) return PAGES.site();
+    if (C.sitePickDue() && !SW.vanHome.keeps('site')) return PAGES.site();
     const words = up.real ? SW.talkWords.brief(up.tutor) : isSchool(up) ? SW.talkWords.school(up) : [];
     if (words.length) return SW.talk.show(words, fly);
     close();
@@ -138,6 +140,7 @@ SW.careerUi = (() => {
     SW.careerLink.sync();
   }
   function entered() {
+    if (SW.vanHome.on()) return course(); // (they talk to you in there: ui/van-home.js)
     if (C.event() === 'wing') {
       SW.talk.queue(SW.talkWords.wingDay());
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
@@ -147,8 +150,11 @@ SW.careerUi = (() => {
     if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
     SW.talk.queue(SW.talkWords.today(skipTo)); // (a weather day, the ridge, a glass-off)
     if (C.soloChoice() && !C.look().seen.solo) SW.talk.queue(SW.talkWords.solo(soloPicked), () => C.readCard('solo'));
-    if (SW.vanHome.on() && !C.look().seen.van) SW.talk.queue(SW.talkWords.van(), () => C.readCard('van'));
     setTimeout(SW.talk.flush); // (after the weather report, as above)
+    course();
+  }
+  function course() {
+    if (!C.daily()) return;
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
@@ -543,12 +549,15 @@ SW.careerUi = (() => {
       SW.talkWords.startTour();
       return fly();
     }
-    const words = SW.talkWords.card(key);
-    words[words.length - 1].button = SW.careerCards.button(key);
+    tell(key, () => (key === 'h2' ? sleep(fly) : fly()));
+  }
+  // ...and then
+  function tell(key, then) {
+    const words = key === 'daily' ? SW.talkWords.daySystem() : SW.talkWords.card(key);
+    if (key !== 'daily') words[words.length - 1].button = SW.careerCards.button(key);
     SW.talk.show(words, () => {
       C.readCard(key);
-      if (key === 'h2') sleep(fly);
-      else fly();
+      then();
     });
   }
 
@@ -742,6 +751,7 @@ SW.careerUi = (() => {
     // AEROTOW at the set-up area: how high? Before the first tow Jordan teaches it (ui/talk-words.js)
     tow() {
       if (!C.towOpen()) return close();
+      if (SW.vanHome.keeps('tow') && C.cards().includes('tow')) return tell('tow', PAGES.tow); // (Jordan says hello, the first time)
       const { money: has } = C.look(),
         lines = C.TOWS.map((t, i) => {
           const why = C.stop(i);
@@ -1399,6 +1409,9 @@ SW.careerUi = (() => {
     quiet,
     draw,
     entered,
+    skipTo,
+    soloPicked,
+    tell,
     refit,
     planWords,
     setupLine,

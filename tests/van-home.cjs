@@ -43,7 +43,7 @@ function check(what, ok, got) {
     P.run(`$('ccBtns').lastElementChild.click()`);
     await P.wait(8);
   }
-  check('Dusty tells you about it, once', said.some(t => /Nice van/.test(t)) && !!s().seen.van, said);
+  check('Dusty tells you about it on one card, once', new Set(said).size === 1 && /Nice van/.test(said[0]) && !!s().seen.van, said);
   await P.wait(1);
   check('no buttons of the set-up area in there', P.run(`$('setup').hidden && !$('van').hidden`));
   const h = hour();
@@ -63,6 +63,10 @@ function check(what, ok, got) {
   };
   for (const [key, words] of Object.entries(opens)) {
     await use(key);
+    if (P.run(`!!$('ccBody').querySelector('.talk')`)) {
+      // (somebody has a word about it first: one card, then its page)
+      for (let i = 0; i < 2; i++) (await P.wait(8), P.run(`if ($('ccBody').querySelector('.talk')) $('ccBtns').children[0].click()`));
+    }
     check(`${key} opens its page`, P.run('SW.careerUi.open()') && words.test(title()), [tag(), title()]);
     check('...with no undefined in it', !/undefined|NaN|null/.test(P.text('#ccBody')), P.text('#ccBody'));
     if (key === 'radio') check('...with when to fly before the hours', /^When to fly/.test(P.text('#ccBody').trim()));
@@ -92,6 +96,7 @@ function check(what, ok, got) {
   await shut();
 
   await use('door');
+  for (let i = 0; i < 3 && P.run('SW.careerUi.open()'); i++) (P.run(`$('ccBtns').children[0].click()`), await P.wait(8));
   await P.wait(1);
   check('out of the door', !inside() && P.run(`state === 'setup' && !$('setup').hidden`));
   const stand = JSON.parse(P.run('JSON.stringify({ at: setupWalk.at, van: { x: E.world.setup.van.x, z: E.world.setup.van.z } })'));
@@ -138,6 +143,26 @@ function check(what, ok, got) {
     hour(),
     P.run('state')
   ]);
+  // Cards: what is due waits at the thing it is about, and a weather lesson is one card as you wake up and one as you step out
+  check(
+    'every card of the mountain days waits in the van',
+    P.run(
+      `'daily gift tow hgap ten thermals aero monkey vario free sport3 weekend xc comps promoted open alps'.split(' ').every(SW.vanHome.keeps)`
+    )
+  );
+  const pages = JSON.parse(
+    P.run(`{
+      const s = SW.career.progress();
+      s.wxDone = {}; delete s.seen.ridge;
+      store.set('career', JSON.stringify(s));
+      const was = SW.careerWeather.today;
+      SW.careerWeather.today = () => SW.careerWeather.LESSONS.find(l => l.key === 'ridge');
+      const T = SW.talkWords, all = [T.morning(() => {}), T.radio(() => {}), T.outside(() => {}), T.outside(() => {})].map(p => p.map(q => q.text));
+      SW.careerWeather.today = was;
+      JSON.stringify(all)
+    }`)
+  );
+  check('a weather lesson: one card in the morning, one at the door, each once', pages.map(p => p.length).join() === '1,0,1,0', pages);
   check('no errors', !P.errors.length, P.errors);
   console.log(failed ? `\n${failed} failed` : '\nall passed');
   process.exit(failed ? 1 : 0);

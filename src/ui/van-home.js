@@ -6,7 +6,8 @@
      on()        is there a van to live in: a career day of daily flying or a Wingman Weekend, at a site that has one (setup.van in the world's file)
      inside()    are you in it?
      arrive()    you come to the set-up area (stand() in ui/setup-area.js): outside, unless you moved the van itself (stay())
-     wake()      the day is set up: the first time each day you wake up in it
+     wake()      the day is set up: the first time each day you wake up in it, and somebody may say one thing
+     keeps(key)  does this career card wait in here?
      enter(), leave()   in and out, through a short fade
      stay()      the career is about to be set up anew, at another site: you are still in the van after that
      look(dt), frame(dt), draw()   the camera; the texts and tags; the picture. Once a frame each, in that order
@@ -21,35 +22,95 @@
 SW.vanHome = (() => {
   const C = SW.career,
     I = SW.vanInside,
+    T = SW.talkWords,
     box = $('van');
   const page = name => () => SW.careerUi.page(name);
-  // name: what it says, short: on the buttons of an upright phone, open: what a press does, off: is it not to be used now? dot: is there something new?, at: how
-  // far its tag stands from it, in window heights across and down
+  // cards: those of career mode (CARDS in modes/career.js) that wait there, told one at a time as you use it. name: what it says, short: on the buttons of an upright phone, open: what a press does, off: is it not to be used now? dot: is there something new?, at: how
+  // far its tag stands from it, in window heights across and down; tallAt: the same on an upright phone
   const SPOTS = {
-    door: { name: 'GO OUTSIDE', open: () => leave(), at: [0, 0.05], main: true },
-    radio: { name: 'WEATHER', open: () => SW.weatherReport.open(), dot: () => !SW.fullDay.heard(), at: [0, -0.07] },
-    stove: { name: 'BREAKFAST', short: 'STOVE', open: page('stove'), at: [0, -0.1] },
-    bed: { name: 'SLEEP', open: page('bed'), dot: () => C.look().energy < C.ENERGY.flight || SW.day.hour >= 18, at: [0.04, -0.01] },
-    work: { name: 'WORK', open: page('work'), off: () => !C.offHours(), dot: () => C.gigs(SW.day.hour).length > 0, at: [0, 0.1] },
-    map: { name: 'WHERE TO FLY', short: 'MAP', open: page('map'), at: [0.04, -0.06] },
-    book: { name: 'TASKS & LOGBOOK', short: 'TASKS', open: () => SW.careerUi.page(C.event() ? 'log' : 'tasks'), at: [0, -0.015] },
-    phone: { name: 'PHONE', open: page('phone'), off: () => !C.offHours(), dot: () => C.events().some(e => !e.why), at: [0.06, -0.02] },
+    door: {
+      name: 'GO OUTSIDE',
+      open: () => leave(),
+      cards: ['hgap'],
+      say: () => T.outside(SW.careerUi.soloPicked),
+      at: [0, 0.05],
+      tallAt: [0.03, 0.02],
+      main: true
+    },
+    radio: {
+      name: 'WEATHER',
+      open: () => SW.weatherReport.open(),
+      cards: ['daily', 'thermals'],
+      say: () => T.radio(SW.careerUi.skipTo),
+      dot: () => !SW.fullDay.heard(),
+      at: [0, -0.07],
+      tallAt: [0, 0.055]
+    },
+    stove: { name: 'BREAKFAST', short: 'STOVE', open: page('stove'), at: [0, -0.1], tallAt: [0, -0.05] },
+    bed: {
+      name: 'SLEEP',
+      open: page('bed'),
+      dot: () => C.look().energy < C.ENERGY.flight || SW.day.hour >= 18,
+      at: [0.04, -0.01],
+      tallAt: [0, 0]
+    },
+    work: {
+      name: 'WORK',
+      open: page('work'),
+      cards: ['promoted'],
+      off: () => !C.offHours(),
+      dot: () => C.gigs(SW.day.hour).length > 0,
+      at: [0, 0.1],
+      tallAt: [0, 0.03]
+    },
+    map: {
+      name: 'WHERE TO FLY',
+      short: 'MAP',
+      open: page('map'),
+      cards: ['alps'],
+      dot: () => C.siteOpen() && !C.look().seen.hensons,
+      at: [0.04, -0.06],
+      tallAt: [0, -0.04]
+    },
+    book: {
+      name: 'TASKS & LOGBOOK',
+      short: 'TASKS',
+      open: () => SW.careerUi.page(C.event() ? 'log' : 'tasks'),
+      cards: ['ten', 'aero', 'monkey', 'free', 'xc'],
+      at: [0, -0.015],
+      tallAt: [-0.03, 0.02]
+    },
+    phone: {
+      name: 'PHONE',
+      open: page('phone'),
+      cards: ['sport3', 'weekend', 'comps', 'open'],
+      off: () => !C.offHours(),
+      dot: () => C.events().some(e => !e.why),
+      at: [0.06, -0.02],
+      tallAt: [0.03, 0.02]
+    },
     gear: {
       name: 'GLIDER & GEAR',
       short: 'GLIDER',
       open: page('garage'),
+      cards: ['gift', 'vario'],
       off: () => !C.offHours(),
       dot: () => !!wing().broken || !!wing().torn,
-      at: [0, -0.01]
+      at: [0, -0.01],
+      tallAt: [0, 0]
     }
   };
-  const HOME = { eye: [0, 1.42, 0.62], aim: [-0.06, 1.03, -2.2], fov: 58, tall: 72, wide: 52 }, // m in the van; deg: the view, on an upright and on a very wide screen
+  const HOME = { eye: [0, 1.42, 0.62], aim: [-0.06, 1.03, -2.2], fov: 58, wide: 52 }, // m in the van; deg: the view, and that on a very wide screen
+    // On an upright screen you stand farther back, and the view is as wide as it takes to see everything from the door to the radio: across, deg
+    TALL = { eye: [0, 1.6, 1.55], aim: [-0.06, 0.95, -2.2], across: 47, least: 60 },
     FLOOR = 0.62, // m: its floor over the ground it stands on
     MIDDLE = 1, // m: how far the origin of its inside is in front of its middle
     OUT = 2.1, // m from its middle to where you stand when you step out
     TURN = 0.75, // rad: how far you look to either side
     EASE = 6; // 1/s: how fast you turn to what you use
   const wing = () => C.look().wings[C.look().fly] || {};
+  const isTall = () => window.innerWidth < window.innerHeight,
+    home = () => (isTall() ? TALL : HOME);
   const place = () => E.world && E.world.setup && E.world.setup.van;
   const on = () => !!SW.FEAT.vanHome && C.on() && SW.day.on && !!place() && !!place().body && (C.daily() || C.event() === 'wing');
   let within = false,
@@ -69,8 +130,8 @@ SW.vanHome = (() => {
     if (isIn) {
       I.build();
       eye = eye || new THREE.PerspectiveCamera(HOME.fov, 1, 0.05, 60);
-      eye.position.set(...HOME.eye);
-      gaze.set(...HOME.aim);
+      eye.position.set(...home().eye);
+      gaze.set(...home().aim);
     }
     const v = place();
     if (v && v.body) v.body.visible = !isIn;
@@ -80,7 +141,11 @@ SW.vanHome = (() => {
     staying = false;
   };
   function wake() {
-    if (on() && C.wakes()) be(true);
+    if (!on() || !C.wakes()) return;
+    be(true);
+    // (one page at the most as you wake up: the rest waits at the things in here)
+    SW.talk.queue(T.morning(SW.careerUi.skipTo));
+    setTimeout(SW.talk.flush);
   }
   const enter = () => {
     if (!on() || inside() || state !== 'setup' || SW.careerUi.open()) return;
@@ -111,7 +176,7 @@ SW.vanHome = (() => {
     const v = place(),
       w = window.innerWidth || 1,
       h = window.innerHeight || 1,
-      tall = w < h,
+      tall = isTall(),
       s = using && I.spots[using];
     // a drag turns your head, and it stays where you let go
     updateLook(dt, { yaw: 1, up: 0.5, down: 0.5 }, 0);
@@ -125,10 +190,10 @@ SW.vanHome = (() => {
       _at.copy(s.at);
     } else {
       const a = clamp(turned.x + camLook.yawS, -TURN, TURN),
-        [ex, ey, ez] = HOME.eye,
-        [ax, ay, az] = HOME.aim,
+        [ex, ey, ez] = home().eye,
+        [ax, ay, az] = home().aim,
         dz = az - ez;
-      _to.set(ex, ey, ez + (tall ? 0.13 : 0));
+      _to.set(ex, ey, ez);
       _at.set(
         ex + ax * Math.cos(a) - dz * Math.sin(a),
         ay + clamp(turned.y + camLook.pitS, -0.5, 0.4) * 3 - (h < 480 ? 0.24 : 0),
@@ -142,7 +207,11 @@ SW.vanHome = (() => {
     eye.up.set(0, 1, 0);
     eye.lookAt(gaze);
     eye.aspect = w / h;
-    eye.fov = tall ? HOME.tall : w / h > 2 ? HOME.wide : HOME.fov;
+    eye.fov = tall
+      ? Math.max(TALL.least, (2 * Math.atan(Math.tan((TALL.across * DEG) / 2) / eye.aspect)) / DEG)
+      : w / h > 2
+        ? HOME.wide
+        : HOME.fov;
     eye.updateProjectionMatrix();
     eye.updateMatrixWorld();
     // the game's camera at the same place in the world
@@ -175,11 +244,22 @@ SW.vanHome = (() => {
     $('vanTags').append(b);
     tags[key] = b;
   }
+  const waiting = (cards = []) => C.cards().find(key => cards.includes(key));
   const may = key => !SPOTS[key].off || !SPOTS[key].off();
   function use(key) {
     if (!inside() || state !== 'setup' || SW.careerUi.open() || !may(key)) return;
-    SPOTS[key].open();
-    if (key !== 'door' && SW.careerUi.open()) using = key;
+    const { open, cards = [], say } = SPOTS[key],
+      due = waiting(cards),
+      go = () => {
+        open();
+        if (key !== 'door' && SW.careerUi.open()) using = key;
+      };
+    using = key === 'door' ? null : key;
+    // What somebody has to say about it comes first, one thing each time you use it
+    if (due) return SW.careerUi.tell(due, go);
+    const words = say ? say() : [];
+    if (words.length) SW.talk.show(words, go);
+    else go();
   }
   const ray = new THREE.Raycaster();
   function pick(x, y) {
@@ -193,7 +273,7 @@ SW.vanHome = (() => {
   };
   $('c').addEventListener('pointermove', e => (mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null));
   $('c').addEventListener('pointerleave', () => (mouse = null));
-  $('btnVanOut').addEventListener('click', leave);
+  $('btnVanOut').addEventListener('click', () => use('door'));
 
   // What stands in the way of a flight, else when to fly
   function plan() {
@@ -205,11 +285,11 @@ SW.vanHome = (() => {
   let planned = { at: -1, words: '' };
   function place2d(key, w, h) {
     const b = tags[key],
-      { at } = SPOTS[key];
+      at = SPOTS[key][w < h ? 'tallAt' : 'at'];
     _to.copy(I.spots[key].at).project(eye);
     const wide = b.offsetWidth,
       x = clamp(((_to.x + 1) / 2) * w - wide / 2 + at[0] * h, 6, w - wide - 6),
-      y = clamp(((1 - _to.y) / 2) * h - 22 + at[1] * h, 6, h - (h < 480 ? 100 : 130));
+      y = clamp(((1 - _to.y) / 2) * h - 22 + at[1] * h, 6, h - (h < 480 || w < h ? 100 : 130));
     b.style.transform = _to.z < 1 ? `translate(${Math.round(x)}px,${Math.round(y)}px)` : 'translate(-999px,0)';
   }
   function frame() {
@@ -238,7 +318,7 @@ SW.vanHome = (() => {
     for (const [key, b] of Object.entries(tags)) {
       b.hidden = !may(key);
       if (b.hidden) continue;
-      b.classList.toggle('dot', !!SPOTS[key].dot && SPOTS[key].dot());
+      b.classList.toggle('dot', !!waiting(SPOTS[key].cards) || (!!SPOTS[key].dot && SPOTS[key].dot()));
       place2d(key, w, h);
     }
   }
@@ -250,5 +330,24 @@ SW.vanHome = (() => {
     I.live({ t: performance.now() / 1000, brew: h < 11 && !C.eaten('coffee'), eggs: C.eaten('eggs') && h < 11, lit: using || under });
     I.draw(eye);
   }
-  return { on, inside, arrive, wake, enter, leave, stepOut, stay: () => (staying = inside()), look, frame, draw, tap, use, spots: SPOTS };
+  // Is this card one that waits in here (or at the tug), and not in the way of the day? 'site': where to fly, which is on the map
+  const KEEPS = ['site', 'tow', ...Object.values(SPOTS).flatMap(s => s.cards || [])];
+  const keeps = key => !!SW.FEAT.vanHome && !C.abroad() && KEEPS.includes(key);
+  return {
+    on,
+    keeps,
+    inside,
+    arrive,
+    wake,
+    enter,
+    leave,
+    stepOut,
+    stay: () => (staying = inside()),
+    look,
+    frame,
+    draw,
+    tap,
+    use,
+    spots: SPOTS
+  };
 })();

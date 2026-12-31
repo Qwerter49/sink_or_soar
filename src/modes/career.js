@@ -1674,11 +1674,12 @@
     ['alpsSummit', s => Alps.open(s, 'schilthorn')],
     ['alpsCup', s => Alps.cupOpen(s)]
   ];
-  function card() {
-    const s = read(),
-      due = s.event && !s.event.over ? null : (abroad(s) ? ALPS_CARDS : CARDS).find(([key, when]) => !s.seen[key] && when(s));
-    return due ? due[0] : null;
+  function cards() {
+    const s = look();
+    if (s.event && !s.event.over) return [];
+    return (abroad(s) ? ALPS_CARDS : CARDS).filter(([key, when]) => !s.seen[key] && when(s)).map(([key]) => key);
   }
+  const card = () => cards()[0] || null;
 
   /* ---------- Your own menu picks, while a career flight is on ---------- */
   const PICKS = ['world', 'mode', 'glider', 'gliderHills'];
@@ -2029,6 +2030,7 @@
       }),
     dev,
     card,
+    cards,
     skipSchool,
     readCard: key => change(s => (s.seen[key] = 1)),
     progress: read,

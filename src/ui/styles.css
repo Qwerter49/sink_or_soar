@@ -2635,53 +2635,35 @@ body.bar2.coarse #h2R {
   border-radius: 50%;
   background: var(--rust);
 }
-/* Upright: too narrow for tags on the things, so they are buttons over the line at the bottom */
+/* Upright: short names on the things themselves, and the line at the bottom without its button (the door is there to tap) */
 @media (max-aspect-ratio: 1/1) {
-  #vanTags {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: calc(96px + var(--sab));
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-  }
-  .vanTag {
-    position: static;
-    transform: none !important;
-  }
-  .vanTag.main {
-    display: none;
-  }
-  .vanTag span {
-    display: grid;
-    place-items: center;
-    min-height: 46px;
-    padding: 2px;
-    border-radius: 8px;
-    font-size: 19px;
-  }
-  .vanTag span::before,
   .vanTag i {
     display: none;
   }
   .vanTag u {
     display: block;
   }
+  .vanTag {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .vanTag span {
+    padding: 6px 9px 5px 18px;
+    font-size: clamp(18px, 4.9vw, 28px);
+  }
+  .vanTag span::before {
+    left: 7px;
+  }
   #vanFoot {
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + var(--sab));
-    transform: none;
-    width: auto;
-    max-width: none;
-    min-height: 74px;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 8px 8px 14px;
+    padding: 9px 16px;
+    pointer-events: none;
   }
   #vanFoot p {
     font-size: 14px;
+    text-align: center;
+  }
+  #btnVanOut {
+    display: none;
   }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {

@@ -172,14 +172,6 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
-      id: 'weather-first',
-      builds: 'Build 730',
-      title: 'Weather report: when to fly comes first',
-      do: 'Tap the radio in the van, on the phone too.',
-      look: 'Do you see when to fly at once, without turning a page?',
-      run: () => career('free', s => read(s, ...ALL_CARDS))
-    },
-    {
       id: 'golden',
       group: 'world',
       order: 20,
@@ -241,6 +233,19 @@
       do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Go upright and prone again (Space), then fly close past a cloud and roll left and right.',
       look: 'Does the pod keep a clean outline? Do the cloud edges and the sky behind the wing stay clean?',
       run: () => air('l7500')
+    },
+    {
+      id: 'van-quiet',
+      group: 'must',
+      order: 24,
+      mins: 3,
+      phone: true,
+      chose: 'The cards of the people you meet are cut to one to three short pages, and each waits at its thing in the van.',
+      builds: 'Builds 730, 734',
+      title: 'The van: one card, then you tap things',
+      do: 'On the phone, held upright. Wake up in the van as a new pilot, then tap everything with a red dot. The radio has the weather.',
+      look: 'Is one card in the morning few enough? Do you see when to fly at once? Does each word come at the right thing? Can you hit everything with a thumb?',
+      run: () => career('daily', s => (read(s, 'welcome', 'h1', 'h2', 'mountain'), ['van', 'daily', 'gift'].forEach(k => delete s.seen[k])))
     },
     {
       id: 'van-home',

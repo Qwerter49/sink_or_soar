@@ -2,10 +2,10 @@
 
 Career mode's home, asked for by the owner on 2026-12-31: a starting menu for the day like the tent in the game Cairn, set in a converted Sprinter. Everything a day needs is decided in the van, so that the mountain is only for flying. On DEV only, behind `SW_FEATURES.vanHome` (docs/DEV-ONLY.md).
 
-| Step | State |
-| --- | --- |
-| 1. The van parked at the set-up area, along the road; the line for the ramp goes the other way | Build 713: `src/render/van.js`, `setup.van`, `setup.rigs` and `setup.line` in `src/world/worlds/lookout-launch.js` |
-| 2. Its inside, and everything you do in it | Build 717: `src/ui/van-home.js`, `src/render/van-inside.js`, the pages `bed`, `stove`, `map`, `phone` and `garage` in `src/ui/career-ui.js` |
+| Step                                                                                           | State                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The van parked at the set-up area, along the road; the line for the ramp goes the other way | Build 713: `src/render/van.js`, `setup.van`, `setup.rigs` and `setup.line` in `src/world/worlds/lookout-launch.js`                          |
+| 2. Its inside, and everything you do in it                                                     | Build 717: `src/ui/van-home.js`, `src/render/van-inside.js`, the pages `bed`, `stove`, `map`, `phone` and `garage` in `src/ui/career-ui.js` |
 
 ## What the owner decided
 
@@ -16,17 +16,23 @@ Career mode's home, asked for by the owner on 2026-12-31: a starting menu for th
 
 ## What is where
 
-| In the van | What it opens |
-| --- | --- |
-| Radio | the weather report |
-| Bed | rest an hour, rest until the evening, end the day |
-| Stove | eggs (20 energy, $6, 20 minutes) and coffee (10 energy, $2, 10 minutes), each once a day |
-| Job board | work |
-| Map | Lookout, Henson's Gap or the plane to Switzerland (docs/ALPS-TRIP.md), before the first flight of the day |
-| Notebook | tasks and logbook |
-| Phone | events, the shop, a payment plan |
-| Under the bed | repairs, the workshop, which glider you fly |
-| Door | out to the set-up area |
+| In the van    | What it opens                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Radio         | the weather report                                                                                        |
+| Bed           | rest an hour, rest until the evening, end the day                                                         |
+| Stove         | eggs (20 energy, $6, 20 minutes) and coffee (10 energy, $2, 10 minutes), each once a day                  |
+| Job board     | work                                                                                                      |
+| Map           | Lookout, Henson's Gap or the plane to Switzerland (docs/ALPS-TRIP.md), before the first flight of the day |
+| Notebook      | tasks and logbook                                                                                         |
+| Phone         | events, the shop, a payment plan                                                                          |
+| Under the bed | repairs, the workshop, which glider you fly                                                               |
+| Door          | out to the set-up area                                                                                    |
+
+On an upright phone you stand farther back, so that everything from the door to the radio is in view, and you tap the things themselves.
+
+## Who talks to you
+
+The owner, 2026-12-31: far too many cards as you first get in. So one short card at the most as you wake up (`morning()` in `src/ui/talk-words.js`). Every other career card waits at the thing it is about, with a red dot on its tag, and is told when you use it, one at a time: `cards` in SPOTS (`src/ui/van-home.js`). Jordan waits at AEROTOW. How to fly the day's new weather, and who takes the bar, come as you step out. A new card in `CARDS` (`src/modes/career.js`) needs its place in SPOTS, or it stands in the way of the day.
 
 Outside stay the ramp, the tug, setting up your glider, the storage boxes, the posters and gear at the office, and the other pilots.
 
