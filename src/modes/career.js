@@ -37,17 +37,13 @@
   // A lesson: which hill, the wind level (0 calm, 1 weak), whether only a landing on your feet passes it, and what the pilot is told to do
   const lesson = (name, hill, wind, feet, task) => ({ name, hill, wind, feet, task });
   const SMALL_HILL = [
-    lesson('First flight', 'small', 0, true, 'Run it off, hands light, and land on your feet.'),
-    lesson('A little wind', 'small', 1, true, 'The same with a light wind up the slope.')
+    lesson('First flight', 'small', 0, true, 'Run it off, hands light, and land on your feet.')
   ];
   const BIG_HILL = [
     lesson('From the big hill', 'big', 0, false, 'Fly straight at the middle barrel.'),
-    lesson('45 left', 'big', 0, false, 'Turn to the barrel 45 degrees left.'),
-    lesson('45 right', 'big', 0, false, 'Turn to the barrel 45 degrees right.'),
     lesson('90 left', 'big', 0, false, 'Turn to the barrel 90 degrees left.'),
     lesson('90 right', 'big', 0, false, 'Turn to the barrel 90 degrees right.'),
-    lesson('S turn', 'big', 0, false, 'Turn 45 left, then 45 right.'),
-    lesson('Speed run', 'big', 0, false, 'Pull the bar in a little for 3 seconds, then let it out to land.')
+    lesson('S turn', 'big', 0, false, 'Turn 45 left, then 45 right.')
   ];
   // tasks: of a morning's upright flight and its prone one (career-tasks.js SCHOOL)
   const STEPS = [
@@ -283,11 +279,16 @@
   });
   /* Saves of older builds have no `rules`.
      Before Build 566 a vario came for free after ten flights: who had it keeps a vario.
+     Before Build 694 the hills had nine lessons (modes/lessons.js): the place in them is turned into the place among the five.
      Before Build 565 a save had one glider of each make, { used: 1 } when it was bought used, and called the aero down tubes `base`. */
-  const RULES = 566;
+  const RULES = 694,
+    STILL = [0, 2, 5, 6, 7]; // the old lessons that are still here
   function upToDate(s) {
-    if (s.rules) return s;
+    if (s.rules >= RULES) return s;
+    const old = !s.rules;
     s.rules = RULES;
+    if (s.step === 0) s.lesson = Math.min(STILL.filter(n => n < s.lesson).length, STILL.length - 1); // (the last one is always still to fly)
+    if (!old) return s;
     if (s.flights >= TEN_AT) s.kit.vario = 1;
     for (const [k, w] of Object.entries(s.wings)) {
       if ('base' in w) {
@@ -1288,7 +1289,7 @@
     ownFalcon = () => ({ school: { h: 0, broken: 0 }, falcon: withParts('falcon') });
   const STAGES = [
     ['start', 'The welcome card', {}],
-    ['h1', 'H1, the big hill', { lesson: 2 }],
+    ['h1', 'H1, the big hill', { lesson: 1 }],
     ['h2', 'H2, first mountain flight', { step: 1, day: 2 }],
     ['prone', 'First prone flight', { step: 1, day: 2, upright: true, flights: 1 }],
     ['falcon', 'The Falcon at Lookout', { step: 3, day: 3, flights: 2 }],

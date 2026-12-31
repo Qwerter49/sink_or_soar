@@ -43,37 +43,26 @@ SW.talkWords = (() => {
       'First one: run with the wings level and let her lift you. Just above the grass, push all the way out. That’s the flare. Land on your feet.'
     ],
     [
-      'Little breeze today. Feel that? Wind up the slope means you’re flying sooner and landing slower. Nature’s doing you a solid.',
-      'Same deal as before: wings level, hands soft, push out right over the grass.'
-    ],
-    [
       'Big hill! Breathe. The marker shows the barrel you want. Now, turning: you don’t twist the bar, you move your body toward where you wanna go. The wing banks, and then it turns.',
       'To stop turning, shift back the other way till the wings are level. Today just go straight at the middle barrel. Tiny corrections, early.'
     ],
     [
-      'Here’s the secret about speed, dude: a slow wing is a lazy wing. Near its slowest it hardly rolls at all.',
-      'So pull in a touch first, then lean left. Level your wings when you’re pointed at the barrel, not after. Land facing it.'
-    ],
-    ['Same groove, other side. Pull in a little, weight right, look at your barrel. Then ease back to level and let her glide.'],
-    [
-      'Ninety degrees to the left, past the trees. That’s a longer turn, so start once you’re clear of the trees and keep that bit of speed on.',
+      'Turns now. A slow wing is a lazy wing, so pull in a touch first, then lean left. Level your wings when you’re pointed at the barrel, not after.',
+      'Ninety degrees to the left, past the trees. That’s a long turn, so start once you’re clear of them and keep that bit of speed on.',
       'In a turn the wing works harder and sinks a bit more. Don’t push out to stop it. Just ride it, then level.'
     ],
     ['Ninety to the right. Get turning early, nice and smooth, and be level before you’re low. Wings level near the ground, always.'],
     [
       'The S turn. Left, hold it, then right. Rolling from one bank to the other takes a while, so it needs speed.',
       'Pull in, lean left, count one, lean right. Level, then flare. It’s like dancing, man.'
-    ],
-    [
-      'Last one. Pull in and feel her go: more wind noise, more sink, and way snappier in the roll. That speed is your control on approach.',
-      'Hold it a few seconds, then let the bar out and bleed it off before you flare. Too much, too low, and you plow.'
     ]
   ];
   function brief(n) {
     const pages = BRIEF[n] || [];
+    if (!pages.length) return [];
     // (a new career met him the day before, at the set-up area)
     const met = !n && SW.career.progress().seen.greatDay ? [pages[0].replace(HI, ''), ...pages.slice(1)] : pages;
-    return once(`brief${n}`) ? dusty(...met) : [];
+    return once(`brief:${SW.lessons.LESSONS[n].name}`) ? dusty(...met) : [];
   }
   // Before a morning at school on the mountain (f: SW.career.next())
   function school(f) {

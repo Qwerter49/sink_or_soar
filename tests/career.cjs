@@ -57,7 +57,7 @@ const act = P => ({
   },
   // astray: fly at the barrel this many degrees round from the one that is asked for
   async end(landKind, crash, astray = 0) {
-    // (a lesson of the tutorial that judges the flying: fly what it asks, wings level. The S turn's first leg, or the speed run's bar, come first)
+    // (a lesson of the tutorial that judges the flying: fly what it asks, wings level. The S turn's first leg comes first)
     P.run(`{ const n = SW.lessons.current(), l = n === null ? null : SW.lessons.LESSONS[n];
       if (l && !l.feet) {
         const fly = (turn, t, bar) => { const st = E.world.start, a = turn * DEG;
@@ -66,7 +66,6 @@ const act = P => ({
           S.pos.set(b.x - 2 * S.vel.x, S.pos.y, b.z - 2 * S.vel.z);
           S.q.setFromEuler(new THREE.Euler(0, Math.atan2(-S.vel.x, -S.vel.z), 0, 'YXZ')); S.airT = t; input.pitch = bar; SW.lessons.track(); };
         if (l.via) { fly(l.via, 1, 0); fly(l.via, 2.5, 0); }
-        if (l.speed) { for (let t = 1; t <= 4; t++) fly(0, t, 0.2); }
         fly((l.turn || 0) + ${astray}, 10, 0);
       } }`);
     P.run(`S.landKind = ${JSON.stringify(landKind)}; crashCause = ${JSON.stringify(crash || '')};`);
@@ -112,7 +111,7 @@ const PARTS = {
   async order() {
     const P = open({ windLevel: 3 }),
       A = act(P);
-    check('CAREER is on the home page', P.shows('#btnCareer') && /lesson 1 of 9/.test(P.text('#careerSub')), P.text('#careerSub'));
+    check('CAREER is on the home page', P.shows('#btnCareer') && /lesson 1 of 5/.test(P.text('#careerSub')), P.text('#careerSub'));
     const cards = await A.fly();
     check('the welcome card comes first', cards.join() === 'welcome', cards);
     let n = A.now();
@@ -132,24 +131,20 @@ const PARTS = {
     await A.end('perfect');
     check('on your feet passes', P.text('#resTitle') === 'Passed' && A.save().lesson === 1, P.text('#resSub'));
     await A.fly('#btnAgain');
-    n = A.now();
-    check('the second lesson has a little wind', n.wind === 1 && n.hill === 'small', n);
-    await A.end('firm');
-    await A.fly('#btnAgain');
     check('the H1 card has been read', A.save().seen.h1 === 1);
     check('then the big hill', A.now().hill === 'big' && A.now().wind === 0, A.now());
     await A.end(null, 'ground');
-    check('a crash does not pass', A.save().lesson === 2);
+    check('a crash does not pass', A.save().lesson === 1);
     await A.fly('#btnAgain');
-    for (let i = 2; i < 8; i++) {
+    for (let i = 1; i < 4; i++) {
       await A.end('wheels');
       await A.fly('#btnAgain');
     }
     await A.end('loop');
-    check('a lesson is not passed with a ground loop', A.save().lesson === 8, A.save());
+    check('a lesson is not passed with a ground loop', A.save().lesson === 4, A.save());
     await A.fly('#btnAgain');
     await A.end('wheels');
-    check('after the ninth it is off to Lookout', A.save().step === 1 && P.text('#btnAgain') === 'TO LOOKOUT', [
+    check('after the fifth it is off to Lookout', A.save().step === 1 && P.text('#btnAgain') === 'TO LOOKOUT', [
       A.save(),
       P.text('#btnAgain')
     ]);
