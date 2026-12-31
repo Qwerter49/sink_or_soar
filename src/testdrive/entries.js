@@ -7,7 +7,8 @@
              Without one it shows under JUST LANDED, right after the quick pass.
      order   a number, low first within its group. Leave gaps (10, 20, ...). Without one it goes to the end of the group.
      mins    how long trying it takes (2 if left out), for the times on the first page.
-     max     true: needs the computer on Max. phone: true: worth trying on the phone too.
+     max     true: only for a step that judges the Max graphics: it loads on Max and goes to the group for those, at the end. Others load in High.
+     gfx     another level for a step that needs one ('low', 'ultra'). phone: true: worth trying on the phone too.
      chose   what Claude decided without asking Jay, in a sentence, so that Jay can say no.
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, skipToFinal, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
@@ -280,7 +281,6 @@
       group: 'world',
       order: 20,
       mins: 10,
-      max: true,
       builds: 'Build 725',
       title: 'Golden Hour',
       do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is the GOLDEN HOUR tile on the home page. What you win here is not kept.',
@@ -292,7 +292,6 @@
       group: 'world',
       order: 10,
       mins: 10,
-      max: true,
       builds: 'Build 725',
       title: 'Scenic Route',
       do: 'GO opens its first screen. Press SET OUT. Outside this test it is the SCENIC ROUTE tile on the home page. What you find here is not kept.',
@@ -304,7 +303,6 @@
       group: 'world',
       order: 30,
       mins: 10,
-      max: true,
       builds: 'Build 725',
       title: 'Swiss launches',
       do: 'You stand on the launch at Mürren. Fly it, then pick Schilthorn and Männlichen in CUSTOM FLIGHT, and one of their tasks.',
@@ -320,7 +318,7 @@
       max: true,
       builds: 'Build 737',
       title: 'The Swiss Alps on Max',
-      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch at Mürren, fly along the walls of the Lauterbrunnen valley and over the villages.',
+      do: 'Opens on Max. Launch at Mürren, fly along the walls of the Lauterbrunnen valley and over the villages.',
       look: 'Do rock, snow, houses, rivers, waterfalls and the low clouds along the slopes look real? Does it stay smooth? A few seconds after the start the ground gets its photos: is that in your way?',
       saved: { world: 'murren' },
       run: ramp
@@ -347,7 +345,7 @@
       max: true,
       builds: 'Builds 741, 742',
       title: 'Trees farther out on Max',
-      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch, fly low along the ridge, then climb or leave the ridge and look down.',
+      do: 'Opens on Max. Launch, fly low along the ridge, then climb or leave the ridge and look down.',
       look: 'Do you still see a circle of trees loading around you? Do the mountainsides farther off look like woods? Is it as smooth as before?',
       run: () => air('l1000')
     },
@@ -359,7 +357,7 @@
       max: true,
       builds: 'Build 720',
       title: 'Ghosts in the clouds and on the pod',
-      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Go upright and prone again (Space), then fly close past a cloud and roll left and right.',
+      do: 'Opens on Max. Go upright and prone again (Space), then fly close past a cloud and roll left and right.',
       look: 'Does the pod keep a clean outline? Do the cloud edges and the sky behind the wing stay clean?',
       run: () => air('l7500')
     },
@@ -402,7 +400,7 @@
       max: true,
       builds: 'Builds 684, 716',
       title: 'Max: switch in flight, sharp at launch',
-      do: 'Computer only. On the ramp pause (P or Esc), GRAPHICS, pick Max under LEVEL, BACK. Launch and watch the ramp and trees below.',
+      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra under LEVEL, BACK, then Max again the same way. Launch and watch the ramp and trees below.',
       look: 'The flight goes on after picking Max (the first time can take a minute). Ground and trees stay sharp. Flicker in leaves on fast turns?',
       run: ramp
     },
@@ -492,7 +490,6 @@
       group: 'world',
       order: 40,
       mins: 10,
-      max: true,
       builds: 'Build 711, 718',
       title: 'Florida: Paradise Airsports and the Green Swamp',
       do: 'Tow up, find a thermal, climb to 7,500 ft and run under the clouds to the south. Then pick Round the Green Swamp on the menu.',
@@ -527,7 +524,6 @@
       group: 'must',
       order: 60,
       mins: 3,
-      max: true,
       builds: 'Build 726',
       title: 'Set up your glider, animated (PC)',
       do: 'Same place, same glider. Press once, or click the bag, and watch it set up. Press again to hurry it. SET-UP at the top right switches between this and the three presses.',

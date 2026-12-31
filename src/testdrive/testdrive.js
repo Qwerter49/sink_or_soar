@@ -2,6 +2,8 @@
    Temporary: it goes away once everything is confirmed (docs/DEV-ONLY.md, Removing the test menu). Never on production.
    The run goes group by group (GROUPS), and in each by the entry's order. START or CONTINUE takes the next step that is not marked; PHONE STEPS
    and TO DECIDE run only the entries marked phone: true, or with a choice Claude made (chose). Marks are kept per device: COPY RESULTS on each.
+   Graphics: a step loads in High, which is quick, unless it is marked max: true (or names a level, gfx); those come last, in a group of their own.
+   Only the in-memory copy is set, so your own setting is what you have again outside a step. A level picked during a step is kept for that step.
 
    Your saves are never touched. While a test is open (a mark in sessionStorage) the whole page runs on a copy of localStorage that lives in memory
    and is thrown away with the page: the game reads and writes it as usual. Every test, and EXIT, loads the page afresh. Only the marks you give are
@@ -18,13 +20,16 @@
     RESULTS = 'groundhorny.testdrive.results', // { id: { ok, note, build } }
     AT = 'groundhorny.testdrive.at', // the step opened last, for CONTINUE
     PASS = 'sw.testdrive.pass', // sessionStorage: 'phone' or 'decide' while only those steps are run
+    GFX = 'sw.testdrive.gfx', // sessionStorage: { id, values } the graphics picked by hand during the step that is open
+    GFX_KEYS = ['gfx', 'gfxFx', 'gfxOwn', 'profile'].map(k => 'groundhorny.' + k),
     // the run's groups, in order. 'new' is for entries that name none, so that they are seen.
     GROUPS = [
       ['must', 'Must try'],
       ['new', 'Just landed'],
       ['career', 'Career, start to end'],
       ['world', 'Maps, modes, graphics'],
-      ['flying', 'Flying and gliders']
+      ['flying', 'Flying and gliders'],
+      ['max', 'Max graphics, computer only'] // (every entry with max: true, so that the level changes once)
     ],
     PASSES = { phone: c => c.phone, decide: c => c.chose },
     real = (() => {
@@ -43,15 +48,21 @@
 
   // The copy the game runs on while a test is open. false: it could not be put in place, and no test may run.
   function sandbox() {
-    const copy = new Map();
+    const copy = new Map(),
+      // (a change of the graphics made while the step is open outlasts a reload of it: START OVER, or a level that needs one)
+      picked = (k, v) => {
+        if (!TD.watching || !GFX_KEYS.includes(k)) return;
+        TD.picks[k] = v;
+        sessionStorage.setItem(GFX, JSON.stringify({ id, values: TD.picks }));
+      };
     for (let i = 0; i < real.length; i++) {
       const k = real.key(i);
       copy.set(k, real.getItem(k));
     }
     const methods = {
       getItem: k => (copy.has(k) ? copy.get(k) : null),
-      setItem: (k, v) => copy.set(k, String(v)),
-      removeItem: k => copy.delete(k),
+      setItem: (k, v) => (picked(k, String(v)), copy.set(k, String(v))),
+      removeItem: k => (picked(k, null), copy.delete(k)),
       key: i => [...copy.keys()][i] ?? null,
       clear: () => copy.clear(),
       get length() {
@@ -69,6 +80,7 @@
     }
     return window.localStorage === stand;
   }
+  const TD = (window.TEST_DRIVE = { watching: false, picks: {} });
   const safe = id ? sandbox() : false;
   if (id && !safe) session.set(MARK, null);
 
@@ -86,10 +98,11 @@
     real.setItem(RESULTS, JSON.stringify(all));
   }
 
-  const TD = (window.TEST_DRIVE = { current: safe ? id : null, results, mark });
+  Object.assign(TD, { current: safe ? id : null, results, mark });
   // Load the page again: on test `key`, or (none) as it normally is.
   function go(key, list) {
     session.set(MARK, key || null);
+    if (key !== id) session.set(GFX, null);
     session.set(OPEN, list ? '1' : null);
     const url = location.href.replace(/([?&])test(=[^&#]*)?(&|$)/, '$1').replace(/[?&]$/, '');
     if (url === location.href) location.reload();
@@ -111,6 +124,22 @@
     if (!s.getItem(g + 'callsign')) s.setItem(g + 'callsign', 'Test Pilot');
     for (const [k, v] of Object.entries({ world: 'lookout', mode: 'free', dayKind: 'mid', windLevel: 1, glider: 'sport', ...t.saved }))
       s.setItem(g + k, String(v));
+    // the step's graphics, over your own: the level as it comes, without settings changed by hand
+    for (const k of ['gfxOwn', 'gfxDev', 'gfxBoot', 'profile']) s.removeItem(g + k);
+    s.setItem(g + 'gfx', t.max ? 'max' : t.gfx || 'high');
+    s.setItem(g + 'gfxFx', '0');
+    s.setItem(g + 'gfxUltra', '1'); // (or a saved High becomes Ultra: ui/menus.js)
+    let before = null;
+    try {
+      before = JSON.parse(session.get(GFX));
+    } catch (e) {
+      /* nothing picked */
+    }
+    TD.picks = before && before.id === t.id ? before.values : {};
+    for (const [k, v] of Object.entries(TD.picks)) v == null ? s.removeItem(k) : s.setItem(k, v);
+    if (document.readyState === 'complete') TD.watching = true;
+    // (not before the game has read and tidied its own settings)
+    else window.addEventListener('load', () => (TD.watching = true));
   };
 
   /* ---------- The screens ---------- */
@@ -127,7 +156,7 @@
     return b;
   };
 
-  const groupOf = c => (GROUPS.some(g => g[0] === c.group) ? c.group : 'new'),
+  const groupOf = c => (c.max ? 'max' : GROUPS.some(g => g[0] === c.group) ? c.group : 'new'),
     groupName = key => GROUPS.find(g => g[0] === key)[1],
     orderOf = c => (Number.isFinite(c.order) ? c.order : 1e9),
     minutes = list => list.reduce((sum, c) => sum + (c.mins || 2), 0);
@@ -371,7 +400,7 @@
       const prev = button('‹ PREV', () => go(before.id), 'tdBtn'),
         fwd = button(was ? 'NEXT ›' : 'SKIP ›', () => (next ? go(next.id) : home()), 'tdBtn');
       prev.disabled = !before;
-      const tags = [here.max && 'COMPUTER ON MAX', here.phone && 'TRY ON THE PHONE TOO'].filter(Boolean).join(' · ');
+      const tags = [here.max && 'LOADS ON MAX', here.phone && 'TRY ON THE PHONE TOO'].filter(Boolean).join(' · ');
       show(
         ran ? shut : home,
         el('div', 'tdEyebrow', `${where.toUpperCase()} · ${count} · ${here.builds}${tags ? ' · ' + tags : ''}`),
