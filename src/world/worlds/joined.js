@@ -17,8 +17,8 @@
   const TH = (20 * Math.PI) / 180,
     C = Math.cos(TH),
     S = Math.sin(TH),
-    OX = 48860,
-    OZ = -16225; // (from the region file's fitted affine; z: Lookout's brow offset)
+    OX = 48814,
+    OZ = -16268; // (from the region file's fitted affine; z: Lookout's brow offset)
   const L2H = (x, z, o) => {
     const dx = x - OX,
       dz = z - OZ;

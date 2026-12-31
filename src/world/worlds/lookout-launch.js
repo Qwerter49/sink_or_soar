@@ -54,7 +54,7 @@
         { name: 'blue', x: -59.6, stands: -69.2, turn: -0.015, color: 0x889fb2, ribs: 0x7990a4 },
         { name: 'green', x: -63.8, stands: -79.7, turn: 0.015, color: 0x8ca391, ribs: 0x7d9583 }
       ],
-      BOX = { wide: 2.44, high: 2.6, long: 6.1, toEdge: 1, glider: 2.9 },
+      BOX = { ...SW.siteParts.BOX, toEdge: 1, glider: 2.9 },
       KERB = 21;
     /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks (rad to the left of straight out over the valley, so PI is
        toward the road); half: half its width and length (m), high; glider: where the glider is set up, its nose the way the door looks. build() adds
@@ -62,8 +62,10 @@
     function boxPlaces() {
       const at = BOXES.map(({ x }) => rimZ(x) + Math.max(brink(x - BOX.wide / 2), brink(x + BOX.wide / 2)) + BOX.toEdge + BOX.long / 2),
         row = Math.max(...at) + BOX.long / 2 + BOX.glider; // the z of the row of gliders
-      return BOXES.map(({ name, x, stands, turn }, i) => ({
+      return BOXES.map(({ name, x, stands, turn, color, ribs }, i) => ({
         name,
+        color,
+        ribs,
         x,
         z: at[i],
         yaw: Math.PI + turn,
@@ -215,7 +217,7 @@
     /* ---------- Building it ---------- */
     function build(api, parts, lipAt) {
       const { THREE, lin, add, addBox, gridH } = api,
-        { mat, decal, surface, road } = parts,
+        { mat, decal, surface, road, kit, carBody } = parts,
         G = (x, d) => gridH(x, rimZ(x) + d);
 
       const mk = (w, h, d, m, x, y, z) => {
@@ -266,57 +268,11 @@
         o.rotation.y = yaw;
         return add(o, false, true);
       };
-      /* Many small things in one mesh, so that they take one draw. box(): w x h x d of colour hex at (x, y, z), turned about y, then x and z; shape():
-         any geometry; at(): a frame for the ones that follow (a parked car). done() makes the mesh. */
-      const kit = () => {
-        const list = [],
-          m4 = new THREE.Matrix4(),
-          eu = new THREE.Euler(),
-          q = new THREE.Quaternion(),
-          one = new THREE.Vector3(1, 1, 1),
-          p = new THREE.Vector3();
-        let frame = null;
-        const K = {
-          at: (x, y, z, yaw) => (frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)),
-          shape(geometry, hex, x, y, z, ry = 0, rx = 0, rz = 0) {
-            const g = geometry.index ? geometry.toNonIndexed() : geometry,
-              c = lin(hex),
-              n = g.attributes.position.count,
-              rgb = new Float32Array(n * 3);
-            for (let i = 0; i < n; i++) rgb.set([c.r, c.g, c.b], i * 3);
-            g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-            g.applyMatrix4(m4.compose(p.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), one));
-            if (frame) g.applyMatrix4(frame);
-            list.push(g);
-          },
-          box: (w, h, d, hex, x, y, z, ry, rx, rz) => K.shape(new THREE.BoxGeometry(w, h, d), hex, x, y, z, ry, rx, rz),
-          // from one point to another, w thick
-          bar(w, hex, [ax, ay, az], [bx, by, bz]) {
-            const l = Math.hypot(bx - ax, by - ay, bz - az);
-            K.box(w, w, l, hex, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), -Math.asin((by - ay) / l));
-          },
-          done(shadow = true) {
-            const g = new THREE.BufferGeometry();
-            for (const name of ['position', 'normal', 'color']) {
-              const all = new Float32Array(list.reduce((n, h) => n + h.attributes[name].array.length, 0));
-              let at = 0;
-              for (const h of list) {
-                all.set(h.attributes[name].array, at);
-                at += h.attributes[name].array.length;
-              }
-              g.setAttribute(name, new THREE.BufferAttribute(all, 3));
-            }
-            return add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })), shadow, true);
-          }
-        };
-        return K;
-      };
-
       ground();
       slab();
       paving();
       office();
-      storage();
+      parts.storageBoxes(setup.boxes);
       shop();
       roadside();
       fence();
@@ -714,42 +670,6 @@
         c.stroke();
       }
 
-      // The storage boxes: the bodies, and in one mesh each all their ribs and what you see through the open doors, so that they take few draws.
-      function storage() {
-        const ribbed = kit(),
-          inside = kit(),
-          m4 = new THREE.Matrix4(),
-          frame = 0.07; // m: the edge of the front wall round the doors
-        BOXES.forEach(({ color, ribs }, i) => {
-          const at = setup.boxes[i],
-            y = gridH(at.x, at.z) + 0.05,
-            middle = new THREE.Vector3(at.x, y + BOX.high / 2, at.z),
-            place = (o, x, dy, z) => {
-              o.position.set(x, dy, z).applyMatrix4(m4.makeRotationY(at.yaw)).add(middle);
-              o.rotation.y = at.yaw;
-              return o;
-            };
-          const body = new THREE.Mesh(new THREE.BoxGeometry(BOX.wide, BOX.high, BOX.long), mat(color));
-          add(place(body, 0, 0, 0), true, true);
-          addBox(at.x, at.z, BOX.wide / 2, BOX.long / 2, y - 1, y + BOX.high, at.yaw, 'container');
-          for (const K of [ribbed, inside]) K.at(middle.x, middle.y, middle.z, at.yaw);
-          for (let z = 0.35; z < BOX.long; z += 0.6) ribbed.box(BOX.wide + 0.06, BOX.high - 0.3, 0.1, ribs, 0, 0, z - BOX.long / 2);
-          const front = -BOX.long / 2;
-          inside.box(BOX.wide - 2 * frame, BOX.high - 2 * frame, 0.02, 0x0d0f12, 0, 0, front - 0.01);
-          // the doors: each leaf is built from its hinge, so that turning it opens it
-          const leaf = BOX.wide / 2 - frame - 0.01;
-          at.doors = [-1, 1].map(sd => {
-            const g = new THREE.BoxGeometry(leaf, BOX.high - 2 * frame, 0.05).translate((-sd * leaf) / 2, 0, 0),
-              door = place(new THREE.Mesh(g, mat(ribs)), sd * (BOX.wide / 2 - frame), 0, front - 0.05);
-            door.userData.shut = at.yaw;
-            door.userData.side = sd;
-            return add(door, true, true);
-          });
-        });
-        ribbed.done();
-        inside.done(false);
-      }
-
       /* The shop: a metal building with blue trim, its gable end with the roll-up door toward the boxes. A click on it opens the workshop
          (src/ui/glider-boxes.js). */
       function shop() {
@@ -802,42 +722,10 @@
       // A parked car, 4.6 m long, standing along `yaw` (0: along the road). kind: 'suv', 'wagon' (with a rack and a glider on it) or 'sedan'
       function car(K, x, d, yaw, hex, kind) {
         const z = rimZ(x) + d,
-          lift = 0.29 * smooth(KERB + 0.6, 24, d) + 0.05,
-          tall = { suv: 0.82, wagon: 0.68, sedan: 0.6 }[kind],
-          [back, front] = { suv: [-2.1, 1], wagon: [-2.05, 0.8], sedan: [-1.55, 0.75] }[kind],
-          foot = kind === 'suv' ? 0.36 : 0.28;
+          lift = 0.29 * smooth(KERB + 0.6, 24, d) + 0.05;
         K.at(x, gridH(x, z) + lift, z, yaw);
-        // a box whose top is shorter by `a` at the back and `b` at the front, and narrower by `s` at each side
-        const taper = (x0, x1, y0, y1, half, a, b, s, colour) => {
-          const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, 2 * half),
-            P = g.attributes.position;
-          for (let i = 0; i < P.count; i++)
-            if (P.getY(i) > 0) P.setXYZ(i, P.getX(i) + (P.getX(i) < 0 ? a : -b), P.getY(i), P.getZ(i) - Math.sign(P.getZ(i)) * s);
-          const h = g.toNonIndexed();
-          h.computeVertexNormals();
-          K.shape(h, colour, (x0 + x1) / 2, (y0 + y1) / 2, 0);
-        };
-        const waist = foot + 0.66;
-        taper(-2.3, 2.3, foot, foot + 0.4, 0.92, -0.02, -0.02, -0.01, hex);
-        taper(-2.3, 2.3, foot + 0.4, waist, 0.92, 0.06, 0.25, 0.05, hex);
-        taper(back, front + 0.35, waist, waist + tall - 0.08, 0.84, kind === 'sedan' ? 0.6 : 0.22, 0.85, 0.13, 0x1a2026); // the windows
-        taper(back + (kind === 'sedan' ? 0.55 : 0.2), front - 0.42, waist + tall - 0.08, waist + tall, 0.71, 0.08, 0.1, 0.05, hex);
-        for (const px of [back + (kind === 'sedan' ? 1.15 : 0.95), front - 0.95]) for (const s of [-1, 1]) K.box(0.09, tall, 0.05, hex, px, waist + tall / 2 - 0.04, s * 0.775, 0, s * -0.17); // prettier-ignore
-        for (const px of [-1.4, 1.42])
-          for (const s of [-1, 1]) {
-            K.shape(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14), 0x17181a, px, 0.34, s * 0.83, 0, Math.PI / 2);
-            K.shape(new THREE.CylinderGeometry(0.2, 0.2, 0.24, 10), 0xa9adb0, px, 0.34, s * 0.83, 0, Math.PI / 2);
-          }
-        for (const s of [-0.7, 0.7]) {
-          K.box(0.05, 0.16, 0.34, 0xb82a24, -2.3, foot + 0.48, s);
-          K.box(0.05, 0.14, 0.36, 0xeef0ea, 2.29, foot + 0.38, s);
-        }
-        if (kind === 'wagon') {
-          for (const px of [-1.1, 0.2]) K.box(0.06, 0.16, 1.4, 0x17181a, px, waist + tall + 0.08, 0);
-          K.shape(new THREE.CylinderGeometry(0.13, 0.1, 5.6, 8), 0x3f5f8c, -0.3, waist + tall + 0.28, 0.3, 0, 0, Math.PI / 2); // a glider in its bag
-          K.shape(new THREE.CylinderGeometry(0.12, 0.09, 5.4, 8), 0xa8695c, -0.35, waist + tall + 0.27, -0.25, 0, 0, Math.PI / 2);
-        }
-        addBox(x, z, 2.3, 0.95, gridH(x, z) - 1, gridH(x, z) + lift + waist + tall, yaw, 'car');
+        const high = carBody(K, hex, kind);
+        addBox(x, z, 2.3, 0.95, gridH(x, z) - 1, gridH(x, z) + lift + high, yaw, 'car');
         K.at(0, 0, 0, 0);
       }
 
@@ -852,16 +740,8 @@
         car(K, -11.5, 22.6, 0, 0x2b3540, 'suv');
         car(K, -46.5, 22.5, Math.PI, 0xe8eaea, 'wagon');
         car(K, -92, 22.6, Math.PI, 0x222326, 'suv');
-        if (SW.FEAT.vanHome) {
-          const { x, z, yaw, half, high } = setup.van,
-            van = SW.vanBody(),
-            y = gridH(x, z) + 0.29 * smooth(KERB + 0.6, 24, z - rimZ(x) - half[1]) + 0.03; // (its wheels on the valley side stand on the ground, those by the road a little in it)
-          Object.assign(setup.van, { y, body: van }); // (ui/van-home.js: you go in there)
-          van.position.set(x, y, z);
-          van.rotation.y = yaw;
-          add(van);
-          addBox(x, z, half[0], half[1], y - 1, y + high, yaw, 'car');
-        }
+        // (its wheels on the valley side stand on the ground, those by the road a little in it)
+        parts.parkVan(setup.van, 0.29 * smooth(KERB + 0.6, 24, setup.van.z - rimZ(setup.van.x) - setup.van.half[1]) + 0.03);
         car(K, -124, 11, 1.2, 0x9a9ea3, 'sedan');
         car(K, -138, 11.5, 1.75, 0x34503a, 'wagon');
         // the gas tank behind the shop, and boulders at the edge of the lot

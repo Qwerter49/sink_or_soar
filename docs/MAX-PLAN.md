@@ -6,7 +6,7 @@ Max is the level above Ultra (LEVEL in GRAPHICS SETTINGS), first playable in DEV
 
 1. **The first start takes about a minute** on the computer above, once in each browser and again after a change to the shaders; later starts take about 10 s. The loading screen says so now. Shorten it: fewer shaders than the 140 there are, or several made at the same time.
 2. **A second pair of eyes on the code.** Each part was read by its own second builder. Nobody has reviewed the joined whole (about 10,000 new lines in `src/render/ultra/`).
-3. **Watch real flights.** So far Max was judged from still pictures and short camera moves. Look for shimmer in the treetops, ghosts behind the wing, and trees that change form while you fly.
+3. **Watch real flights.** Look for shimmer in the treetops and trees that change form while you fly. The owner did on 2026-12-31 and found the ground blurring at launch, and ghosts in the clouds and round the pod while going prone. The causes were in how `src/render/ultra/lens.js` and `clouds-max.js` add up the frames; both are changed on DEV. Judge such things in motion: a still picture sharpens within half a second and hides them.
 4. **Not looked at yet on the joined version:** a good flared landing on the feet, a medium crash, every glider in every colour, and the step down from Max to Ultra on a slow computer.
 5. **Graphics memory.** Added up from sizes it is about 700 MB more than High needs. Measure it, and try a card with 2 GB.
 
@@ -25,6 +25,4 @@ Max is the level above Ultra (LEVEL in GRAPHICS SETTINGS), first playable in DEV
 ## Around it
 
 1. Screenshots in the README on Max: `node tests/playtest/screenshots.cjs <folder> --level max`.
-2. A column for Max in the table of [CLOUDS.md](CLOUDS.md).
-3. DEV > GRAPHICS LEVEL says PC HIGH on the menu whatever is picked, because nothing is drawn there yet. In flight it is right.
-4. Decide whether strong computers should start on Max. Now everyone starts on Ultra, and Max is picked by hand.
+2. Decide whether strong computers should start on Max. Now everyone starts on Ultra, and Max is picked by hand.

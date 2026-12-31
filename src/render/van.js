@@ -1,9 +1,9 @@
 /* The van you live in, as it stands parked: a converted Sprinter, 7 m long, its front toward +x, the sliding door open on its +z side and warm light
    behind it, a glider bag on the roof.
      SW.vanBody()   a Group that stands on y = 0. Two meshes: the van, and what shines by itself (the inside seen through the door)
-   To change: SPEC lists the parts as [shape, color, x, y, z, turns]. Where it is parked is `setup.van` in the world's file (world/worlds/lookout-launch.js),
+   To change: SPEC lists the parts as [shape, color, x, y, z, turns]. Where it is parked is `setup.van` in the site's file (world/worlds/lookout-launch.js, hensons-launch.js),
    its inside is ui/van-home.js.
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html). Used by: world/worlds/lookout-launch.js. */
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html). Used by: world/worlds/site-parts.js. */
 (function () {
   'use strict';
   const PAINT = 0xb9c3c4,

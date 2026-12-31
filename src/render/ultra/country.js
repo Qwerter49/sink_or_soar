@@ -21,6 +21,7 @@
   const X = SW.ultra,
     E = SW.engine;
   const BLOCK = 128, // texels a side of a piece that is painted at once
+    PIECE = 8, // blocks a side at most in one draw. A new flight paints 46 million texels: in one go that could keep a graphics card busy until Windows restarts its driver
     // Level by level: m a texel, texels a side, and which grid of the land it is painted from (country-land.js). Then the whole map.
     LEVELS = [
       { pix: 1, n: 4096, src: 0 },
@@ -107,8 +108,8 @@
       if (!left.has(a.x + ',' + a.y)) continue;
       let w = 1,
         h = 1;
-      while (fits(left.get(a.x + w + ',' + a.y), a, w, 0)) w++;
-      grow: for (;;) {
+      while (w < PIECE && fits(left.get(a.x + w + ',' + a.y), a, w, 0)) w++;
+      grow: while (h < PIECE) {
         for (let k = 0; k < w; k++) if (!fits(left.get(a.x + k + ',' + (a.y + h)), a, k, h)) break grow;
         h++;
       }
@@ -139,6 +140,7 @@
         tex.generateMipmaps = last && k === scenes.length - 1; // (the smaller copies, once, at the end)
         R.render(o.scene, flat);
       });
+      R.getContext().flush(); // (each piece is a job of its own for the graphics card)
     });
     R.autoClear = auto;
   }

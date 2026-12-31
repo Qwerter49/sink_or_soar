@@ -800,12 +800,12 @@ SW.careerUi = (() => {
         goal: `You have ${money(s.money)}.`,
         html:
           (member
-            ? line('Lookout Mountain', 'Home. The aerotow, your storage boxes and the courses are here', button('go:lookout', 'FLY HERE'))
+            ? line('Lookout Mountain', 'Home. The aerotow, the office and the events are here', button('go:lookout', 'FLY HERE'))
             : `<p class="lede">${flights} flights behind you: the Tennessee Tree Toppers will have you at Henson\u2019s Gap, over the Sequatchie Valley.</p>`) +
           line(
             'Henson\u2019s Gap',
             member
-              ? 'A radial ramp, 1,420 ft over a big field. No tow, and no storage boxes'
+              ? 'A radial ramp, 1,420 ft over a big field, with tasks and courses of its own. Set up under the trees. No tow here'
               : `Membership ${money(price)}, paid once. New places to find, and a short, punchy ridge`,
             member ? button('go:hensons', 'FLY HERE') : button('join:1', `JOIN \u00b7 ${money(price)}`, s.money < price)
           ) +

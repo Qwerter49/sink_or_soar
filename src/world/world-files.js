@@ -51,6 +51,8 @@
     'open-data/hlaunch-detail.js',
     'hensons-data.js',
     'hensons-lz-data.js',
+    'hensons-launch.js',
+    'hensons-site.js',
     'hensons.js',
     'joined.js',
     'valley-thermals.js'

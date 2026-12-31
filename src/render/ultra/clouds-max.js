@@ -24,7 +24,7 @@
 
    To change: BITE, TOOTH and TIP (m: how deep the billows cut; with BITE also GROW in clouds.js), EDGE (m: soft or crisp), THICK (1/m), LIGHT (the light), STEP (quality against
    speed), KEEP (how long pictures build up), STEPS (too few, and the clouds behind the first ones go missing just under base).
-   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), render/glory.js (your shadow and the rings round it), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
+   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), lens.js (last), render/glory.js (your shadow and the rings round it), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
 */
 (function () {
   'use strict';
@@ -48,6 +48,7 @@
     STEPS = 150, // the most steps along one view
     STEP = [15, 0.0065], // m: a step in a cloud, and more by this share of the distance
     FAR = 15500, // m: no cloud is drawn farther off
+    BARED = 0.6, // how much a new picture counts where the glider has just uncovered the sky
     NEAR = 80, // m: solid things closer than this stand in front of every cloud
     LOW_K = 0.32, // the tiny low clouds against the big ones
     LOW_THICK = 0.19, // 1/m: thicker than the big ones, or so small a cloud would have no shaded side
@@ -290,30 +291,33 @@ void main() {
   oLight = vec4(col, T); oMeta = vec4(at, T30, log2(dist + 1.0), 0.0);
 }`;
   // The build-up. gl_FragCoord: a pixel of the full picture.
-  const BUILD = `uniform sampler2D tNew; uniform sampler2D tMeta; uniform sampler2D tOld; uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan;
+  const BUILD = `uniform sampler2D tNew; uniform sampler2D tMeta; uniform sampler2D tOld; uniform sampler2D tNear; uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan;
 uniform vec2 uJit; uniform vec2 uSize; uniform mat4 uWas; uniform float uAge;
 void main() {
   vec2 pix = floor(gl_FragCoord.xy), g = (pix - uJit) * 0.5, i0 = floor(g), fr = g - i0; ivec2 last = textureSize(tNew, 0) - 1;
   float z = pow(uFar + 1.0, texelFetch(tDepth, ivec2(pix), 0).r) - 1.0; vec3 v = vec3((vUv * 2.0 - 1.0) * uTan, -1.0); float dist = z * length(v);
   float want = dist < ${f(NEAR)} ? -1.0 : z > uFar * 0.98 ? log2(1e6 + 1.0) : log2(dist + 1.0);
-  vec4 now = vec4(0.0), mean = vec4(0.0), sq = vec4(0.0), lo = vec4(1e9), hi = vec4(-1e9); float w = 0.0, at = 0.0, calm = 1.0;
+  vec4 now = vec4(0.0), mean = vec4(0.0), sq = vec4(0.0), lo = vec4(1e9), hi = vec4(-1e9); float w = 0.0, at = 0.0, calm = 1.0, n = 0.0, edge = 1e9; // edge: m to the nearest cloud round here
   ivec2 n0 = ivec2(i0), side = ivec2(step(0.5, fr));
   for (int i = 0; i < 4; i++) { // the four nearest make the new picture; four more, one on each side, help to tell what is likely here
     ivec2 o = i == 0 ? ivec2(-1, side.y) : i == 1 ? ivec2(2, 1 - side.y) : i == 2 ? ivec2(side.x, -1) : ivec2(1 - side.x, 2);
-    vec4 far = texelFetch(tNew, clamp(n0 + o, ivec2(0), last), 0); mean += far; sq += far * far;
+    // (a place behind the glider was not really walked, and tells a place beside it nothing)
+    vec4 far = texelFetch(tNew, clamp(n0 + o, ivec2(0), last), 0), m = texelFetch(tMeta, clamp(n0 + o, ivec2(0), last), 0); float ok = want < 0.0 || abs(m.z - want) < 1.5 ? 1.0 : 0.0; if (ok > 0.5) edge = min(edge, m.x); mean += far * ok; sq += far * far * ok; n += ok;
     int x = i & 1, y = i >> 1; ivec2 q = clamp(n0 + ivec2(x, y), ivec2(0), last); vec4 c = texelFetch(tNew, q, 0);
-    mean += c; sq += c * c;
-    vec4 m = texelFetch(tMeta, q, 0); vec2 e = vec2(x, y), b = mix(1.0 - fr, fr, e);
+    m = texelFetch(tMeta, q, 0); ok = want < 0.0 || abs(m.z - want) < 1.5 ? 1.0 : 0.0; if (ok > 0.5) edge = min(edge, m.x); mean += c * ok; sq += c * c * ok; n += ok;
+    vec2 e = vec2(x, y), b = mix(1.0 - fr, fr, e);
     float k = (b.x * b.y + 0.01) * (want < 0.0 ? 1.0 : 1.0 / (0.02 + abs(m.z - want))); now += c * k; at += m.x * k; w += k;
     if (want > 0.0 && abs(m.z - want) > 0.4) calm = 0.0; // (an edge of something solid)
   }
-  now /= w; at /= w; mean /= 8.0; sq = sqrt(max(sq / 8.0 - mean * mean, 0.0));
+  now /= w; at /= w; if (n < 0.5) mean = now; else { mean /= n; sq = sqrt(max(sq / n - mean * mean, 0.0)); }
   now = mix(now, mean, calm * mix(0.2, 0.08, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
   bool mine = max(fr.x, fr.y) < 0.1; // this very pixel was walked in this frame
-  vec3 p = uCam + normalize(uCamM * v) * at; vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
+  vec3 p = uCam + normalize(uCamM * v) * min(at, edge); // (clear air right beside a cloud goes with the cloud: else its edge trails)
+  vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
   if (uAge < 0.5 || was.w <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) { gl_FragColor = mix(now, mean, 0.5 * calm); return; } // (new in the picture: soft rather than grainy)
   float still = smoothstep(6.0, 0.5, length((u - vUv) * uSize)); // 1 where the picture moves less than half a pixel: it can take its time, and nothing can smear
   float a = max((mine ? 0.18 : ${f(KEEP)}) * mix(1.0, 0.5, still), (mine ? 1.0 : 0.25) / (1.0 + uAge * 0.25)); // (after a jump to another view the first pictures count for more)
+  if (want > 0.0 && texture2D(tNear, u).a > ${f(1 / NEAR, 5)}) { still = 0.0; a = max(a, ${f(BARED)}); } // (something close by was here a frame ago, and nobody looked at the cloud behind it: do not trail it along)
   vec4 old = texture2D(tOld, u);
   vec4 room = sq * mix(1.35, 3.0, still) + 0.004; old = clamp(old, min(mean, now) - room, max(mean, now) + room);
   gl_FragColor = mix(old, now, a);
@@ -400,6 +404,7 @@ void main() {
       tNew: { value: null },
       tMeta: { value: null },
       tOld: { value: null },
+      tNear: { value: null },
       uWas: { value: was },
       uAge: { value: 0 }
     });
@@ -426,6 +431,8 @@ void main() {
     B.tNew.value = T.walk.texture;
     B.tMeta.value = T.meta.texture;
     B.tOld.value = from.texture;
+    B.tNear.value = X.lens.last(); // (its a: 1 / how far each spot was, in the frame before)
+    if (!B.tNear.value) T.age = 0;
     B.uAge.value = T.age++;
     X.draw(M.build, into);
     T.at = 1 - T.at;

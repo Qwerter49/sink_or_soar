@@ -67,6 +67,7 @@
     "great-day": "node tests/great-day.cjs",
     "glider-boxes": "node tests/glider-boxes.cjs",
     "sales": "node tests/sales.cjs",
+    "hensons": "node tests/hensons.cjs",
     "launch-line": "node tests/launch-line.cjs",
     "van-home": "node tests/van-home.cjs",
     "setup-pilots": "node tests/setup-pilots.cjs",

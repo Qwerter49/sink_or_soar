@@ -517,7 +517,7 @@
           t =>
             !s.done[t.key] &&
             told(s, t) &&
-            (!t.lookout || siteOf(s) === 'lookout') &&
+            (!t.site || t.site === siteOf(s)) &&
             (!t.after || s.done[t.after]) &&
             (!t.rx || ownsRx(s)) &&
             (t.kind !== 'aero' || s.flights >= CREW_AT || (s.flights >= AERO_AT && FIRST_AERO.includes(t.key)))
@@ -1599,6 +1599,7 @@
     ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
+    ['hgap', s => daily(s) && siteOf(s) === 'hensons'], // (Greg shows you Henson's Gap, on your first day there)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
     ['aero', s => daily(s) && s.flights >= AERO_AT],

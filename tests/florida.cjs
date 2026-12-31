@@ -50,6 +50,22 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   );
   check(H.run('E.world.cloudBase') === 2286, 'the cloud base is at 7,500 ft');
 
+  // Every start is on the cart behind the tug: each kind of flight, whatever LAUNCH was picked at another site, and flown again after a
+  // flight that was broken off and after a crash (the owner, 2026-12-31: "all flying in florida is aero tow")
+  const starts = get(`(() => { const bad = []; let n = 0; const A = SW.aerotow.state;
+    const cart = what => { n++; if (!(A.phase === 'wait' && SW.aerotow.on() && !SW._towing && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 4)) bad.push(what + ': ' + state + ' ' + A.phase); };
+    for (const m of E.world.only) for (const kind of ['ramp', 'tow', 'field']) { store.set('launchKind', kind); store.set('mode', m); mode = m; E.setMode(m);
+      beginCountdown(); cart(m + ' ' + kind);
+      launchTap(); for (let t = 0; t < 8; t += 1 / 60) flyStep(1 / 60, 0);
+      beginCountdown(); cart(m + ' ' + kind + ', broken off and again');
+      crash('ground'); beginCountdown(); cart(m + ' ' + kind + ', after a crash'); }
+    store.set('launchKind', 'ramp'); store.set('mode', 'free'); mode = 'free'; E.setMode('free');
+    return { n, bad, modes: E.world.only.length }; })()`);
+  check(
+    starts.n === starts.modes * 9 && !starts.bad.length,
+    `all ${starts.n} starts are on the cart behind the tug (${starts.modes} kinds of flight) ${starts.bad.join('; ')}`
+  );
+
   // The tow, in a light and a strong wind
   for (const wl of [0, 1, 3]) {
     const r =
