@@ -9,6 +9,10 @@
    Low over a slope it turns down the hill. It lands nowhere: the flight ends in goal, on the ground, or at the time limit.
    It is no test of how the game feels. It knows when each thermal works, which a player reads from the clouds and the birds; it
    uses no slope lift; and it flies into a mountain now and then, above all on a slow glider among the high peaks.
+   A new flight has a new field of thermals, for this pilot as for a player, and on an unlucky one a pilot that takes no chances and
+   uses no slope lands short. So a task is flown on up to SKIES skies, one after the other, and counts as flyable when one gets the
+   pilot into goal; each that does not is said. Every flight has its own chance and its own hour on the weather's clock, from its
+   place in the list of all flights: its sky is the same whatever was flown before it, alone or in a full run.
    Run: node tests/jungfrau-tasks.cjs                       every task on its class's glider: the Sport 3, or the Litespeed RX for an open class task
         node tests/jungfrau-tasks.cjs --both                also on the class's slowest glider (the Falcon, the Sport 3): these may fail ("no")
         node tests/jungfrau-tasks.cjs murren xcp rx         one launch, one task, one glider (each optional, in this order; - for all)
@@ -39,7 +43,17 @@ const PLAN = {
 };
 
 // Runs in the game's page (H.run): one task flown. Returns { ok, why, time, ... }.
-function flyTask(site, key, glider, windLevel, PLAN, trace) {
+function flyTask(site, key, glider, windLevel, PLAN, trace, flight) {
+  // This flight's own chance and its own hour on the weather's clock (the thermals' cycles run on it)
+  let chance = (flight * 2654435761 + 12345) >>> 0;
+  Math.random = () => {
+    chance = (chance + 0x6d2b79f5) >>> 0;
+    let t = chance;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  wind.t = 1e5 * (1 + flight);
   if (!E.world || E.world.key !== site) {
     worldKey = site;
     E.loadWorld(site);
@@ -275,7 +289,8 @@ function flyTask(site, key, glider, windLevel, PLAN, trace) {
   return JSON.stringify({ ...out, name: X.task.name, km: X.total / 1000, ref: X.task.ref, min: elapsed / 60, notes });
 }
 
-const SITES = ['murren', 'schilthorn', 'mannlichen'],
+const SITES = ['niederhorn', 'murren', 'schilthorn', 'mannlichen'],
+  SKIES = 3, // a task is flown on up to this many skies
   SPORT = H.run('JSON.stringify(SW.SPORT)'),
   wind = flag('--wind') || '1',
   trace = args.includes('--trace'),
@@ -289,12 +304,16 @@ for (const site of SITES) {
     // a sport class task on the Sport 3, an open class one on the Litespeed RX; with --both also on the class's slowest glider, which may fail
     const mine = SPORT.includes(key) ? 'sport' : 'rx';
     for (const glider of gliderArg ? [gliderArg] : both ? [mine, SPORT.includes(key) ? 'falcon' : 'sport'] : [mine]) {
-      let r;
-      // (this pilot's launch is a crude one: a launch that goes wrong is flown again, and said)
-      for (let go = 0; go < 3 && (!r || /^launch:/.test(r.why || '')); go++) {
-        if (r) console.log(`       ${site} on the ${glider}: ${r.why}; once more`);
+      // this task's place in the list of all flights: eight tasks a launch at the most, two gliders, SKIES skies
+      const place = ((SITES.indexOf(site) * 8 + keys.indexOf(key)) * 2 + (glider === mine ? 0 : 1)) * SKIES;
+      let r,
+        sky = 0;
+      for (; sky < SKIES && !(r && r.ok); sky++) {
+        if (r) console.log(`       ${site} ${key} on the ${glider}, sky ${sky}: ${r.why}; another sky`);
         try {
-          r = JSON.parse(H.run(`(${flyTask})('${site}', '${key}', '${glider}', ${wind}, ${JSON.stringify(PLAN)}, ${trace})`));
+          r = JSON.parse(
+            H.run(`(${flyTask})('${site}', '${key}', '${glider}', ${wind}, ${JSON.stringify(PLAN)}, ${trace}, ${place + sky})`)
+          );
         } catch (e) {
           r = { ok: false, why: 'exception: ' + e.message, tags: [], notes: [] };
         }
@@ -303,7 +322,7 @@ for (const site of SITES) {
       const what = `${site} ${key} "${r.name}" (${(r.km || 0).toFixed(1)} km) on the ${glider}, wind ${wind}`;
       if (r.ok)
         console.log(
-          `ok   ${what}: goal in ${Math.round(r.time / 60)} min of the race (a good time is ${Math.round(r.ref / 60)}), ${r.thermals} thermals, up to ${Math.round(r.highest)} m`
+          `ok   ${what}: goal in ${Math.round(r.time / 60)} min of the race (a good time is ${Math.round(r.ref / 60)}), ${r.thermals} thermals, up to ${Math.round(r.highest)} m${sky > 1 ? `, on sky ${sky}` : ''}`
         );
       else {
         if (glider === mine || gliderArg) bad++;

@@ -1,4 +1,4 @@
-/* Names on the Jungfrau map (worlds/jungfrau.js): the peaks, passes, villages and waterfalls of its PLACES as words in the air over
+/* Names on the Jungfrau map (worlds/jungfrau.js): the peaks, passes, villages, lakes and waterfalls of its PLACES as words in the air over
    each, so that a pilot knows the Eiger from the Mönch and Wengen from Mürren in scenery this big, and the way to the landing field
    on the HUD's marker.
 
@@ -43,6 +43,10 @@
     falls: [
       { full: 3500, gone: 4800, k: 0.72, ink: '#bfe6ff' },
       { full: 3000, gone: 4200, k: 0.7, ink: '#bfe6ff' }
+    ],
+    lake: [
+      { full: 12000, gone: 16000, k: 0.85, ink: '#bfe6ff' },
+      { full: 6000, gone: 8000, k: 0.75, ink: '#bfe6ff' }
     ]
   };
   const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
@@ -113,7 +117,7 @@
   }
 
   /* Names never lie over each other: the first in this order keeps its place, the others fade out until there is room */
-  const FIRST = ['peak', 'village', 'pass', 'falls'],
+  const FIRST = ['peak', 'village', 'pass', 'lake', 'falls'],
     before = (a, b) => a.p.rank - b.p.rank || FIRST.indexOf(a.p.kind) - FIRST.indexOf(b.p.kind) || b.p.y - a.p.y,
     GAP = 6, // px between two names
     FADE = 0.08; // of a name, a picture

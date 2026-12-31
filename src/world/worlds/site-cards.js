@@ -36,24 +36,24 @@ SW.worldFileSizes = {
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
   "src/world/worlds/hensons-launch.js": 22179,
-  "src/world/worlds/hensons-site.js": 16889,
-  "src/world/worlds/hensons.js": 53141,
+  "src/world/worlds/hensons-site.js": 17132,
+  "src/world/worlds/hensons.js": 53347,
   "src/world/worlds/joined.js": 5771,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/jungfrau-data.js": 671380,
   "src/world/worlds/jungfrau-cover-data.js": 289330,
-  "src/world/worlds/jungfrau-fine-data.js": 1741101,
+  "src/world/worlds/jungfrau-fine-data.js": 2856360,
   "src/world/worlds/jungfrau-air.js": 9080,
-  "src/world/worlds/jungfrau-thermals.js": 12939,
+  "src/world/worlds/jungfrau-thermals.js": 13865,
   "src/world/worlds/jungfrau-rock.js": 20158,
   "src/world/worlds/jungfrau-villages.js": 4322,
-  "src/world/worlds/jungfrau-labels.js": 10090,
+  "src/world/worlds/jungfrau-labels.js": 10243,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
-  "src/world/worlds/jungfrau.js": 36149,
+  "src/world/worlds/jungfrau.js": 49389,
   "src/world/worlds/jungfrau-career.js": 4022,
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
-  "src/world/worlds/florida.js": 22473
+  "src/world/worlds/florida.js": 22677
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -143,6 +143,24 @@ Object.assign(SW.worlds, {
       "xcs": {"name":"Florida: Across the swamp","short":"Across the swamp","sub":"Tarrytown, Highways 98 and 471, 92 km","solo":true,"ref":7200,"tps":[{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
       "xcr": {"name":"Florida: Polk City and back","short":"Polk City and back","sub":"Polk City, 78 km","solo":true,"ref":6300,"tps":[{"x":2220,"z":38976,"r":1500,"name":"POLK CITY"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
       "xct": {"name":"Florida: Lakes and swamp","short":"Lakes and swamp","sub":"Clermont, Dean Still Road, Tarrytown, 104 km","solo":true,"ref":8200,"tps":[{"x":7812,"z":-2326,"r":1000,"name":"CLERMONT"},{"x":2404,"z":31431,"r":1500,"name":"DEAN STILL"},{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}}
+    }
+  },
+  niederhorn: {
+    "key": "niederhorn",
+    "name": "Niederhorn",
+    "sub": "Swiss Alps · 6,340 ft · 4,490 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "The Niederhorn, the last ridge of the Alps above Lake Thun, and the hang gliders’ launch there: a wooden ramp on the lip of a cliff that falls 800 m into the Justistal. You run off it toward the west with the lake at your feet. Turn left along the rim and round the corner: across Interlaken stand the Eiger, Mönch and Jungfrau. The landing field is Lehn, by the lake, 1,370 m down. The long tasks cross Interlaken to the Lauterbrunnen valley and the big walls.",
+    "credit": "Mountains, air photos, buildings: © swisstopo · Land cover: ESA WorldCover 2021",
+    "only": ["free","xc","xs2","xco","xcp"],
+    "feature": "jungfrau",
+    "cloudBase": 4600,
+    "start": {"x":-14404.4,"z":-13262.9},
+    "xcTasks": {
+      "xc": {"name":"Niederhorn: Down to Interlaken","short":"Down to Interlaken","cls":"sport","sub":"Amisbühl, Interlaken, 10 km","solo":true,"ref":900,"tps":[{"x":-10659,"z":-12428,"r":400,"name":"AMISBÜHL"},{"x":-7898,"z":-10643,"r":400,"name":"INTERLAKEN"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Niederhorn: Along the ridge","short":"Along the ridge","cls":"sport","sub":"The Burgfeldstand, Harder Kulm, 10 km","solo":true,"ref":1200,"tps":[{"x":-12735,"z":-14646,"r":400,"name":"BURGFELDSTAND"},{"x":-8430,"z":-11895,"r":400,"name":"HARDER KULM"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Niederhorn: Waterfalls and back","short":"Waterfalls and back","cls":"open","sub":"The Schynige Platte, the Staubbach falls, 31 km","solo":true,"ref":4800,"tps":[{"x":-4066,"z":-7202,"r":500,"name":"SCHYNIGE PLATTE"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Niederhorn: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 48 km","solo":true,"ref":7800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}}
     }
   },
   murren: {

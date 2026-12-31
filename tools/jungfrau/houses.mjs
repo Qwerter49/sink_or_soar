@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { HOME, RAW, root, lonLat } from './frame.mjs';
 
-const AREA = { x0: -12000, z0: -13000, x1: 9600, z1: 8800 }, // m, the game's frame: the flying area, and Interlaken
+const AREA = { x0: -17000, z0: -15400, x1: 9600, z1: 8800 }, // m, the game's frame: the flying area, from the Niederhorn and both lakes to the heads of the valleys
   SMALL = 20, // m2
   HALF_M = 0.5,
   BYTES = 9,

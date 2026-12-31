@@ -14,7 +14,8 @@ const fs = require('fs'),
 
 // name: [from x, y, z, to x, y, z, field of view], the map's metres. y under 60: metres over the ground there.
 const VIEWS = {
-  murren: [-5590, 5, 3790, 200, 2900, 5900, 65], // the three launches, from behind the pilot
+  niederhorn: [-14382, 6, -13267, -16500, 1100, -12900, 65], // the four launches, from behind the pilot: here over the ramp to Lake Thun
+  murren: [-5590, 5, 3790, 200, 2900, 5900, 65],
   schilthorn: [-9606, 5, 3706, 200, 2900, 5000, 65],
   mannlichen: [-1492, 5, -2888, 5000, 2250, -600, 65],
   mountains: [-5200, 1950, 3300, 200, 3000, 5900, 50], // Eiger, Mönch and Jungfrau from over Mürren
@@ -29,6 +30,11 @@ const VIEWS = {
   summit: [-900, 3950, 4900, 700, 3900, 6100, 60], // beside the Jungfrau's summit
   high: [-7500, 4300, -5500, 500, 2200, 2500, 60], // from cloud base
   interlaken: [-6300, 1500, -8500, -7600, 560, -11200, 60],
+  ramp: [-14452, 1941, -13226, -14385, 1934, -13282, 60], // the Niederhorn's ramp from off the cliff, the tower, restaurant and station behind
+  lehn: [-10250, 760, -9700, -10546, 565, -10010, 60], // the landing field by Lake Thun
+  thun: [-14400, 2150, -13260, -20000, 500, -11200, 65], // west along Lake Thun to the map's edge
+  beatenberg: [-13000, 1500, -10900, -13800, 1150, -11600, 60], // the village under the Niederhorn
+  bodeli: [-12500, 2300, -12900, -4000, 1400, -4500, 60], // from the Niederhorn's ridge across Interlaken to the big peaks
   meadow: [-6300, 1500, -8500, -6500, 560, -9600, 14] // (the ground below that view, through a long lens)
 };
 const words = process.argv.slice(2),

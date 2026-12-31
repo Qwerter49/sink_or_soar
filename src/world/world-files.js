@@ -80,7 +80,7 @@
     'jungfrau-career.js'
   ].map(f => FOLDER + f);
   // (on DEV only until the owner has flown it: docs/DEV-ONLY.md. The level editor's packer runs this file without the game's switches.)
-  if ((SW.FEAT || {}).jungfrau) for (const site of ['murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;
+  if ((SW.FEAT || {}).jungfrau) for (const site of ['niederhorn', 'murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;
   // Florida round the Green Swamp (worlds/florida.js): shares nothing with the others
   const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
   if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)

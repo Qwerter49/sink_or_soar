@@ -3,7 +3,8 @@
      node tools/make-site-cards.cjs        (records the new file sizes)
    It writes raw grids; the second command packs them.
      jungfrau-data.js       base: the whole square, a height every 40 m. Every device loads it.
-     jungfrau-fine-data.js  fly: the flying area (the Lauterbrunnen valley, the Eiger, Grindelwald), a height every 10 m. Computers only.
+     jungfrau-fine-data.js  fly: the flying area (from the Niederhorn and Interlaken's lakes to the head of the Lauterbrunnen valley, the
+                            Eiger and Grindelwald), a height every 10 m. Computers only.
    The frame: frame.mjs. A stored value v is a height of OFF + v * unit metres above the sea.
    To change it: GRIDS below gives each grid's box, its step and how finely heights are stored. A finer step costs download: see the sizes
    that the pack command prints. */
@@ -15,7 +16,7 @@ const OFF = 400; // m: nothing in the square lies lower (the lakes are at 558 an
 const GRIDS = {
   // r: how far around a point the lidar is averaged, m, so that a coarse grid does not pick single rocks
   base: { file: 'jungfrau-data.js', x0: -HALF, z0: -HALF, nx: 1025, nz: 1025, step: 40, unit: 1, r: 40 },
-  fly: { file: 'jungfrau-fine-data.js', x0: -11520, z0: -8320, nx: 2049, nz: 1665, step: 10, unit: 0.5, r: 9 }
+  fly: { file: 'jungfrau-fine-data.js', x0: -16640, z0: -15360, nx: 2561, nz: 2369, step: 10, unit: 0.5, r: 9 }
 };
 
 const SIDE = (BOX.e1 - BOX.e0) / 4,
@@ -70,8 +71,8 @@ SW.jungfrauData = SW.unpack(DATA);
 `,
   'jungfrau-fine-data.js': `/* The Jungfrau region: the fine ground of the flying area. Made by tools/jungfrau/make-data.mjs, which says how to make it again.
    The frame: as in jungfrau-data.js.
-   fly: ground height every 10 m from the Schilthorn to Grindelwald and from Schynige Platte to the head of the Lauterbrunnen valley,
-   m = off + v * unit. Phones do not load this file (src/world/world-files.js) and fly over the 40 m ground.
+   fly: ground height every 10 m from the Niederhorn and the Kiental in the west to Grindelwald, and from the Niederhorn's ridge and
+   Lake Brienz in the north to the head of the Lauterbrunnen valley, m = off + v * unit. Phones do not load this file (src/world/world-files.js) and fly over the 40 m ground.
    Source: swissALTI3D, the lidar ground model of the Federal Office of Topography swisstopo. ©swisstopo
    Each grid is packed without loss by tools/pack-map-data.cjs and turned into a typed array by SW.unpack (src/util/unpack.js).
    Uses: util/util.js, util/unpack.js.

@@ -22,7 +22,7 @@ All from swisstopo's free geodata, source named (**©swisstopo**; `src/world/wor
 | File                                                                      | Size   | Made by                                           |
 | ------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
 | `jungfrau-photo-all.webp` (16 m a point), `jungfrau-photo-fly.webp` (4 m) | 6.0 MB | `tools/jungfrau/photo.mjs`, then `pack-photo.mjs` |
-| `jungfrau-houses-data.js`                                                 | 296 KB | `tools/jungfrau/houses.mjs`                       |
+| `jungfrau-houses-data.js`                                                 | 360 KB | `tools/jungfrau/houses.mjs`                       |
 | `jungfrau-rivers-data.js` (all computers)                                 | 23 KB  | `tools/jungfrau/rivers.mjs`                       |
 
 ## Going easy on the graphics card

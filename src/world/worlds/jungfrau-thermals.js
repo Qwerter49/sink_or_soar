@@ -7,7 +7,7 @@
    has a cumulus and a shadow. So the clouds stand over the high ground, the valleys are blue, and the way up to the big peaks is in
    steps: climb over the terrace, glide on to a higher crest, climb again. The ones from high rock are also the stronger ones (HIGH).
 
-   How it works, as in worlds/valley-thermals.js: roll() places up to N thermals. First the house thermals of a site (opts.house: places
+   How it works, as in worlds/valley-thermals.js: roll() places up to opts.count thermals (N unless given). First the house thermals of a site (opts.house: places
    that work on most days), then the rest where the sun warms steep ground (opts.warmth), each moved up its slope to the crest or
    shoulder where the warm air lets go. Each lives a cycle of T seconds (SW.siteAir.cycle) and leans with the wind (LEAN). Its cumulus is a
    group of flat puffs; the engine merges them, and Ultra and Max draw them as volumes in the same places (world/engine-world.js mergePuffs,
@@ -15,6 +15,8 @@
    To change it: N (how many), the strengths S in roll() (m/s of rising air), HIGH (stronger over high ground), RO_K (strength by wind
    level), the puffs in makeCloud().
    It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
+   A map can have more than one field, each over its own part of the ground with its own reach and its own random numbers
+   (worlds/jungfrau.js: the high Alps, and the lower country north of them). The fields know nothing of each other.
 
    make(api, opts), once per world build:
      opts.box            { x0, z0, x1, z1 }: where thermals may stand, m
@@ -26,8 +28,12 @@
      opts.house          [[x, z], ...]: where the house thermals start their way up the slope
      opts.front          [[x, z], ...]: house thermals that stay where they are put: the ones in front of a launch. They have just
                          begun to work when a flight starts
-   Returns { lift(P), strongOnes(t), newFlight() }: m/s of rise at P; the working thermals as the birds and the glide help see them
-   (world.rivalThermals); and a new field for a new flight.
+     opts.count          how many thermals at the most (N unless given)
+     opts.seed           where its random numbers start (46 unless given): a second field of a map takes another
+     opts.shadows        the list of another field of the same map: this field adds its clouds' shadows to it, and that field hands
+                         the whole list on (render/cloud-shade.js takes one list a frame). Not given: a list of its own
+   Returns { lift(P), strongOnes(t), newFlight(), shadows }: m/s of rise at P; the working thermals as the birds and the glide help
+   see them (world.rivalThermals); a new field for a new flight; and the list of its clouds' shadows.
    Uses: util/util.js, world/cloud-air.js, world/worlds/site-air.js (at load); sim/wind.js, sim/day.js, sim/day-lift.js, render/cloud-shade.js,
      world/engine-world.js (in flight); THREE.
    Used by: world/worlds/jungfrau.js. */
@@ -51,11 +57,12 @@
     const { THREE } = api,
       { box, base, height } = opts,
       reach = opts.reach || 1e9,
+      count = opts.count || N,
       cloudY = base + SW.CLOUD.up; // m: the middle of a full-grown cloud
     // x, z: place (1e9: not used); g0: ground there, m; S: strength, m/s; R: radius, m; T: cycle, s; ph: where in the cycle it starts;
     // on0: the part of the cycle it works; ceil: how high it climbs, m (top is the cycle's own: site-air.js); cloud: it reaches cloud base; end: where its column ends, m (with a
     // cloud that is over base: from base on the cloud carries the lift, cloud-air.js)
-    const F = Array.from({ length: N }, () => ({
+    const F = Array.from({ length: count }, () => ({
       x: 1e9,
       z: 1e9,
       g0: 0,
@@ -68,7 +75,7 @@
       cloud: true,
       end: base + 120
     }));
-    let seed = 46;
+    let seed = opts.seed || 46;
     const rnd = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
@@ -98,7 +105,7 @@
         if (fits(x, z)) pts.push({ x, z, S: 3.0 + 0.5 * rnd(), house: true });
       }
       // 2) The rest: more of them, and stronger, where the sun warms the ground more.
-      for (let k = 0; k < 8000 && pts.length < N; k++) {
+      for (let k = 0; k < 8000 && pts.length < count; k++) {
         const x0 = lerp(box.x0, box.x1, rnd()),
           z0 = lerp(box.z0, box.z1, rnd()),
           warm = opts.warmth(x0, z0);
@@ -180,7 +187,7 @@
     }
 
     /* ---------- Clouds and their shadows ---------- */
-    const shadows = [];
+    const shadows = opts.shadows || [];
     function makeCloud(f) {
       const c = {
           f,
@@ -243,11 +250,12 @@
         Vm = meanWind(cloudY);
       api.camera.getWorldPosition(cp);
       for (const c of clouds) poseCloud(c, t, Vm, cp);
-      SW.cloudShade.set(shadows, api.camera);
+      if (!opts.shadows) SW.cloudShade.set(shadows, api.camera); // (the field that owns the list hands it on, with the shadows the others added)
     });
     return {
       lift,
       strongOnes,
+      shadows,
       newFlight() {
         seed = ((Math.random() * 4294967296) ^ (seed * 31)) >>> 0;
         roll();

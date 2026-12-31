@@ -56,7 +56,7 @@ The downloaded tiles (1,764 of them, 1.9 GB) are not in the repo. To make the ga
 | File | What | Size |
 | --- | --- | --- |
 | `jungfrau-data.js` | `SW.jungfrauData.base`: the whole map every 40 m, 1,025 x 1,025 heights in metres | 0.67 MB |
-| `jungfrau-fine-data.js` | `SW.jungfrauFine.fly`: the flying area (x -11,520 to 8,960, z -8,320 to 8,320) every 10 m, in half metres | 1.74 MB |
+| `jungfrau-fine-data.js` | `SW.jungfrauFine.fly`: the flying area (x -16,640 to 8,960, z -15,360 to 8,320: from the Niederhorn and both lakes to the heads of the valleys) every 10 m, in half metres | 2.86 MB |
 | `jungfrau-cover-data.js` | `SW.jungfrauCover.cells`: the kind of ground every 20 m: grass, woods, shrubs, built, bare, snow and ice, water | 0.29 MB |
 
 A phone does without the fine ground (`src/world/world-files.js`) and draws the ground from the 40 m grid.
@@ -273,6 +273,63 @@ One setting, "Place names and landing pointer", switches both off: in the settin
 places, kept in `mapNames`.
 Under the site's text the menu shows whose map data it is (`credit`; `#worldCredit`).
 
+## The Niederhorn (Build 746)
+
+The fourth launch and the first in the menu: the hang gliders' ramp on the Niederhorn above Lake Thun (`SITES.niederhorn`).
+
+What is real, and from where:
+
+- The ramp's place: OpenStreetMap's "Startrampe Niederhorn Delta" (hang gliding yes, surface wood, faces west) at 46.71007 N, 7.77323 E,
+  which is map -14,415 / -13,261: the rim of the flat top, 45 m south-west of the transmitter tower. The ramp's lip stands on that point.
+- The transmitter tower, the mountain restaurant and the gondola's top station stand at OpenStreetMap's places for them.
+- Hang gliders ride the gondola from Beatenberg (the lift's and the Interlaken club's pages). The landing field is Lehn at Unterseen
+  by Lake Thun, 565 m, at OpenStreetMap's place for the "Deltaflieger- und Gleitschirmlandeplatz Lehn".
+- The ground is the lidar's: a flat top at 1,934 m, then a cliff and a slope that fall 800 m into the Justistal.
+
+What is a guess:
+
+- The ramp's size (12 m long, 5 m wide), its steepness (18 degrees) and its look. No source gave them.
+- Which way it points beyond "west": it points the way the cliff falls there, 260 degrees.
+- The shapes and sizes of the tower, the restaurant and the station. There is no lift cable.
+- The windsock: on the cliff's lip, 8 m to the right of the ramp, where the pilot sees it from the planks. No source says where one stands.
+- The wind: a light west wind onto the ramp, the wind this ramp is for. The paraglider launches on the same top face south.
+
+What came with it:
+
+- The fine ground reaches the Niederhorn and both lakes (see "The data").
+- A second field of thermals for the country north of the high Alps (`NORTH` in `jungfrau.js`; `count`, `seed`, `shadows` in
+  `jungfrau-thermals.js`): 70 thermals that end 1,300 m over their ground at the most, so about 3,200 m over the Niederhorn's ridge and
+  1,900 m over Interlaken, in clear air. The field of the high Alps is as it was, but for Männlichen's thermal (below).
+- One thermal 400 m in front of the ramp, on the launch line. Off that line it leaned onto the Flöschhorn, the knob beside the ramp.
+- Houses from Interlaken to Beatenberg and along the lakes (`TOWNS`). On Max the real buildings stand there instead, as in the rest of
+  the map: `tools/jungfrau/houses.mjs` now takes them from x -17,000 and z -15,400 on (29,974 buildings, were 24,638; the old ones are
+  unchanged). The Niederhorn's restaurant and station are houses of the map too (`api.chalets`), so Max puts the real ones there.
+- Names: ten peaks, ten villages and the two lakes of the north (a new kind, `lake`, in `jungfrau-labels.js`).
+- Four tasks: Down to Interlaken (10 km) and Along the ridge (10 km) for the sport class; Waterfalls and back (31 km, over the
+  Schynige Platte to the Staubbach falls) and Three giants (48 km) for the open class.
+- Männlichen's thermal in front of the launch moved 1,000 m out toward Grindelwald (-401 / -2,734, 1,940 m). Since the launch moved to
+  the lift station, the old one lay too little under it: the slope there falls hardly more steeply than a glider sinks.
+
+Tested (Node only, no browser): `tests/jungfrau.cjs` (the launch off the planks in no wind and a medium one, the field); all sixteen
+tasks with `tests/jungfrau-tasks.cjs`, the Niederhorn's also in a medium wind and its sport tasks on the Falcon. In a strong wind
+(level 3) the test pilot lands short on the way back from the waterfalls. Three giants takes it 2 to 3 hours.
+The task test now gives every flight its own sky and flies a task on up to three; before, which tasks landed short depended on what
+was flown before them (Mürren's Waterfall wall and Männlichen's Eiger north wall did in one run, Grindelwald valley in another).
+
+What the wider fine ground costs: 1.1 MB more to download on a computer (2.86 MB, was 1.74), 0.17 s more to unpack (0.38 s in Node),
+5 MB more memory, and on Max a larger height texture while the slopes are made. Nothing per frame: the ground is drawn as tiles by
+their distance from the camera, and the engine's middle grid, which follows the fine ground's bounds, is only a cache of heights.
+
+Seen on High (`node tests/playtest/alps-max.cjs <folder> niederhorn ramp lehn --level high --world niederhorn`): the ramp on the lip
+with the tower and the restaurant behind it, the view from behind the pilot over Lake Thun, and the field at Lehn. The windsock stood
+behind the pilot then and was moved after.
+
+Not seen on a screen: anything on Max (the start alone took the picture tool's whole minute at the Niederhorn: 51 s to the first
+frame, against 28 to 38 s for a first picture at Mürren before; where that goes is not the fine ground, see above, and was not found),
+the real houses of the north, the names of the north, the view across Interlaken to the big peaks, and the map's edge. The map ends
+6 km west of the ramp, in Lake Thun, and 7 km north of it: from the ramp the lake stops at a straight line with the sky's haze
+past it. The Niesen, which stands across the lake in the real view, is outside the map.
+
 ## Testing
 
 `node tests/playtest/jungfrau.cjs <folder> [view ...] [fly] [air] [--level ultra|max|high|low] [--site murren|schilthorn|mannlichen] [--size 1600x900] [--k 6] [--short]`
@@ -335,6 +392,7 @@ under several sessions' graphics tests, and the browser runs were stopped.
 - The far mountains are still soft: colour and shading are per vertex, so a face 5 km away shows nothing finer than 40 to 80 m.
 - Colours from the aerial photo (SWISSIMAGE) in place of one colour per kind; spruce in place of the leafy tree shapes on Ultra and Max (the woods' colour is spruce already);
   churches, hotels, the railways and the cable cars in the villages.
+- Ground past the map's edge, coarse and far: needed most at the Niederhorn, 6 km from the west edge (see "The Niederhorn").
 - Past the 41 km square there is no ground. From 3,600 m over the flying area the haze hides the edge (views `edge` and `west`), but a
   flight of 15 km to the north or west reaches it.
 - More sites on the same map: the Jungfraujoch, First above Grindelwald; the federation's own spot on the Schilthorn's west ridge; and,

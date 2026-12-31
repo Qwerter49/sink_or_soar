@@ -1,5 +1,5 @@
 /* The Jungfrau map (docs/JUNGFRAU.md) in Node, on the computer's build and on the phone's, which has no fine ground: every site loads,
-   its launch is an open slope that falls all the way along the run and beyond, a launch on the Falcon flies 8 s without a crash in no
+   its launch is an open slope, or a ramp's planks, that falls all the way along the run and beyond, a launch on the Falcon flies 8 s without a crash in no
    wind and in a medium one, and its landing field is open and flat.
    Run: node tests/jungfrau.cjs            both builds, each in a process of its own (the game's scripts load once into a process)
         node tests/jungfrau.cjs --phone    the phone's build only; --computer the computer's
@@ -7,7 +7,7 @@
    Uses: tests/harness.cjs. */
 'use strict';
 const { spawnSync } = require('child_process');
-const SITES = ['murren', 'schilthorn', 'mannlichen'];
+const SITES = ['niederhorn', 'murren', 'schilthorn', 'mannlichen'];
 
 if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   let bad = 0;
@@ -42,10 +42,10 @@ for (const site of SITES) {
   check(built === site, `${site} builds (${built})`);
   if (built !== site) continue;
 
-  // The launch: a slope to run down. It falls the whole run long, no steeper than a pilot can run on, keeps falling beyond, and no woods stand on it
+  // The launch: a slope to run down, or a ramp's planks. It falls the whole run long, no steeper than a pilot can run on, keeps falling beyond, and no woods stand on it
   const run =
-    H.run(`(() => { const W = E.world, s = W.start, at = u => W.height(s.x + s.dx * u, s.z + s.dz * u), top = at(0); let flat = 1e9, steep = 0, trees = 0;
-    for (let u = 0; u < s.runLen; u += 2) { const f = (at(u) - at(u + 2)) / 2; flat = Math.min(flat, f); steep = Math.max(steep, f); }
+    H.run(`(() => { const W = E.world, s = W.start, at = u => { const x = s.x + s.dx * u, z = s.z + s.dz * u; return Math.max(W.height(x, z), W.surface ? W.surface(x, z) : -1e9); }, top = at(0); let flat = 1e9, steep = 0, trees = 0;
+    for (let u = 0; u + 2 <= s.runLen; u += 2) { const f = (at(u) - at(u + 2)) / 2; flat = Math.min(flat, f); steep = Math.max(steep, f); }
     for (let u = -20; u <= 120; u += 10) trees = Math.max(trees, W.canopy(s.x + s.dx * u, s.z + s.dz * u));
     return { top, flat, steep, trees, end: top - at(s.runLen), ahead: top - at(s.runLen + 40), far: top - at(s.runLen + 150) }; })()`);
   check(

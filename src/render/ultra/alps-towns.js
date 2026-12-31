@@ -1,5 +1,5 @@
 /* Max graphics: the real towns of the Jungfrau map (docs/JUNGFRAU-MAX.md): every building where it stands, with its size, its height and its roof
-   (jungfrau-houses-data.js, 24,600 of them, 300 KB, loaded on Max only). They take the place of the chalets that worlds/jungfrau-villages.js puts up
+   (jungfrau-houses-data.js, 30,000 of them, 360 KB, loaded on Max only). They take the place of the chalets that worlds/jungfrau-villages.js puts up
    for the other levels: those are hidden and their solid boxes taken out, and the real houses are as solid. Switched off, all is as it was.
 
    A house is two shapes, drawn many at once: the walls (plaster below, dark boards above, or plaster all the way up; windows with a lintel and

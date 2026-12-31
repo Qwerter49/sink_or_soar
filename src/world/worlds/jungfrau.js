@@ -1,6 +1,6 @@
 /* World: the Jungfrau region of the Bernese Oberland, Switzerland, from the real ground (docs/JUNGFRAU.md). A square of 41 km round Kleine
    Scheidegg: the Lauterbrunnen valley with its walls of 300 to 900 m, the Schilthorn, the Eiger, Mönch and Jungfrau, Grindelwald, the
-   Wetterhorn and Finsteraarhorn, the head of the Aletsch glacier, Interlaken and the ends of its two lakes.
+   Wetterhorn and Finsteraarhorn, the head of the Aletsch glacier, Interlaken between its two lakes and the Niederhorn above Lake Thun.
 
    The frame: metres, x to the east, z to the south (-z is north), 0,0 at the Swiss grid point 2,640,000 / 1,160,000. Heights are metres above
    the sea: the valley floor lies at 800 to 900 m, the Jungfrau is 4,158 m.
@@ -11,16 +11,17 @@
    lidar ground is: woods, meadows, villages, snow and glaciers where they really are, rock where it is steep, scree where bare ground lies
    flatter, water at the lakes' levels.
 
-   The launches are the real ones, on the real ground: a slope that you run down (SITES, RUN). Mürren's is the meadow of Wurmegg above
-   the village, the Schilthorn's the scree under its summit, Männlichen's the meadow under the lift station toward Grindelwald. A windsock
-   stands beside each, and one on each landing field (furnish()).
+   The launches are the real ones, on the real ground. Three are a slope that you run down (SITES, RUN): Mürren's is the meadow of Wurmegg
+   above the village, the Schilthorn's the scree under its summit, Männlichen's the meadow under the lift station toward Grindelwald. The
+   Niederhorn's is the hang gliders' wooden ramp on the lip of the cliff over the Justistal (ramp()), with the transmitter tower, the
+   mountain restaurant and the gondola's top station behind it. A windsock stands beside each, and one on each landing field (furnish()).
 
    One map, several sites: each is a world of its own in SW.worlds that only differs in where you launch and land, the wind and the sun (SITES).
    To add one: an entry in SITES, its key in FILES_OF (src/world/world-files.js) and in tools/make-site-cards.cjs, then `npm run site-cards`.
    Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-cover-data.js, jungfrau-fine-data.js (when loaded); in build():
      world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/jungfrau-rock.js, world/worlds/jungfrau-villages.js,
-     world/worlds/site-parts.js (the windsocks), world/worlds/jungfrau-labels.js (the names of PLACES in the air).
-   Used by: world/engine-world.js (through SW.worlds), ui/menus.js.
+     world/worlds/site-parts.js (the windsocks, the buildings on the Niederhorn), world/worlds/jungfrau-labels.js (the names of PLACES in the air).
+   Used by: world/engine-world.js (through SW.worlds), ui/menus.js, world/worlds/jungfrau-career.js.
 */
 (function () {
   'use strict';
@@ -243,19 +244,40 @@
      engine adds its own gentle growth with height (ALOFT). In between it turns from the one to the other, through north-east.
      So a landing is flown along the valley floor, into the valley wind, as the federation's board at Grund tells pilots to. The places are the real ones (docs/JUNGFRAU.md, "The real
      launches"): Wurmegg and the field at the Schilthorn cable car's valley station from the German federation's list of sites, Grund from
-     the Swiss federation's board for Grindelwald. */
+     the Swiss federation's board for Grindelwald, the Niederhorn's ramp and the field at Lehn from OpenStreetMap and the Interlaken club.
+     The Niederhorn has the wind of a day with a light west wind, the one its ramp is for (it faces west; the paraglider launches on the
+     same top face south and have that wind in their back): from the west off Lake Thun on the valley floor, as the valley wind
+     blows there toward Interlaken, and from a little south of west onto the ramp.
+     A site with a ramp: `ramp` (ramp() below), and `start` is where the pilot stands on its planks. sock: where the launch's windsock
+     stands, m [down the run, to its right] from the start (10 down and 14 right unless given). */
   const SUN = { az: 158, elev: 52 }, // late morning in summer: the light rakes along both walls of the Lauterbrunnen valley
     // Where the house thermals start their way up the slope: Mürren's terrace, Birg, the Schilthorn's ridge, Wengen, Männlichen,
     // Kleine Scheidegg, Lauterbrunnen, Stechelberg, Grindelwald and First
     HOUSE = [[-5300, 3300], [-7906, 3113], [-9000, 3900], [-2954, -2007], [-1652, -2950], [43, 530], [-3940, -334], [-4481, 5250], [6165, -3838], [7153, -7703]], // prettier-ignore
     // The thermals in front of the launches, where a pilot reaches them straight off the hill: the lip of the wall under Mürren, which
-    // lets go of the air that climbs the rock (450 m out, 1,500 m), and the shoulder of the meadow under Männlichen (350 m out, 2,085 m).
-    // (The Schilthorn's is a house thermal that climbs to the crest by itself: 225 m in front of the launch.)
-    FRONT = [[-5117, 3798], [-1041, -2499]], // prettier-ignore
+    // lets go of the air that climbs the rock (450 m out, 1,500 m), and the meadows under Männlichen, 1,000 m out toward Grindelwald
+    // (1,940 m): the slope in front of that launch falls little more steeply than a glider sinks, so any nearer one is still low over the grass.
+    // (The Schilthorn's is a house thermal that climbs to the crest by itself: 225 m in front of the launch. The Niederhorn's is in NORTH.)
+    FRONT = [[-5117, 3798], [-401, -2734]], // prettier-ignore
     // The landing fields. r: no woods within this of the middle, m; field: the meadow itself, to its edge (lzM)
+    LEHN = { x: -10546, z: -10010, r: 200, field: 130 }, // Lehn, the hang gliders' and paragliders' field at Unterseen by Lake Thun, 565 m: a flat meadow, the place OpenStreetMap gives
     STECHELBERG = { x: -4442, z: 3802, r: 200, field: 130 }, // beside the Schilthorn cable car's valley station, 859 m
     GRUND = { x: 5310, z: -3290, r: 160, field: 120 }; // the meadow at Grindelwald Grund, 952 m: the flat of the valley floor, 100 m south of the federation's point, which lies at the slope's foot here
   const SITES = {
+    niederhorn: {
+      name: 'Niederhorn',
+      sub: 'Swiss Alps · 6,340 ft · 4,490 ft AGL',
+      blurb:
+        'The Niederhorn, the last ridge of the Alps above Lake Thun, and the hang gliders’ launch there: a wooden ramp on the lip of a cliff that falls 800 m into the Justistal. You run off it toward the west with the lake at your feet. Turn left along the rim and round the corner: across Interlaken stand the Eiger, Mönch and Jungfrau. The landing field is Lehn, by the lake, 1,370 m down. The long tasks cross Interlaken to the Lauterbrunnen valley and the big walls.',
+      // On the planks, 10.8 m from the ramp's lip, which is the place OpenStreetMap gives for the "Startrampe Niederhorn Delta" (wood, faces west): the rim of the
+      // flat top 45 m south-west of the transmitter tower. The way it points is the way the cliff falls there, a little south of west
+      start: { x: -14404.4, z: -13262.9, dx: -0.9848, dz: 0.1736 },
+      ramp: { back: 1.2, long: 12, wide: 5, fall: 18, rise: 0.4 },
+      sock: [10, 8], // on the cliff's lip to the right of the ramp, where the pilot sees it from the planks
+      lz: LEHN,
+      wind: { alt0: 570, alt1: 1900, mph0: 5, mph1: 8, from0: 15, from1: 0, compass: 260 },
+      sun: SUN
+    },
     murren: {
       name: 'Mürren',
       sub: 'Swiss Alps · 5,590 ft · 2,780 ft AGL',
@@ -289,8 +311,92 @@
   };
   const RUN = 12; // m: the run down the slope before the feet leave the ground
 
+  /* The launch ramp of a site that has one (S.ramp): planks from `back` m behind the pilot to `long` m further, the way the launch points,
+     `wide` m across. They begin `rise` m over the ground and fall `fall` degrees, on beams and posts down to the rock.
+     Its place and that it is wood and faces west are real (the site's entry in SITES); its size, its steepness and its look are not known
+     and are those of other alpine hang glider ramps (docs/JUNGFRAU.md, "The real launches").
+     top(x, z): the height of its planks at (x, z), or far below where it is not (world.surface: solid, though not part of the drawn ground).
+     draw(api): the planks, the beams under them and the posts. */
+  const RAMP = { thick: 0.3, posts: [0.6, 4.2, 8, 11.6], board: 0.22, gap: 0.03 }; // m; posts: where they stand, from the back end
+  function ramp(S) {
+    const R = S.ramp,
+      n = Math.hypot(S.start.dx, S.start.dz),
+      ax = S.start.dx / n,
+      az = S.start.dz / n,
+      bx = S.start.x - ax * R.back, // its back end
+      bz = S.start.z - az * R.back,
+      fall = (R.fall * Math.PI) / 180,
+      y0 = height(bx, bz) + R.rise,
+      topAt = u => y0 - Math.tan(fall) * u, // the planks u m from the back end
+      at = (u, v) => [bx + ax * u - az * v, bz + az * u + ax * v]; // u m along the ramp, v m to its right
+    function top(x, z) {
+      const u = (x - bx) * ax + (z - bz) * az,
+        v = (z - bz) * ax - (x - bx) * az;
+      return u >= -0.5 && u <= R.long && Math.abs(v) <= R.wide / 2 ? topAt(Math.max(0, u)) : -1e9;
+    }
+    function draw(api) {
+      const { THREE, add, lin } = api,
+        dark = new THREE.MeshLambertMaterial({ color: lin(0x4a3b2b) }),
+        turn = Math.atan2(-az, ax),
+        // a piece that lies along the ramp: its own x down the planks, tilted with them
+        lie = m => {
+          m.rotation.order = 'YXZ';
+          m.rotation.y = turn;
+          m.rotation.z = -fall;
+          return m;
+        },
+        piece = (geometry, u, v, under, tilted) => {
+          const m = new THREE.Mesh(geometry, dark),
+            [x, z] = at(u, v);
+          m.position.set(x, topAt(u) - under, z);
+          if (tilted) lie(m);
+          else m.rotation.y = turn;
+          add(m, true, true);
+        };
+      // The planks: boards laid across, in four tones, on a dark slab that shows through the gaps
+      const step = RAMP.board + RAMP.gap,
+        count = Math.floor(R.long / step),
+        tones = [0x9a7b55, 0x8c6e4a, 0xa4855d, 0x937352].map(h => new THREE.Color(lin(h))),
+        boards = new THREE.InstancedMesh(new THREE.BoxGeometry(RAMP.board, 0.06, R.wide), new THREE.MeshLambertMaterial(), count),
+        one = lie(new THREE.Object3D());
+      for (let i = 0; i < count; i++) {
+        const u = (i + 0.5) * step,
+          [x, z] = at(u, 0);
+        one.position.set(x, topAt(u) - 0.03, z);
+        one.updateMatrix();
+        boards.setMatrixAt(i, one.matrix);
+        boards.setColorAt(i, tones[(i * 7) % 4]);
+      }
+      add(boards, true, true);
+      const long = R.long / Math.cos(fall); // (along the planks)
+      piece(new THREE.BoxGeometry(long, RAMP.thick - 0.05, R.wide - 0.1), R.long / 2, 0, 0.05 + (RAMP.thick - 0.05) / 2, true);
+      const sides = [-R.wide / 2 + 0.4, R.wide / 2 - 0.4];
+      for (const v of [sides[0], 0, sides[1]]) piece(new THREE.BoxGeometry(long, 0.4, 0.25), R.long / 2, v, RAMP.thick + 0.2, true); // the beams
+      // The posts: under each side, from 1.5 m in the ground up to the beams, and a rail across each pair that stands clear of the ground
+      const under = RAMP.thick + 0.4;
+      for (const u of RAMP.posts) {
+        let clear = 1e9;
+        for (const v of sides) {
+          const tall = topAt(u) - under - height(...at(u, v)) + 1.5;
+          clear = Math.min(clear, tall - 1.5);
+          if (tall > 0.5) piece(new THREE.CylinderGeometry(0.16, 0.2, tall, 8), u, v, under + tall / 2);
+        }
+        if (clear > 0.8) piece(new THREE.BoxGeometry(0.16, 0.16, R.wide - 0.8), u, 0, under + clear * 0.6);
+      }
+    }
+    return { top, draw };
+  }
+  // The ramps of the map, made when first asked for, and the height of their planks at (x, z) (far below where none is)
+  let RAMPS = null;
+  const ramps = () =>
+      RAMPS ||
+      (RAMPS = Object.values(SITES)
+        .filter(S => S.ramp)
+        .map(ramp)),
+    planks = (x, z) => ramps().reduce((y, D) => Math.max(y, D.top(x, z)), -1e9);
+
   /* ---------- Named places ----------
-     The peaks, passes, villages and waterfalls of the map: [name, kind, x, z, height in m as the maps give it, rank]. x and z are this
+     The peaks, passes, villages, lakes and waterfalls of the map: [name, kind, x, z, height in m as the maps give it, rank]. x and z are this
      map's metres; a peak's are the highest point of this ground, which stands within 25 m of the height given (40 m ground, far out) or
      within 10 m (the flying area). rank 1: known far and wide, shown from far off; 2: the rest. Read by the name labels
      (worlds/jungfrau-labels.js) and by anything else that wants to know where things are (SW.jungfrau.PLACES, world.places). */
@@ -315,6 +421,16 @@
     ['Birg', 'peak', -7860, 3180, 2677, 2],
     ['Lauberhorn', 'peak', -963, -254, 2472, 2],
     ['Tschuggen', 'peak', -850, -1119, 2521, 2],
+    ['Niederhorn', 'peak', -14150, -13434, 1963, 1],
+    ['Burgfeldstand', 'peak', -12735, -14646, 2063, 2],
+    ['Gemmenalphorn', 'peak', -11881, -15646, 2061, 2],
+    ['Sigriswiler Rothorn', 'peak', -14640, -15553, 2051, 2],
+    ['Harder Kulm', 'peak', -8430, -11895, 1322, 2], // (the lookout over Interlaken at the end of the Harder's ridge)
+    ['Augstmatthorn', 'peak', -2564, -16921, 2137, 2],
+    ['Morgenberghorn', 'peak', -12800, -3500, 2249, 2],
+    ['Sulegg', 'peak', -8360, -3420, 2413, 2],
+    ['Schwalmere', 'peak', -11000, -250, 2777, 2],
+    ['Dreispitz', 'peak', -15400, -200, 2520, 2],
     ['Kleine Scheidegg', 'pass', 36, 564, 2061, 1],
     ['Jungfraujoch', 'pass', 1471, 4667, 3463, 1],
     ['Grosse Scheidegg', 'pass', 10730, -7388, 1962, 2],
@@ -331,6 +447,18 @@
     ['Burglauenen', 'village', 1116, -5213, 890, 2],
     ['Wengernalp', 'village', -1099, 1616, 1874, 2],
     ['Alpiglen', 'village', 2929, -1090, 1616, 2],
+    ['Beatenberg', 'village', -13638, -11395, 1226, 1],
+    ['Unterseen', 'village', -8559, -10743, 568, 2],
+    ['Bönigen', 'village', -5095, -10936, 567, 2],
+    ['Wilderswil', 'village', -7522, -8106, 592, 2],
+    ['Ringgenberg', 'village', -5016, -12680, 632, 2],
+    ['Iseltwald', 'village', 131, -13384, 572, 2],
+    ['Habkern', 'village', -7433, -15244, 1075, 2],
+    ['Saxeten', 'village', -9822, -5162, 1099, 2],
+    ['Merligen', 'village', -17055, -11733, 569, 2],
+    ['Leissigen', 'village', -14340, -7036, 580, 2],
+    ['Lake Thun', 'lake', -14500, -9200, 558, 1], // (a lake's place: out on the water, where its name stands)
+    ['Lake Brienz', 'lake', -2500, -13200, 564, 1],
     ['Staubbach falls', 'falls', -4106, 1, 1100, 1], // (height: the lip of the wall it falls from, 297 m of free fall)
     ['Trümmelbach falls', 'falls', -3648, 2288, 830, 2], // (inside the east wall: the place is their mouth)
     ['Mürrenbach falls', 'falls', -4643, 3850, 1280, 2] // (the wall beside the cable car station: Switzerland's highest, 417 m in five steps)
@@ -341,7 +469,8 @@
      (src/ui/menus.js). They follow what pilots fly here (docs/JUNGFRAU.md, "The tasks"): the run along the wall of the waterfalls,
      the climb to the Schilthorn, the Eiger with the wide cylinder that a race across the Alps puts round it, the legs between the
      Schilthorn, Männlichen and Kleine Scheidegg of the Swiss league's tasks at Grindelwald, the Eiger's north wall, and one over the
-     tops of the Eiger, the Mönch and the Jungfrau, the highest ground of the flying area.
+     tops of the Eiger, the Mönch and the Jungfrau, the highest ground of the flying area. From the Niederhorn: the glide over
+     Beatenberg to Interlaken, the run along its ridge, and across Interlaken into the Lauterbrunnen valley and back.
      A turnpoint is a cylinder (src/modes/xc.js): its middle and radius, any height. Round a summit it is SUMMIT m, so that only a glider
      up at the top is inside: the ground under the rest of it lies no more than 700 m lower.
      All are flown alone (solo): the other pilots of src/modes/rivals.js line up at a ramp that points north, and there is none here.
@@ -364,12 +493,23 @@
     scheidegg: [36, 564, 500, 'KLEINE SCHEIDEGG', 'Kleine Scheidegg'],
     mannlichen: [-1740, -3120, 500, 'MÄNNLICHEN', 'Männlichen'],
     grindelwald: [6165, -3838, 400, 'GRINDELWALD', 'Grindelwald'],
-    pfingstegg: [7276, -2735, 400, 'PFINGSTEGG', 'Pfingstegg']
+    pfingstegg: [7276, -2735, 400, 'PFINGSTEGG', 'Pfingstegg'],
+    amisbuhl: [-10659, -12428, 400, 'AMISBÜHL', 'Amisbühl'], // the east end of Beatenberg's terrace
+    interlaken: [-7898, -10643, 400, 'INTERLAKEN', 'Interlaken'], // the Höhematte, the big meadow in the middle of the town
+    burgfeldstand: [-12735, -14646, 400, 'BURGFELDSTAND', 'the Burgfeldstand'],
+    harder: [-8430, -11895, 400, 'HARDER KULM', 'Harder Kulm'],
+    schynige: [-4066, -7202, 500, 'SCHYNIGE PLATTE', 'the Schynige Platte']
   };
   // By launch and mode key: the task's name, a good time (s, for the speed points: src/sim/free-score.js) and its turnpoints in order.
   // The goal is always the launch's landing field. A good time is about what the pilot of tests/jungfrau-tasks.cjs takes on the class's
   // glider on a flight that goes well (the Sport 3; the Litespeed RX for an open class task): a player who climbs no more than is needed beats it.
   const TASKS = {
+    niederhorn: {
+      xc: ['Down to Interlaken', 900, 'amisbuhl', 'interlaken'],
+      xs2: ['Along the ridge', 1200, 'burgfeldstand', 'harder'],
+      xco: ['Waterfalls and back', 4800, 'schynige', 'staubbach'],
+      xcp: ['Three giants', 7800, 'eiger', 'monch', 'jungfrau']
+    },
     murren: {
       xc: ['Waterfall wall', 1500, 'staubbach', 'stechelberg'],
       xs2: ['Up the Schilthorn', 2400, 'birg', 'schilthorn'],
@@ -417,7 +557,7 @@
   }
 
   /* What stands at the launches and on the landing fields of all the sites: a small windsock beside each run and a full one on each
-     field, 60 m north of its middle. They show the wind as the glider feels it there. */
+     field, 60 m north of its middle. They show the wind as the glider feels it there. And the ramps, and what stands on the Niederhorn. */
   function furnish(api) {
     const { mat, windsock } = SW.siteParts.builder(api),
       pole = mat(0x9a9d9f),
@@ -425,12 +565,42 @@
     for (const S of Object.values(SITES)) {
       const n = Math.hypot(S.start.dx, S.start.dz),
         ax = S.start.dx / n,
-        az = S.start.dz / n;
-      windsock(S.start.x + ax * 10 - az * 14, S.start.z + az * 10 + ax * 14, pole, 0.6); // 14 m to the right of the run, 10 m down it
+        az = S.start.dz / n,
+        [down, right] = S.sock || [10, 14]; // m down the run and to its right
+      windsock(S.start.x + ax * down - az * right, S.start.z + az * down + ax * right, pole, 0.6);
       if (fields.has(S.lz)) continue;
       fields.add(S.lz);
       windsock(S.lz.x, S.lz.z - 60, pole);
     }
+    for (const D of ramps()) D.draw(api);
+    summit(api, mat);
+  }
+  /* The top of the Niederhorn, at the places OpenStreetMap gives: the transmitter tower 45 m north-east of the ramp, the mountain
+     restaurant, and the top station of the gondola from Beatenberg, which the hang gliders ride up. Their places are real; their
+     shapes and sizes are plain guesses (a round concrete tower with two decks and a banded mast, a long chalet, a hall).
+     The restaurant and the station are houses as the villages' are (api.chalets), so on Max the real buildings take their place with
+     all the others (render/ultra/alps-towns.js). The tower is this file's own on every level: Max puts no house so near a launch. */
+  function summit(api, mat) {
+    const { THREE, add, addBox, gridH } = api,
+      tower = { x: -14400, z: -13303 },
+      g = gridH(tower.x, tower.z),
+      part = (r0, r1, tall, foot, hex) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, tall, 12), mat(hex));
+        m.position.set(tower.x, g + foot + tall / 2, tower.z);
+        add(m, true, true);
+      };
+    part(1.9, 2.3, 25, -1, 0xb9b5ad); // the shaft
+    part(4.2, 3.6, 1.4, 13, 0xd8d5cf); // its two decks of aerials
+    part(3.6, 3.1, 1.4, 18.5, 0xd8d5cf);
+    for (let i = 0; i < 4; i++) part(0.4, 0.4, 3.5, 24 + i * 3.5, i % 2 ? 0xe8e6e0 : 0xc8372d); // the mast, in red and white
+    addBox(tower.x, tower.z, 4.2, 4.2, g - 2, g + 38, 0, 'transmitter tower');
+    api.chalets(
+      [
+        { x: -14321, y: gridH(-14321, -13295), z: -13295, w: 13, d: 26, h: 7, rot: Math.PI / 2, wood: true }, // the restaurant: its long side to the south
+        { x: -14268, y: gridH(-14268, -13316), z: -13316, w: 14, d: 22, h: 8, rot: -0.317, wood: false } // the station: its long side along the cable, which leaves toward Beatenberg
+      ],
+      0x5b4a3f
+    );
   }
 
   /* The sky (docs/JUNGFRAU.md, "The weather"). Cloud base, m above sea level: over the high ground on one of the summer's best days,
@@ -443,7 +613,25 @@
   const CREDIT = 'Mountains, air photos, buildings: \u00a9 swisstopo \u00b7 Land cover: ESA WorldCover 2021'; // shown small under the site's text in the menu (ui/menus.js); the terms are in README.md
   const CLOUD_BASE = 4600,
     REACH = 2200,
-    THERMALS = { x0: -10500, z0: -7300, x1: 8000, z1: 7300 }; // where thermals stand: the flying area, a kilometre in from its edge
+    THERMALS = { x0: -10500, z0: -7300, x1: 8000, z1: 7300 }, // where the thermals of the high Alps stand: from Wilderswil to the heads of the valleys
+    /* The country north of them has a thermal field of its own: the Niederhorn's ridge, Beatenberg, Interlaken between its lakes, the
+       Harder and the north side of the Schynige Platte and the Faulhorn. These are lower hills in front of the Alps, and the air over
+       them climbs less high than over the main ridge: reach m over its ground at the most, so about 3,200 m over the Niederhorn's
+       ridge and 1,900 m over Interlaken, in clear air. count: how many; seed: its own random numbers, so that the field of the high
+       Alps is the same with it and without. house and front as HOUSE and FRONT: the Niederhorn's and the Burgfeldstand's south
+       faces, Amisbühl, the Harder over Interlaken and further east, Interlaken, the Schynige Platte's north-west side; and one in
+       front of the ramp, 400 m out, straight on the way you launch: the air that climbs the cliff. With the wind it leans back
+       along that line, toward the ramp and then over the top (off the line it would lean onto the Flöschhorn, the knob south-west
+       of the ramp), so a pilot who circles in it is carried over the ridge, to the side the tasks lead to. */
+    NORTH = {
+      box: { x0: -15600, z0: -14900, x1: 8000, z1: -7300 },
+      reach: 1300,
+      count: 70,
+      seed: 47,
+      house: [[-13900, -12600], [-12600, -13900], [-10700, -12400], [-8430, -11700], [-6400, -13300], [-7600, -10400], [-5200, -8400]], // prettier-ignore
+      front: [[-14809, -13192]]
+    },
+    TOWNS = { x0: -16600, z0: -15300, x1: 9000, z1: 8300 }; // where houses stand: the flying area, as far as the fine ground and the thermals go
 
   /* The ground tiles (world/terrain-tiles.js): 10 m cells close by on a computer; a phone has no ground finer than 40 m. k: a tile is split
      while the camera is nearer than k of its sizes. Ultra and Max split further out than the other sites do, because here the far ground
@@ -467,25 +655,23 @@
         cover: (x, z, y) => (isWater(x, y) ? 0 : 1 - 0.3 * share(KIND.woods, x, z) - 0.9 * share(KIND.snow, x, z))
       });
       api.setLift(P => air.lift(P));
-      const therm = SW.jungfrauThermals.make(api, {
-        box: THERMALS,
-        base: CLOUD_BASE,
-        reach: REACH,
-        height,
-        warmth: air.heatAt,
-        water: (x, z) => isWater(x, height(x, z)),
-        house: HOUSE,
-        front: FRONT
-      });
-      api.setLift(P => therm.lift(P));
-      W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
-      W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
+      // Two fields of thermals: the high Alps' and the north's (NORTH), which adds its clouds' shadows to the first one's list
+      const sky = { base: CLOUD_BASE, height, warmth: air.heatAt, water: (x, z) => isWater(x, height(x, z)) },
+        therm = SW.jungfrauThermals.make(api, { ...sky, box: THERMALS, reach: REACH, house: HOUSE, front: FRONT }),
+        north = SW.jungfrauThermals.make(api, { ...sky, ...NORTH, shadows: therm.shadows });
+      api.setLift(P => therm.lift(P) + north.lift(P));
+      W.rivalThermals = t => therm.strongOnes(t).concat(north.strongOnes(t)); // (the birds circle in them, and the glide help finds them)
+      // (made anew at every build, because world/cloud-detail.js wraps it)
+      W.newFlight = () => {
+        therm.newFlight();
+        north.newFlight();
+      };
       furnish(api);
       SW.jungfrauLabels.make(api, { places: PLACES, height });
       SW.jungfrauVillages.make(api, {
         cover: COVER,
         built: KIND.built,
-        box: { x0: THERMALS.x0 - 1000, z0: THERMALS.z0 - 1000, x1: THERMALS.x1 + 1000, z1: THERMALS.z1 + 1000 }, // the flying area
+        box: TOWNS,
         height,
         keep: (x, z) => cleared(x, z) > 0.99 && !isWater(x, height(x, z))
       });
@@ -551,14 +737,16 @@
       farTrees: 0,
       treeScale: 0.75,
       canopyFarK: 0.6,
-      start: { x: S.start.x, z: S.start.z, dx: S.start.dx, dz: S.start.dz, runLen: RUN }, // (the run follows the ground: src/sim/flight.js runLaunch)
+      // (the run follows the ground, or the planks of a ramp to half a metre from their lip: src/sim/flight.js runLaunch)
+      start: { x: S.start.x, z: S.start.z, dx: S.start.dx, dz: S.start.dz, runLen: S.ramp ? S.ramp.long - S.ramp.back - 0.5 : RUN },
       timeBase: 60,
       wind: S.wind,
       lz: { x: S.lz.x, z: S.lz.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
       lzM: (x, z) => Math.hypot(x - S.lz.x, z - S.lz.z) / S.lz.field, // where in the landing field: 0 its middle, 1 its edge (career mode asks: src/modes/career-tasks.js)
       places: PLACES,
       gates: () => [],
-      noGrass,
+      surface: planks, // a ramp's planks are solid (src/world/engine-world.js gridH)
+      noGrass: (x, z) => planks(x, z) > 0 || noGrass(x, z), // (none through the planks)
       landable: meadow,
       clearing: (x, z) => Math.hypot(x - S.start.x, z - S.start.z) < 70, // no trees round the launch
       openField: meadow,
