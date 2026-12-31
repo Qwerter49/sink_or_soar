@@ -4,7 +4,8 @@
      - the line: with no hand on the bar the glider flies to the target that was picked, by itself, and comes down on a field by itself.
        A hand on the bar has the glider at once; let go, and it goes back to the line.
      - the circle: under a cloud the glider circles up by itself, slowly and on rails round the middle, while time runs faster. At the top
-       it stays in the circle, level, for as long as the player looks around. It is a mode of sim/autopilot.js, like the simulator's own ride.
+       it stays in the circle, level, for as long as the player looks around.
+       Both are modes of sim/autopilot.js, like the simulator's own ride, and go before it.
      - the landing: low over the ground the pilot goes upright and flares by himself.
      - no crash: whatever the glider touches, it is set down there, softly (setDown(), from rules.js touch()).
      - where the glide reaches: reach() follows the best glide down to the ground ahead; lineTo() says what a glide to a place needs.
@@ -26,21 +27,19 @@
   /* ---------- What the glider in hand flies ---------- */
   // Hands off: { rest: the bar's pull there, ld: m forward for each m down, v: its speed, m/s }. Measured (cfg.gliders), or from the glider's
   // trim where nobody has measured it.
-  const glide = { key: '', ld: 6, v: 10, rest: 0 };
+  const best = { key: '', ld: 6, v: 10, rest: 0 };
   function bestGlide() {
-    if (glide.key === GL.key) return glide;
+    if (best.key === GL.key) return best;
     const got = cfg.gliders[GL.key];
-    if (got) return Object.assign(glide, { key: GL.key }, got);
-    return Object.assign(glide, { key: GL.key, rest: 0, v: GL.vTrim, ld: (GL.vTrim / polarSink(GL.vTrim)) * 0.9 });
+    if (got) return Object.assign(best, { key: GL.key }, got);
+    return Object.assign(best, { key: GL.key, rest: 0, v: GL.vTrim, ld: (GL.vTrim / polarSink(GL.vTrim)) * 0.9 });
   }
 
   /* ---------- Soft hands, and the line ---------- */
-  /* Before each flight step while nothing else flies the glider. The player's hands are read once a picture (input/devices.js), and a picture
-     may be several steps, so what the hands asked is kept (pl) apart from what this file makes of it (out).
+  /* Before each flight step of a glide (the `glide` mode below). `input` holds the bar as the player has it: sim/autopilot.js keeps the
+     player's bar apart from what a mode makes of it, and puts it back before the controls are read again.
      The bar's travel is the mode's own (cfg.hands): hands off is the best glide; a push out goes to the slowest sink and no further; a pull
-     in is the way down. bar: what is asked of the bar, by the player or by the line, -1 pushed out .. 1 pulled in. */
-  const pl = { roll: 0, pitch: 0 },
-    out = { roll: NaN, pitch: NaN };
+     in is the way down. bar: what is asked of the bar, by the player or by the line, -1 pushed out .. 1 pulled in. h: game s in the step. */
   let bar = 0,
     idle = 99, // s of real time since a hand was on the bar
     following = false,
@@ -48,27 +47,23 @@
   function hands(h) {
     const H = cfg.hands,
       leg = N.leg;
-    if (input.roll !== out.roll || input.pitch !== out.pitch) {
-      pl.roll = input.roll;
-      pl.pitch = input.pitch;
-    }
-    idle = Math.abs(pl.roll) > H.felt || Math.abs(pl.pitch) > H.felt ? 0 : idle + h / gamePace;
+    idle = Math.abs(input.roll) > H.felt || Math.abs(input.pitch) > H.felt ? 0 : idle + h / gamePace;
     following = !!(leg && leg.target) && idle >= H.idle;
-    let roll = pl.roll;
-    bar = clamp(pl.pitch, -1, 1);
+    let roll = input.roll;
+    bar = clamp(input.pitch, -1, 1);
     if (following) roll = follow(leg.target);
     const rest = S.upright ? 0 : bestGlide().rest;
     input.roll = clamp(roll, -H.roll, H.roll);
     input.pitch = bar < 0 ? lerp(rest, -H.push, -bar) : lerp(rest, H.pull, bar);
     if (S.v < V_STALL * 1.14) input.pitch = Math.max(input.pitch, 0.12); // (slow already: no further)
     landing();
-    out.roll = input.roll;
-    out.pitch = input.pitch;
   }
   // The line to the target t: returns the roll that holds it, and sets the bar for the way down to a field.
   function follow(t) {
     const F = cfg.follow,
-      off = wrap(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - heading());
+      // off the line, rad: by the way the glider goes over the ground, so that a wind from the side does not bend the line
+      over = Math.hypot(S.vel.x, S.vel.z) > 3 ? Math.atan2(S.vel.x, -S.vel.z) : heading(),
+      off = wrap(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - over);
     bar = 0;
     if (t.kind !== 'field') return clamp(off * F.gain, -1, 1);
     const d = Math.hypot(t.x - S.pos.x, t.z - S.pos.z),
@@ -113,6 +108,7 @@
     ring.ez = ring.z - thermal.z;
   }
   const circle = {
+    lesson: true, // (what sim/autopilot.js gives a lesson's helper: no button on the screen, and a tap does not end it)
     holdsBar: true,
     exact: true,
     soft: [1.4, 2.2],
@@ -179,10 +175,6 @@
       S.q.setFromAxisAngle(AY, -psi).multiply(part.setFromAxisAngle(AX, ring.nose)).multiply(part.setFromAxisAngle(AZ, -ring.bank));
       axes();
     },
-    // Before each flight step while nothing else flies the glider. h: s of the game in the step.
-    rest(h) {
-      if (N.active && N.phase === 'fly' && state === 'flying') hands(h);
-    },
     over() {
       const was = thermal;
       thermal = null;
@@ -192,7 +184,18 @@
     },
     text: () => ''
   };
-  SW.autopilot.modes.unshift(circle); // (before the simulator's own helpers: in this mode they have nothing to do)
+  /* The glide: on for the whole of it, from the circle to the touchdown, so that the player's bar and what the mode makes of it stay apart
+     (hands() above). It follows the line or the player's hands, at the game's own speed. */
+  const glide = {
+    lesson: true, // (as above; a lesson's helper also goes on while the pilot is upright, as this must on the way in to a field)
+    exact: true,
+    yields: true, // the circle takes over when it is asked for
+    start: () => (N.active && N.phase === 'fly' && state === 'flying' ? 1 : 0),
+    frame: () => (N.active && N.phase === 'fly' ? 1 : 0),
+    steer: hands,
+    text: () => ''
+  };
+  SW.autopilot.modes.unshift(circle, glide); // (before the simulator's own helpers: in this mode they have nothing to do)
   // A tap on the screen or Space would end any ride of the simulator's autopilot (input/devices.js). In this mode a tap is the mode's own.
   const tapBefore = SW.autopilot.tapped;
   SW.autopilot.tapped = () => (N.active ? N.tapped() : tapBefore());
@@ -264,8 +267,6 @@
     S.upright = false;
     asked = askedHold = null;
     idle = 99;
-    out.roll = out.pitch = NaN;
-    pl.roll = pl.pitch = 0;
   }
   /* Whatever the glider touched: it is set down there, softly. Returns the place and what it was: { x, y, z, kind: 'ground' | 'tree' | ...,
      soft: 0..1 how gentle the touchdown was, slope }. */

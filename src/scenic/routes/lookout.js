@@ -27,7 +27,6 @@ SW.scenic.addRoute({
       name: 'Down from the mountain',
       line: 'The morning air is still. One long glide from the cloud at the cliff down to the landing field.',
       hour: 9.25,
-      fog: 0.08,
       clouds: [
         { x: 0, z: -420, name: 'The cliff cloud' },
         { x: 620, z: -1000 }
