@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="src/ui/card-rack.css">
 <link rel="stylesheet" href="src/ui/flight-hud.css">
 <link rel="stylesheet" href="src/ui/clips.css">
+<link rel="stylesheet" href="src/scenic/scenic.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -602,6 +603,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/audio/audio.js"></script>
 <script src="src/audio/music.js"></script>
 <script src="src/audio/feedback.js"></script>
+<script src="src/audio/calm-sound.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
 <script src="src/modes/lessons.js"></script>
@@ -674,5 +676,14 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <script src="src/app/main-loop.js"></script>
+<!-- Scenic Route, the calm mode: a slow day out, planned from cloud to cloud (docs/SCENIC-ROUTE.md). core.js first, boot.js last. -->
+<script src="src/scenic/core.js"></script>
+<script src="src/scenic/routes/lookout.js"></script>
+<script src="src/scenic/air.js"></script>
+<script src="src/scenic/flight.js"></script>
+<script src="src/scenic/rules.js"></script>
+<script src="src/scenic/view.js"></script>
+<script src="src/scenic/hud.js"></script>
+<script src="src/scenic/boot.js"></script>
 
 </body></html>

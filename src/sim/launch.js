@@ -220,6 +220,7 @@ function goProne() {
 }
 /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
 function launchTap() {
+  if (SW.scenic && SW.scenic.tapped()) return; // Scenic Route: a tap circles up under a cloud, or goes on to the next screen (src/scenic/rules.js)
   if (SW.breakup.tapped()) return; // broken in the air: it throws the parachute (src/sim/breakup.js)
   if (SW.aerotow && SW.aerotow.tapped()) return; // on the cart: go; on the rope: release (src/sim/aerotow.js)
   if (SW.tow && SW.tow.on && state === 'flying') {

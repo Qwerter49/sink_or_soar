@@ -248,6 +248,7 @@ function flyStep(dt, seen) {
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
       if (staysUpright()) SW.hillFlight.low(h);
       if (measureProx() < 0) {
+        if (SW.scenic && SW.scenic.touch()) continue; // Scenic Route: no crash, it is set down softly (src/scenic/rules.js)
         if (SW.hillFlight.touch()) continue;
         if (canLand()) land();
         else crash();
@@ -340,6 +341,7 @@ function drawPicture(t, dt) {
   SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
+  if (SW.scenic) SW.scenic.frame(dt, gdt, t / 1000); // Scenic Route: its rules, its camera and its screens (src/scenic/rules.js)
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
   SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)

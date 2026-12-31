@@ -61,7 +61,8 @@ SW.music = (() => {
     const ctx = SW.audio.ctx();
     if (!ctx) return;
     const mix = SW.feedback.mix;
-    const key = document.hidden || mix.muted || !mix.music ? '' : scene(state, SW.workshop.isOpen);
+    const calm = !!SW.calmSound && SW.calmSound.on; // Scenic Route plays its own music (src/audio/calm-sound.js)
+    const key = document.hidden || mix.muted || !mix.music || calm ? '' : scene(state, SW.workshop.isOpen);
     if (volume !== mix.music) {
       volume = mix.music;
       if (current) current.gain.gain.setTargetAtTime((levels[current.key] * volume) / 100, ctx.currentTime, 0.04);

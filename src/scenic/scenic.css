@@ -1,0 +1,529 @@
+/* Scenic Route: the look of the calm mode's screens (src/scenic/hud.js builds them inside #scenic). A paper journal, in the colours of the
+   simulator's own notebook (ui/journal.css): cream paper, dark ink, thin rules, a little rust. Everything is quiet: nothing flashes, and
+   what changes fades.
+   While the mode is on (body.scenic) the simulator's own HUD and launch card are hidden, and its pause menu loses the buttons that would
+   leave the trip in a way the mode does not know (RESTART, END FLIGHT).
+   Sizes: clamp() between a phone held sideways and a desktop; the cards never grow past the screen and scroll inside if they must. */
+:root {
+  --n-paper: var(--paper, #efe6cf);
+  --n-ink: var(--j-ink, #181613);
+  --n-soft: var(--j-soft, #554d3b);
+  --n-rule: rgba(24, 22, 19, 0.2);
+  --n-gold: var(--rust, #8c2a1f);
+  --n-ok: var(--olive, #54603a);
+}
+body.scenic #hud,
+body.scenic #count,
+body.scenic #setup,
+body.scenic #speedBar {
+  display: none !important;
+}
+body.scenic #pauseMenu #btnRestart,
+body.scenic #pauseMenu #btnEnd {
+  display: none;
+}
+
+#scenic {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  font-family: var(--f-hand, 'Barlow Condensed', sans-serif);
+  color: var(--n-ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+#scenic[hidden],
+#scenic [hidden] {
+  display: none !important;
+}
+#scenic button {
+  pointer-events: auto;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ---------- In the air: two quiet boxes along the top ---------- */
+#scenicTop {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#scenic .sBox {
+  background: rgba(239, 230, 207, 0.9);
+  border-radius: 3px;
+  padding: 7px 13px 8px;
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 6px 18px rgba(20, 30, 24, 0.18);
+  line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#scenic .sLeg b {
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--n-gold);
+}
+#scenic .sLeg i {
+  font-style: normal;
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+#scenic .sTo {
+  margin-left: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+#scenic .sTo b {
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+#scenic .sTo span {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(11px, 1.1vw, 14px);
+  color: var(--n-soft);
+  transition: color 0.6s;
+}
+#scenic .sTo span.sOk {
+  color: var(--n-ok);
+}
+#scenic .sTool {
+  background: rgba(239, 230, 207, 0.9);
+  border: 0;
+  border-radius: 3px;
+  width: 38px;
+  height: 38px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 6px 18px rgba(20, 30, 24, 0.18);
+}
+
+/* ---------- The look around: a mark over every place, and the panel at the foot ---------- */
+#scenicMarks {
+  position: absolute;
+  inset: 0;
+}
+#scenic .sMark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: rgba(239, 230, 207, 0.78);
+  border: 0;
+  border-radius: 3px;
+  padding: 5px 11px 6px;
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.3), 0 5px 14px rgba(20, 30, 24, 0.2);
+  line-height: 1.05;
+  white-space: nowrap;
+  opacity: 0.72;
+  transition:
+    opacity 0.4s,
+    background 0.4s,
+    box-shadow 0.4s;
+  will-change: transform;
+}
+#scenic .sMark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 1px;
+  height: 9px;
+  background: rgba(239, 230, 207, 0.9);
+}
+#scenic .sMark b {
+  font-size: clamp(13px, 1.4vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+#scenic .sMark span {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(10px, 1vw, 13px);
+  color: var(--n-soft);
+}
+#scenic .sMark.sOk {
+  opacity: 0.95;
+}
+#scenic .sMark.sOk span {
+  color: var(--n-ok);
+}
+#scenic .sMark.sAim {
+  opacity: 1;
+  background: var(--n-paper);
+  box-shadow: 0 0 0 2px var(--n-ink), 0 8px 22px rgba(20, 30, 24, 0.3);
+  z-index: 2;
+}
+#scenic .sMark.sOff::after {
+  display: none;
+}
+#scenicPlan {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(520px, 94vw);
+  pointer-events: auto;
+  background: var(--n-paper);
+  border-radius: 3px;
+  padding: 10px 18px 10px;
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.4), 0 14px 40px rgba(15, 25, 20, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  animation: scenicIn 0.6s ease both;
+}
+#scenicPlan > b {
+  font-size: clamp(19px, 2.3vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+}
+#scenicPlan > span:not(.sEyebrow) {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(12px, 1.25vw, 15px);
+  color: var(--n-soft);
+  min-height: 1.3em;
+}
+#scenicPlan > i {
+  font-style: normal;
+  font-size: clamp(10px, 1vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--n-soft);
+  opacity: 0.75;
+  margin-top: 2px;
+}
+#scenicPlan .sRow {
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  margin-top: 4px;
+}
+#scenicPlan .sGo {
+  margin-top: 0;
+  align-self: center;
+}
+#scenic .sGo.sNo {
+  background: none;
+  color: var(--n-soft);
+  box-shadow: inset 0 0 0 1px var(--n-rule);
+}
+#scenic .sStep {
+  background: none;
+  border: 1px solid var(--n-rule);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* ---------- The one prompt, and the lines that come and go ---------- */
+#scenicPrompt,
+#scenicDown,
+#scenicToast {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: rgba(239, 230, 207, 0.93);
+  border-radius: 3px;
+  padding: 9px 22px 10px;
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 8px 24px rgba(20, 30, 24, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 92vw;
+  animation: scenicIn 0.5s ease both;
+}
+#scenicPrompt {
+  bottom: max(26px, env(safe-area-inset-bottom));
+}
+#scenicPrompt b,
+#scenicDown b {
+  font-size: clamp(18px, 2.3vw, 27px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+#scenicPrompt span,
+#scenicDown span {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(12px, 1.2vw, 15px);
+  color: var(--n-soft);
+}
+#scenicDown {
+  top: 24%;
+}
+#scenicDown b {
+  font-size: clamp(24px, 3.4vw, 42px);
+}
+#scenicDown span {
+  font-size: clamp(14px, 1.6vw, 19px);
+}
+#scenicToast {
+  top: 17%;
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(13px, 1.4vw, 17px);
+}
+@keyframes scenicIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------- The cards ---------- */
+#scenic .sCard {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: min(430px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--n-paper);
+  border-radius: 3px;
+  padding: clamp(14px, 2vw, 24px) clamp(16px, 2.2vw, 28px) clamp(14px, 2vw, 22px);
+  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.4), 0 18px 50px rgba(15, 25, 20, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: scenicCardIn 0.7s ease both;
+}
+#scenic .sCard.sWide {
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  width: min(640px, 94vw);
+  transform: translate(-50%, -50%);
+  animation-name: scenicWideIn;
+}
+@keyframes scenicCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes scenicWideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 14px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+#scenic .sEyebrow {
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--n-gold);
+}
+#scenic .sCard h1,
+#scenic .sCard h2 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-transform: none;
+  color: var(--n-ink);
+  font-family: inherit;
+}
+#scenic .sCard h2 {
+  font-size: clamp(34px, 4.6vw, 58px);
+}
+#scenic .sCard h1 {
+  font-size: clamp(46px, 7vw, 86px);
+}
+#scenic .sMeta {
+  margin: 2px 0 0;
+  font-size: clamp(13px, 1.4vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--n-soft);
+}
+#scenic .sLine {
+  margin: 6px 0 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--n-rule);
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(13px, 1.35vw, 16px);
+  line-height: 1.45;
+  color: var(--n-ink);
+}
+#scenic .sPick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--n-rule);
+  border-bottom: 1px solid var(--n-rule);
+  padding: 7px 0;
+  margin: 2px 0 6px;
+}
+#scenic .sPick div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  min-width: 0;
+}
+#scenic .sPick b {
+  font-size: clamp(15px, 1.7vw, 20px);
+  letter-spacing: 0.05em;
+}
+#scenic .sPick span {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(11px, 1.1vw, 13px);
+  color: var(--n-soft);
+}
+#scenic .sPick button {
+  background: none;
+  border: 1px solid var(--n-rule);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 22px;
+  line-height: 1;
+}
+#scenic .sGo {
+  align-self: flex-start;
+  margin-top: 6px;
+  background: var(--n-ink);
+  color: var(--n-paper);
+  border: 0;
+  border-radius: 2px;
+  padding: 10px 26px 11px;
+  font-size: clamp(15px, 1.7vw, 20px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  transition:
+    transform 0.15s,
+    background 0.3s;
+}
+#scenic .sGo:hover {
+  background: #3a352c;
+}
+#scenic .sGo:active {
+  transform: translateY(1px);
+}
+#scenic .sGo.sGhost {
+  background: none;
+  color: var(--n-ink);
+  box-shadow: inset 0 0 0 1px var(--n-rule);
+}
+#scenic .sRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- The journal's lines ---------- */
+#scenic .sNotes {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 4px;
+  border-top: 1px solid var(--n-rule);
+}
+#scenic .sNote {
+  display: grid;
+  grid-template-columns: 5.2em 1fr;
+  column-gap: 12px;
+  padding: 6px 0 7px;
+  border-bottom: 1px solid var(--n-rule);
+}
+#scenic .sNote i {
+  grid-row: span 2;
+  font-style: normal;
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--n-gold);
+  padding-top: 3px;
+}
+#scenic .sNote b {
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+#scenic .sNote span {
+  font-family: var(--f-type, Georgia, serif);
+  font-size: clamp(12px, 1.2vw, 15px);
+  color: var(--n-soft);
+}
+#scenic .sLine:empty {
+  display: none;
+}
+
+/* ---------- The white of a breeze: the screen goes pale while it carries you back up ---------- */
+#scenicFade {
+  position: absolute;
+  inset: 0;
+  background: #f6f3ea;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+#scenic.sFaded #scenicFade {
+  opacity: 1;
+}
+
+/* ---------- The tile on the home page ---------- */
+#rackHome #btnScenic .flyT {
+  letter-spacing: 0.02em;
+}
+
+/* A phone held sideways: smaller boxes, the cards along the left edge at full height */
+@media (max-height: 480px) {
+  #scenic .sCard {
+    bottom: 10px;
+    left: 10px;
+    padding: 10px 14px;
+    gap: 3px;
+    max-height: calc(100vh - 20px);
+  }
+  #scenic .sCard h2 {
+    font-size: 30px;
+  }
+  #scenic .sCard h1 {
+    font-size: 40px;
+  }
+  #scenic .sLine {
+    margin: 3px 0 2px;
+    padding-top: 5px;
+  }
+}
+/* A phone held upright: the top boxes wrap, the cards span the width */
+@media (max-width: 560px) {
+  #scenicTop {
+    flex-wrap: wrap;
+  }
+  #scenic .sCard {
+    left: 3vw;
+    width: 94vw;
+  }
+}
