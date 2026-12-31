@@ -1,6 +1,7 @@
 /* The Tour: career mode's competitions as a season, and the pilots to beat in it (the career's end game). Behind SW_FEATURES.tour; without it career mode has
    its single five-day competitions.
-     A season      the six comps of STOPS, 1 to 7 days long, at Lookout, Henson's Gap and, longer, dearer and worth more, away in Florida. The sport and the open class have a season each. The next comp opens
+     A season      the three comps of STOPS, one after the other: 1, 2 and 3 days in the sport class, 1, 3 and 7 in the open class. They are at Lookout, Henson's Gap
+                   and in Florida. Each class has a season of its own. The next comp opens
                    GAP days after the last one and waits for you: none is missed. The place in a comp pays Tour points (POINTS x the comp's weight), which add up over
                    the season. After the last one the pilot on top is champion, and a new season begins. NEXT SEASON starts one at any time between two comps.
      The pilots    all ten of src/modes/rivals.js; the six of STARS have a character (words and faces: src/ui/rival-words.js). How they fly is their style
@@ -22,14 +23,19 @@
   // days, price ($ to enter), prize ($ for the first three), weight (of its Tour points)
   // sites: the first of them that there is (the DEV switch of its map is on). The big ones are away: their price has the trip in it
   const stop = (name, sites, days, price, prize, weight) => ({ name, sites, days, price, prize, weight });
-  const STOPS = [
-    stop('Season Opener', ['lookout'], 1, 50, [300, 150, 75], 1), // (cheap and short: a way in for everybody)
-    stop('Two Day Sprint', ['hensons'], 2, 150, [500, 250, 125], 1.25),
-    stop('Three Day Classic', ['lookout'], 3, 200, [700, 350, 175], 1.5),
-    stop('Green Swamp Open', ['paradise', 'hensons'], 5, 500, [2000, 1000, 500], 2.5),
-    stop('One Day Shootout', ['hensons'], 1, 100, [300, 150, 75], 1),
-    stop('Tour Final', ['lookout'], 7, 600, [2500, 1250, 600], 3)
-  ];
+  // Short seasons (the owner's wish): an average player finishes the sport one before moving up, in about 6 hours of play, and the open one in about 8
+  const STOPS = {
+    sport: [
+      stop('Season Opener', ['lookout'], 1, 50, [300, 150, 75], 1), // (cheap and short: a way in for everybody)
+      stop('Two Day Sprint', ['hensons'], 2, 150, [500, 250, 125], 1.25),
+      stop('Green Swamp Open', ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2)
+    ],
+    open: [
+      stop('One Day Shootout', ['hensons'], 1, 100, [300, 150, 75], 1),
+      stop('Green Swamp Open', ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2),
+      stop('Tour Final', ['lookout'], 7, 600, [2500, 1250, 600], 3)
+    ]
+  };
   /* The comp of the Alps is the Jungfrau Cup of the trip there (modes/career-alps.js), with its own rules, entry and prizes. The STARS fly in it, and it pays
      Tour points, once a season, whenever you are over there. A season without the trip goes on without it: nobody gets its points. */
   const AWAY = { name: 'Jungfrau Cup', where: 'the Swiss Alps', days: 3, weight: 3.5 };
@@ -41,7 +47,7 @@
   const SITE_NAMES = { lookout: 'Lookout', hensons: 'Henson\u2019s Gap', paradise: 'Paradise Airsports, Florida' };
   const GAP = 3, // days from the end of one comp to the first day of the next, at the least
     POINTS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 16, 12], // by place, all eleven
-    CHAMPION = [2000, 1000, 500], // $ for the first three of a season
+    CHAMPION = { sport: [600, 300, 150], open: [1200, 600, 300] }, // $ for the first three of a season
     CLASSES = { sport: 'Sport class', open: 'Open class' },
     STARS = ['MARA', 'JONAS', 'LIA', 'THEO', 'NINA', 'OSKAR'],
     FIELD = [...STARS, 'PAULA', 'RAFE', 'SUKI', 'BEN'],
@@ -67,25 +73,29 @@
         told: { day: -1, said: [], met: {} }, // what they said: src/ui/rival-words.js
         past: [] // seasons that are over, the last one first: { n, cls, place, pts, champ, cut (1: you went on before its end) }
       };
+    // (a season of a save from when they were longer: on to its last comp)
+    for (const cls of ['sport', 'open']) s.tour[cls].stop = Math.min(s.tour[cls].stop, STOPS[cls].length - 1);
     return s.tour;
   }
+  // The comp that an event is, of STOPS
+  const stopOf = e => STOPS[e.kind][Math.min(e.tour.stop, STOPS[e.kind].length - 1)];
   const look = () => of({ tour: null, ...SW.career.look() });
 
   /* ---------- The season ---------- */
   const there = site => !!SW.worlds[site] && (!SW.worlds[site].feature || !!SW.FEAT[SW.worlds[site].feature]),
-    siteOf = i => STOPS[i].sites.find(there) || 'lookout';
+    siteOf = (cls, i) => STOPS[cls][i].sites.find(there) || 'lookout';
   // The courses of a comp: `days` of the ones at the site, beginning at another each season
   function tasksOf(cls, season, i) {
-    const site = siteOf(i),
+    const site = siteOf(cls, i),
       all = COURSES[site][cls],
       from = (season * 3 + i * 2) % all.length;
-    return Array.from({ length: STOPS[i].days }, (_, d) => [site, all[(from + d) % all.length]]);
+    return Array.from({ length: STOPS[cls][i].days }, (_, d) => [site, all[(from + d) % all.length]]);
   }
   // The comp that is next in a class: { ...of STOPS, i, season, site, wait (days until you can enter) }
   function nextStop(s, cls) {
     const t = of(s),
       { n, stop: i } = t[cls];
-    return { ...STOPS[i], i, season: n, site: siteOf(i), wait: Math.max(0, t.next - 1 - s.day) };
+    return { ...STOPS[cls][i], i, season: n, site: siteOf(cls, i), wait: Math.max(0, t.next - 1 - s.day) };
   }
   // What s.event holds of it
   const eventOf = (s, cls) => {
@@ -112,7 +122,7 @@
     const t = of(s),
       e = s.event,
       cls = e.kind,
-      { weight, prize } = STOPS[e.tour.stop],
+      { weight, prize } = stopOf(e),
       S = t[cls],
       at = totals.findIndex(r => r.you),
       got = i => (totals[i].pts > 0 ? Math.round((POINTS[i] || POINTS[POINTS.length - 1]) * weight) : 0),
@@ -131,10 +141,10 @@
     }
     cool(t);
     t.next = s.day + GAP;
-    if (++S.stop >= STOPS.length) {
+    if (++S.stop >= STOPS[cls].length) {
       const all = table(s, cls),
         place = all.findIndex(r => r.you) + 1;
-      out.season = { place, champ: all[0].name, prize: all[place - 1].pts > 0 ? CHAMPION[place - 1] || 0 : 0 };
+      out.season = { place, champ: all[0].name, prize: all[place - 1].pts > 0 ? CHAMPION[cls][place - 1] || 0 : 0 };
       if (place === 1) t.won[cls]++;
       endSeason(s, cls);
     }
@@ -284,14 +294,14 @@
   function played(s, cls, stops, you = 0.85) {
     const t = of(s);
     for (let i = 0; i < stops; i++) {
-      const sum = without(STOPS[i].days, 0),
-        mine = STOPS[i].days * 1000 * (4 + Math.round(8 * you * Math.random()));
+      const sum = without(STOPS[cls][i].days, 0),
+        mine = STOPS[cls][i].days * 1000 * (4 + Math.round(8 * you * Math.random()));
       s.event = { kind: cls, tour: eventOf(s, cls) };
       close(
         s,
         [{ name: 'YOU', pts: mine, you: true }, ...FIELD.map(name => ({ name, pts: sum[name], you: false }))].sort((a, b) => b.pts - a.pts)
       );
-      s.day += STOPS[i].days + GAP;
+      s.day += STOPS[cls][i].days + GAP;
     }
     s.event = null;
     if (!stops) return;
@@ -316,6 +326,7 @@
     of,
     look,
     siteOf,
+    stopOf,
     nextStop,
     eventOf,
     table,

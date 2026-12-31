@@ -304,7 +304,7 @@ SW.talkWords = (() => {
           says(
             'willie',
             SW.tour.on()
-              ? `Greg wants you on the Tour: ${SW.tour.STOPS.length} comps a season, one to seven days each, a task a day through the turnpoints to goal. The next one waits for you. Enter under EVENTS.`
+              ? `Greg wants you on the Tour: ${SW.tour.STOPS.sport.length} comps a season, a task a day through the turnpoints to goal. The next one waits for you. Enter under EVENTS.`
               : `Greg wants you in the sport class competition: five days, a task a day, through the turnpoints to goal. Entry $100, first prize $${C.PRIZE[0]}. With a Litespeed, open class is yours too. Enter under EVENTS.`
           )
       };

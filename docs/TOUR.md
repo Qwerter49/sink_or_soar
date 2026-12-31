@@ -11,18 +11,35 @@ Asked for by the owner on 2026-12-31: competitions with personalities, dialog, r
 
 `STOPS` in `src/modes/tour.js`. A comp waits for you: none is missed. The next can begin three days after the last. The sport and the open class each have their own season.
 
-| Comp | Where | Days | To enter | Prizes | Points |
+Since Build 739 the seasons are short, as the owner asked. Until then both classes had six comps and 19 days.
+
+| Sport class | Where | Days | To enter | Prizes | Points |
 | --- | --- | --- | --- | --- | --- |
 | Season Opener | Lookout | 1 | $50 | $300 / 150 / 75 | x 1 |
 | Two Day Sprint | Henson's Gap | 2 | $150 | $500 / 250 / 125 | x 1.25 |
-| Three Day Classic | Lookout | 3 | $200 | $700 / 350 / 175 | x 1.5 |
-| Green Swamp Open | Florida | 5 | $500 | $2,000 / 1,000 / 500 | x 2.5 |
+| Green Swamp Open | Florida | 3 | $350 | $1,400 / 700 / 350 | x 2 |
+
+| Open class | Where | Days | To enter | Prizes | Points |
+| --- | --- | --- | --- | --- | --- |
 | One Day Shootout | Henson's Gap | 1 | $100 | $300 / 150 / 75 | x 1 |
+| Green Swamp Open | Florida | 3 | $350 | $1,400 / 700 / 350 | x 2 |
 | Tour Final | Lookout | 7 | $600 | $2,500 / 1,250 / 600 | x 3 |
 
+| Either | Where | Days | To enter | Prizes | Points |
+| --- | --- | --- | --- | --- | --- |
 | Jungfrau Cup | the Swiss Alps | 3 | $100, and the $300 trip | $1,500 / 750 / 400 | x 3.5 |
 
-A place pays 100, 80, 66, 55 ... Tour points times the comp's number. The first three of a season get $2,000, $1,000 and $500. The six at home and in Florida cost $1,600 to enter and pay $8,300 if you win all of it. Recognition is that of the old five-day comp (`FULL_COMP`), scaled by the days.
+A place pays 100, 80, 66, 55 ... Tour points times the comp's number. The first three of a season get $600, $300 and $150 in the sport class, and $1,200, $600 and $300 in the open one. A sport season costs $550 to enter and pays $2,800 if you win all of it; an open one $1,050 and $5,400. That is about as much for each day as before. Recognition is that of the old five-day comp (`FULL_COMP`), scaled by the days.
+
+How long a season takes with the days between, from the career simulation (made-up players, not measured ones):
+
+| Player | Open season before | Open season now | Sport season now | Finish a sport season before moving up |
+| --- | --- | --- | --- | --- |
+| Casual | 33 hours | 14 | 12 | 3% |
+| Average | 17 | 8 | 6 | 85% |
+| Strong | 13 | 7 | 6 | all |
+
+A save in the middle of a longer season goes on with the last comp of the short one.
 
 NEXT SEASON, at the bottom of the standings (two presses), ends a season between two comps: everybody is back at zero, records against the pilots stay. No champion's money for a season you cut short.
 

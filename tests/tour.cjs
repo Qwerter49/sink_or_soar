@@ -55,15 +55,19 @@ function check(what, ok, got) {
   }
 
   /* ---------- The rules ---------- */
-  check('comps of 1 to 7 days', j('SW.tour.STOPS.map(q => q.days)').join() === '1,2,3,5,1,7', j('SW.tour.STOPS'));
+  check(
+    'short seasons: 6 days in the sport class, 11 in the open one',
+    j(`['sport', 'open'].map(c => SW.tour.STOPS[c].map(q => q.days).join())`).join(' ') === '1,2,3 1,3,7',
+    j('SW.tour.STOPS')
+  );
   check(
     'every course of every comp exists at its site',
-    P.run(`['sport', 'open'].every(c => SW.tour.STOPS.every((q, i) => [1, 2, 3, 4, 5].every(n => { const s = { day: 1, tour: null }; SW.tour.of(s)[c].n = n; SW.tour.of(s)[c].stop = i;
+    P.run(`['sport', 'open'].every(c => SW.tour.STOPS[c].every((q, i) => [1, 2, 3, 4, 5].every(n => { const s = { day: 1, tour: null }; SW.tour.of(s)[c].n = n; SW.tour.of(s)[c].stop = i;
       const e = SW.tour.eventOf(s, c); return e.tasks.length === q.days && e.tasks.every(([w, k]) => SW.worlds[w].xcTasks[k]); })))`)
   );
   check(
     'the long ones pay the most Tour points',
-    P.run('SW.tour.STOPS[5].weight > SW.tour.STOPS[3].weight && SW.tour.STOPS[3].weight > SW.tour.STOPS[2].weight')
+    P.run('Object.values(SW.tour.STOPS).every(l => l.every((q, i) => !i || (q.weight > l[i - 1].weight && q.days > l[i - 1].days)))')
   );
   check(
     'each of the six has words for every moment',
@@ -85,7 +89,7 @@ function check(what, ok, got) {
     said,
     P.text('#ccBody')
   ]);
-  check('...which says how a season works', /6 comps make a season/.test(P.text('#ccBody')), P.text('#ccBody'));
+  check('...which says how a season works', /3 comps make a season/.test(P.text('#ccBody')), P.text('#ccBody'));
   check('then the day: one course, FLY and DROP OUT', tag() === 'DAY 1 OF 1' && P.text('#ccBtns').includes('DROP OUT'), tag());
   check('it costs $50', save().money === money - 50, [money, save().money]);
   await flyDay(600);
@@ -102,7 +106,7 @@ function check(what, ok, got) {
     s.tour.vs
   );
   check('the first prize is $300', /\$300/.test(P.text('#resSub')), P.text('#resSub'));
-  check('the results show the Tour', /THE TOUR AFTER 1 OF 6/.test(P.text('#resTable')), P.text('#resTable'));
+  check('the results show the Tour', /THE TOUR AFTER 1 OF 3/.test(P.text('#resTable')), P.text('#resTable'));
   const after = await hear(/^$/);
   check('one of them has something to say about it, on one card', after.length === 1, after);
   await P.click('#btnAgain');
@@ -181,26 +185,26 @@ function check(what, ok, got) {
   /* ---------- The Final ---------- */
   await jump('tourFinal');
   const t0 = save().tour;
-  check('the jump: five comps are flown', t0.sport.stop === 5 && t0.sport.places.length === 5, t0.sport);
-  await enter();
+  check('the jump: two comps of the open class are flown', t0.open.stop === 2 && t0.open.places.length === 2, t0.open);
+  await enter('open');
   check('seven days', tag() === 'DAY 1 OF 7', tag());
-  P.run(`SW.career.edit(s => (s.tour.sport.pts.YOU = 5000))`);
+  P.run(`SW.career.edit(s => (s.tour.open.pts.YOU = 5000))`);
   const words = P.run(
     `SW.career.eventOver(1, true, ['YOU', ...SW.tour.FIELD].map((name, i) => ({ name, pts: 7000 * (11 - i), you: !i })))`
   );
   s = save();
   check(
-    'won with the most points: champion, and $2,000 on top',
-    /Tour champion.*\$2000/.test(words) && s.tour.won.sport === 1 && s.tour.past[0].champ === 'YOU',
+    'won with the most points: champion, and $1,200 on top',
+    /Tour champion.*\$1200/.test(words) && s.tour.won.open === 1 && s.tour.past[0].champ === 'YOU',
     [words, s.tour.past]
   );
-  check('season 2 is ready', s.tour.sport.n === 2 && s.tour.sport.stop === 0, s.tour.sport);
-  check('asked again: the same words, counted once', P.run('SW.career.eventOver(1, true)') === words && save().tour.won.sport === 1);
+  check('season 2 is ready', s.tour.open.n === 2 && s.tour.open.stop === 0, s.tour.open);
+  check('asked again: the same words, counted once', P.run('SW.career.eventOver(1, true)') === words && save().tour.won.open === 1);
   P.run(`SW.careerUi.flyAnew ? 0 : 0; toMenu(); SW.careerUi.fly()`);
   await P.wait(3);
   await hear(/^$/);
   P.run('SW.career.edit(s => (s.tour.next = 0))');
-  await enter();
+  await enter('open');
   const skills = j(`SW.rivals.PILOTS.map(p => [p.skill, SW.tour.skillOf(p.name, p.skill)])`);
   check(
     'after a season you won they all fly better',
@@ -211,15 +215,16 @@ function check(what, ok, got) {
 
   /* ---------- Florida ---------- */
   P.run(
-    `{ const s = SW.career.progress(); s.event = null; s.tour.next = 0; s.tour.sport.stop = 3; s.money = 5000; store.set('career', JSON.stringify(s)); } SW.careerUi.fly()`
+    `{ const s = SW.career.progress(); s.event = null; s.tour.next = 0; s.tour.sport.stop = 5; s.money = 5000; store.set('career', JSON.stringify(s)); } SW.careerUi.fly()`
   );
   await P.wait(3);
   await hear(/^$/);
   await enter();
-  check('the Green Swamp Open is in Florida, five days', P.run(`worldKey === 'paradise'`) && tag() === 'DAY 1 OF 5', [
-    j('worldKey'),
-    tag()
-  ]);
+  check(
+    'a season from when they were longer goes on with its last comp, the Green Swamp Open: Florida, three days',
+    P.run(`worldKey === 'paradise'`) && tag() === 'DAY 1 OF 3',
+    [j('worldKey'), tag()]
+  );
   await press('FLY DAY');
   await P.wait(90, "['ready', 'flying', 'launch'].includes(state)");
   await P.wait(2);

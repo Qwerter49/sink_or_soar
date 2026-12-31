@@ -30,7 +30,7 @@ SW.tourUi = (() => {
       cls = seasonShown(s),
       t = T.of({ ...s }),
       at = t[cls].stop || t[cls].cup ? `You are ${ordinal(placeOf(T.table({ ...s, tour: t }, cls)))}` : 'It is about to begin';
-    return line(`The Tour, season ${t[cls].n}`, `${at}. Next: ${T.STOPS[t[cls].stop].name}`, button('tour:1', 'STANDINGS'));
+    return line(`The Tour, season ${t[cls].n}`, `${at}. Next: ${T.STOPS[cls][t[cls].stop].name}`, button('tour:1', 'STANDINGS'));
   }
   // The class to show: the one of the comp under way, else the one flown last or that has begun
   function seasonShown(s) {
@@ -63,14 +63,16 @@ SW.tourUi = (() => {
         head('STANDINGS') +
         standings(rows) +
         head('THE SEASON') +
-        T.STOPS.map((q, i) =>
-          line(
-            q.name,
-            `${days(q.days)} at ${T.SITE_NAMES[T.siteOf(i)]}, ${Math.round(T.POINTS[0] * q.weight)} points to win`,
-            i < S.stop ? `<em>${ordinal(S.places[i])}</em>` : '',
-            i === S.stop ? 'on' : ''
+        T.STOPS[cls]
+          .map((q, i) =>
+            line(
+              q.name,
+              `${days(q.days)} at ${T.SITE_NAMES[T.siteOf(cls, i)]}, ${Math.round(T.POINTS[0] * q.weight)} points to win`,
+              i < S.stop ? `<em>${ordinal(S.places[i])}</em>` : '',
+              i === S.stop ? 'on' : ''
+            )
           )
-        ).join('') +
+          .join('') +
         (T.away()
           ? line(
               T.AWAY.name,
@@ -78,7 +80,7 @@ SW.tourUi = (() => {
               S.cup ? `<em>${ordinal(S.cup)}</em>` : ''
             )
           : '') +
-        `<p class="fine">Season prizes: $${T.CHAMPION.map(fmtN).join(', $')}.</p>` +
+        `<p class="fine">Season prizes: $${T.CHAMPION[cls].map(fmtN).join(', $')}.</p>` +
         (met.length ? head('YOU AGAINST THEM, BY COMPS') : '') +
         met
           .map(n => line(proper(n), n === t.rival ? 'Your rival' : '', `<em>${t.vs[n].w} : ${t.vs[n].l}</em>`, n === t.rival ? 'on' : ''))
@@ -131,7 +133,7 @@ SW.tourUi = (() => {
   function page(fly) {
     goOn = fly;
     const e = T.event(),
-      { name, days: n } = T.STOPS[e.tour.stop],
+      { name, days: n } = T.stopOf(e),
       day = SW.comp.day,
       [site, key] = SW.comp.task(day),
       course = SW.worlds[site].xcTasks[key],
@@ -149,7 +151,7 @@ SW.tourUi = (() => {
         (day ? head('STANDINGS') + standings(rows) : '') +
         (words ? quote(words) : '') +
         (isNew
-          ? `<p class="fine">${T.STOPS.length} comps make a season. Your place in each pays Tour points, and the most points at the end wins $${fmtN(T.CHAMPION[0])}.</p>`
+          ? `<p class="fine">${T.STOPS[e.kind].length} comps make a season. Your place in each pays Tour points, and the most points at the end wins $${fmtN(T.CHAMPION[e.kind][0])}.</p>`
           : ''),
       buttons: [
         [outArm.armed() ? 'TAP AGAIN' : 'DROP OUT', () => outArm.tap(dropOut), true],
@@ -164,7 +166,7 @@ SW.tourUi = (() => {
   }
   function dropOut() {
     const totals = T.dropOut(C.look()),
-      name = T.STOPS[C.look().event.tour.stop].name,
+      name = T.stopOf(C.look().event).name,
       at = placeOf(totals),
       won = C.eventOver(at, totals[at - 1].pts > 0, totals),
       after = SW.rivalWords.afterComp(C.look().event.result, totals);
@@ -186,7 +188,7 @@ SW.tourUi = (() => {
     const over = event.result.season;
     if (over) return `<h3>SEASON ${event.tour.season} IS OVER. CHAMPION: ${escHtml(proper(over.champ).toUpperCase())}</h3>`;
     return (
-      `<h3>THE TOUR AFTER ${t[event.kind].stop} OF ${T.STOPS.length} COMPS</h3><table><tbody>` +
+      `<h3>THE TOUR AFTER ${t[event.kind].stop} OF ${T.STOPS[event.kind].length} COMPS</h3><table><tbody>` +
       T.table({ ...C.look(), tour: t }, event.kind)
         .map((r, i) => `<tr class="${r.you ? 'you' : ''}"><td>${i + 1}</td><td>${escHtml(r.name)}</td><td>${fmtN(r.pts)}</td></tr>`)
         .join('') +
