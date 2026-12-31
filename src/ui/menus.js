@@ -300,6 +300,7 @@ drawWinds();
 SW.towOn = () =>
   (mode === 'free' || mode === 'trick') &&
   worldKey !== 'hills' &&
+  !SW.worlds[worldKey].towOnly &&
   store.get('launchKind') === 'tow' &&
   !SW.fullDay.picked() &&
   !SW.career.on();
@@ -546,7 +547,7 @@ function refreshMenu() {
   drawDays();
   drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
-  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
+  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills' || !!w.towOnly; // (no tow at the hills, nothing else in Florida)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
   drawWorlds();
