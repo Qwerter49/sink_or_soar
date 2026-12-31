@@ -248,6 +248,7 @@ function flyStep(dt, seen) {
       SW.autopilot.felt(h);
       SW.breakup.fly(h); // does the glider bear that? (src/sim/breakup.js)
       SW.dream.step(h); // (the dream of a new career: src/scenes/dream-flight.js)
+      if (state === 'show') continue; // (it woke you: nothing of this flight goes on, or touches the ground)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) {

@@ -1,15 +1,17 @@
 /* The dream: the part of the great flying day (scenes/great-day.js) that you fly. After the stunt pilot's loop you are him: a Litespeed RX out over the valley,
    real flight physics, and a small card with three things to try, two wingovers and a loop. It is a dream, so nothing in it counts and nothing is saved: no
    flight, no money, no damage, no records. You can't break the glider or hit anything: the air holds you up near the ground, and a touchdown or a crash only
-   wakes you. When all three are done, or after a while, or on SKIP, Dusty wakes you (great-day.js).
+   wakes you. When all three are done, or after a while, or on SKIP, your eyes close (a slow blink, then shut, the sound fading with them, while the glider
+   flies on), and only then does Dusty wake you (great-day.js).
 
      SW.dream.start(from, done)   take over at from = { x, y, z, q, v }, done() when you wake
      SW.dream.on()                is it being flown?
      SW.dream.step(h)             after each flight step of h s (app/main-loop.js)
-     SW.dream.wake()              stop flying: SKIP, Esc, Start on a controller, a touchdown (sim/scoring.js)
+     SW.dream.wake()              start to wake: SKIP, Esc, Start on a controller, a touchdown (sim/scoring.js)
+     SW.dream.shut()              how far your eyes are shut, 0..1 (audio/audio.js hushes the air by it)
      SW.dream.end()               put your glider and the flight type back
 
-   To change: TRY what it asks for, HOLD the air that holds you up, LASTS and AFTER when Dusty comes.
+   To change: TRY what it asks for, HOLD the air that holds you up, LASTS and AFTER when Dusty comes, EYES how the eyes close.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: dev/dev-tools.js (placeFlying), render/camera.js, render/glider-model.js, config/gliders.js, app/run-state.js, sim/flight-state.js, input/steering.js, input/input-state.js,
      sim/wind.js, audio/audio.js. Used by: scenes/great-day.js, app/main-loop.js, sim/scoring.js, sim/breakup.js, sim/launch.js, sim/autopilot.js,
@@ -20,6 +22,14 @@ SW.dream = (() => {
     LASTS = 150, // s: Dusty comes then, whatever you have done
     AFTER = 3.5, // s of glory after the last one
     TOLD = 9; // s: the card's first line goes then
+  // Waking: [s, how far the eyes are shut]. A slow blink, then shut, and a moment of black
+  const EYES = [
+    [0, 0],
+    [0.55, 0.65],
+    [0.9, 0.25],
+    [1.7, 1],
+    [2, 1]
+  ];
   // what to try: done(), and what to do
   const TRY = [
     { name: 'A wingover', how: 'Pull in for speed. Then roll to one side and push out.', done: () => score.wos >= 1 },
@@ -40,12 +50,26 @@ SW.dream = (() => {
     woke = null, // done()
     t = 0,
     over = 0, // s since the last of TRY
+    closing = -1, // s since your eyes began to close; -1: they are open
+    shutness = 0, // how far they are shut, 0..1
     ticked = []; // which of TRY are done
 
+  // The two lids, over everything, and the sound with them. open: they open again over the next moment
+  function lids(k, open = false) {
+    shutness = k;
+    const box = $('eyelids');
+    box.hidden = !k && !open;
+    box.classList.toggle('opening', open);
+    box.firstElementChild.style.transform = `translateY(${(k - 1) * 100}%)`;
+    box.lastElementChild.style.transform = `translateY(${(1 - k) * 100}%)`;
+    SW.audio.dim(k);
+  }
   function start({ x, y, z, q, v }, done) {
     before = { glider: GL.key, stored: store.get('glider'), mode };
     woke = done;
     t = over = 0;
+    closing = -1;
+    lids(0);
     ticked = TRY.map(() => false);
     Object.assign(score, { banked: 0, combo: 0, mult: 1, loops: 0, rolls: 0, wos: 0 });
     mode = 'free';
@@ -105,10 +129,25 @@ SW.dream = (() => {
     }
     if (ticked.every(Boolean)) over += h;
     if (over > AFTER || t > LASTS) wake();
+    if (closing >= 0) shut(h);
+  }
+  function shut(h) {
+    // (nothing to fly into while you can't see)
+    S.pos.y = Math.max(S.pos.y, E.groundAt(S.pos.x, S.pos.z) + 3);
+    closing += h / gamePace; // (by the clock on the wall, whatever the game's speed)
+    const i = EYES.findIndex(([at]) => at > closing);
+    if (i < 0) return awake();
+    const [[a, from], [b, to]] = [EYES[i - 1], EYES[i]];
+    lids(from + (to - from) * U.smooth(a, b, closing));
   }
   function wake() {
-    if (!flying) return;
+    if (flying && closing < 0) closing = 0;
+  }
+  // Shut: Dusty is there when they open
+  function awake() {
     flying = false;
+    closing = -1;
+    lids(0, true);
     $('dream').hidden = true;
     hud.hidden = true;
     state = 'show';
@@ -117,6 +156,8 @@ SW.dream = (() => {
   function end() {
     if (!before) return;
     flying = false;
+    closing = -1;
+    lids(0);
     $('dream').hidden = true;
     hud.hidden = true;
     document.body.classList.remove('dream');
@@ -137,5 +178,5 @@ SW.dream = (() => {
     },
     true
   );
-  return { start, step, wake, end, on: () => flying };
+  return { start, step, wake, end, on: () => flying, shut: () => shutness };
 })();

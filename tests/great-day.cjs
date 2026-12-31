@@ -172,6 +172,8 @@ async function main() {
   await P.wait(0.3);
   check('a trick is ticked', P.run("$('dreamList').querySelectorAll('.done').length === 1"));
   P.run('score.wos = 2; score.loops = 1');
+  await P.wait(8, 'SW.dream.shut() > 0.9');
+  check('your eyes close before Dusty comes', P.run("state === 'flying' && !$('eyelids').hidden && $('show').hidden"), P.run('[state, SW.dream.shut()]'));
   await P.wait(8, "state === 'show'");
   await P.wait(2);
   check(
@@ -218,7 +220,7 @@ async function main() {
   await P.wait(0.5);
   const money = P.run('JSON.stringify(SW.career.progress())');
   P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) - 5'); // (flown into the ground)
-  await P.wait(2.5);
+  await P.wait(5);
   check('a crash only wakes you', P.run("state === 'show' && !$('showCard').hidden"), P.run('state'));
   check('and nothing of it is saved in the career', P.run('JSON.stringify(SW.career.progress())') === money);
   P.run("$('btnShowSleep').click()");

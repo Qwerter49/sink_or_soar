@@ -556,10 +556,10 @@
     },
     {
       id: 'dream-fly',
-      builds: 'Build 695',
+      builds: 'Build 695, Build 728',
       title: 'You fly the great flying day',
       do: 'GO jumps to just before the stunt pilot hands over. Fly two wingovers and a loop, or try SKIP. Then wake up.',
-      look: 'The hand-over is smooth, the card of things to try is clear, nothing can go wrong, and Dusty pops up after.',
+      look: 'The hand-over is smooth, the card of things to try is clear, nothing can go wrong. At the end your eyes close, the sound fades, and then Dusty pops up.',
       run: () => greatDayAt(() => SW.greatDay.FLY - 1)
     },
     {

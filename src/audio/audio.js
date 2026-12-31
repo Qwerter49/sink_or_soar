@@ -55,7 +55,7 @@ function updateAudio(dt) {
     v: flying ? feelV() : S.v,
     prox: near,
     stalled: S.stalled,
-    hush: stallHush(),
+    hush: Math.max(stallHush(), SW.dream ? SW.dream.shut() : 0),
     push: barPush(),
     gLoad: SW.gf.load,
     gCreak: SW.gf.creak,

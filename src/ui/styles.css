@@ -2643,3 +2643,34 @@ body.bar2.coarse #h2R {
     font-size: 11px;
   }
 }
+
+/* Eyes closing on the dream (src/scenes/dream-flight.js): two lids with soft edges that meet in the middle */
+#eyelids {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+#eyelids[hidden] {
+  display: none;
+}
+#eyelids div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 66%;
+}
+#eyelids div:first-child {
+  top: 0;
+  background: linear-gradient(#000 78%, transparent);
+  transform: translateY(-100%);
+}
+#eyelids div:last-child {
+  bottom: 0;
+  background: linear-gradient(transparent, #000 22%);
+  transform: translateY(100%);
+}
+#eyelids.opening div {
+  transition: transform 0.7s ease-in-out;
+}

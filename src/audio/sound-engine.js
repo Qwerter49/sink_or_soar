@@ -9,6 +9,7 @@
   const A = (SW.audio = {});
   let ac = null,
     master = null,
+    dimmed = 0, // A.dim
     windBus,
     gearBus,
     rumble = null,
@@ -216,10 +217,17 @@
   A.ctx = () => ac;
   A.out = () => master;
   A.gear = () => gearBus;
+  // Everything fades together, music too: eyes closing on the dream (scenes/dream-flight.js). k: 0 as usual .. 1 nearly silent
+  A.dim = k => {
+    if (k === dimmed) return;
+    const up = k < dimmed;
+    dimmed = k;
+    if (ac && !SW.feedback?.mix?.muted) master.gain.setTargetAtTime(0.9 * (1 - 0.92 * k), ac.currentTime, up ? 0.25 : 0.05);
+  };
   A.mix = mix => {
     if (!ac || !mix) return;
     const t = ac.currentTime;
-    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9, t, 0.012);
+    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9 * (1 - 0.92 * dimmed), t, 0.012);
     windBus.gain.setTargetAtTime(mix.wind / 100, t, 0.025);
     gearBus.gain.setTargetAtTime(mix.gear / 100, t, 0.025);
   };
