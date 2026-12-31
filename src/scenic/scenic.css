@@ -608,6 +608,14 @@ body.scenic #pauseMenu #btnEnd {
 }
 
 /* ---------- The tile on the home page ---------- */
+/* (its picture is given here in full, not as --art for ui/card-rack.css to use: a url() in a custom property is looked up from the
+   stylesheet that uses it in some browsers, and from the one that sets it in others) */
+#rackHome #btnScenic .rackPrint {
+  background:
+    url(tile.svg) center/100% 100% no-repeat,
+    var(--print),
+    #d1c4a6;
+}
 #rackHome #btnScenic .flyT {
   letter-spacing: 0.02em;
 }
