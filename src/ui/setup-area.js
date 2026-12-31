@@ -159,6 +159,7 @@ const setupArea = (() => {
     }
     gliderBoxes.frame(dt);
     SW.setupShop.frame();
+    SW.setupPilots.frame(dt);
     draw();
   }
 

@@ -74,6 +74,10 @@ On very strong days the weaker ones often end in the trees. Their day (when they
 
 `npm run daily` checks all of this.
 
+## Pilots on the grass
+
+On about half the days of Daily flying one to three pilots stand at the set-up area (`src/ui/setup-pilots.js`), at Lookout and at Henson's Gap. A press on one brings up three short pages: the weather now, where the lift is (the strongest working thermal near launch, the ridge or the glass-off) and when they mean to fly. Who is there goes by the day's weather report, so it does not change when you leave and come back. In career mode they are pilots of the day's crew, there only while they stand on top; outside it they have an hour of their own and then they are gone. A Daily comp, a Wingman Weekend and a school day have none. They stand where the world's `setup.pilots` says; you can walk up to them but not through them.
+
 ## The Wingman Weekend
 
 Three days in a row against all ten pilots (Build 541). The days, the wind, the clock and what a crash costs are those above. What differs:

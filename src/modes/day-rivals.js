@@ -500,7 +500,23 @@
       };
     });
 
+  /* Career mode's pilots and what each is up to, for the set-up area (ui/setup-pilots.js). here: standing on top. ready: the hour they go next, NEVER
+     or more: not again today. */
+  const plans = () =>
+    D && D.crew
+      ? D.pilots.map(({ r, now, ready, out, flights, role }) => ({
+          name: r.name,
+          here: !now && r.home && r.line == null,
+          ready: ready < NEVER ? ready : null,
+          out,
+          flights,
+          role,
+          glider: r.gear && r.gear.key
+        }))
+      : [];
+
   SW.dayRivals = {
+    plans,
     get LAUNCH() {
       return launchAlt();
     },

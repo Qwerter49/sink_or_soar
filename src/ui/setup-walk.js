@@ -76,7 +76,7 @@ const setupWalk = (() => {
     probe.set(x, y + 1, z);
     if (E.boxClear(probe) < BODY || E.treeClear(probe) < BODY) return false;
     if (walk.fences.some(([a, b]) => toLine(x, z, a, b) < BODY)) return false;
-    return !gliders.some(g => inGlider(x, z, g));
+    return !SW.setupPilots.blocks(x, z, from) && !gliders.some(g => inGlider(x, z, g));
   }
   // The nearest place where you can stand, looked for in rings round you
   function clearPlace() {

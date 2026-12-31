@@ -155,6 +155,30 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'setup-pilots',
+      builds: 'Build 705',
+      title: 'Pilots to talk to at the set-up area',
+      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y). Walk round and talk to the others. Fly, and come back.',
+      look: 'They tell you the weather now, where the lift is and when they fly. It should fit the day. A pilot who is flying is not on the grass.',
+      saved: { setupPilots: '3' },
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => {
+            SW.careerUi.close();
+            SW.fullDay.setHour(10);
+            when(
+              () => SW.setupPilots.spots().length > 0,
+              () => {
+                const p = SW.setupPilots.spots()[0];
+                Object.assign(setupWalk.at, { x: p.x + 1, z: p.z + 4, heading: Math.atan2(-1, 4) });
+              }
+            );
+          }
+        )
+    },
+    {
       id: 'weather-ridge',
       builds: 'Build 704',
       title: 'Career weather: ridge lift on flight 6',

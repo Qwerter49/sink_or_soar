@@ -99,6 +99,11 @@
       you: { x: -28.7, z: rimZ(-28.7) + 23.4, look: 0.48, up: 0.19 },
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       boxes: boxPlaces(),
+      pilots: [
+        [-14, 15],
+        [-17, 21],
+        [-36, 18]
+      ].map(([x, d]) => ({ x, z: rimZ(x) + d })), // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
       shop: { ...shopPlace(), yaw: 0, half: SHOP.size.map(m => m / 2), high: SHOP.wall + SHOP.roof }, // a click on it opens the workshop
       walk: {
         x: [-85.6, 44],

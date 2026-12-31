@@ -887,6 +887,11 @@
     you: { x: 9, z: 60, look: -0.25, up: -0.05 },
     glider: { x: -6, z: 42, yaw: 0 },
     boxes: [],
+    pilots: [
+      { x: 2, z: 50 },
+      { x: 14, z: 48 },
+      { x: -11, z: 57 }
+    ], // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
     walk: { x: [-30, 30], edge: () => RAMP.zB + 4, back: () => 72, fences: [] }
   };
 

@@ -32,6 +32,8 @@ jobs:
         run: node tests/career.cjs energy
       - name: The used glider posters and the gear shop under the office porch
         run: node tests/sales.cjs
+      - name: Pilots at the set-up area
+        run: node tests/setup-pilots.cjs
       - name: Aerotow days in career mode (from flight 10, what a tow costs)
         run: node tests/career.cjs tow
       - name: Launching with the wind from behind on a Full day's morning is as risky as it should be
