@@ -228,7 +228,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run hensons` checks Henson's Gap: that you can walk round the set-up area, that no tree stands where a glider does, that the final glides are clear, and its own career tasks.
-- `npm run launch-line` checks the other pilots' gliders at the set-up area, their walk to the line for the ramp and that you can get round them.
+- `npm run launch-line` checks the other pilots' gliders at the set-up area, their walk along the road to the line for the ramp, that nobody walks through anybody and that you can get round them.
 - `npm run rival-circles` measures the other pilots' circles: on the middle of the thermal in every wind, and drawn evenly at 5x, 10x and 20x.
 - `npm run fast-time` flies at 10x and 20x: small corrections, full circles, a held turn that takes the speed down, circles in a thermal that go on, back to 1x in time to save a crash, and a steady chase view.
 - `npm run game-speed` checks that a second is 100% to 200% of a second of flight at every sim speed button, that no step is too long, and that the launch run and the pause keep real time.

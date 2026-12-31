@@ -95,7 +95,7 @@
     return { key, eff };
   }
 
-  /* The day: { hour (their clock), ramp (hour the ramp is free again), week (it is one of the Wingman Weekend), task (...with turnpoints), crew (career mode's own), pilots }. A pilot: { r (the one in rivals.js), form, bad, ridgeRun (how they fly today),
+  /* The day: { hour (their clock), ramp (hour the ramp is free again), week (it is one of the Wingman Weekend), task (...with turnpoints), crew (career mode's own), dt (s since the last picture, 0 while it stands still), pilots }. A pilot: { r (the one in rivals.js), form, bad, ridgeRun (how they fly today),
      ready (hour they are back on top), keen (how good it must look before they launch), out (their day is over), down (hour of the last landing),
      now (the flight under way: { at, top }, or null), flights: [{ at, air (s), top (m above sea level), how }] }.
      The weekend's flights under way also have { went (hour of your launch), q (place in line) }, its flown ones { pts, fly, land, what, where } (SW.wingman.points). */
@@ -139,8 +139,8 @@
     D.ramp = D.hour + RAMP_GAP / 3600;
   }
   /* ---------- The line for the ramp ----------
-     Whoever wants to go takes their glider from where it stands (modes/pilot-gliders.js) to the end of the line (modes/launch-line.js), and goes when the ramp
-     is free and those in front are gone. While nobody looks they are simply in it. */
+     Whoever wants to go and has their glider set up takes it from where it stands (modes/pilot-gliders.js) to the end of the line (modes/launch-line.js), and
+     goes when the ramp is free and those in front are gone. While nobody looks they are simply in it. */
   function join(p) {
     const { r } = p,
       spot = R().inFly ? null : SW.pilotGliders.take(p),
@@ -153,6 +153,7 @@
   }
   function leave(p) {
     p.r.line = p.joined = null;
+    p.still = true; // (the glider stays set up)
     onTop(p);
   }
   const inLine = () => D.pilots.filter(p => p.r.line != null).sort((a, b) => a.r.line - b.r.line);
@@ -161,13 +162,15 @@
     const { speed, from } = SW.dayWind.atLaunch(wind);
     return !(Math.abs(from) > 70 && speed > 0.7) && SW.dayWind.launchable();
   }
+  const busy = p => !R().inFly && SW.pilotGliders.busy(p); // still setting up
   let yours = 0; // the hour you stepped on the ramp, or 0
   function runLine() {
     if (state !== 'ready' || atSetup) yours = 0;
     else if (!yours || yours > D.hour) yours = D.hour;
     if (D.crew) lineForLift();
     for (const p of D.pilots)
-      if (!p.now && !p.out && p.joined == null && D.hour >= p.ready && D.hour < LAST && (D.crew ? goes(p) : soarable(p.keen))) join(p);
+      if (!p.now && !p.out && p.joined == null && !busy(p) && D.hour >= p.ready && D.hour < LAST && (D.crew ? goes(p) : soarable(p.keen)))
+        join(p);
     for (const p of inLine()) {
       if (D.hour >= LAST || (D.crew ? p.ready > D.hour + GIVE_UP : D.hour > p.joined + GIVE_UP && !launchableAir())) {
         leave(p);
@@ -175,7 +178,9 @@
       }
       const held = !R().inFly && yours && (D.hour - yours) * 3600 < YOURS;
       if (held || D.hour < D.ramp || D.hour < p.joined + (p.along ? 0 : CHECKS / 3600)) continue;
+      if (!R().inFly && !SW.launchLine.first(p.r, R().list)) continue; // (nobody passes the ones in front)
       if (D.crew ? D.hour >= p.ready && goes(p) : launchableAir()) takeOff(p);
+      else if (D.crew && inLine().length > 1) leave(p); // (the others may want to)
     }
   }
 
@@ -206,7 +211,8 @@
       over = p => (p.now ? p.now.top : 0) > launchAlt() + CREW.up;
     if (five.some(p => p.now && !R().onRamp(p.r) && (D.hour - p.now.at) * 3600 > CREW.upAfter && over(p)))
       for (const p of five) if (!p.now && !p.flights.length && !p.out && p.ready < NEVER) p.ready = Math.min(p.ready, D.hour);
-    if (D.hour >= 12) for (const p of five) if (!p.now && !p.out && p.joined == null && p.ready <= D.hour && D.hour < LAST) join(p);
+    if (D.hour >= 12)
+      for (const p of five) if (!p.now && !p.out && p.joined == null && !busy(p) && p.ready <= D.hour && D.hour < LAST) join(p);
   }
   // You launch into calm air: those of the aerobatics crew and the beginners who have not flown in this part of the day come along
   function follow() {
@@ -521,7 +527,10 @@
     if (hidden) {
       for (const p of D.pilots) p.r.mesh.visible = false;
       SW.pilotGliders.clear();
-    } else SW.pilotGliders.frame(D.pilots, D);
+    } else {
+      D.dt = go ? dt : 0;
+      SW.pilotGliders.frame(D.pilots, D);
+    }
   }
 
   // How they stand now: [{ name, air (s), top (m above sea level, 0 before their first flight), n (flights), up (in the air now), how (the last one ended) }].

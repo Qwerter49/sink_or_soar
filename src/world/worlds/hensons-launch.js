@@ -145,23 +145,24 @@
         { x: 20, z: 47.6 },
         { x: -20.6, z: 55 }
       ], // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
-      // the other pilots' gliders (modes/pilot-gliders.js), the best place first
+      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: those far from the ramp, who come out behind the line. Each with the way its pilot
+      // carries it between the trees to the lane, to where the line's way passes; those by the ramp go back along the lane's edge first
       rigs: [
-        [13.4, 43],
-        [13.4, 48.6],
-        [13.4, 54.2],
-        [13.4, 59.8],
-        [-27, 51.5],
-        [13.4, 65.4],
-        [-27, 57]
-      ].map(([x, z]) => ({ x, z, yaw: 0 })),
+        [13.4, 65.4, [8.5, 66.6], [-1, 68]],
+        [13.4, 59.8, [8.5, 62.6], [5.2, 64], [-0.6, 64]],
+        [13.4, 54.2, [7.5, 53.4], [5.2, 57], [5.2, 64], [-0.6, 64]],
+        [-27, 57, [-26, 62], [-13, 61.5], [-8, 66.5], [-2.3, 71.5]],
+        [13.4, 48.6, [7.4, 50.6], [5.4, 53], [5.2, 57], [5.2, 64], [-0.6, 64]],
+        [-27, 51.5, [-22, 54], [-15, 60], [-8, 66.5], [-2.3, 71.5]],
+        [13.4, 43, [5.6, 42.6], [5.4, 47], [5.2, 57], [5.2, 64], [-0.6, 64]]
+      ].map(([x, z, ...way]) => ({ x, z, yaw: 0, way })),
       line: [
         [0, RAMP.zB + 3],
-        [1, 38],
-        [1.6, 46],
-        [1.6, 58],
-        [0.5, 66],
-        [-3, 73]
+        [-0.2, 38],
+        [-0.2, 46],
+        [-0.2, 60],
+        [-1, 68],
+        [-3.5, 75]
       ],
       // your van (render/van.js), beside the drive's end and along it, its door toward the set-up area
       van: { x: -17, z: 78.2, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },

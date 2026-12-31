@@ -293,8 +293,6 @@
     line.place(r, q);
     r.slot = FOLLOW_GAP * (q + 1) - line.spotOf(0) / line.WALK;
   };
-  // How many wait in line in front of r
-  const before = r => R.list.reduce((n, o) => n + (o !== r && o.mode === 'wait' && o.placed && !o.dnf && o.turn < r.turn ? 1 : 0), 0);
   // How near the ramp r may come behind those who are walking up to it
   function behind(r) {
     let to = 0;
@@ -324,10 +322,10 @@
     const E = SW.engine,
       rp = E.world.ramp;
     if (r.mode === 'wait' && t >= r.slot) r.mode = 'walk';
-    if (r.mode === 'wait') return void line.walk(r, dt, line.spotOf(before(r)));
+    if (r.mode === 'wait') return void line.walk(r, dt, R.list);
     if (r.mode === 'walk') {
       const to = behind(r);
-      if (line.walk(r, dt, to) && !to && !R.list.some(o => o.mode === 'run')) {
+      if (line.walk(r, dt, R.list, to) && !to && !R.list.some(o => o.mode === 'run')) {
         r.mode = 'run';
         r.yaw = 0;
       }

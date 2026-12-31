@@ -1,11 +1,11 @@
 /* Other pilots at the set-up area (src/ui/setup-area.js): on some days a few of them stand about, beans like Dusty (scenes/dusty.js), each with looks
-   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they tell you about the weather now, where the lift is
-   and when they mean to fly. What they say is read from the day under way, so it is worth asking.
+   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk: first whatever is on their mind, then the wind, where the
+   lift is and when they mean to fly, each in their own way (ui/setup-pilot-words.js). Which line is said is read from the day under way, so it is worth asking.
 
    Who is there: by the day's weather report, so it is the same however often you leave the day and come back (count, chosen). No random numbers
    are drawn for it. About half the days there is nobody.
      Career mode (daily flying days): pilots of the day's crew (modes/day-rivals.js), and only while they stand on top. Whoever has a glider set up
-       there (modes/pilot-gliders.js) stands beside it until it is time to take it to the line, some of the others stand about. They are gone while they
+       there (modes/pilot-gliders.js) works on it and then stands beside it until it is time to take it to the line, some of the others stand about. They are gone while they
        fly, and what they say they will do is what they are about to do.
      A Daily comp, a Wingman Weekend: its pilots, beside their gliders.
      Daily flying outside career mode: nobody else flies, so each has an hour of their own at which they leave.
@@ -16,10 +16,10 @@
      title(name)        their name and glider, for the button
      talk(name)         say it
      blocks(x, z, from) is (x, z) too close to one of them to walk to, from `from`?
-   To change: how often anybody is there in COUNT, their looks in PILOTS, the words in weather(), lift() and plan(), where they stand in the world's
+   To change: how often anybody is there in COUNT, their looks in PILOTS, what they say in ui/setup-pilot-words.js, where they stand in the world's
    file (`setup.pilots`). The store's 'setupPilots' (1 to 3) puts that many there on any day, for the DEV test list and tests.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: scenes/dusty.js, ui/talk.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/pilot-gliders.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
+   Uses: ui/setup-pilot-words.js, ui/rival-words.js (faces), scenes/dusty.js, ui/talk.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/pilot-gliders.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
      ui/setup-walk.js, config/gliders.js, world/engine-world.js, app/run-state.js, app/shared.js, THREE (three.js r128, loaded from index.html).
    Used by: ui/setup-area.js, ui/glider-boxes.js, ui/setup-walk.js. */
 'use strict';
@@ -27,6 +27,7 @@ SW.setupPilots = (() => {
   const COUNT = [0.5, 0.25, 0.17, 0.08], // how many days have 0, 1, 2, 3 of them
     NEAR = 7, // m: come this close and they turn to you
     BODY = 0.75, // m: how close you can walk up
+    WALK = 1.1, // m/s round their glider
     MPH = 0.44704;
 
   // Looks: shirt, skin, hair color, hair, hat and its color, size. glider: what they fly outside career mode. pitch: of the voice, Hz
@@ -119,27 +120,27 @@ SW.setupPilots = (() => {
       .map(name => ({ name, glider: BY[name].glider, ready: go[name], flights: [] }));
   }
 
-  /* ---------- What they say ---------- */
+  /* ---------- What they say ----------
+     Which of a pilot's lines (ui/setup-pilot-words.js) are true now; the numbers and places go into them. */
   const about = mph => `${spdF(mph * MPH)} ${spdU()}`;
   const air = {};
-  function weather() {
+  function windNow() {
     const { speed, from } = SW.dayWind.atLaunch(air),
       off = Math.abs(from),
-      { temp, gusts, grey, grown } = SW.day.now,
-      wind =
-        speed < 0.4
-          ? 'hardly any wind'
-          : `${about(speed / MPH)} ${off > 90 ? 'over the back' : off < 40 ? 'straight up the hill' : `across from the ${from > 0 ? 'right' : 'left'}`}${off < 90 && gusts > 0.85 ? ', and punchy' : ''}`;
-    let more = '';
-    if (SW.fullDay.towDay()) more = 'Nobody’s launching off the hill today. It’s a tug day.';
-    else if (grey > 0.6) more = 'The sky’s shut over. That’s overdevelopment for you.';
-    else if (grown > 0.25) more = 'Watch those clouds. They’re getting big.';
-    else if (!SW.dayWind.launchable()) more = 'I wouldn’t launch in that right now.';
-    else if (SW.day.hour < 12) {
-      const later = SW.fullDay.forecast().find(h => h.hour === 14);
-      if (later && later.mph >= SW.forecast.CALM) more = `Report says ${about(later.mph)} by 2. It’s been wrong before.`;
-    }
-    return `${tempWords(temp)} and ${wind}. ${more}`.trim();
+      kind = SW.fullDay.towDay()
+        ? 'tow'
+        : speed < 2 * MPH
+          ? 'calm'
+          : off > 90
+            ? 'back'
+            : !SW.dayWind.launchable()
+              ? 'blown'
+              : off >= 40
+                ? 'cross'
+                : SW.day.now.gusts > 0.85
+                  ? 'punchy'
+                  : 'good';
+    return { kind, wind: about(speed / MPH), side: from > 0 ? 'right' : 'left' };
   }
   // Where a place is, seen from launch looking out: "about half a mile out to the left"
   function where(x, z) {
@@ -162,12 +163,13 @@ SW.setupPilots = (() => {
       miles < 2 ? 'just off launch,' : miles < 3 ? 'about half a mile' : miles < 4 ? 'most of a mile' : `about ${Math.round(miles / 4)} mi`;
     return `${long} ${way}`;
   }
-  function lift() {
-    const { glass, grey, strength } = SW.day.now,
+  function skyNow() {
+    const { glass, grey, grown, strength } = SW.day.now,
       { speed, from } = SW.dayWind.atLaunch(air),
       ridge = Math.abs(from) < 45 && speed > 9 * MPH;
-    if (grey > 0.6) return 'No sun, no lift. I’d sit this out.';
-    if (glass > 0.3) return 'Glass-off. It’s smooth all along the ridge: run the cliff and you’ll stay up.';
+    if (grey > 0.6) return { kind: 'grey' };
+    if (grown > 0.25) return { kind: 'grown' };
+    if (glass > 0.3) return { kind: 'glass' };
     const { start, rivalThermals } = E.world,
       reach = t => t.w - Math.hypot(t.x - start.x, t.z - start.z) / 1500, // (strong and near)
       found =
@@ -176,27 +178,42 @@ SW.setupPilots = (() => {
               .filter(t => !t.ymin && t.w > 1.7 && Math.hypot(t.x - start.x, t.z - start.z) < 4000)
               .sort((a, b) => reach(b) - reach(a))
           : [];
-    if (found.length) {
-      const [t] = found;
-      return `There’s ${t.w > 3 ? 'a strong' : 'a decent'} one ${where(t.x, t.z)} right now.${ridge ? ' The ridge is working too.' : ''}`;
+    if (found.length) return { kind: ridge ? 'both' : 'thermal', where: where(found[0].x, found[0].z) };
+    return { kind: ridge ? 'ridge' : SW.day.hour < 12 ? 'early' : 'none' };
+  }
+  function planNow({ ready, flights }) {
+    if (SW.fullDay.towDay()) return { kind: 'tow' };
+    if (SW.fullDay.weekend()) return { kind: 'week' };
+    if (ready === null) return { kind: flights.length ? 'done' : 'watch' };
+    if (ready <= SW.day.hour + 0.15) return { kind: 'now' };
+    return { kind: flights.length ? 'again' : 'later', time: SW.day.text(Math.round(ready * 4) / 4) };
+  }
+  const fill = (line, facts) => line.replace(/\{(\w+)\}/g, (_, k) => facts[k]);
+  // The wind, the lift and what they do about it, in their own words
+  function dayTalk(name, p) {
+    const words = SW.setupPilotWords[name],
+      say = (what, facts) => fill(words[what][facts.kind], facts),
+      wind = windNow();
+    // (no launching: where the lift is helps nobody)
+    const lift = wind.kind === 'tow' || wind.kind === 'back' || wind.kind === 'blown' ? [] : [say('sky', skyNow())];
+    return [say('wind', wind), ...lift, say('plan', planNow(p))].join(' ');
+  }
+  // What is on their mind: who they are, the glider they set up, the flight they had, and then a story, another one each time
+  const told = new Map(); // name -> { hello, rig, flown (flights told about), n (stories) }
+  function chat(name, { flights }) {
+    const words = SW.setupPilotWords[name],
+      own = SW.pilotGliders.of(name),
+      t = told.get(name) || { rig: 0, flown: 0, n: Math.floor(luck(dayNumber(), 50 + PILOTS.indexOf(BY[name])) * words.chat.length) };
+    const met = told.has(name);
+    told.set(name, t);
+    if (!met) return words.hello;
+    if (flights.length > t.flown) {
+      t.flown = flights.length;
+      const mins = Math.max(1, Math.round(flights[flights.length - 1].air / 60));
+      return fill(words.flown, { mins: `${mins} minute${mins > 1 ? 's' : ''}` });
     }
-    if (ridge) return 'The ridge is working. Stay along the cliff and you’ll hold height.';
-    return SW.day.hour < 12 ? 'Nothing’s popping yet. Give the sun some time.' : 'I’m not seeing much go up right now.';
-  }
-  function flown(flights) {
-    if (!flights.length) return '';
-    const f = flights[flights.length - 1],
-      mins = Math.max(1, Math.round(f.air / 60));
-    return `Had ${mins} minute${mins > 1 ? 's' : ''} earlier. `;
-  }
-  function plan({ ready, flights }) {
-    const before = flown(flights),
-      hour = SW.day.hour;
-    if (SW.fullDay.towDay()) return `${before}Me? I’m not flying off the hill today.`;
-    if (SW.fullDay.weekend()) return `${before}We all go when you go. I’ll be right behind you in the line.`;
-    if (ready === null) return flights.length ? `${before}That’s me done for today.` : 'I’m just watching today.';
-    if (ready <= hour + 0.15) return `${before}I’m going as soon as it looks right off the ramp.`;
-    return `${before}${flights.length ? 'Going again' : 'I’ll launch'} around ${SW.day.text(Math.round(ready * 4) / 4)}, if it cooperates.`;
+    if (own && own.step < 9 && t.rig < words.rig.length) return words.rig[t.rig++];
+    return words.chat[t.n++ % words.chat.length];
   }
 
   /* ---------- The card ---------- */
@@ -224,7 +241,6 @@ SW.setupPilots = (() => {
         : ''
     }<ellipse class="talkMouth" cx="60" cy="70" rx="8" ry="2.5" fill="#5a2a1e"/>${hats[hat]}</svg>`;
   }
-  const met = new Set();
   const gliderName = key => (GLIDERS[key] ? GLIDERS[key].name : '');
   function title(name) {
     const p = present().find(p => p.name === name),
@@ -236,18 +252,18 @@ SW.setupPilots = (() => {
     const p = present().find(p => p.name === name);
     if (!p) return;
     const who = `pilot ${name}`,
-      { pitch } = BY[name];
+      { pitch } = BY[name],
+      star = SW.talk.PEOPLE[name.toLowerCase()], // (one of the Tour's has a face already)
+      { trait } = SW.setupPilotWords[name];
     SW.talk.PEOPLE[who] = {
       name: proper(name),
-      role: p.glider ? `Flies the ${gliderName(p.glider)}` : 'Pilot',
+      role: p.glider ? `${trait} · ${gliderName(p.glider)}` : trait,
       pitch,
-      face: () => face(BY[name])
+      face: star ? star.face : () => face(BY[name])
     };
-    const hello = met.has(name) ? 'Hey again.' : `Hey, I’m ${proper(name)}.`;
-    met.add(name);
     speaking = name;
     SW.talk.show(
-      [`${hello} ${weather()}`, lift(), plan(p)].map(text => ({ who, text })),
+      [chat(name, p), dayTalk(name, p)].map(text => ({ who, text })),
       () => (speaking = '')
     );
   }
@@ -280,11 +296,33 @@ SW.setupPilots = (() => {
       const at = own ? spots.length + here.findIndex(p => p.name === name) : spots.findIndex((s, i) => !taken.some(o => o.at === i));
       if (at < 0) return [];
       const { x, z } = own || spots[at];
-      const s = { name, at, own: !!own, x, z, y: E.groundAt(x, z) };
+      const s = { name, at, own: !!own, x, z, y: E.groundAt(x, z), step: own ? own.step : 0, way: [] };
       taken.push(s);
       return s;
     });
     for (const [name, b] of beans) b.mesh.visible = standing.some(s => s.name === name);
+  }
+  // Round their glider to where the next step is done. Returns the way they walk (rad), or null when they stand
+  function stroll(s, work, dt) {
+    if (work.step !== s.step) {
+      if (work.step === s.step + 1) s.way.push(...work.way);
+      else [s.x, s.z, s.way] = [work.x, work.z, []]; // (the day was turned on)
+      s.step = work.step;
+    }
+    if (!s.way.length || speaking === s.name) return null;
+    const [x, z] = s.way[0],
+      dx = x - s.x,
+      dz = z - s.z,
+      d = Math.hypot(dx, dz),
+      by = Math.min(d, WALK * dt);
+    if (Math.hypot(setupWalk.at.x - s.x - (dx / (d || 1)) * BODY, setupWalk.at.z - s.z - (dz / (d || 1)) * BODY) < BODY) return null; // (you are in the way)
+    if (by === d) s.way.shift();
+    if (d) {
+      s.x += (dx * by) / d;
+      s.z += (dz * by) / d;
+    }
+    s.y = E.groundAt(s.x, s.z);
+    return d > 0.01 ? Math.atan2(dx, dz) : null;
   }
   function frame(dt) {
     if (!shown()) {
@@ -306,14 +344,24 @@ SW.setupPilots = (() => {
     }
     if (speaking && !SW.careerUi.open()) speaking = '';
     for (const s of standing) {
-      const b = bean(s.name),
+      const work = s.own && SW.pilotGliders.of(s.name),
+        pace = work ? stroll(s, work, dt) : null,
+        b = bean(s.name),
         dx = setupWalk.at.x - s.x,
         dz = setupWalk.at.z - s.z,
         { start } = E.world,
-        // (out over the valley, until you come close)
-        facing = Math.hypot(dx, dz) < NEAR ? Math.atan2(dx, dz) : Math.atan2(start.x - s.x, start.z - 400 - s.z);
+        working = work && work.step < 9,
+        // (where they walk; you, when you come close; their glider while they set it up; or out over the valley)
+        facing =
+          pace !== null
+            ? pace
+            : Math.hypot(dx, dz) < (working ? NEAR / 2 : NEAR)
+              ? Math.atan2(dx, dz)
+              : working
+                ? Math.atan2(work.at[0] - s.x, work.at[1] - s.z)
+                : Math.atan2(start.x - s.x, start.z - 400 - s.z);
       b.mesh.visible = true;
-      b.mesh.position.set(s.x, s.y, s.z);
+      b.mesh.position.set(s.x, s.y + (pace === null ? 0 : 0.05 * Math.abs(Math.sin(t * 8))), s.z);
       b.pose({ t: t + s.at * 1.7, saw: -1, from: facing, to: facing, talks: speaking === s.name && SW.careerUi.open() });
     }
   }

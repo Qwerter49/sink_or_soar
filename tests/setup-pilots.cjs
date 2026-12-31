@@ -33,22 +33,22 @@ function page() {
       await P.wait(1);
     }
   };
-  // The three things a pilot says, as the card types them
+  // The two pages a pilot says, as the card types them: what is on their mind, then the day
   const listen = async name => {
     P.run(`SW.setupPilots.talk('${name}')`);
     const said = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       await P.wait(12);
       said.push(P.run(`$('ccBody').querySelector('.talkSaid').textContent`));
       P.run(`$('ccBtns').lastElementChild.click()`);
     }
     console.log(said.map(s => `       "${s}"`).join('\n'));
     check(
-      'the weather, the lift and their plan',
-      said.every(s => s.length > 10 && !/undefined|NaN|null/.test(s)),
+      'something of their own, then the day and their plan',
+      said.every(s => s.length > 10 && !/undefined|NaN|null|[{}]/.test(s)),
       said
     );
-    check('the card closes after the third', !P.run('SW.careerUi.open()'));
+    check('the card closes after the second', !P.run('SW.careerUi.open()'));
   };
   return { P, j, read, listen, spots: () => j('SW.setupPilots.spots()') };
 }
@@ -76,6 +76,46 @@ const PARTS = {
       'by the evening those who meant to fly have left',
       spots().length === 0 || j('SW.setupPilots.present()').every(p => p.ready === null),
       spots()
+    );
+
+    // Everybody has words for every kind of day, and what is said is true of the day
+    const lacks = j(`(() => {
+      const KINDS = { wind: 'tow back blown calm cross punchy good', sky: 'grey grown glass both thermal ridge early none', plan: 'tow week done watch now later again' },
+        W = SW.setupPilotWords, all = Object.keys(W), out = [], said = {};
+      for (const n of all) {
+        const w = W[n];
+        for (const k in KINDS) for (const kind of KINDS[k].split(' ')) if (!w[k][kind]) out.push(n + ' ' + k + ' ' + kind);
+        if (!w.hello || !w.flown.includes('{mins}') || w.chat.length < 5 || w.rig.length < 2) out.push(n);
+        for (const l of [w.hello, ...w.chat, ...w.rig, ...Object.values(w.sky)]) (said[l] = (said[l] || 0) + 1) > 1 && out.push('twice: ' + l);
+        for (const k of ['back', 'blown', 'cross', 'punchy', 'good']) if (!w.wind[k].includes('{wind}')) out.push(n + ' no wind in ' + k);
+        for (const k of ['both', 'thermal']) if (!w.sky[k].includes('{where}')) out.push(n + ' no place in ' + k);
+        for (const k of ['later', 'again']) if (!w.plan[k].includes('{time}')) out.push(n + ' no time in ' + k);
+      }
+      return all.length === 10 ? out : ['not ten'];
+    })()`);
+    check('all ten have words of their own for every kind of wind, lift and plan', !lacks.length, lacks);
+    P.run(`SW.day.start(9)`);
+    await P.wait(2);
+    const page2 = async (air, sky) => {
+      P.run(`SW.dayWind.atLaunch = o => Object.assign(o || {}, ${JSON.stringify(air)}); Object.assign(SW.day.now, ${JSON.stringify(sky)})`);
+      const { name } = spots()[0];
+      P.run(`SW.setupPilots.talk('${name}')`);
+      await P.wait(12);
+      P.run(`$('ccBtns').lastElementChild.click()`);
+      P.run(`Object.assign(SW.day.now, ${JSON.stringify(sky)})`);
+      await P.wait(12);
+      const text = P.run(`$('ccBody').querySelector('.talkSaid').textContent`);
+      P.run(`$('ccBtns').lastElementChild.click()`);
+      return { text, words: j(`SW.setupPilotWords['${name}']`) };
+    };
+    const has = ({ text }, line) => line.split(/\{\w+\}/).every(bit => text.includes(bit.trim()));
+    let said = await page2({ speed: 5, from: 0 }, { grey: 0.9, gusts: 0.2 });
+    check('under a shut sky: a good wind and no lift', has(said, said.words.wind.good) && has(said, said.words.sky.grey), said.text);
+    said = await page2({ speed: 5, from: 170 }, { grey: 0, glass: 0, grown: 0 });
+    check(
+      'wind from behind: they say so, and send nobody to a climb',
+      has(said, said.words.wind.back) && !Object.values(said.words.sky).some(l => has(said, l)),
+      said.text
     );
     check('no errors', !P.errors.length, P.errors);
   },

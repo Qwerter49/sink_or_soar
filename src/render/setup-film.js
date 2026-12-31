@@ -7,10 +7,11 @@
        remove()    before the kit's own remove()
      LONG          how long it all takes, s
      KEYS          [s, name]: the keyframes, for pictures and tests
+     ENDS          [s]: when each step ends
 
    To change: STEPS (what happens and how long each takes, s).
    Uses: util/util.js, render/setup-kit.js, render/airframe.js, glider-model.js (FRAME), world/engine-world.js, THREE (three.js r128).
-   Used by: ui/setup-stages.js.
+   Used by: ui/setup-stages.js, modes/pilot-gliders.js.
 */
 (function () {
   'use strict';
@@ -289,5 +290,5 @@
       }
     };
   }
-  SW.setupFilm = { make, LONG, KEYS };
+  SW.setupFilm = { make, LONG, KEYS, ENDS: STEPS.map(([name]) => span[name][1]) };
 })();

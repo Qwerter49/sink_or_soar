@@ -582,22 +582,25 @@
       order: 90,
       mins: 3,
       phone: true,
-      chose: 'At least 3 minutes in line, 40 s between launches, the ramp is yours for 90 s, and midday pilots come from 11:06.',
-      builds: 'Builds 710, 713',
-      title: 'Other pilots set up and line up',
-      do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
-      look: 'Gliders stand in rows right of the ramp. Each pilot walks theirs to a line that runs from the ramp to the right, along the kerb. It moves up as they launch. Your camper van is parked by your glider, clear of all of them.',
+      chose:
+        'A pilot takes 5 minutes to set up, three at a time at most. Who is first in line is who gets to the road first, and nobody is passed.',
+      builds: 'Builds 710, 713, 757',
+      title: 'Other pilots set up, walk the road and line up',
+      do: 'Career, just after 11. You stand by the pilots right of the ramp. Watch them set up: one is done, one is halfway, the next ones come with a bag. After a minute they get in line one by one, each when the glider is ready. Walk along.',
+      look: 'Each glider goes from the bag to ready in steps, and its pilot walks round it. Then they carry it between the others out to the road, along the road and into the line by the kerb. Nobody walks through anybody.',
       run: () =>
         career(
           'free',
           s => read(s, ...ALL_CARDS),
           () => {
             SW.careerUi.close();
-            SW.fullDay.setHour(12.3);
+            SW.fullDay.setHour(11.2);
+            const { x } = E.world.ramp;
+            Object.assign(setupWalk.at, { x: x + 15, z: E.world.rimZ(x + 15) + 22, heading: 0.9 });
             const five = () => SW.dayRivals.pilots().filter(p => p.role === 'midday');
             when(
               () => five().some(p => p.rig != null),
-              () => setTimeout(() => five().forEach(p => !p.now && !p.flights.length && (p.ready = SW.dayRivals.hour())), 8000)
+              () => setTimeout(() => five().forEach(p => !p.now && !p.flights.length && (p.ready = SW.dayRivals.hour())), 60000)
             );
           }
         )
@@ -608,11 +611,12 @@
       order: 95,
       mins: 2,
       phone: true,
-      chose: 'Nobody on half the days and three pilots at most.',
-      builds: 'Build 705',
+      chose:
+        'Who each of the ten is and every word they say. The six of the Tour are the same people here. Nobody on half the days, three at most.',
+      builds: 'Builds 705, 757',
       title: 'Pilots to talk to at the set-up area',
-      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y). Walk round and talk to the others. Fly, and come back.',
-      look: 'They tell you the weather now, where the lift is and when they fly. It should fit the day. A pilot who is flying is not on the grass.',
+      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y), more than once. Walk round and talk to the others. Fly, and come back.',
+      look: 'Each is somebody: first what is on their mind, another thing each time, then the day in their own words. The wind, the lift and their plan should still fit the day.',
       saved: { setupPilots: '3' },
       run: () =>
         career(

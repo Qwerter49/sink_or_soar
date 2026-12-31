@@ -106,29 +106,32 @@
         [-28.6, 12],
         [-33.5, 21.5]
       ].map(([x, d]) => ({ x, z: rimZ(x) + d })), // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
-      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: right of the ramp, behind their line; and when there are many, in rows in front of the office (with room to walk along its wall, where the posters hang)
+      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: in two rows right of the ramp; and when there are many, in rows in front of the office (with room to walk along its wall, where the posters hang).
+      // Each with the way its pilot carries it, between the others and out to the road, to where the line's way passes; those by the office go along the road's far side
       rigs: [
-        [20.5, 7],
-        [31, 6],
-        [25, 10.9],
-        [36, 10.9],
-        [41, 6],
-        [-32, 15.2],
-        [-37.3, 19.1],
-        [-42.1, 15.6],
-        [-48, 19.4],
-        [-36, 22.7]
-      ].map(([x, d]) => ({ x, z: rimZ(x) + d, yaw: 0 })),
-      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb, and at its far end in among the gliders
+        [31, 10.3, [31, 14.8], [36, 16], [41, 20], [44, 26]],
+        [20.5, 10.3, [21, 13.6], [36, 15.6], [41, 20], [44, 26]],
+        [41, 10.3, [41.2, 16], [42, 20], [44, 26]],
+        [25.7, 5.6, [25.7, 13.8], [36, 15.8], [41, 20], [44, 26]],
+        [36.2, 5.6, [36.2, 13.5], [41, 20], [44, 26]],
+        [-32, 15.2, [-30, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
+        [-37.3, 19.1, [-35, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
+        [-42.1, 15.6, [-42.6, 27], [-34, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
+        [-48, 19.4, [-46, 27.5], [-34, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
+        [-36, 22.7, [-33, 28.5], [-12, 30.3], [42, 30.3], [47, 26]]
+      ].map(([x, d, ...way]) => ({ x, z: rimZ(x) + d, yaw: 0, way: way.map(([x, d]) => [x, rimZ(x) + d]) })), // prettier-ignore
+      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb; its end lies on the road, and that is how they walk to it
       line: [
         [0, 21],
         [3.5, 20.2],
         [8, 18.9],
         [14, 18.4],
-        [28, 18.4],
-        [37, 17.6],
-        [41.5, 14],
-        [42, 8]
+        [21, 18.6],
+        [26, 21.8],
+        [31, 25.4],
+        [37, 26],
+        [46, 26],
+        [58, 26]
       ].map(([x, d]) => [x, rimZ(x) + d]),
       // your van (render/van.js), on the shoulder beside the set-up area and along the road: its middle, and the way its front points (rad to the left of +x)
       van: { x: -19.2, z: rimZ(-19.2) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
