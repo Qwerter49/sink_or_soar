@@ -5,7 +5,7 @@
      const lift = FX.lift({ parent: scene });
      lift.setThermals([{ x, z, r, top, ground }, ...]);     // all thermals of the day: one draw call, and one more for the hawks
      lift.setTarget(index);                                 // that one shows brighter (-1: none)
-     lift.update(dt, { pilot: S.pos });                     // moves the hawks; the motes move in the shader
+     lift.update(dt, { pilot: S.pos, vel: S.vel, company: 1 });   // moves the hawks (company: birds.js); the motes move in the shader
 
    Numbers: PER (motes in a thermal), the climb of 4 to 8 m/s and the brightness (BASE, and PICKED for the target) are in the shader. */
 (function () {
@@ -103,7 +103,8 @@
       },
       update(dt, ctx) {
         birds.update(dt, ctx);
-      }
+      },
+      company: () => birds.company() // (birds.js: how near each hawk of the glider's company is)
     });
   };
 })();

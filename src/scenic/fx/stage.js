@@ -8,7 +8,8 @@
      legStart      the landing field moves to N.leg.field (field.own: the site's own target and windsock stand there, ours stay away);
                    the leg's thermals are laid; the sights are built the first time (and again if their number changes)
      frame         the planned line (to N.leg.aim while planning, to N.leg.target while flying or climbing), the ring at N.leg.reach,
-                   the brighter thermal (the one nearest a cloud that is aimed at or picked), the windsock, the sights
+                   the brighter thermal (the one nearest a cloud that is aimed at or picked), the windsock, the sights; the hawks
+                   beside the glider on the long middle of a glide (N.leg.t, N.leg.look, tune.company; N.toast names the first, once a day)
      touch         the touchdown puff          lift    the leaves
      dayEnd        dusk
    A sight may carry water: false (a pond where the map has water already: no water of ours is laid there).
@@ -28,7 +29,11 @@
     mist: { morning: 0.7, day: 0, dusk: 0.35 },
     // 24 h: the morning mist lifts between the first two, the evening comes on between the last two
     hours: { mist: [9, 11], dusk: [17.5, 19.5] },
-    sightSeen: 9000 // m: a sight is drawn within this of the camera
+    sightSeen: 9000, // m: a sight is drawn within this of the camera
+    /* Hawks beside the glider on a glide (birds.js): only this far or more from the place it flies to, where there is little else to
+       look at, and not with less than `low` m of air under the glider (they fly below its wing); the first after this many s of the
+       glide, the second after `second`. */
+    company: { far: 380, low: 50, after: 5, second: 16 }
   });
 
   const E = SW.engine;
@@ -37,7 +42,8 @@
     builtSights = -1,
     dusk = 0,
     duskWant = 0,
-    mistWant = 0;
+    mistWant = 0,
+    hailed = null; // the trip on which the hawk beside the glider has been named
   const quality = () => (SW.gfx && SW.gfx.level && SW.gfx.level() !== 'low' ? 'high' : 'phone');
   const hdr = () => !!(SW.gfx && SW.gfx.level && (SW.gfx.level() === 'ultra' || SW.gfx.level() === 'max'));
   const flying = () => (typeof S !== 'undefined' ? S : null);
@@ -132,7 +138,15 @@
       });
     else P.line.update(dt, { from: st && st.pos, to: null, camera: cam });
     P.lift.setTarget(thermalOf(goal));
-    P.lift.update(dt, { pilot: st && st.pos });
+    // on the long middle of a glide a hawk comes up beside the glider, then a second: something to look at where the ground is far
+    const C = TUNE.company,
+      far = st && goal && phase === 'fly' && !leg.look ? Math.hypot(goal.x - st.pos.x, goal.z - st.pos.z) : 0,
+      company = far > C.far && leg.t > C.after && !(st.agl < C.low) ? (leg.t > C.second ? 2 : 1) : 0;
+    if (company && leg.t > C.after + 4 && hailed !== N.trip) {
+      hailed = N.trip; // (said once a day)
+      if (N.toast) N.toast('A hawk comes alongside');
+    }
+    P.lift.update(dt, { pilot: st && st.pos, vel: st && st.vel, company });
     P.reach.update(dt, { at: leg.reach, reaches: !!leg.reaches, show: (planning || phase === 'fly') && !!leg.reach, camera: cam });
 
     const field = leg.field;
