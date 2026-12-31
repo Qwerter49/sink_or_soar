@@ -880,6 +880,8 @@
   SW.worlds.hensons = {
     key: 'hensons',
     setup: BUILT.setup, // the set-up area of a day (ui/setup-area.js): hensons-launch.js
+    wires: BUILT.wires, // the power lines, and the z of the brow at x, for the chalk talk (ui/chalk-talk.js)
+    brow: rimZ, // (not rimZ: the other pilots read that and would fly this ridge as Lookout's)
     get sights() {
       return sights();
     },

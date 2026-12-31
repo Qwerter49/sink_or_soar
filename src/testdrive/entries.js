@@ -48,7 +48,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van hgap alps alpsHello alpsRidge alpsSummit alpsCup'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsRidge alpsSummit alpsCup'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -86,10 +86,11 @@
       () => SW.careerUi.page('shop')
     );
   // The Tour (modes/tour.js), entering the comp that is next: at the DEV jump `stage`, stop: go to that comp of the season (0 to 5)
-  function tour(stage, stop, kind = 'sport') {
+  // unread: a card that is still to come
+  function tour(stage, stop, kind = 'sport', unread) {
     SW.career.dev.jump(stage);
     const s = SW.career.progress();
-    read(s, ...ALL_CARDS, 'open');
+    read(s, ...ALL_CARDS.filter(k => k !== unread), 'open');
     s.money = 5000;
     s.tour.next = 0;
     if (kind === 'open') {
@@ -609,7 +610,7 @@
       title: 'Swiss Alps: the invitation, the ticket, the flight in',
       do: 'Read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
       look: '$300 comes off, the peaks have their names, and you stand on the meadow in Mürren. Does it feel like a big deal?',
-      run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps'))))
+      run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps') && k !== 'talk_murren')))
     },
     {
       id: 'alpsDay',
@@ -657,6 +658,52 @@
       run: () => alongBrow(-8200)
     },
     {
+      id: 'chalkHensons',
+      group: 'career',
+      order: 181,
+      mins: 2,
+      phone: true,
+      chose:
+        'The talk comes once, as you go out of the door the first time. CHALK TALK at the set-up area opens it again. Lookout has a board by Dusty there, which never comes by itself.',
+      builds: 'Build 743',
+      title: 'Chalk talk: Greg at Henson’s Gap',
+      do: 'Go out of the van’s door. Read Greg’s four points (try SKIP the second time), then press CHALK TALK. Try it on the phone held upright too.',
+      look: 'Does the board help you understand the site? Is anything on it wrong, crowded or hard to read? Is it too much talking?',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS.filter(k => k !== 'talk_hensons'));
+            Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day });
+          },
+          () => SW.chalk.show('hensons')
+        )
+    },
+    {
+      id: 'chalkAlps',
+      group: 'career',
+      order: 275,
+      mins: 2,
+      chose: 'Lena draws each of the three launches the first time you stand on it; her hello is now part of Mürren’s board.',
+      builds: 'Build 743',
+      title: 'Chalk talk: Lena in Mürren',
+      do: 'Read Lena’s board. Then open CHALK TALK at the set-up area.',
+      look: 'Do the launch, the wall, the field and the wind lie where you see them? Is the advice how it flies?',
+      run: () => career('alpsDay', s => read(s, ...ALL_CARDS.filter(k => k !== 'talk_murren')))
+    },
+    {
+      id: 'chalkFlorida',
+      group: 'career',
+      order: 345,
+      mins: 2,
+      chose: 'The Florida guru is Bev, made up. There is no set-up area there, so the talk comes once, before your first tow.',
+      builds: 'Build 743',
+      title: 'Chalk talk: Bev in Florida',
+      do: 'Press FLY on the comp’s page. Bev draws the field before the tow.',
+      look: 'Field, cloud streets and the Green Swamp where you would expect them? Do you like Bev?',
+      run: () => tour('tour', 3, 'sport', 'talk_paradise')
+    },
+    {
       id: 'hensonsSite',
       group: 'career',
       order: 182,
@@ -691,7 +738,7 @@
         career(
           'free',
           s => {
-            read(s, ...ALL_CARDS.filter(k => k !== 'hgap'));
+            read(s, ...ALL_CARDS.filter(k => k !== 'talk_hensons'));
             for (const k of ['thermal', 'ridge', 'thousand', 'base']) s.done[k] = 1;
             Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day, money: 120 });
           },

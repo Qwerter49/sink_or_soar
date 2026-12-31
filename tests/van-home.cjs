@@ -147,7 +147,7 @@ function check(what, ok, got) {
   check(
     'every card of the mountain days waits in the van',
     P.run(
-      `'daily gift tow hgap ten thermals aero monkey vario free sport3 weekend xc comps promoted open alps'.split(' ').every(SW.vanHome.keeps)`
+      `'daily gift tow ten thermals aero monkey vario free sport3 weekend xc comps promoted open alps'.split(' ').every(SW.vanHome.keeps)`
     )
   );
   const pages = JSON.parse(

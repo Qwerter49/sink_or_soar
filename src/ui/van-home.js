@@ -31,7 +31,6 @@ SW.vanHome = (() => {
     door: {
       name: 'GO OUTSIDE',
       open: () => leave(),
-      cards: ['hgap'],
       say: () => T.outside(SW.careerUi.soloPicked),
       at: [0, 0.05],
       tallAt: [0.03, 0.02],
@@ -255,6 +254,9 @@ SW.vanHome = (() => {
         if (key !== 'door' && SW.careerUi.open()) using = key;
       };
     using = key === 'door' ? null : key;
+    // A site you have not flown: its guru draws it on the chalk board before you go out (ui/chalk-talk.js)
+    const site = key === 'door' && C.talkDue();
+    if (site) return SW.chalk.show(site, () => (C.readTalk(site), go()));
     // What somebody has to say about it comes first, one thing each time you use it
     if (due) return SW.careerUi.tell(due, go);
     const words = say ? say() : [];

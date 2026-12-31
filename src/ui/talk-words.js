@@ -193,16 +193,6 @@ SW.talkWords = (() => {
           rest[0].html = SW.careerAlpsUi.POSTCARD;
           return [second, ...rest];
         },
-        alpsHello: () =>
-          SW.career.alpsOf().trips > 1
-            ? says('lena', 'You came back! Your bed is where you left it, and the Eiger too. What do we fly today?')
-            : says(
-                'lena',
-                'Grüezi! I am Lena. Breathe first. Everybody forgets that. That is the Jungfrau in front of you: 13,642 feet.',
-                'You run down this meadow, and then the wall of the valley drops away under you. The landing field is by the cable car station at Stechelberg.',
-                'Things are bigger here than they look. What seems near is three miles away, so keep your height and always know which field you can reach.',
-                'Start with my small tasks: TASKS. A few of them, and I take you to Männlichen, under the north face. And look around: the more places you find, the higher we go.'
-              ),
         alpsRidge: () =>
           says(
             'lena',
@@ -280,13 +270,6 @@ SW.talkWords = (() => {
             'Three wingovers in one flight! You’re ready for the monkey bar. Let go of the base tube, grab the down tubes and plant both feet on the bar.',
             'You drop twice as fast and only get slow, flat rolls. The longer you hold it, and the closer to things, the more it’s worth. Crash out of it and you get nothing.',
             `Start high, on a calm day, and get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
-          ),
-        hgap: () =>
-          says(
-            'greg',
-            'Welcome to Henson’s. Greg here. The ramp faces north-west: anything from west round to north will do, and 20 mph is the limit. From noon to four it gets rowdy.',
-            'The ridge is short, so stay near launch and well out in front. No lift? Fly out over the foothills. They set off thermals all day, and the field is an easy glide behind them.',
-            'Two mown strips: the long one is flat, the short one climbs toward launch. Power lines past the end of the short strip and along Henson Gap Road. Believe the windsock nearest your spot.'
           ),
         weekend: () =>
           says(

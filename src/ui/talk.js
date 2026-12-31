@@ -1,6 +1,7 @@
 /* The people who talk to you: a card with their face, on which their words type themselves out, with a little voice. Short pages, so that
    nothing scrolls. A tap on the card, or the button, shows the rest of a page at once; the button then goes on.
-     SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button }]. done: after the last
+     SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button, act,
+                                 other: [words, act, ends (true: the rest is left unsaid)] }]. done: after the last
      SW.talk.queue(pages, done)  say them when no other card is up (flush)
      SW.talk.aside(pages)    the same, but not when somebody else already waits: small talk
      SW.talk.flush()             show what waits, if nothing lies over the screen
@@ -120,6 +121,22 @@ SW.talk = (() => {
             `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
         )
     },
+    bev: {
+      name: 'Bev',
+      role: 'Flatland pilot, Florida',
+      pitch: 240,
+      face: () =>
+        face(
+          '#c99070',
+          '#3f7f8f',
+          filled('M32 46Q28 68 36 78L44 66ZM88 46Q92 68 84 78L76 66Z', '#b9b4aa'),
+          filled('M34 42Q36 22 60 22T86 42Z', '#e6d5a8') +
+            filled('M14 42Q60 28 106 42Q100 50 60 45T14 42Z', '#d9c48c') +
+            line('M36 36Q60 28 84 36', '#3f7f8f', 5) +
+            line('M42 48Q48 45 54 48M66 48Q72 45 78 48', INK) +
+            line('M38 66Q42 70 46 68M74 68Q78 70 82 66', '#8a4f34', 2)
+        )
+    },
     greg: {
       name: 'Greg',
       role: 'Cross-country pilot',
@@ -184,10 +201,12 @@ SW.talk = (() => {
       words = escHtml(page.text);
     SW.audio.init(); // (a press got us here, mostly)
     // A button of the page: act is its own to do
-    const next = act => {
-      if (finish()) return;
+    // end: the button leaves the rest of the pages unsaid (SKIP), at the first press
+    const next = (act, end) => {
+      if (finish() && !end) return;
+      if (end) still();
       if (act) act();
-      if (!last) return show(pages, done, at + 1);
+      if (!last && !end) return show(pages, done, at + 1);
       // (straight on to what waits: closing first would show what lies under for a moment)
       const then = !done && waiting.shift();
       if (then) return show(then.pages, then.done);
@@ -201,7 +220,7 @@ SW.talk = (() => {
       html: `<div class="talk">${who.face()}<p class="lede"><span class="talkSaid"></span><span class="talkRest">${words}</span></p></div>${page.html || ''}`,
       buttons: [
         [page.button || (last ? 'GOT IT' : 'NEXT'), () => next(page.act)],
-        ...(page.other ? [[page.other[0], () => next(page.other[1]), true]] : [])
+        ...(page.other ? [[page.other[0], () => next(page.other[1], page.other[2]), true]] : [])
       ]
     });
     type(page.who, page.text);

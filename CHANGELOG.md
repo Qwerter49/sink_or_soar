@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 743 (DEV only): a chalk talk at each new flying site. The first time you are there, a pilot who knows it draws it on a chalk board and tells you how to fly it, in three or four short points: Greg at Henson’s Gap, Lena at each of her three Swiss launches, and Bev, new, in Florida. The board is drawn from the site’s own ground, with launch, landing field, wind, lift and what to keep clear of. SKIP ends it at once. CHALK TALK at the set-up area opens it again; at Lookout it has Dusty’s board, which never comes by itself. It takes the place of Greg’s pages at Henson’s Gap and Lena’s hello in Mürren.
 - DEV Build 742: on Max, the circle of trees that loaded around you is much farther off. Low over the woods, single trees now stand out to about 1,000 m, up from 640 m, and they are planted before they come into view. High up, where you look down on the woods, the circle shrinks to save work for the graphics card.
 - DEV Build 741: on Max, wooded mountainsides far off look like woods. Steep slopes no longer show flat dark pieces, trees seen from low down are no longer squashed into dashes, and the top line of a hill has treetops on it instead of a smooth edge.
 - DEV Build 740 (DEV only): the playtest run is sorted again with today's last builds. The quick must-try pass is about 35 minutes and starts with the van, your first flights, the animated set-up, the Tour and the Alps. Steps that newer builds replaced are merged.

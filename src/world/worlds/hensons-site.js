@@ -349,6 +349,8 @@
       }
     }
 
-    return { ...TOP, BOWL, TOWER, clear, build };
+    // The two power lines near the field, as lines on a map ([x, z] points): for the chalk talk (ui/chalk-talk.js)
+    const wires = [TOWERS.slice(2, 5), HGR.pts.filter(p => p.z < -2080 && p.z > -2400).map(p => ({ x: p.x, z: p.z }))];
+    return { ...TOP, BOWL, TOWER, wires, clear, build };
   };
 })();

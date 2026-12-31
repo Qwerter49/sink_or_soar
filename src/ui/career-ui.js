@@ -70,9 +70,9 @@ SW.careerUi = (() => {
     if ((C.alpsOf().cup || {}).unread) return SW.careerAlpsUi.results(fly); // (a day of the Jungfrau Cup)
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
-    // (what waits at a thing in the van is told there: ui/van-home.js; and those two at the set-up area: entered)
+    // (what waits at a thing in the van is told there: ui/van-home.js; and the daily one at the set-up area: entered)
     const first = C.cards().find(key => !SW.vanHome.keeps(key)),
-      due = ['daily', 'alpsHello'].includes(first) ? null : first;
+      due = first === 'daily' ? null : first;
     // A new career opens at the set-up area: Dusty's hello and the great flying day (src/scenes/great-day.js), then a night, and on
     const { step, lesson, seen } = C.progress();
     if (due === 'welcome' && !step && !lesson && !seen.greatDay) {
@@ -110,10 +110,16 @@ SW.careerUi = (() => {
     const arriving = C.abroad() && C.alpsOf().arrived !== C.alpsOf().trips;
     const go = () => {
       close();
-      ensureWorld(arriving ? arrive : beginCountdown, toMenu); // (BACK on the loading screen)
+      ensureWorld(arriving ? arrive : towAway, toMenu); // (BACK on the loading screen)
     };
     if (SW.tour.event()) return SW.tourUi.morning(go);
     go();
+  }
+  // Off to the flight. Where there is no set-up area (a site you only tow at), the chalk talk comes here
+  function towAway() {
+    const site = !E.world.setup && C.talkDue();
+    if (site) return SW.chalk.show(site, () => (C.readTalk(site), beginCountdown()));
+    beginCountdown();
   }
   function arrive() {
     C.seenArrival();
@@ -146,12 +152,16 @@ SW.careerUi = (() => {
   }
   function entered() {
     if (SW.vanHome.on()) return course(); // (they talk to you in there: ui/van-home.js)
+    const site = C.talkDue();
+    if (site) {
+      SW.talk.queue(SW.chalk.pages(site), () => C.readTalk(site)); // (a new site comes before the day's other words)
+      setTimeout(SW.talk.flush);
+    }
     if (C.event() === 'wing') {
       SW.talk.queue(SW.talkWords.wingDay());
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
     }
     if (!C.daily()) return;
-    if (C.card() === 'alpsHello') SW.talk.queue(SW.talkWords.card('alpsHello'), () => C.readCard('alpsHello'));
     if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
     SW.talk.queue(SW.talkWords.today(skipTo)); // (a weather day, the ridge, a glass-off)
     if (C.soloChoice() && !C.look().seen.solo) SW.talk.queue(SW.talkWords.solo(soloPicked), () => C.readCard('solo'));
@@ -420,11 +430,13 @@ SW.careerUi = (() => {
   let cardShut = !!window.matchMedia?.('(max-width: 620px), (max-height: 480px)').matches; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
   $('careerHide').addEventListener('click', () => (cardShut = true));
   $('careerShow').addEventListener('click', () => (cardShut = false));
+  $('btnChalk').addEventListener('click', () => state === 'setup' && !open() && SW.chalk.show(C.site()));
   function setupLine() {
     const on = C.on(),
       s = on && C.look();
     $('setupCareer').hidden = !on || cardShut;
     $('careerShow').hidden = !on || !cardShut;
+    $('btnChalk').hidden = !on || !SW.chalk.has(C.site());
     if (!on) return '';
     const f = C.current(),
       daily = C.daily(),

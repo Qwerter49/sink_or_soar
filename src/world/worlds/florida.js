@@ -101,6 +101,7 @@
     WATER = table({ water: 1 }),
     BUILT = table({ houses: 0.6, town: 1 }),
     WET = table({ water: 1, marsh: 0.6 }),
+    SWAMP = table({ water: 1, marsh: 1, cypress: 1 }), // (for the chalk talk, ui/chalk-talk.js)
     // How well each kind of ground makes thermals. Water none; the swamp stays cool and wet; dry pasture, sand and roofs bake
     HEAT = table({
       pasture: 1,
@@ -438,6 +439,7 @@
     landable: open,
     clearing: (x, z) => onField(x, z) > 0,
     openField: open,
+    swampy: (x, z) => share(SWAMP, x, z) > 0.45, // swamp and marsh, for the chalk talk (ui/chalk-talk.js)
     height,
     color,
     land,

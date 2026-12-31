@@ -97,7 +97,6 @@ SW.careerCards = (() => {
     promoted: 'I\u2019LL TAKE IT',
     open: 'ABOUT TIME',
     alps: 'I\u2019M PACKING',
-    alpsHello: 'GR\u00dcEZI, LENA',
     alpsRidge: 'M\u00c4NNLICHEN IT IS',
     alpsSummit: 'TO THE TOP',
     alpsCup: 'COUNT ME IN'

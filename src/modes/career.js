@@ -1690,7 +1690,6 @@
     ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
-    ['hgap', s => daily(s) && siteOf(s) === 'hensons'], // (Greg shows you Henson's Gap, on your first day there)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
     ['aero', s => daily(s) && s.flights >= AERO_AT],
@@ -1707,7 +1706,6 @@
   ];
   // Over there only Lena talks
   const ALPS_CARDS = [
-    ['alpsHello', () => true],
     ['alpsRidge', s => Alps.open(s, 'mannlichen')],
     ['alpsSummit', s => Alps.open(s, 'schilthorn')],
     ['alpsCup', s => Alps.cupOpen(s)]
@@ -1718,6 +1716,13 @@
     return (abroad(s) ? ALPS_CARDS : CARDS).filter(([key, when]) => !s.seen[key] && when(s)).map(([key]) => key);
   }
   const card = () => cards()[0] || null;
+  /* The chalk talk that is due: the site you are at, the first time you are there (ui/chalk-talk.js). Lookout's is Dusty's to give in the
+     air (ui/flight-talk.js); its board is there to ask for */
+  const talkDue = () => {
+    const s = look(),
+      site = siteOf(s);
+    return site !== 'lookout' && !s.seen[`talk_${site}`] ? site : null;
+  };
 
   /* ---------- Your own menu picks, while a career flight is on ---------- */
   const PICKS = ['world', 'mode', 'glider', 'gliderHills'];
@@ -1824,7 +1829,7 @@
       s.done.hills = 1;
       if (key !== 'alps') s.seen.alps = 1;
       if (s.alpsCup) {
-        for (const card of ['alpsHello', 'alpsRidge']) s.seen[card] = 1;
+        for (const card of ['talk_murren', 'alpsRidge']) s.seen[card] = 1;
         const [course] = Object.keys(Alps.SITES).flatMap(site => Alps.all().filter(t => t.course && t.site === site));
         if (course) s.done[course.key] = 1;
         s.alps.arrived = 1;
@@ -2092,6 +2097,8 @@
     cards,
     skipSchool,
     readCard: key => change(s => (s.seen[key] = 1)),
+    talkDue,
+    readTalk: site => change(s => (s.seen[`talk_${site}`] = 1)),
     progress: read,
     look, // the same, not to be changed
     // Set up the next flight, and return it

@@ -2251,6 +2251,146 @@ body.bar2.coarse #h2R {
   }
 }
 
+/* The chalk talk (src/ui/chalk-talk.js): a slate with a wooden frame, drawn on in chalk. What a page adds draws itself */
+#careerCard .chalk {
+  box-sizing: border-box;
+  margin-top: 8px;
+  background: #2c4438;
+  border: 5px solid #7a5636;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 700;
+}
+.chalk path {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chalk path.ground {
+  stroke: #e9e5d4;
+  stroke-width: 0.7;
+  opacity: 0.32;
+}
+.chalk path.bold {
+  stroke-width: 3;
+}
+.chalk path.thin {
+  stroke-width: 1;
+  opacity: 0.75;
+}
+.chalk path.band {
+  stroke-width: 11;
+  opacity: 0.4;
+}
+.chalk path.dashed {
+  stroke-dasharray: 6 5;
+}
+.chalk path.white {
+  stroke: #f1ecda;
+}
+.chalk path.yellow {
+  stroke: #f3d36a;
+}
+.chalk path.red {
+  stroke: #ee8a70;
+}
+.chalk path.blue {
+  stroke: #a3d2f0;
+}
+.chalk path.green {
+  stroke: #b4dc92;
+}
+.chalk text {
+  stroke: #2c4438;
+  stroke-width: 3;
+  paint-order: stroke;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.chalk text.white {
+  fill: #f1ecda;
+}
+.chalk text.yellow {
+  fill: #f3d36a;
+}
+.chalk text.red {
+  fill: #ee8a70;
+}
+.chalk text.blue {
+  fill: #a3d2f0;
+}
+.chalk text.green {
+  fill: #b4dc92;
+}
+.chalk text.big {
+  font-size: 12px;
+}
+.chalk .new {
+  animation: chalkOn 0.9s ease-in both;
+}
+@keyframes chalkOn {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* (a wide screen: the board on the left, as large as the card, the guru and the buttons on the right) */
+@media (orientation: landscape) and (min-width: 600px) {
+  html #careerCard.jTalk > .card.card:has(.chalk) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'board tag'
+      'board title'
+      'board body'
+      'board buttons';
+    column-gap: 22px;
+    row-gap: 8px;
+    height: min(560px, 100% - 30px);
+  }
+  #careerCard .card:has(.chalk)::after,
+  #careerCard .card:has(.chalk) #ccGoal {
+    display: none;
+  }
+  html #careerCard.jTalk .card:has(.chalk) #ccBody.jLeaf.jLeaf {
+    display: contents;
+  }
+  #careerCard .card:has(.chalk) .talk {
+    grid-area: body;
+    min-height: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: auto;
+  }
+  #careerCard .card:has(.chalk) .talk .talkFace {
+    width: 72px;
+  }
+  #careerCard .card:has(.chalk) .talk .lede {
+    flex: none;
+  }
+  #careerCard .talk + .chalk.ccMap {
+    grid-area: board;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    margin: 0;
+  }
+}
+#btnChalk {
+  margin: 10px 0 0 8px;
+  padding: 7px 11px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
 /* Career mode's sales at the set-up area (src/ui/setup-shop.js): a poster off the wall, its front and its back side by side, or the note on a piece of
    gear. --fit shrinks it to the screen: nothing here scrolls. */
 #saleCard {

@@ -226,6 +226,14 @@ function check(what, ok, got) {
     [j('worldKey'), tag()]
   );
   await press('FLY DAY');
+  await P.wait(90, 'SW.careerUi.open()');
+  await P.wait(1);
+  check(
+    'before the first tow there, Bev draws the field',
+    P.text('#ccTitle') === 'Bev' && !!P.run(`!!$('ccBody').querySelector('svg.chalk')`),
+    P.text('#ccTitle')
+  );
+  P.run(`$('ccBtns').lastElementChild.click()`); // (SKIP)
   await P.wait(90, "['ready', 'flying', 'launch'].includes(state)");
   await P.wait(2);
   check(

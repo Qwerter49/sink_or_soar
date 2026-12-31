@@ -51,13 +51,14 @@ is(
   [true, 0, 1, true, 'murren'],
   '$300 does, and you wake up in Mürren the next day'
 );
-is(`C.card()`, 'alpsHello', 'Lena says hello');
+is(`[C.card(), C.talkDue(), SW.chalk.has('murren')]`, [null, 'murren', true], 'Lena has a chalk talk for you');
+is(`C.readTalk('murren'); C.talkDue()`, null, 'once it is told it is not due again');
 is(`C.pickSite('schilthorn'); C.site()`, 'murren', 'the Schilthorn is shut at first');
 
 // What opens
 const TASKS = `A.TASKS.map(t => t.key)`;
 is(
-  `save(s => { for (const k of ${TASKS}.slice(0, 3)) s.done[k] = 1; s.seen.alpsHello = 1; }); C.pickSite('mannlichen'); [C.site(), C.card()]`,
+  `save(s => { for (const k of ${TASKS}.slice(0, 3)) s.done[k] = 1; }); C.pickSite('mannlichen'); [C.site(), C.card()]`,
   ['mannlichen', 'alpsRidge'],
   'three tasks open Männlichen'
 );

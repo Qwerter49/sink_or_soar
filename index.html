@@ -67,7 +67,7 @@
 
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
-  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button><button class="btn ghost" id="careerShow" hidden>SHOW CARD</button></div>
+  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button><button class="btn ghost" id="careerShow" hidden>SHOW CARD</button><button class="btn ghost" id="btnChalk" hidden>CHALK TALK</button></div>
   <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
   <div id="setupCareer" hidden>
     <button class="btn ghost" id="careerHide" aria-label="Close the card">CLOSE</button>
@@ -554,7 +554,7 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
    fall out of a thermal, aerotow from the field, Florida, the race course, one career on several devices, Henson's Gap and the Alps in career mode, setting up your glider,
    payment plans, Golden Hour, Scenic Route, the Jungfrau map, the Tour, the shared scoreboard and its flight record (with the name asked at the first start); main has the
    scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -711,6 +711,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/setup-shop.js"></script>
 <script src="src/ui/setup-pilots.js"></script>
 <script src="src/ui/talk.js"></script>
+<script src="src/ui/chalk-talk.js"></script>
 <script src="src/ui/talk-words.js"></script>
 <script src="src/ui/flight-talk.js"></script>
 <script src="src/ui/rival-words.js"></script>
