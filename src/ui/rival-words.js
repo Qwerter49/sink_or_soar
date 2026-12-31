@@ -620,7 +620,7 @@
         list = [];
       if (any) {
         if (stop === 0 && t.past[0] && t.past[0].cls === cls && t.past[0].champ === 'YOU') list.push([any, 'champ', {}]);
-        if (stop === T.STOPS.length - 1) list.push([any, 'final', {}]);
+        if (T.stopOf(e).days === 7) list.push([any, 'final', {}]);
       }
       if (fresh) list.push([fresh, 'hello', {}, true]);
       if (long) list.push([long, run(long) > 0 ? 'up' : 'down', { n: Math.abs(run(long)) }]);

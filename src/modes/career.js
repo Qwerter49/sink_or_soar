@@ -570,7 +570,7 @@
   const told = (s, t) => !t.key.startsWith('monkey') || !!s.seen.monkey;
   const EVENTS = { wing: 'Wingman Weekend', sport: 'Sport class competition', open: 'Open class competition' };
 
-  const eventName = e => (e.tour ? SW.tour.STOPS[e.tour.stop].name : EVENTS[e.kind]);
+  const eventName = e => (e.tour ? SW.tour.stopOf(e).name : EVENTS[e.kind]);
 
   /* The flight the save asks for: { site, glider (its key in GLIDERS), step, day, title, task }. A lesson also has lesson, hill, wind, feet, real (the tutorial's own), tutor (its number there), from (which of them is number 1 here);
      a flight at Lookout upright and apron (what you wear), daily, event. */
@@ -1782,7 +1782,11 @@
       }
     ],
     ['tour', 'The Tour, before its first comp', { step: 4, day: 40, flights: 60, air: 12 * 3600, xc: 600, weekendEnd: 38, tourAt: 0 }],
-    ['tourFinal', 'The Tour, before the Final', { step: 4, day: 40, flights: 90, air: 30 * 3600, xc: 2000, weekendEnd: 38, tourAt: 5 }]
+    [
+      'tourFinal',
+      'The Tour, before the Final',
+      { step: 4, day: 40, flights: 90, air: 30 * 3600, xc: 2000, weekendEnd: 38, tourAt: 2, tourIn: 'open' }
+    ]
   ];
   // The first of CARDS that is still to be read there
   const BEFORE = {
@@ -1831,7 +1835,10 @@
       delete s.tourAt;
       Object.assign(s, { money: 3000, wings: { school: { h: 0, broken: 0 }, sport: withParts('sport') }, fly: 'sport' });
       Object.assign(s.seen, { open: 1 });
-      SW.tour.played(s, 'sport', at.tourAt);
+      const { tourAt, tourIn = 'sport' } = at;
+      delete s.tourIn;
+      if (tourIn === 'open') Object.assign(s, { wings: { ...s.wings, rx: withParts('rx') }, fly: 'rx' });
+      SW.tour.played(s, tourIn, tourAt);
     }
     const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
     for (const [card] of CARDS.slice(0, due)) if (card !== 'monkey') s.seen[card] = 1; // (Joe still tells you, after your third wingover)

@@ -213,22 +213,23 @@
     {
       id: 'tour-final',
       mins: 8,
-      builds: 'Build 735',
-      title: 'The Tour: the seven-day Final',
-      do: 'Five comps are behind you. The page before the day has your rival and DROP OUT. Fly a day or two, then drop out to see the season end.',
+      builds: 'Build 739',
+      title: 'The Tour: the seven-day Final, open class',
+      do: 'Two comps are behind you, on a Litespeed. The page before the day has your rival and DROP OUT. Fly a day or two, then drop out to see the season end.',
       look: 'Does a rivalry come across? Do they say too much or too little? Is it fun to be behind, and to be ahead?',
-      chose: 'The rivals fly for real, and all get a little better after each season you win. Three days lie between comps.',
-      run: () => tour('tourFinal')
+      chose:
+        'A sport season is now 3 comps and 6 days, an open one 3 comps and 11 days. The rivals fly for real, and all get a little better after each season you win. Three days lie between comps.',
+      run: () => tour('tourFinal', undefined, 'open')
     },
     {
       id: 'tour-florida',
       mins: 15,
-      builds: 'Build 735',
-      title: 'The Tour: Florida, five days',
+      builds: 'Build 739',
+      title: 'The Tour: Florida, three days',
       do: 'The Green Swamp Open. The tug takes you up, the race starts 8 minutes after you go, and the others let go of their tow round the field. Fly with them for a while at 5x or more.',
       look: 'Are the others where you expect them? Is the start fair? Is the day too long?',
       chose: 'The race in Florida starts 8 minutes after your tow begins, outside career mode too.',
-      run: () => tour('tour', 3)
+      run: () => tour('tour', 2)
     },
     {
       id: 'tour-alps',
@@ -243,7 +244,7 @@
           'alpsCup',
           s => {
             read(s, ...ALL_CARDS);
-            SW.tour.played(s, 'sport', 2);
+            SW.tour.played(s, 'sport', 1);
           },
           () => SW.careerUi.page('events')
         )
