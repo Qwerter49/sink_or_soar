@@ -165,17 +165,20 @@ function d1() {
   f = await kept();
   check(f && f.mode === 'golden' && f.site && f.air >= 3 && f.how === 'sunset', 'a Golden Hour run is kept: ' + JSON.stringify(f));
   P.run('SW.golden.close()');
-  env.DB.raw.exec('UPDATE players SET last_flight = 0');
-  P.run('SW.scenic.boot.play(false)');
-  await P.wait(5);
-  P.run('SW.scenic.rules.setOff ? SW.scenic.rules.setOff() : 0');
-  await P.wait(1);
-  P.run('SW.scenic.leg.air = Math.max(SW.scenic.leg.air, 40); SW.scenic.boot.close()');
-  f = await kept();
-  check(
-    f && f.mode === 'scenic' && / leg 1$/.test(f.site) && f.air >= 40 && f.how === 'left',
-    'a Scenic Route leg left early is kept: ' + JSON.stringify(f)
-  );
+  // (not on production: docs/DEV-ONLY.md)
+  if (P.run('!!SW.FEAT.scenic')) {
+    env.DB.raw.exec('UPDATE players SET last_flight = 0');
+    P.run('SW.scenic.boot.play(false)');
+    await P.wait(5);
+    P.run('SW.scenic.rules.setOff ? SW.scenic.rules.setOff() : 0');
+    await P.wait(1);
+    P.run('SW.scenic.leg.air = Math.max(SW.scenic.leg.air, 40); SW.scenic.boot.close()');
+    f = await kept();
+    check(
+      f && f.mode === 'scenic' && / leg 1$/.test(f.site) && f.air >= 40 && f.how === 'left',
+      'a Scenic Route leg left early is kept: ' + JSON.stringify(f)
+    );
+  }
 
   process.exit(bad ? 1 : 0);
 })().catch(e => {
