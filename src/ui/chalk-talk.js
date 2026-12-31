@@ -1,6 +1,7 @@
 /* The chalk talk: the first time you come to a flying site in career mode, its guru draws the site on a chalk board, a few lines at a time,
-   and says how to fly it. The board is a top view drawn from the site's own ground (contour lines) with launch up the board, and each page
-   adds its marks. The pages are those of somebody talking (ui/talk.js), with SKIP.
+   and says how to fly it. The board is a top view of the site's own ground (ui/chalk-map.js paints it, contour lines on top) with launch up
+   the board, a scale and north, and each page adds its marks. A last page draws the landing field close up, into the wind up the board.
+   The pages are those of somebody talking (ui/talk.js), with SKIP.
      SW.chalk.pages(site)   the pages of the talk at `site` (a world key), or [] where there is none. Call it once the site's world is built
      SW.chalk.has(site)     is there a talk for it?
      SW.chalk.show(site, then)   say it now, then `then`
@@ -11,9 +12,11 @@
      ['ring', metres, words]          a circle round the landing field
      ['path', [[x, z], ...], words]   a way to fly                        ['danger', [[x, z], ...], words]   a line to keep clear of
      ['nogo', words, [x, z]]          hatches the ground you can't land on, with the words at the place
-     ['text', [x, z], words]
+     ['text', [x, z], words]           ['name', [x, z], words]  the name of a place, small
+   close: the last page, { text, wind }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch.
+   On the Jungfrau map the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES).
    A site without an entry gets a short talk of launch and landing field.
-   Uses: ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
+   Uses: ui/chalk-map.js, ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
 'use strict';
 SW.chalk = (() => {
   const W = 300, // the board, in its own units
@@ -21,7 +24,16 @@ SW.chalk = (() => {
     TALL = 360,
     CELLS = 64, // of the grid the ground is read on, across
     LEVELS = 7, // contour lines
-    FLAT = 150; // m: ground with less height in it than this has no contour lines
+    FLAT = 150, // m: ground with less height in it than this has no contour lines
+    CLOSE = 380, // m: a close-up of the landing field reaches this far from its middle, up and down the board
+    SCALES = [
+      [500 * 0.3048, '500 FT'],
+      [1000 * 0.3048, '1000 FT'],
+      [804.7, '\u00bd MILE'],
+      [1609.3, '1 MILE'],
+      [3218.7, '2 MILES'],
+      [8046.7, '5 MILES']
+    ];
 
   const along = (world, from, to, off, n = 24) =>
     Array.from({ length: n + 1 }, (_, i) => {
@@ -44,7 +56,10 @@ SW.chalk = (() => {
           w => ['danger', along(w, -900, 900, 420), 'SINK AND ROTOR']
         ],
         ['The field is down in the valley. Get over it with height to spare, then downwind, base, final, into the wind.', ['field']]
-      ]
+      ],
+      close: {
+        text: 'Here it is up close, dude. Final goes up the board, along the field. Check out the trees and the creek before you need to.'
+      }
     },
     hensons: {
       who: 'greg',
@@ -65,10 +80,13 @@ SW.chalk = (() => {
         [
           'Land on a mown strip in the field. There are power lines past its short end and along Henson Gap Road.',
           ['field'],
-          w => ['danger', w.wires[0].map(p => [p.x, p.z]), 'WIRES', true],
-          w => ['danger', w.wires[1].map(p => [p.x, p.z])]
+          w => ['danger', w.wires[0].map(p => [p.x, p.z])],
+          w => ['danger', w.wires[1].map(p => [p.x, p.z]), 'WIRES']
         ]
-      ]
+      ],
+      close: {
+        text: 'Here’s the field from above. Final goes up the board, along the mown strip. Know where the wires and the trees are first.'
+      }
     },
     niederhorn: {
       who: 'lena',
@@ -102,7 +120,11 @@ SW.chalk = (() => {
           ['text', [-13300, -7800], 'LAKE THUN'],
           ['text', [-7700, -10700], 'INTERLAKEN']
         ]
-      ]
+      ],
+      close: {
+        text: 'Lehn from above. Final goes up the board, into the west wind. Look at the houses and trees round it now.',
+        wind: [1, 0.09]
+      }
     },
     murren: {
       who: 'lena',
@@ -121,7 +143,11 @@ SW.chalk = (() => {
           ['field'],
           ['wind', [-4442, 3802], [0, 1]]
         ]
-      ]
+      ],
+      close: {
+        text: 'Stechelberg from above. Final goes up the board, into the valley wind. The walls stand close, so plan early.',
+        wind: [0, 1]
+      }
     },
     mannlichen: {
       who: 'lena',
@@ -143,7 +169,11 @@ SW.chalk = (() => {
           ]
         ],
         ['At Grund the valley wind comes from the west. Land into it.', ['field'], ['wind', [5310, -3290], [1, 0]]]
-      ]
+      ],
+      close: {
+        text: 'Grund from above. Final goes up the board, into the west wind. Look for the houses and the river first.',
+        wind: [1, 0]
+      }
     },
     schilthorn: {
       who: 'lena',
@@ -173,7 +203,8 @@ SW.chalk = (() => {
           ['field']
         ],
         ['Down there the valley wind comes from the north. Land into it.', ['wind', [-4442, 3802], [0, 1]]]
-      ]
+      ],
+      close: { text: 'Stechelberg from above. Final goes up the board, into the wind, between the walls of the valley.', wind: [0, 1] }
     },
     paradise: {
       who: 'bev',
@@ -209,29 +240,51 @@ SW.chalk = (() => {
   const height = (world, x, z) => (world.height ? world.height(x, z) : E.groundAt(x, z));
   const field = world => world.lz || { x: 0, z: 0 };
 
+  const unit = (x, z) => {
+    const l = Math.hypot(x, z) || 1;
+    return [x / l, z / l];
+  };
+  // The way the air goes at the landing field: what the talk says, else into the face of whoever stands on launch
+  function windAt(world, talk) {
+    const s = world.start || {};
+    return talk.close.wind ? unit(...talk.close.wind) : unit(-(s.dx || 0), -(s.dz || -1));
+  }
+  // The heading of the final: along the field's own line where it has one (lz.hx, hz), the end that faces the wind; else straight into it
+  function final(world, talk) {
+    const [wx, wz] = windAt(world, talk),
+      z = field(world);
+    if (typeof z.hx !== 'number') return [-wx, -wz];
+    const [x, y] = unit(z.hx, z.hz),
+      way = x * wx + y * wz > 0 ? -1 : 1;
+    return [way * x, way * y];
+  }
+
   /* How the world lies on the board: launch up (a site with no hill to run off keeps north up), and as much of it as holds every mark.
+     A close-up has the landing field in the middle and the way of the final up the board (final, below).
      Returns { at(x, z) -> [u, v] on the board, back(u, v) -> [x, z], scale (units a metre) } */
-  function frame(world, talk, marks) {
+  function frame(world, talk, marks, close) {
     const s = world.start || { x: 0, z: 0 },
-      flat = !!talk.box,
-      fx = flat ? 0 : s.dx || 0,
-      fz = flat ? -1 : s.dz || (s.dx ? 0 : -1),
-      turn = (x, z) => [-fz * x + fx * z, -(fx * x + fz * z)]; // (right, then down the board)
-    const pts = talk.box
-      ? [
-          [talk.box.x0, talk.box.z0],
-          [talk.box.x1, talk.box.z1]
-        ]
-      : [[s.x, s.z], [field(world).x, field(world).z], ...marks.flatMap(m => m.points)];
-    const t = pts.map(([x, z]) => turn(x, z)),
+      z0 = field(world),
+      flat = !!talk.box && !close,
+      [fx, fz] = close ? final(world, talk) : flat ? [0, -1] : [s.dx || 0, s.dz || (s.dx ? 0 : -1)];
+    const turn = (x, z) => [-fz * x + fx * z, -(fx * x + fz * z)], // (right, then down the board)
+      pts = talk.box
+        ? [
+            [talk.box.x0, talk.box.z0],
+            [talk.box.x1, talk.box.z1]
+          ]
+        : [[s.x, s.z], [z0.x, z0.z], ...marks.flatMap(m => m.points)];
+    const t = (close ? [[z0.x, z0.z]] : pts).map(([x, z]) => turn(x, z)),
       us = t.map(p => p[0]),
       vs = t.map(p => p[1]),
       cu = (Math.min(...us) + Math.max(...us)) / 2,
       cv = (Math.min(...vs) + Math.max(...vs)) / 2,
-      scale = Math.min(
-        (W - 50) / Math.max(400, Math.max(...us) - Math.min(...us)),
-        (H - 40) / Math.max(400, Math.max(...vs) - Math.min(...vs))
-      );
+      scale = close
+        ? H / (2 * CLOSE)
+        : Math.min(
+            (W - 50) / Math.max(400, Math.max(...us) - Math.min(...us)),
+            (H - 40) / Math.max(400, Math.max(...vs) - Math.min(...vs))
+          );
     return {
       scale,
       at(x, z) {
@@ -246,8 +299,8 @@ SW.chalk = (() => {
     };
   }
   const f1 = n => n.toFixed(1);
-  // Contour lines of the ground on the board (marching squares), as one path
-  function contours(world, F) {
+  // Contour lines on the board (marching squares), as one path: of the ground, or of any f(x, z) at the levels given
+  function contours(world, F, f = (x, z) => height(world, x, z), at) {
     const nx = CELLS,
       ny = Math.round((CELLS * H) / W),
       cell = W / nx,
@@ -256,15 +309,14 @@ SW.chalk = (() => {
       high = -1e9;
     for (let j = 0; j <= ny; j++)
       for (let i = 0; i <= nx; i++) {
-        const y = height(world, ...F.back(i * cell, j * cell));
+        const y = f(...F.back(i * cell, j * cell));
         h.push(y);
         low = Math.min(low, y);
         high = Math.max(high, y);
       }
-    if (!(high - low > FLAT)) return '';
+    if (!at && !(high - low > FLAT)) return '';
     let d = '';
-    for (let l = 1; l <= LEVELS; l++) {
-      const level = low + ((high - low) * l) / (LEVELS + 1);
+    for (const level of at || Array.from({ length: LEVELS }, (_, l) => low + ((high - low) * (l + 1)) / (LEVELS + 1))) {
       for (let j = 0; j < ny; j++)
         for (let i = 0; i < nx; i++) {
           const k = j * (nx + 1) + i,
@@ -302,8 +354,13 @@ SW.chalk = (() => {
   }
 
   const words = (u, v, text, kind, side) => {
-    const anchor = side || (u < 60 ? 'start' : u > W - 60 ? 'end' : 'middle'),
-      x = Math.min(W - 4, Math.max(4, u)),
+    let anchor = side || (u < 60 ? 'start' : u > W - 60 ? 'end' : 'middle');
+    // (words beside a mark that would run off the right edge go on its left)
+    if (anchor === 'start' && u + text.length * 7.6 > W - 4) {
+      anchor = 'end';
+      u -= 28;
+    }
+    const x = Math.min(W - 4, Math.max(4, u)),
       y = Math.min(H - 5, Math.max(11, v));
     return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}" class="${kind}">${text}</text>`;
   };
@@ -425,6 +482,7 @@ SW.chalk = (() => {
         }
       };
     }
+    if (type === 'name') return { points: [], draw: F => words(...F.at(...a), b, 'name') };
     if (type === 'nogo')
       return {
         points: [],
@@ -435,21 +493,149 @@ SW.chalk = (() => {
 
   // Which way is north: a needle in the top corner
   function north(F, marks) {
-    const a = F.at(0, 0),
-      b = F.at(0, -1000),
+    // (the compass bearing of -z, the way out from launch, is the world's own: north lies that far the other way round)
+    const turned = ((E.world.bearing ?? (E.world.wind || {}).compass ?? 0) * Math.PI) / 180,
+      a = F.at(0, 0),
+      b = F.at(-1000 * Math.sin(turned), -1000 * Math.cos(turned)),
       l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       x = (b[0] - a[0]) / l,
       y = (b[1] - a[1]) / l,
-      at = marks.flatMap(m => m.points).map(p => F.at(...p)),
-      room = ([u, v]) => Math.min(...at.map(p => Math.hypot(p[0] - u, p[1] - v))),
+      free = room(F, marks),
       c = [
         [W - 20, 22],
         [20, 22],
-        [W - 20, H - 24]
-      ].reduce((best, q) => (room(q) > room(best) ? q : best)),
+        [W - 20, H / 2]
+      ].reduce((best, q) => (free(q) > free(best) ? q : best)),
       tip = [c[0] + 9 * x, c[1] + 9 * y],
       tail = [c[0] - 9 * x, c[1] - 9 * y];
     return stroke(line([tail, tip]), 'white') + head(tail, tip, 'white') + words(c[0] + 16 * x, c[1] + 16 * y + 4, 'N', 'white', 'middle');
+  }
+
+  // The room round a place on the board: how far the nearest mark is
+  const room = (F, marks) => {
+    const at = marks.flatMap(m => m.points).map(p => F.at(...p));
+    return ([u, v]) => Math.min(999, ...at.map(p => Math.hypot(p[0] - u, p[1] - v)));
+  };
+  // The top of a ridge (world.brow or rimZ: its z at x): a line with teeth down the front of it
+  function rim(world, F) {
+    const edge = world.brow || world.rimZ;
+    if (!edge) return '';
+    const xs = [F.back(0, 0), F.back(W, 0), F.back(0, H), F.back(W, H)].map(p => p[0]),
+      step = 6 / F.scale;
+    let d = '',
+      pen = 'M';
+    for (let x = Math.min(...xs), n = 0; x <= Math.max(...xs); x += step, n++) {
+      const [u, v] = F.at(x, edge(x));
+      if (u < 0 || u > W || v < 0 || v > H) {
+        pen = 'M';
+        continue;
+      }
+      d += `${pen}${f1(u)} ${f1(v)}`;
+      pen = 'L';
+      if (n % 2) {
+        const [a, b] = F.at(x, edge(x) - 4 / F.scale);
+        d += `L${f1(a)} ${f1(b)}M${f1(u)} ${f1(v)}`;
+      }
+    }
+    return stroke(d, 'rim');
+  }
+  // The rivers of the Jungfrau map (SW.jungfrauRivers, which phones do not load): for a close-up
+  function rivers(world, F) {
+    if (world.feature !== 'jungfrau' || !SW.jungfrauRivers) return '';
+    let d = '';
+    for (const { p } of SW.jungfrauRivers.lines) {
+      let pen = 'M';
+      for (let i = 0; i < p.length; i += 2) {
+        const [u, v] = F.at(p[i], p[i + 1]);
+        if (u < -20 || u > W + 20 || v < -20 || v > H + 20) {
+          pen = 'M';
+          continue;
+        }
+        d += `${pen}${f1(u)} ${f1(v)}`;
+        pen = 'L';
+      }
+    }
+    return d && stroke(d, 'blue bold');
+  }
+
+  // How far is what: a bar of a round length, about a fifth of the board, in the corner with the most room
+  function scaleBar(F, marks) {
+    const [m, text] = SCALES.reduce((best, s) => (Math.abs(s[0] * F.scale - 55) < Math.abs(best[0] * F.scale - 55) ? s : best)),
+      l = m * F.scale,
+      free = room(F, marks),
+      // (bottom right unless a mark is in it; bottom left is the name's)
+      [u, v] = [
+        [W - 8, H - 8],
+        [W - 8, H / 2 + 40],
+        [l + 8, H / 2 + 20]
+      ].find(([a, b]) => free([a - l / 2, b - 8]) > 32) || [W - 8, H - 8];
+    return stroke(`M${f1(u - l)} ${v - 4}v4h${f1(l)}v-4`, 'white') + words(u - l / 2, v - 6, text, 'white', 'middle');
+  }
+
+  /* Names of peaks, villages and lakes on the Jungfrau map, the most important first, where they lie clear of the marks, of each other and
+     of the board's edge */
+  function names(world, F, marks, said) {
+    const places = world.feature === 'jungfrau' && SW.jungfrau ? SW.jungfrau.PLACES : [],
+      taken = marks.flatMap(m => m.points).map(p => F.at(...p)),
+      out = [];
+    for (const { name, x, z } of [...places].sort((a, b) => a.rank - b.rank)) {
+      const [u, v] = F.at(x, z),
+        half = name.length * 3 + 4;
+      if (out.length >= 4 || said.includes(name.toUpperCase()) || u < half || u > W - half || v < 30 || v > H - 34) continue;
+      if (taken.some(([a, b]) => Math.abs(a - u) < half + 32 && Math.abs(b - v) < 26)) continue;
+      taken.push([u, v]);
+      out.push(words(u, v, name.toUpperCase(), 'name', 'middle'));
+    }
+    return out.join('');
+  }
+
+  /* The close-up of the landing field: its own shape (where the world tells: lzM, 1 on the field's edge), the way of the final into the
+     wind, and any power lines. Returns { points, draw(F) } as a mark does */
+  function closeUp(world, talk) {
+    const z = field(world),
+      wires = (world.wires || []).map(w => w.map(p => [p.x, p.z]));
+    return {
+      points: [[z.x, z.z]],
+      draw(F) {
+        const [u, v] = F.at(z.x, z.z),
+          edge = world.lzM ? contours(world, F, world.lzM, [1]) : '',
+          tail = [u, v + Math.min(70, H / 2 - 36)],
+          tip = [u, v + 8],
+          // the wind arrow, top left, turned as the wind lies on this board
+          [wx, wz] = windAt(world, talk),
+          to = F.at(z.x + wx * 100, z.z + wz * 100),
+          [du, dv] = unit(to[0] - u, to[1] - v),
+          from = [30 - 16 * du, 54 - 16 * dv],
+          on = [30 + 16 * du, 54 + 16 * dv];
+        return (
+          (edge ? stroke(edge, 'green bold') : stroke(`M${f1(u - 40)} ${f1(v)}a40 40 0 1 0 80 0a40 40 0 1 0 -80 0`, 'green dashed')) +
+          wires.map(w => stroke(line(w.map(p => F.at(...p))), 'red bold')).join('') +
+          stroke(line([tail, tip]), 'white bold') +
+          head(tail, tip, 'white bold') +
+          words(tail[0] + 7, tail[1], 'FINAL', 'white', 'start') +
+          stroke(line([from, on]), 'blue bold') +
+          head(from, on, 'blue bold') +
+          words(30, 84, 'WIND', 'blue', 'middle') +
+          (wires.length ? words(8, H - 22, 'RED: POWER LINES', 'red', 'start') : '')
+        );
+      }
+    };
+  }
+
+  // The painted ground with its contour lines, and what is always on a board: the title, north and the scale
+  function board(world, F, marks, close, title, said) {
+    const picture = SW.chalkMap.picture(world, F, W, H, close),
+      [bx, by] = SW.chalkMap.BLEED;
+    return {
+      under:
+        (picture
+          ? `<image href="${picture}" x="${-bx}" y="${-by}" width="${W + 2 * bx}" height="${H + 2 * by}" preserveAspectRatio="none"/>`
+          : '') +
+        (close
+          ? rivers(world, F)
+          : stroke(contours(world, F), 'ground') + (world.lz && !world.swampy ? rim(world, F) : '') + names(world, F, marks, said)),
+      over: `<text x="7" y="${H - 7}" class="white big">${escHtml(title)}</text>${north(F, marks)}${scaleBar(F, marks)}`
+    };
   }
 
   // The talk's pages, each with the board as it is by then: what is new on it is drawn as you watch
@@ -461,17 +647,23 @@ SW.chalk = (() => {
     const points = talk.points.map(([text, ...marks]) => [text, marks.map(m => mark(m, world))]),
       all = points.flatMap(p => p[1]),
       F = frame(world, talk, all),
-      ground = stroke(contours(world, F), 'ground'),
-      layers = points.map(([, marks]) => marks.map(m => m.draw(F)).join(''));
-    return points.map(([text], i) => ({
+      name = world.name.toUpperCase(),
+      wide = board(world, F, all, false, name, JSON.stringify(talk.points)),
+      layers = points.map(([, marks]) => marks.map(m => m.draw(F)).join('')),
+      sheets = points.map(([text], i) => [text, wide, layers.slice(0, i).join(''), layers[i]]);
+    if (talk.close) {
+      const near = closeUp(world, talk),
+        G = frame(world, talk, [near], true);
+      sheets.push([talk.close.text, board(world, G, [near], true, 'LANDING FIELD'), '', near.draw(G)]);
+    }
+    return sheets.map(([text, b, before, added], i) => ({
       who: talk.who,
       text,
       html:
-        `<svg class="chalk ccMap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chalk drawing of ${escHtml(world.name)}">${ground}` +
-        `${layers.slice(0, i).join('')}<g class="new">${layers[i]}</g>` +
-        `<text x="7" y="${H - 7}" class="white big">${escHtml(world.name.toUpperCase())}</text>${north(F, all)}</svg>`,
-      button: i === points.length - 1 ? 'LET’S FLY' : 'NEXT',
-      ...(i < points.length - 1 ? { other: ['SKIP', null, true] } : {})
+        `<svg class="chalk ccMap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chalk drawing of ${escHtml(world.name)}">${b.under}` +
+        `${before}<g class="new">${added}</g>${b.over}</svg>`,
+      button: i === sheets.length - 1 ? 'LET’S FLY' : 'NEXT',
+      ...(i < sheets.length - 1 ? { other: ['SKIP', null, true] } : {})
     }));
   }
   function show(site, then) {

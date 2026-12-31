@@ -702,10 +702,10 @@
       phone: true,
       chose:
         'The talk comes once, as you go out of the door the first time. CHALK TALK at the set-up area opens it again. Lookout has a board by Dusty there, which never comes by itself.',
-      builds: 'Build 743',
+      builds: 'Builds 743, 762',
       title: 'Chalk talk: Greg at Henson’s Gap',
-      do: 'Go out of the van’s door. Read Greg’s four points (try SKIP the second time), then press CHALK TALK. Try it on the phone held upright too.',
-      look: 'Does the board help you understand the site? Is anything on it wrong, crowded or hard to read? Is it too much talking?',
+      do: 'Go out of the van’s door. Read Greg’s five points (the last is the landing field close up), then press CHALK TALK. Try it on the phone held upright too.',
+      look: 'The board is now painted from the real ground: ridge, woods, fields, roads, houses, a scale and north. Can you plan a flight and a landing from it? Is anything wrong, crowded or hard to read?',
       run: () =>
         career(
           'free',
@@ -722,10 +722,10 @@
       order: 275,
       mins: 2,
       chose: 'Lena draws each of the four launches the first time you stand on it; her hello is part of the Niederhorn’s board.',
-      builds: 'Build 743, 747',
+      builds: 'Builds 743, 747, 762',
       title: 'Chalk talk: Lena on the Niederhorn',
       do: 'Read Lena’s board. Then open CHALK TALK at the set-up area.',
-      look: 'Do the ramp, the lake, the field and the wind lie where you see them? Is the advice how it flies?',
+      look: 'Do the ramp, the lake, the villages, the field and the wind lie where you see them? Does the close-up of Lehn help you plan the landing?',
       run: () => career('alpsDay', s => read(s, ...ALL_CARDS.filter(k => k !== 'talk_niederhorn')))
     },
     {
@@ -768,7 +768,7 @@
       order: 185,
       mins: 5,
       chose: 'The new tasks pay $35, and $50 a course; where the big power line runs.',
-      builds: 'Builds 703, 719',
+      builds: 'Builds 703, 719, 762',
       title: 'Henson’s Gap: Greg’s briefing, tasks and landing field',
       do: 'Read Greg’s pages, look at TASKS in the van (TO THE VAN), take off the ramp, fly out to the field and land on either strip.',
       look: 'Greg covers wind, lift, the field and the power lines. Tasks are Henson’s own. Money, energy and new places work as at Lookout. Streamers turn with the wind; a pole, wire or fence says so.',

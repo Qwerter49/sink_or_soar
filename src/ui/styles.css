@@ -2343,8 +2343,12 @@ body.bar2.coarse #h2R {
 }
 .chalk path.ground {
   stroke: #e9e5d4;
-  stroke-width: 0.7;
-  opacity: 0.32;
+  stroke-width: 0.6;
+  opacity: 0.24;
+}
+.chalk path.rim {
+  stroke: #e3d8b8;
+  stroke-width: 1.1;
 }
 .chalk path.bold {
   stroke-width: 3;
@@ -2399,6 +2403,10 @@ body.bar2.coarse #h2R {
 }
 .chalk text.big {
   font-size: 12px;
+}
+.chalk text.name {
+  fill: #e4e0cc;
+  font-size: 8.5px;
 }
 .chalk .new {
   animation: chalkOn 0.9s ease-in both;
