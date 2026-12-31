@@ -64,6 +64,8 @@ jobs:
         run: node tests/controls.cjs
       - name: Roll (how much roll the bar has at each speed, on every glider)
         run: node tests/roll.cjs
+      - name: Levelling (a small push out and the bar against the bank bring the wings level)
+        run: node tests/levelling.cjs
       - name: Wingovers (bank at the crest, recovery and linked turns)
         run: node tests/wingover.cjs
       - name: Stalls level out and recover, and a small push out settles a rocking glider

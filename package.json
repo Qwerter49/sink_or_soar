@@ -8,6 +8,7 @@
     "smoke": "node tests/smoke.cjs",
     "controls": "node tests/controls.cjs",
     "roll": "node tests/roll.cjs",
+    "levelling": "node tests/levelling.cjs",
     "wingover": "node tests/wingover.cjs",
     "top-speed": "node tests/top-speed.cjs",
     "pull-in": "node tests/pull-in.cjs",

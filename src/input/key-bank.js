@@ -3,12 +3,13 @@
      - let go with less than KEEP.from of bank: the wings level by themselves, as before, so a short tap still corrects a glide
      - a tap toward the turn banks a little more, a tap against it a little less
      - the key against the turn, held: rolls out as it always has. Let go near level, and the wings level
+     - the bar pushed out with no turn key down: the wings level (LEVEL_PUSH, sim/flight.js). A tap out only slows the circle
      - the key toward the turn, held: rolls on as it always has, wingovers and all
    Nothing is kept upright, on final, in a stall or a wingover, or while a finger, the phone or a controller steers. At 10x and 20x
    sim/fast-time.js has the circle, and back from there the bank is kept again. After a thermal ride the
    wings level.
 
-   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), config/gliders.js (GL),
+   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), input/input-state.js (input), config/gliders.js (GL),
      sim/fast-time.js, sim/autopilot.js, app/tryouts.js. Used by: input/devices.js (readInput). Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -18,7 +19,8 @@
     step: 3 * DEG, // a tap: this much at once...
     rate: 25 * DEG, // ...and this much more each second the key is down
     held: 0.7, // s: a key toward the turn that is down longer than this is no tap: it rolls on
-    out: 0.25 // s: the same for the key against the turn
+    out: 0.25, // s: the same for the key against the turn
+    push: 0.25 // the bar pushed out further than this lets the bank go
   };
   let kept = 0, // rad of bank, + right; 0: none
     was = 0, // the key at the last picture
@@ -60,6 +62,7 @@
         if (S.airT < told || S.airT > told + 300) showFlash('BANK HELD · TAP AGAINST IT TO ROLL OUT'); // (once a flight or so)
         told = S.airT;
       }
+      if (input.pitch < -KEEP.push) kept = 0;
     } else if (kept) {
       const toward = key * kept > 0;
       if (down > (toward ? KEEP.held : KEEP.out)) kept = 0;

@@ -125,6 +125,19 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'levelling',
+      builds: 'Build 701',
+      title: 'Push out to level the wings',
+      do: 'You start in a steep turn on the Litespeed. Push out a little. Bank again, and steer against it.',
+      look: 'Wings level in a second or two, without steering. A turn that you hold stays a turn, also a little pushed out.',
+      saved: { glider: 'rx' },
+      run: () =>
+        air('l2000', () => {
+          S.q.multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), -50 * DEG));
+          snapCamera();
+        })
+    },
+    {
       id: 'career-link',
       builds: 'Build 700',
       title: 'One career on phone and computer',

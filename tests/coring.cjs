@@ -83,7 +83,7 @@ for (const level of [0, 1, 2, 3, 4])
     console.log(`${site} ${glider} ${name}, 0.8 radii off: ${show(poor)}`);
     // (into this thermal, or once in a while into another one beside it)
     check(poor.off[poor.off.length - 1] < 0.35 || poor.end > 1.5, `${name}: a poor circle was not drawn in: ${show(poor)}`);
-    const left = H.run(`circle({ level: ${level}, speed: ${speed}, n: ${level + speed}, secs: 90, levelAt: 40 })`);
+    const left = H.run(`circle({ level: ${level}, speed: ${speed}, n: ${level + speed}, secs: 90, levelAt: 41 })`); // (not straight into a wind as fast as the glider: it would stand still over the ground)
     check(left.away > 1.3, `${name}: leveling the wings did not leave the thermal (${left.away.toFixed(1)} radii away)`);
   }
 check(flown >= 12, `only ${flown} thermals to fly`);
