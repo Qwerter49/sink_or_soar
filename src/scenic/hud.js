@@ -371,7 +371,9 @@
       );
     } else {
       // a cloud: what there is to see, how high it carries, and what is in reach from its top
-      const on = o.onward ? `From its top ${leg.field.name} is in one glide's reach.` : 'From its top you need one more cloud.',
+      const on = o.onward
+          ? `From its top ${leg.field.name} ${/s$/.test(leg.field.name) ? 'are' : 'is'} in one glide's reach.`
+          : 'From its top you need one more cloud.',
         the = o.sight ? o.sight.name.replace(/^The/, 'the') : '',
         what = !o.sight
           ? `${o.high > 0 ? 'A tall cloud: it' : 'It'} lifts you to ${high(o.top)} over the valley.`
@@ -585,7 +587,8 @@
     } else if (N.phase === 'climb') {
       big = 'CIRCLING UP';
       small = leg.thermal ? `It stops by itself at the top, ${high(leg.thermal.top - leg.field.y)} over the valley` : '';
-    } else if (leg.canCircle && leg.inside !== t) {
+    } else if (leg.canCircle && leg.inside !== t && !N.flight.following()) {
+      // (only with a hand on the bar: a glider that flies itself to the place picked passes other clouds without a word)
       big = `${tapWord()} · CIRCLE UP HERE`;
       small = 'Lift under this cloud';
     } else if (S.upright && S.agl < cfg.land.upright && t && t.kind === 'field' && leg.dist < cfg.follow.final + 150) {

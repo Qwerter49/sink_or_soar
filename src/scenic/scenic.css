@@ -220,7 +220,7 @@ body:has(#pauseMenu:not([hidden])) #scenic {
 #scenic .sMore {
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
-  top: 42%;
+  top: 60%; /* (under the horizon, where the places' own marks are) */
   pointer-events: auto;
   background: rgba(239, 230, 207, 0.86);
   border: 0;
