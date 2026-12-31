@@ -2,7 +2,7 @@
    the tow through its turnpoints into goal by a simple pilot of this file's own, to show that it can be flown: that the thermals reach the
    cloud base, that the next one is within a glide, also over the Green Swamp and between the lakes.
    The pilot (flyTask): it holds behind the tug to 2,500 ft. Then it glides straight at the next turnpoint while a cautious glide (PLAN) gets it
-   there clear of the ground. Else it goes to the working thermal that is the smallest detour and can be reached, circles in it to TOP m
+   there clear of the ground. Else it goes to the working thermal that is the smallest detour and can be reached (low down the nearest), circles in it to TOP m
    under cloud base, and looks again. The flight ends in goal, on the ground, or at the time limit.
    It is no test of how the game feels, and a player flies a task faster: the pilot climbs to the top of every thermal it takes.
    Run: node tests/florida-tasks.cjs                        every task, each in a process of its own (at most three at a time)
@@ -21,7 +21,9 @@ const args = process.argv.slice(2),
   plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--wind')),
   [taskArg, gliderArg] = plain.map(a => (a === '-' ? null : a));
 const PLAN = {
-  glide: 0.55, // of the glider's best glide: what the pilot counts on, with sink and a headwind on the way
+  glide: 0.7, // of the glider's best glide: what the pilot counts on, with sink and a headwind on the way
+  low: 900, // m over the ground: from here down the nearest thermal is the best one
+  far: 5000, // m: a thermal further off is likely gone when the pilot gets there
   clear: 120, // m over the ground on the way and at a turnpoint
   intoThermal: 150, // m over the ground where a thermal starts, at the least, to go to it
   top: 200, // m under cloud base: the climb ends here (the game's own thermal ride ends 150 to 250 m under it)
@@ -84,6 +86,26 @@ function flyTask(site, key, glider, windLevel, PLAN, trace) {
     from = 0,
     stuck = '';
   const skip = new Map(); // thermals left because they gave nothing: not taken again for a while
+  /* The thermal to go to: one that can be reached, young enough to last (its cloud still builds) or close by. High up the smallest detour and
+     the strongest climb, low the nearest. */
+  function pick(tgt) {
+    if (top < P.y + 150) return null;
+    const low = P.y - h(P.x, P.z) < PLAN.low;
+    let best = null,
+      score = 1e12;
+    for (const f of W.rivalThermals(wind.t)) {
+      if (f.w < (low ? PLAN.least : PLAN.least + 0.8) || (skip.get(keyOf(f)) || 0) > elapsed) continue;
+      const [cx, cz] = core(f),
+        d = Math.hypot(cx - P.x, cz - P.z);
+      if (d > PLAN.far || (f.young < 0.2 && d > 1500) || arrive(cx, cz, PLAN.clear) < f.g0 + PLAN.intoThermal) continue;
+      const s = d * (low ? 2 : 0.5) + Math.hypot(tgt.x - cx, tgt.z - cz) - 500 * f.w - 600 * f.young;
+      if (s < score) {
+        score = s;
+        best = f;
+      }
+    }
+    return best;
+  }
   function decide() {
     const tgt = X.target();
     if (!tgt) return;
@@ -102,8 +124,14 @@ function flyTask(site, key, glider, windLevel, PLAN, trace) {
           out.thermals++;
           say(`in the thermal (${f.w.toFixed(1)} m/s)`);
         }
+        // (on the way it takes a better one that comes into reach)
+        const other = Math.hypot(cx - P.x, cz - P.z) > 900 && phase === 'to' && pick(tgt);
+        if (other && keyOf(other) !== keyOf(th)) {
+          th = other;
+          say(`a better one ${Math.round(Math.hypot(th.x - P.x, th.z - P.z))} m off`);
+        }
         return;
-      } else if (P.y >= top) say('at the top');
+      } else if (P.y >= Math.min(top, f.top - 60)) say('at the top');
       else if (elapsed - since > 90 && P.y < from + 20) {
         skip.set(keyOf(f), elapsed + 300);
         say('no climb here');
@@ -122,20 +150,7 @@ function flyTask(site, key, glider, windLevel, PLAN, trace) {
       dest = tgt;
       return;
     }
-    // A thermal: one that can be reached, the smallest detour first, stronger ones a little sooner
-    let best = null,
-      score = 1e12;
-    for (const f of ths) {
-      if (f.w < PLAN.least || top < P.y + 150 || (skip.get(keyOf(f)) || 0) > elapsed) continue;
-      const [cx, cz] = core(f),
-        y = arrive(cx, cz, PLAN.clear);
-      if (y < f.g0 + PLAN.intoThermal) continue;
-      const s = Math.hypot(cx - P.x, cz - P.z) + Math.hypot(tgt.x - cx, tgt.z - cz) - 300 * f.w;
-      if (s < score) {
-        score = s;
-        best = f;
-      }
-    }
+    const best = pick(tgt);
     if (best) {
       th = best;
       phase = 'to';
@@ -165,7 +180,7 @@ function flyTask(site, key, glider, windLevel, PLAN, trace) {
       next = elapsed + 0.5;
       decide();
     }
-    input.pitch = phase === 'climb' ? 0 : 0.15;
+    input.pitch = phase === 'climb' ? 0 : 0.35;
     if (phase === 'climb') {
       const [cx, cz] = core(th);
       if (Math.hypot(cx - P.x, cz - P.z) > 0.3 * th.r) steerTo(cx, cz, 0.6);
