@@ -2,6 +2,8 @@
    Temporary: it goes away once everything is confirmed (docs/DEV-ONLY.md, Removing the test menu). Never on production.
    The run goes group by group (GROUPS), and in each by the entry's order. START or CONTINUE takes the next step that is not marked; PHONE STEPS
    and TO DECIDE run only the entries marked phone: true, or with a choice Claude made (chose). Marks are kept per device: COPY RESULTS on each.
+   Fixed since you tried it: a mark keeps the build it was made in. Once the entry names a newer build (builds: 'Builds 719, 753'), the step is to
+   do again, comes first in a group of its own and shows the earlier mark and note. COPY RESULTS puts what is new since the last copy first.
    Graphics: a step loads in High, which is quick, unless it is marked max: true (or names a level, gfx); those come last, in a group of their own.
    Only the in-memory copy is set, so your own setting is what you have again outside a step. A level picked during a step is kept for that step.
 
@@ -19,11 +21,13 @@
     OPEN = 'sw.testdrive.list', // sessionStorage: show the list after this load
     RESULTS = 'groundhorny.testdrive.results', // { id: { ok, note, build } }
     AT = 'groundhorny.testdrive.at', // the step opened last, for CONTINUE
+    COPIED = 'groundhorny.testdrive.copied', // { id: mark } as they were at the last COPY RESULTS
     PASS = 'sw.testdrive.pass', // sessionStorage: 'phone' or 'decide' while only those steps are run
     GFX = 'sw.testdrive.gfx', // sessionStorage: { id, values } the graphics picked by hand during the step that is open
     GFX_KEYS = ['gfx', 'gfxFx', 'gfxOwn', 'profile'].map(k => 'groundhorny.' + k),
     // the run's groups, in order. 'new' is for entries that name none, so that they are seen.
     GROUPS = [
+      ['fixed', 'Fixed since you tried it'],
       ['must', 'Must try'],
       ['new', 'Just landed'],
       ['career', 'Career, start to end'],
@@ -156,20 +160,30 @@
     return b;
   };
 
-  const groupOf = c => (c.max ? 'max' : GROUPS.some(g => g[0] === c.group) ? c.group : 'new'),
+  // The newest build the entry names, and whether that is newer than the mark `r`
+  const newest = c => Math.max(0, ...(String(c.builds).match(/\d+(?:\.\d+)?/g) || []).map(Number)),
+    changed = (c, r) => !!r && newest(c) > parseFloat(r.build);
+  const groupOf = (c, again) =>
+      again && again.has(c.id) ? 'fixed' : c.max ? 'max' : c.group !== 'fixed' && GROUPS.some(g => g[0] === c.group) ? c.group : 'new',
     groupName = key => GROUPS.find(g => g[0] === key)[1],
     orderOf = c => (Number.isFinite(c.order) ? c.order : 1e9),
     minutes = list => list.reduce((sum, c) => sum + (c.mins || 2), 0);
   // All entries as the run takes them: group by group, then by order (ties stay as in entries.js)
-  const inOrder = changes => {
-    const at = c => GROUPS.findIndex(g => g[0] === groupOf(c));
+  const inOrder = (changes, again) => {
+    const at = c => GROUPS.findIndex(g => g[0] === groupOf(c, again));
     return [...changes].sort((a, b) => at(a) - at(b) || orderOf(a) - orderOf(b));
   };
   TD.inOrder = inOrder;
 
   function start() {
     if (!window.TEST_CHANGES || !window.SW_BUILD || typeof SW_BUILD.n !== 'number') return; // (a plain build number is the DEV page)
-    const changes = inOrder(window.TEST_CHANGES);
+    // (what was fixed is settled as the page loads: a mark given now moves the step on the next page, not under your finger)
+    const then = results(),
+      again = new Set(window.TEST_CHANGES.filter(c => changed(c, then[c.id])).map(c => c.id)),
+      changes = inOrder(window.TEST_CHANGES, again),
+      group = c => groupOf(c, again),
+      // the mark that still counts: none once a newer build has changed the step
+      current = (c, marks = results()) => (changed(c, marks[c.id]) ? null : marks[c.id]);
     const css = el('link');
     css.rel = 'stylesheet';
     css.href = 'src/testdrive/testdrive.css';
@@ -191,8 +205,8 @@
       pass = PASSES[session.get(PASS)] ? session.get(PASS) : null;
     const here = changes.find(c => c.id === TD.current),
       markOf = c => {
-        const r = results()[c.id];
-        return !r ? '' : r.ok ? '✓' : '✗';
+        const r = current(c);
+        return !r ? (again.has(c.id) ? '↻' : '') : r.ok ? '✓' : '✗';
       },
       // the steps of the run under way (a step opened from the list may be outside it: then all of them)
       run = () => {
@@ -202,7 +216,7 @@
       // the first step of `steps` that is not marked, from step `from` on and round again
       unmarked = (steps, from = 0) => {
         const marks = results();
-        return [...steps.slice(from), ...steps.slice(0, from)].find(c => !marks[c.id]);
+        return [...steps.slice(from), ...steps.slice(0, from)].find(c => !current(c, marks));
       };
     if (here) real.setItem(AT, here.id);
     const open = (c, only = pass) => {
@@ -249,13 +263,14 @@
       return row;
     };
     const eyebrow = () =>
-      el('div', 'tdEyebrow', `DEV BUILD ${SW_BUILD.n} · ${changes.filter(c => results()[c.id]).length} OF ${changes.length} MARKED`);
+      el('div', 'tdEyebrow', `DEV BUILD ${SW_BUILD.n} · ${changes.filter(c => current(c)).length} OF ${changes.length} MARKED`);
 
     // The first page: go on with the run, or pick a part of it
     function home() {
       if (here) hold();
       const last = changes.findIndex(c => c.id === real.getItem(AT)),
-        next = unmarked(changes, Math.max(0, last)),
+        // (what was fixed comes first)
+        next = unmarked(changes.filter(c => again.has(c.id))) || unmarked(changes, Math.max(0, last)),
         started = changes.some(c => results()[c.id]) || last >= 0;
       const main = button(
         !next ? 'ALL MARKED · COPY RESULTS' : started ? `CONTINUE: ${next.title}` : 'START',
@@ -265,7 +280,7 @@
       const grid = el('div', 'tdGroups');
       const part = (name, steps, only) => {
         if (!steps.length) return;
-        const left = steps.filter(c => !results()[c.id]),
+        const left = steps.filter(c => !current(c)),
           b = button('', () => open(unmarked(steps) || steps[0], only), 'tdItem tdGroup');
         b.append(el('span', '', name), el('small', '', left.length ? `${left.length} to do · about ${minutes(left)} min` : 'all marked ✓'));
         grid.append(b);
@@ -273,7 +288,7 @@
       for (const [key, name] of GROUPS)
         part(
           name,
-          changes.filter(c => groupOf(c) === key),
+          changes.filter(c => group(c) === key),
           null
         );
       part('Phone steps only', changes.filter(PASSES.phone), 'phone');
@@ -309,7 +324,7 @@
         b.append(
           el('i', m === '✗' ? 'tdBad' : 'tdGood', m),
           el('span', '', c.title),
-          el('small', '', `${groupName(groupOf(c))} · ${c.builds}`)
+          el('small', '', `${groupName(group(c))} · ${c.builds}`)
         );
         grid.append(b);
       }
@@ -325,35 +340,67 @@
         foot(
           button('BACK', home, 'tdBtn'),
           ...(changes.some(c => results()[c.id])
-            ? [button('CLEAR MARKS', () => (real.removeItem(RESULTS), real.removeItem(AT), list()), 'tdBtn')]
+            ? [button('CLEAR MARKS', () => ([RESULTS, AT, COPIED].forEach(k => real.removeItem(k)), list()), 'tdBtn')]
             : [])
         )
       );
     }
 
+    // a mark as one string, to see what is new since the last copy
+    const sign = r => `${r.ok}|${r.note}|${r.build}`;
+    function copied() {
+      try {
+        const kept = JSON.parse(real.getItem(COPIED));
+        if (kept) return kept;
+      } catch (e) {
+        /* none yet */
+      }
+      // (the computer's marks up to Build 752 were sent before copies were remembered)
+      if (window.SW_PROFILE === 'phone') return {};
+      return Object.fromEntries(
+        Object.entries(results())
+          .filter(([, r]) => r.build <= 752)
+          .map(([key, r]) => [key, sign(r)])
+      );
+    }
     function report() {
       const all = results(),
-        said = c => (!all[c.id] ? 'not tried' : (all[c.id].ok ? 'GOOD' : 'NOT GOOD') + (all[c.id].note ? ': ' + all[c.id].note : '')),
+        sent = copied(),
+        said = c => (!current(c) ? 'not tried' : (all[c.id].ok ? 'GOOD' : 'NOT GOOD') + (all[c.id].note ? ': ' + all[c.id].note : '')),
         line = c => `${all[c.id].ok ? 'GOOD' : 'NOT GOOD'} · ${c.builds} ${c.title}${all[c.id].note ? ': ' + all[c.id].note : ''}`,
-        marked = changes.filter(c => all[c.id]),
+        marked = changes.filter(c => current(c)),
+        fresh = marked.filter(c => sent[c.id] !== sign(all[c.id])),
+        rest = marked.filter(c => !fresh.includes(c)),
+        refix = changes.filter(c => changed(c, all[c.id])),
         left = changes.filter(c => !all[c.id]),
-        chosen = marked.filter(c => c.chose);
+        chosen = marked.filter(c => c.chose),
+        badFirst = list => [...list.filter(c => !all[c.id].ok), ...list.filter(c => all[c.id].ok)].map(line);
       return [
         `Test results, DEV Build ${SW_BUILD.n}, ${window.SW_PROFILE === 'phone' ? 'phone' : 'computer'}`,
-        ...marked.filter(c => !all[c.id].ok).map(line),
-        ...marked.filter(c => all[c.id].ok).map(line),
+        `New since your last copy (${fresh.length}):`,
+        ...badFirst(fresh),
+        ...(rest.length ? [`Sent before (${rest.length}):`, ...badFirst(rest)] : []),
         ...(chosen.length ? ["Claude's choices:", ...chosen.map(c => `- ${c.chose} (${said(c)})`)] : []),
+        ...(refix.length ? [`Fixed, to try again (${refix.length}): ${refix.map(c => c.title).join('; ')}`] : []),
         left.length ? `Not tried (${left.length}): ${left.map(c => c.title).join('; ')}` : 'All tried.'
       ].join('\n');
     }
     function copy(btn) {
       const text = report(),
-        said = () => (btn.textContent = 'COPIED'),
+        sent = Object.fromEntries(Object.entries(results()).map(([key, r]) => [key, sign(r)])),
+        keep = () => real.setItem(COPIED, JSON.stringify(sent)),
+        said = () => (keep(), (btn.textContent = 'COPIED')),
         byHand = () => {
           const box = el('textarea');
           box.value = text;
           box.rows = 8;
-          show(home, el('h2', '', 'Copy this'), box, button('BACK', home, 'tdBtn'));
+          show(
+            home,
+            el('h2', '', 'Copy this'),
+            box,
+            button('I COPIED IT', () => (keep(), home()), 'tdBtn tdMain'),
+            button('BACK', home, 'tdBtn')
+          );
           box.select();
         };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(said, byHand);
@@ -368,15 +415,17 @@
         at = steps.indexOf(here),
         next = steps[at + 1],
         before = steps[at - 1],
-        was = results()[here.id],
-        part = steps.filter(c => groupOf(c) === groupOf(here)),
-        where = pass && steps !== changes ? (pass === 'phone' ? 'Phone steps' : 'To decide') : groupName(groupOf(here)),
+        was = current(here),
+        old = again.has(here.id) ? then[here.id] : null,
+        part = steps.filter(c => group(c) === group(here)),
+        where = pass && steps !== changes ? (pass === 'phone' ? 'Phone steps' : 'To decide') : groupName(group(here)),
         count = pass && steps !== changes ? `${at + 1} OF ${steps.length}` : `${part.indexOf(here) + 1} OF ${part.length}`;
       const note = el('input');
       note.type = 'text';
       note.placeholder = 'What is wrong? (optional)';
       note.value = (was && was.note) || '';
-      note.addEventListener('change', () => results()[here.id] && mark(here.id, results()[here.id].ok, note.value));
+      // (a note alone does not judge a fixed step again)
+      note.addEventListener('change', () => current(here) && mark(here.id, current(here).ok, note.value));
       // (GOOD goes on to the next step still to do; NOT GOOD stays, for the note)
       const judge = ok => {
         mark(here.id, ok, note.value);
@@ -400,6 +449,13 @@
       const prev = button('‹ PREV', () => go(before.id), 'tdBtn'),
         fwd = button(was ? 'NEXT ›' : 'SKIP ›', () => (next ? go(next.id) : home()), 'tdBtn');
       prev.disabled = !before;
+      // what you said last time; a tap shows all of a long note
+      let earlier = null;
+      if (old) {
+        const words = `You said (Build ${old.build}): ${old.ok ? 'GOOD' : 'NOT GOOD'}${old.note ? '. ' + old.note : ''}`;
+        earlier = el('p', 'tdOld', words);
+        earlier.addEventListener('click', () => earlier.classList.toggle('tdAll'));
+      }
       const tags = [here.max && 'LOADS ON MAX', here.phone && 'TRY ON THE PHONE TOO'].filter(Boolean).join(' · ');
       show(
         ran ? shut : home,
@@ -407,7 +463,10 @@
         el('h2', '', here.title),
         el('p', '', here.do),
         el('p', 'tdLook', 'Look for: ' + here.look),
-        ...(here.chose ? [el('p', 'tdChose', `Claude chose without asking: ${here.chose} Keep it? If not, say so in the note.`)] : []),
+        ...(earlier ? [earlier] : []),
+        ...(here.chose && !earlier
+          ? [el('p', 'tdChose', `Claude chose without asking: ${here.chose} Keep it? If not, say so in the note.`)]
+          : []),
         foot(
           ran ? button('BACK TO IT', shut, 'tdBtn tdMain') : button('GO', set, 'tdBtn tdMain'),
           ...(ran ? [button('START OVER', () => go(here.id), 'tdBtn')] : [])

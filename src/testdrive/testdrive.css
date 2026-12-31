@@ -52,6 +52,19 @@
 .tdChose {
   color: var(--rust);
 }
+.tdOld {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  padding-left: 8px;
+  border-left: 3px solid var(--rust);
+  color: var(--rust);
+  cursor: pointer;
+}
+#tdSheet .tdOld.tdAll {
+  -webkit-line-clamp: unset;
+}
 .tdGroups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -230,5 +243,14 @@
     font-size: 15px;
     letter-spacing: 0;
     white-space: nowrap;
+  }
+}
+/* A long step name or earlier note must not push the buttons off */
+#tdSheet .tdBtn.tdGo {
+  white-space: normal;
+}
+@media (max-height: 460px) {
+  .tdOld {
+    -webkit-line-clamp: 2;
   }
 }

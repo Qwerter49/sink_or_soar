@@ -10,6 +10,7 @@
      max     true: only for a step that judges the Max graphics: it loads on Max and goes to the group for those, at the end. Others load in High.
      gfx     another level for a step that needs one ('low', 'ultra'). phone: true: worth trying on the phone too.
      chose   what Claude decided without asking Jay, in a sentence, so that Jay can say no.
+     builds  the builds that made or changed it, 'Builds 719, 753'. After a fix, add its build: the step is then to do again for whoever marked it.
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, skipToFinal, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
      (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store),
