@@ -90,7 +90,8 @@
     : null; // (canopy.js)
 
   /* ---- The site ---- */
-  const RIM = 716,
+  const X_COMPASS = 50, // the compass direction of the game's +x, along the ridge
+    RIM = 716,
     PADY = 716,
     LZY = 244;
   // The brow (the lip of the escarpment) traced from the scan: z of the lip for each x along the ridge. Straight and square to the ramp
@@ -676,7 +677,17 @@
       });
       rollRoute();
       ST.roll(seed);
+      giveTurns();
     }
+    // Every thermal gets its turn in a Full day (src/sim/day-lift.js), which draws no random numbers. The house thermals are dealt as their slots.
+    function giveTurns() {
+      const onFace = f => smooth(1300, 700, rimZ(f.x) - f.z), // 1 on the mountain and its slope .. 0 out over the valley
+        slots = house.map(sl => ({ x: sl.kx, z: sl.kz, S: 1, sl }));
+      for (const list of [roTherms, therm, air.weak, air.pockets, slots])
+        SW.dayLift.deal(list, (f, sun) => air.sunHeat(f.x, f.z, sun), onFace, X_COMPASS);
+      for (const { sl, starts, stops } of slots) Object.assign(sl, { starts, stops });
+    }
+    const EVENING = { height: (x, z) => SW.worlds.hensons.height(x, z), rimZ, xCompass: X_COMPASS };
     const ridgeX = () => between(-1500, 900); // a random spot along the working ridge, m
     // Pockets over the house clumps, and small hot pockets around each foothill house thermal (KNOBS).
     function rollValleyThermals() {
@@ -761,7 +772,7 @@
     };
     const RL = (RLk = SW.ridgeLift.make({
       height: (x, z) => SW.worlds.hensons.height(x, z),
-      xCompass: 50,
+      xCompass: X_COMPASS,
       sun: () => SUN,
       cover: canopyCover,
       share: (x, z) => (SW.joined ? SW.joined.HA(x, z) : 1)
@@ -797,6 +808,12 @@
       L += columns;
       L += ST.lift(P);
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL;
+      // The glass-off, in the evening of a Full day (it counts as ridge lift: it is no thermal to circle in)
+      if (SW.day.now.glass > 0) {
+        const glass = SW.dayLift.glassOff(EVENING, P.x, r, P.y - RIM, agl, t);
+        L += glass;
+        if (D) D.ridge += glass;
+      }
       return L;
     });
     // The house, ridge and valley thermals: m/s at P. Called above 6 m.
@@ -846,6 +863,14 @@
       for (const f of roTherms) air.seeColumn(out, cycle(f, t), RO_K[w], 2.8);
       for (let s = 0; s < RT_N[w]; s++) for (let j = 0; j < 2; j++) air.seeColumn(out, ridge.state(ridge.slots[s], j, t), RT_K[w], 2.5);
       air.seeCloudsAndBig(out, t, CB - 130);
+      // the glass-off along the working ridge, where the evening sun still reaches. A few places a call may still have to be worked out
+      if (SW.day.now.glass > 0) {
+        let fresh = 3;
+        for (let x = -1200; x <= 900; x += 420) {
+          if (!SW.dayLift.sunKnown(EVENING, x) && fresh-- <= 0) continue;
+          out.push({ x, z: rimZ(x) - 150, r: 120, w: SW.dayLift.glassOff(EVENING, x, 150, 100, 100, t), top: RIM + 250 });
+        }
+      }
       return out.filter(q => q.w >= 1.5);
     };
     SW.hensonsLift = { sun: SUN, geo: { rimZ, ridgeK, lzM, crestY: x => realH(x, rimZ(x) + 25) } }; // for the launch prompt and the other pilots
@@ -855,8 +880,54 @@
   const SUN = { doy: 152, hour: 13, elev: 70, az: 160 },
     rollSun = () => AIR.rollSun(SUN, SW.worlds.hensons.sun, 35.35, -85.33, 50);
   const turbW = {};
+  /* ---- The set-up area of a Full day (src/ui/setup-area.js; career days only here) ----
+     On the flat pad behind the ramp. No storage boxes and no shop building: your glider is parked, the others stay at Lookout.
+     The fields are those of lookout-launch.js `setup`. */
+  const SETUP = {
+    you: { x: 9, z: 60, look: -0.25, up: -0.05 },
+    glider: { x: -6, z: 42, yaw: 0 },
+    boxes: [],
+    walk: { x: [-30, 30], edge: () => RAMP.zB + 4, back: () => 72, fences: [] }
+  };
+
+  /* Places for career discovery (src/modes/discovery.js, the fields are explained there). Keys are saved with the career: do not change them. */
+  const sights = (() => {
+    let all = null;
+    return () => {
+      if (all) return all;
+      const NEAR = { h: 4, r: 130, see: 900, points: 1 },
+        MID = { h: 10, r: 220, see: 1500, points: 2 },
+        FAR = { h: 10, r: 350, see: 2200, points: 3 },
+        s = (key, name, at, kind, more) => ({ key, name, x: at.x, z: at.z, ...kind, ...more }),
+        brow = x => ({ x, z: rimZ(x) - 20 }),
+        knob = i => ({ x: KNOBS[i][0], z: KNOBS[i][1] });
+      all = [
+        s('hg_shelter', 'the launch shelter', { x: -46, z: 70 }, NEAR, { r: 45 }),
+        s('hg_lz', 'the landing field', TGT, NEAR, { h: 1, r: 90 }),
+        s('hg_knob', 'the big knob by the landing field', knob(1), NEAR, { r: 200 }),
+        s('hg_west', 'the west knob', knob(6), MID),
+        s('hg_hill', 'the hill before the gap', knob(3), MID),
+        s('hg_gap', 'Henson Gap', { x: 1500, z: 200 }, MID, { h: 4 }),
+        s('hg_north', 'the north spur', { x: 3000, z: -1660 }, MID, { r: 300 }),
+        s('hg_south', 'the south brow', brow(-2400), MID),
+        s('hg_plateau', 'the farms on the plateau', { x: 800, z: 2600 }, FAR),
+        s('hg_dunlap', 'Dunlap', { x: -2520, z: -5307 }, FAR, { r: 400 }),
+        s('hg_far', 'the far rim of the valley', { x: 2000, z: -9850 }, FAR, { r: 500 }),
+        s('hg_range', 'the north range', { x: 9000, z: -11850 }, FAR, { r: 500 })
+      ];
+      return all;
+    };
+  })();
+
   SW.worlds.hensons = {
     key: 'hensons',
+    setup: SETUP,
+    get sights() {
+      return sights();
+    },
+    launchAlt: PADY, // m above sea level (modes/day-rivals.js)
+    lzM, // how far out from the middle of the landing field: 1 on its edge
+    slopeAt: (x, z) => RLk && RLk.sample(x, z),
     name: 'Henson’s Gap',
     sub: '2,380 ft · 1,420 ft AGL',
     tag: 'HENSON GAP · TN',

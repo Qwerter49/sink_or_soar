@@ -207,7 +207,7 @@
     if (!r.over || r.closing || (contest() && compOver(r))) return false;
     if (!school()) return true;
     const { site, event } = SW.career.next();
-    return site === 'lookout' && event === (weekend() ? 'wing' : undefined);
+    return !!site && site !== 'hills' && event === (weekend() ? 'wing' : undefined);
   }
   // Draws the next day, with its report. The air on the hill is put back as it was: the results are still seen in it
   function drawTomorrow() {
@@ -283,7 +283,21 @@
   }
   // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). In career mode from
   // the flight the tug pilot takes you (SW.career.mayTow); not in a competition or a Wingman Weekend.
-  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow()));
+  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow() && !away()));
+  // A career day away from Lookout (Henson's Gap), where there is no tug
+  const away = () => school() && typeof worldKey !== 'undefined' && worldKey !== SITE;
+  /* A career day that was drawn, or left, at the other site: its weather comes with you, its other pilots and tracks don't. A north or south
+     day is one for the tug, so where there is none the weather is drawn anew. */
+  function moveTo(r) {
+    if (!school() || (r.site || SITE) === worldKey) return void (r.site = worldKey);
+    r.site = worldKey;
+    delete r.others;
+    keepTracks([]);
+    if (away() && r.weather && SW.dayWeather.towDay(r.weather)) {
+      r.weather = SW.dayWeather.draw(weatherPick(), Math.random, false);
+      r.forecast = null;
+    }
+  }
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
@@ -477,8 +491,8 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout...
-    offered: () => typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
+    // It exists in free flight at Lookout, and on a career day at Henson's Gap...
+    offered: () => typeof mode !== 'undefined' && mode === MODE && (worldKey === SITE || (school() && worldKey === 'hensons')),
     // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && (school() ? SW.career.offHours() : ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend
@@ -568,6 +582,7 @@
     // Start the day, or go on with the one under way. Call it after resetRun(), which stops the clock and rolls the wind.
     begin() {
       nextDay();
+      moveTo(record());
       setAir(record());
       day.start(record().hour);
       forecastOf(record());

@@ -96,6 +96,7 @@ SW.careerUi = (() => {
       return ensureWorld(fly, toMenu);
     }
     if (due) return showCard(due);
+    if (C.sitePickDue()) return PAGES.site();
     const words = up.real ? SW.talkWords.brief(up.tutor) : isSchool(up) ? SW.talkWords.school(up) : [];
     if (words.length) return SW.talk.show(words, fly);
     close();
@@ -175,9 +176,9 @@ SW.careerUi = (() => {
       beaten();
       say(tally());
       // (Dusty after each of the first ten mountain flights)
-      if (f.site === 'lookout' && !C.event() && FF.air > 0 && C.look().flights <= 10)
+      if (C.mountain(f.site) && !C.event() && FF.air > 0 && C.look().flights <= 10)
         SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
-      if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
+      if (C.mountain(f.site) && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
         SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
       if (word && word.signed) SW.talk.queue(SW.talkWords.sponsor(word.signed));
@@ -256,14 +257,19 @@ SW.careerUi = (() => {
     };
     return [...up.map(how), ...(line ? [`${line} in line for the ramp`] : [])].join('. ');
   }
-  // The places of Lookout you have flown over, for the logbook ('photo' beside one that has paid for its picture)
+  // The places you have flown over, for the logbook ('photo' beside one that has paid for its picture): Lookout's, and Henson's once you are a member
   function placesWords(s) {
-    const all = (SW.worlds.lookout && SW.worlds.lookout.sights) || [],
-      found = all.filter(p => s.sights[p.key]),
-      named = p => escHtml(p.name[0].toUpperCase() + p.name.slice(1)) + (s.shots[p.key] ? ' (photo)' : '');
+    const list = (site, title) => {
+      const all = (SW.worlds[site] && SW.worlds[site].sights) || [],
+        found = all.filter(p => s.sights[p.key]),
+        named = p => escHtml(p.name[0].toUpperCase() + p.name.slice(1)) + (s.shots[p.key] ? ' (photo)' : '');
+      return (
+        head(`${title}: ${found.length} OF ${all.length}`) + (found.length ? `<p class="fine">${found.map(named).join(', ')}</p>` : '')
+      );
+    };
     return (
-      head(`PLACES FOUND: ${found.length} OF ${all.length}`) +
-      (found.length ? `<p class="fine">${found.map(named).join(', ')}</p>` : '') +
+      list('lookout', 'PLACES FOUND') +
+      (s.hensons ? list('hensons', 'FOUND AT HENSON\u2019S GAP') : '') +
       `<p class="fine">Fly over a place for discovery points. A photo of one (the button at the top, or K) pays $${C.PHOTO_PAY} once.</p>`
     );
   }
@@ -297,7 +303,7 @@ SW.careerUi = (() => {
     const f = C.current();
     return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
-  const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
+  const atLookout = () => C.on() && C.mountain(C.current().site) && !C.event(); // (or at Henson's Gap)
   /* Below LOW_FT over the landing field the box pattern's corners give way to the DOWNWIND, BASE and FINAL markers (ui/hud.js): while a
      task asks for the box, and after the instructor has handed you the glider. */
   const LOW_FT = 300,
@@ -373,11 +379,13 @@ SW.careerUi = (() => {
       const page = b.dataset.career;
       b.hidden = ['work', 'shop', 'workshop'].includes(page)
         ? !free
-        : page === 'events'
-          ? !daily || !someEvent()
-          : page === 'tasks'
-            ? !!f.event
-            : false;
+        : page === 'site'
+          ? !C.siteOpen()
+          : page === 'events'
+            ? !daily || !someEvent()
+            : page === 'tasks'
+              ? !!f.event
+              : false;
     }
     const work = $('careerBtns').querySelector('[data-career="work"]'),
       big = !work.hidden && C.gigs(SW.day.hour).length > 0;
@@ -723,6 +731,45 @@ SW.careerUi = (() => {
       });
     },
 
+    // Where to fly today. A membership at Henson's Gap is bought here, once
+    site() {
+      const s = C.look(),
+        { flights, price } = C.HENSONS,
+        member = !!s.hensons,
+        standing = C.on() && state === 'setup', // (opened with SITE at the set-up area)
+        go = site => {
+          const stay = standing && site === C.site();
+          C.pickSite(site);
+          if (stay) return close();
+          if (standing) return flyAnew();
+          fly();
+        };
+      show({
+        tag: 'WHERE TO FLY',
+        title: member ? 'Which hill today?' : 'Henson\u2019s Gap',
+        goal: `You have ${money(s.money)}.`,
+        html:
+          (member
+            ? line('Lookout Mountain', 'Home. The aerotow, your storage boxes and the courses are here', button('go:lookout', 'FLY HERE'))
+            : `<p class="lede">${flights} flights behind you: the Tennessee Tree Toppers will have you at Henson\u2019s Gap, over the Sequatchie Valley.</p>`) +
+          line(
+            'Henson\u2019s Gap',
+            member
+              ? 'A radial ramp, 1,420 ft over a big field. No tow, and no storage boxes'
+              : `Membership ${money(price)}, paid once. New places to find, and a short, punchy ridge`,
+            member ? button('go:hensons', 'FLY HERE') : button('join:1', `JOIN \u00b7 ${money(price)}`, s.money < price)
+          ) +
+          (member ? '' : `<p class="fine">You can join any morning: SITE at the set-up area.</p>`),
+        act: {
+          go,
+          join() {
+            if (C.joinHensons()) PAGES.site();
+          }
+        },
+        buttons: [[member ? 'BACK' : 'NOT TODAY', member ? close : () => go('lookout'), true]]
+      });
+    },
+
     tasks() {
       const all = C.tasks(),
         s = C.look(),
@@ -942,7 +989,7 @@ SW.careerUi = (() => {
           `<dl class="stats">${bests()
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
-          '<p class="fine">Flights at Lookout Mountain. Altitude is above sea level.</p>',
+          '<p class="fine">Flights at Lookout Mountain and Henson\u2019s Gap. Altitude is above sea level.</p>',
         act: { name: () => PAGES.name(PAGES.log) },
         buttons: [CLOSE]
       });

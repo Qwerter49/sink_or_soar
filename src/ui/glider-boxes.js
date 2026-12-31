@@ -47,6 +47,7 @@ const gliderBoxes = (() => {
     from = null; // what they were read from: when that changes they are read again (read)
   const out = [0, 0, 0];
   function contents() {
+    if (!places().length) return []; // (a set-up area without boxes: Henson's Gap)
     const C = SW.career;
     if (!C.on()) return stock().map(key => (GLIDERS[key] ? { id: key, key, wing: null, name: GLIDERS[key].name } : null));
     const alpha = C.current().glider === 'alpha'; // (a school day on the training glider)

@@ -97,6 +97,8 @@
      now (the flight under way: { at, top }, or null), flights: [{ at, air (s), top (m above sea level), how }] }.
      The weekend's flights under way also have { went (hour of your launch), q (place in line) }, its flown ones { pts, fly, land, what, where } (SW.wingman.points). */
   let D = null;
+  // Where the launch you are at is, m above sea level: LAUNCH, or the world's own (Henson's Gap)
+  const launchAlt = () => (SW.engine.world && SW.engine.world.launchAlt) || LAUNCH;
 
   // Is it worth launching? By the ridge, the thermals round launch or the glass-off of the hour. keen 0..1: 0 goes for the first bubbles, 1 waits until it is good.
   const wind = {};
@@ -161,7 +163,7 @@
   // One of the five is over the ridge: whoever has not flown yet gets in line
   function lineForLift() {
     const five = D.pilots.filter(p => p.role === 'midday'),
-      over = p => (p.now ? p.now.top : 0) > LAUNCH + CREW.up;
+      over = p => (p.now ? p.now.top : 0) > launchAlt() + CREW.up;
     if (five.some(p => p.now && !R().onRamp(p.r) && (D.hour - p.now.at) * 3600 > CREW.upAfter && over(p)))
       for (const p of five) if (!p.now && !p.flights.length && !p.out && p.ready < NEVER) p.ready = Math.min(p.ready, D.hour);
     let q = 0;
@@ -300,7 +302,7 @@
         }
       }
       r.mesh.visible = true;
-      if (!draw && r.mode !== 'land' && r.launchT <= 0 && r.launched && r.pos.y > LAUNCH + 150) {
+      if (!draw && r.mode !== 'land' && r.launchT <= 0 && r.launched && r.pos.y > launchAlt() + 150) {
         // high up and nobody looks: every other step, twice as long
         p.late = (p.late || 0) + dt;
         if (p.late < 2 * STEP.unseen) continue;
@@ -413,7 +415,7 @@
       crew = SW.career.company(),
       names = crew ? [...CREW.learn, ...(crew.midday ? CREW.midday : []), ...(crew.aero ? CREW.aero : [])].map(c => c[0]) : WHO,
       flies = r => week || names.includes(r.name);
-    rivals.free = task ? null : { home: { x: start.x, y: LAUNCH, z: start.z - 350 }, down: false };
+    rivals.free = task ? null : { home: { x: start.x, y: launchAlt(), z: start.z - 350 }, down: false };
     rivals.spot = week;
     const all = rivals.list.filter(flies);
     for (const r of rivals.list) if (!flies(r)) Object.assign(r, { mode: 'out', dnf: true });
@@ -454,7 +456,7 @@
         if (week && p.now && p.now.ramp) rivals.lineUp(r, p.now.q);
         if (p.now && !p.now.ramp) {
           r.pos.set(p.now.x, p.now.y, p.now.z);
-          Object.assign(r, { mode: 'glide', placed: true, launched: true, launchT: 0, lt: 100, yaw: p.now.yaw, y0: LAUNCH });
+          Object.assign(r, { mode: 'glide', placed: true, launched: true, launchT: 0, lt: 100, yaw: p.now.yaw, y0: launchAlt() });
           if (task) Object.assign(r, { next: p.now.next || 0, goalTime: p.now.goal || 0, mode: p.now.goal ? 'land' : 'glide' });
         }
         return p;
@@ -499,7 +501,9 @@
     });
 
   SW.dayRivals = {
-    LAUNCH,
+    get LAUNCH() {
+      return launchAlt();
+    },
     WHO,
     NOBODY,
     on: () => !!D,

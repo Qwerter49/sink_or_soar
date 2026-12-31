@@ -28,7 +28,8 @@
   // No morning weather report over what is to be seen (this page load only)
   const noReport = () => (SW.weatherReport.due = () => {});
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area
-  const ALL_CARDS = 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow'.split(' ');
+  const ALL_CARDS =
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons'.split(' ');
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
   function career(stage, patch, then) {
     SW.career.dev.jump(stage);
@@ -139,6 +140,34 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'hensonsJoin',
+      builds: 'Build 703',
+      title: 'Henson’s Gap: joining after 20 flights',
+      do: 'With 20 flights and $150, press JOIN, then FLY HERE at Henson’s Gap.',
+      look: '$100 comes off once, and you stand behind the Henson’s ramp with your glider.',
+      run: () =>
+        career('free', s => {
+          read(s, ...ALL_CARDS.filter(k => k !== 'hensons'));
+          s.money = 150;
+        })
+    },
+    {
+      id: 'hensonsDay',
+      builds: 'Build 703',
+      title: 'Henson’s Gap: a career day there',
+      do: 'Look at TASKS and SITE, walk about, fly off the ramp and land in the field.',
+      look: 'Money, energy, the task and the weather work as at Lookout. New places are found. No aerotow.',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS);
+            Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day, money: 120 });
+          },
+          () => {}
+        )
+    },
     {
       id: 'levelling',
       builds: 'Build 701',

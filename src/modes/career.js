@@ -9,12 +9,14 @@
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
                             storage box at the set-up area (boxesOf, src/ui/glider-boxes.js). A used one comes with its sail as it is (sailSet): the workshop paints
                             it only once you have put a new sail on
+     Henson's Gap           after HENSONS's flights a membership (paid once) lets you fly a day there instead of at Lookout: you pick at the start of a
+                            day, or at the set-up area until your first flight. Events are flown at Lookout. Behind SW_FEATURES.hensonsCareer
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
      Sponsor                the maker of the glider you fly on your first decent flight pays you to fly its wings (SPONSOR)
      Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
                             each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
-   A flight counts once it has left the ramp at Lookout. The training hills count for none.
+   A flight counts once it has left a ramp, at Lookout or Henson's Gap. The training hills count for none.
 
    Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
      every SAIL_H hours (a used glider comes with USED_H on it), and a point each for the speed base tube, the aero down tubes, the aero king post, a pod and a full face helmet.
@@ -78,6 +80,31 @@
     MIDDAY = [12, 17], // hours in which you need all your own gear
     OVER = 15; // m over launch: flying over the ridge, which takes a parachute
 
+  /* ---------- Sites ---------- */
+  const HENSONS = { flights: 20, price: 100 }; // flights behind you, and $ once
+  const mountain = site => site === 'lookout' || site === 'hensons';
+  const sitesOpen = s =>
+    !!(window.SW_FEATURES || {}).hensonsCareer && daily(s) && !(s.event && !s.event.over) && (!!s.hensons || s.flights >= HENSONS.flights);
+  // Where the day is flown
+  const siteOf = s => (s.site === 'hensons' && s.hensons && sitesOpen(s) ? 'hensons' : 'lookout');
+  // May you still go to the other site today? Until your first flight of the day
+  const siteOpen = s => sitesOpen(s) && s.flew !== s.day;
+  // Is the day to start with the question? Once a day for a member, and once to tell you about it
+  const sitePickDue = s => siteOpen(s) && s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons);
+  const joinHensons = () =>
+    change(s => {
+      if (s.hensons || !sitesOpen(s) || s.money < HENSONS.price) return false;
+      s.money -= HENSONS.price;
+      s.hensons = 1;
+      return true;
+    });
+  const pickSite = site =>
+    change(s => {
+      s.site = site === 'hensons' && s.hensons ? 'hensons' : 'lookout';
+      s.siteDay = s.day;
+      s.seen.hensons = 1;
+    });
+
   /* ---------- Energy ---------- */
   /* The training hills take none. Below `flight` you may not launch, and the closer to it the slower your hands get (src/sim/tired.js).
      per: s in the air that take one more. */
@@ -112,7 +139,7 @@
     const { site, event } = next();
     if (event && event !== 'wing') return [];
     return Object.keys(REST)
-      .filter(how => how === 'night' || (how === 'sleep' ? site === 'lookout' : !event))
+      .filter(how => how === 'night' || (how === 'sleep' ? mountain(site) : !event))
       .map(how => ({ how, energy: Math.min(ENERGY.most, s.energy + REST[how]) }));
   }
   const rest = how => read().night && change(s => recover(s, how));
@@ -124,7 +151,7 @@
   }
   // What you have right now, also in the middle of a flight, whose time in the air already counts. Only at Lookout: the hills don't tire you
   function energyNow() {
-    if (!current || current.site !== 'lookout') return ENERGY.most;
+    if (!current || !mountain(current.site)) return ENERGY.most;
     return Math.max(0, look().energy - (state === 'flying' ? FF.air / ENERGY.per : 0));
   }
 
@@ -267,6 +294,9 @@
     sights: {}, // places flown over: { key: 1 }
     shots: {}, // places whose photo has paid: { key: 1 }
     course: null, // the course picked among the open tasks
+    hensons: 0, // 1: a member at Henson's Gap
+    site: 'lookout', // where you fly your days
+    siteDay: 0, // the day you last picked it on
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
     wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, newSail: 1 once you replaced the sail, look: how you set it up (config/glider-setup.js) }
     fly: 'school', // the one you fly
@@ -382,7 +412,7 @@
     if (s.event || step.lessons) return [];
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
     // After Greg's talk the training hills come first: no other XC task until you have landed there
-    if (s.seen.xc && !s.done.hills) return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
+    if (s.seen.xc && !s.done.hills && siteOf(s) === 'lookout') return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
     if (guidedNext(s) && likeOf(WINGS[s.fly].GL) === 'falcon') {
       const [t] = T.GUIDED.filter(q => !s.done[q.key]);
       if (t) return [t];
@@ -405,6 +435,7 @@
           t =>
             !s.done[t.key] &&
             told(s, t) &&
+            (!t.lookout || siteOf(s) === 'lookout') &&
             (!t.after || s.done[t.after]) &&
             (!t.rx || ownsRx(s)) &&
             (t.kind !== 'aero' || s.flights >= CREW_AT || (s.flights >= AERO_AT && FIRST_AERO.includes(t.key)))
@@ -441,7 +472,7 @@
         title: `Training hills, ${glider}: lesson ${n + 1} of ${list.length}, ${list[n].name}`
       };
     }
-    const at = { site: 'lookout', step: s.step, day: s.day, hill: null, upright: false, apron: !s.kit.pod };
+    const at = { site: siteOf(s), step: s.step, day: s.day, hill: null, upright: false, apron: !s.kit.pod };
     if (s.event && !s.event.over) return { ...at, glider: WINGS[s.fly].GL, event: s.event.kind, title: EVENTS[s.event.kind], task: '' };
     const [task] = tasksOf(s);
     if (step.tasks) {
@@ -461,7 +492,7 @@
       ...at,
       glider: WINGS[s.fly].GL,
       daily: true,
-      title: `Flight ${s.flights + 1}`,
+      title: `Flight ${s.flights + 1}${at.site === 'hensons' ? ' at Henson\u2019s Gap' : ''}`,
       task: s.flights >= FREE_AT ? '' : task ? task.text : 'You have done all the school tasks. Fly as you like.'
     };
   }
@@ -529,7 +560,7 @@
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
   const OUT_M = 1.3;
   function landedOut() {
-    if (!current || current.site !== 'lookout' || SW.xc.reachedGoal || !landArea()) return false;
+    if (!current || !mountain(current.site) || SW.xc.reachedGoal || !landArea()) return false;
     return E.world.lzM(S.pos.x, S.pos.z) > OUT_M;
   }
   const ON_GROUND = ['ground', 'belly', 'whack', 'balloon', 'lawndart']; // crashes that are a bad landing
@@ -752,7 +783,7 @@
   /* tow: the number of the aerotow asked about (TOWS), null for the ramp. A tow leaves the mountain's wind behind, but not a wind that is
      too strong for a new pilot (on a north or south day the wind limits don't count at all). */
   function stop(tow = SW.fullDay.towDay() ? 0 : null) {
-    if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
+    if (!current || (current.event && current.event !== 'wing') || !mountain(current.site) || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
     if (s.energy < ENERGY.flight) return `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`;
@@ -782,7 +813,8 @@
   // Aerotow: the tug pilot takes you once you have TOW_AT flights (docs/AEROTOW.md), and each tow is paid before the cart rolls
   const mayTow = () => look().flights >= TOW_AT,
     // ...and offers it at the set-up area now: a day of daily flying at Lookout, not an event
-    towOpen = () => !!(SW.aerotow && SW.aerotow.feat()) && !!current && !!current.daily && !current.event && mayTow();
+    towOpen = () =>
+      !!(SW.aerotow && SW.aerotow.feat()) && !!current && current.site === 'lookout' && !!current.daily && !current.event && mayTow();
   // The cart is about to roll with tow i: pay it, and nobody flies you to the field after it. null: you are going off the ramp
   function takeOff(i) {
     if (!current) return;
@@ -865,7 +897,7 @@
   // What you fly, as the other pilots' gear is told: { key (in GLIDERS), eff }
   const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
-    if (!current || current.site !== 'lookout' || g.key === 'alpha') return g;
+    if (!current || !mountain(current.site) || g.key === 'alpha') return g;
     const save = store.get('career') + store.get('gear'); // (the harness that is worn counts too)
     if (made && made.g === g && made.save === save && !g.vg) return made.w; // (vg.js fills one object over and over)
     const s = look(),
@@ -1560,6 +1592,14 @@
   };
 
   SW.career = {
+    HENSONS,
+    mountain,
+    sitesOpen: () => sitesOpen(look()),
+    siteOpen: () => siteOpen(look()),
+    sitePickDue: () => sitePickDue(look()),
+    joinHensons,
+    pickSite,
+    site: () => siteOf(look()),
     PHOTO_PAY,
     discover,
     photoPay,

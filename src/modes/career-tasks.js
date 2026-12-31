@@ -205,7 +205,7 @@
     40,
     'Fly 5 miles south-west down the ridge to the training hills, and land safely there.',
     f => down(f) && f.hills,
-    { upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
+    { lookout: true, upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
   );
 
   const aero = { kind: 'aero' };
@@ -213,6 +213,7 @@
   const over = (key, name, rec, pay, after, at) =>
     task(key, name, rec, pay, `Fly over ${at}, and land safely.`, f => down(f) && !!f.seen[key], {
       after,
+      lookout: true,
       upTo: f => (f.seen[key] ? 'DONE, LAND SAFELY' : toGo(key))
     });
   // Proximity flying: so many seconds in one go close to the ground, a ridge, trees or a building. Each opens the next.
@@ -353,7 +354,7 @@
       30,
       `Dive past a gazebo at either end of the landing field, at ${SWOOP_MPH} mph or faster. Land safely.`,
       f => down(f) && f.gazebo,
-      aero
+      { ...aero, lookout: true }
     ),
     task(
       'swoopLaunch',
@@ -385,6 +386,7 @@
     rec: Math.round(((rec + 5 * i) * 1.5) / 5) * 5,
     kind: 'xc',
     course: key,
+    lookout: true,
     rx,
     after: i ? `course.${all[i - 1]}` : first,
     test: f => down(f) && f.course === key && f.goal

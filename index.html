@@ -71,7 +71,7 @@
     <button class="btn ghost" id="careerHide" aria-label="Close the card">CLOSE</button>
     <b id="careerLine"></b><div id="careerEnergy"><span></span><div class="ccBar"><i></i></div></div><span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
     <div class="row" id="careerBtns">
-      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="workshop">WORKSHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
+      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="workshop">WORKSHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="site" hidden>SITE</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
     </div>
   </div>
   <div id="setupFoot">
@@ -527,8 +527,9 @@
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* DEV only: the rougher
-   fall out of a thermal, aerotow from the field, the race course, one career on several devices and the shared scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, raceCourse: true, careerLink: true });</script>
+   fall out of a thermal, aerotow from the field, the race course, one career on several devices, Henson's Gap in career mode and the shared
+   scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, raceCourse: true, careerLink: true, hensonsCareer: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
