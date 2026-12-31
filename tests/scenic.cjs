@@ -3,6 +3,7 @@
      - a hand on the bar takes the glider and letting go gives it back to the line,
      - a touchdown off the field costs nothing (the breeze carries the glider back to its cloud),
      - every leg, flown hands off by the place the game looks at first, ends on its field, and the day ends in the journal,
+     - the player's own picture and the ones taken at the landings are in the journal, with the sights found as stamps,
      - the game's own clock cannot change the mode's day, and nothing but the mode's own save is written,
      - leaving puts back what the mode borrowed.
    The page's own frame loop is stopped and the flight is stepped by hand, so the test runs as fast as the machine can and the same way
@@ -92,7 +93,7 @@ const ok = (name, good, more = '') => {
     await page.waitForFunction(`window.SW && SW.scenic && !!document.getElementById('btnScenic')`, null, { timeout: 120000 });
     await page.waitForTimeout(2500);
     const before = await saves(),
-      liftBefore = await ev(`(window.__lift = SW.engine.liftAt, window.__launch = SW.fullDay.launch, 1)`);
+      liftBefore = await ev(`(window.__lift = SW.engine.liftAt, window.__launch = SW.fullDay.launch, window.__frame = SW.clips.frame, 1)`);
 
     // The way in
     await page.click('#btnScenic');
@@ -137,6 +138,15 @@ const ok = (name, good, more = '') => {
     await ev(`__bot.run(3.5)`);
     ok('letting go gives it back to the line', (await ev(`SW.scenic.flight.following()`)) === true);
 
+    // The player's own picture of the view (the frame loop is stopped, so the test draws the picture that the camera takes)
+    const picture = `drawPicture(performance.now(), 1 / 30); SW.clips.frame()`;
+    await page.keyboard.press('KeyF');
+    await ev(picture);
+    ok(
+      'F takes a picture of the view for the journal',
+      (await ev(`SW.scenic.album.of(0).filter(p => p.own && p.url.length > 2000).length`)) === 1
+    );
+
     // The game's clock and the player's own Full day
     const dayWas = await ev(`JSON.stringify([SW.day.hour, SW.day.now.fog, SW.day.now.gusts, SW.day.now.strength])`);
     await ev(`SW.day.tick(1800, 1); SW.fullDay.launch(); SW.fullDay.keepHour()`);
@@ -163,7 +173,7 @@ const ok = (name, good, more = '') => {
         good,
         o.note ? `${o.note.dist} m from the windsock, ${o.secs} s, by ${o.picks.join(', ')}` : `not landed in ${o.secs} s`
       );
-      await ev(`__bot.run(2)`);
+      await ev(`__bot.run(2); ${picture}`);
       await page.keyboard.press('Space');
       await ev(`__bot.run(1.5)`);
     }
@@ -172,6 +182,13 @@ const ok = (name, good, more = '') => {
       (await phase()) === 'journal' && (await ev(`document.querySelectorAll('#scenicNotes .sNote').length`)) === legs
     );
     ok('at least one sight is found on the way', (await ev(`Object.keys(SW.scenic.seenOf('lookout')).length`)) >= 1);
+    const prints = await ev(`document.querySelectorAll('#scenicNotes .sShots img').length`),
+      stamps = await ev(`document.querySelectorAll('#scenicJournalSights .sStamp.sGot').length`);
+    ok(
+      'the journal shows a picture of every landing, and the sights found as stamps',
+      prints >= legs && stamps >= 1,
+      `${prints} pictures, ${stamps} stamps`
+    );
 
     // The way out
     await page.click('#scenicHome');
@@ -179,7 +196,9 @@ const ok = (name, good, more = '') => {
     ok('HOME: the menu, and midday again', (await ev(`state`)) === 'menu' && (await phase()) === 'off' && !(await ev(`SW.day.on`)));
     ok(
       'what the mode borrowed is back',
-      await ev(`SW.engine.liftAt === window.__lift && SW.fullDay.launch === window.__launch && !document.body.classList.contains('scenic')`)
+      await ev(
+        `SW.engine.liftAt === window.__lift && SW.fullDay.launch === window.__launch && SW.clips.frame === window.__frame && !document.body.classList.contains('scenic')`
+      )
     );
     const after = await saves(),
       changed = [...new Set([...Object.keys(before), ...Object.keys(after)])]

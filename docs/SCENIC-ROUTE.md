@@ -21,7 +21,11 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
   it anywhere on the field instead.
 - Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
 - The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
-  by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
+  by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found,
+  and show as a row of stamps on the first screen and in the journal; the ones still out there are empty rings.
+- The journal keeps **pictures** of the day beside each leg's note: the mode takes one by itself at each sight flown by and after each
+  landing, and the player takes their own with the camera button at the top (F on a keyboard) whenever the view is worth it. A tap on a
+  print holds it up large. The pictures last as long as the day; nothing of them is saved.
 - The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
   Beside the card lies a sketch map of the leg to plan by: the clouds, the field, a question mark where a sight is still to be found, and a
   dashed line round everything that one glide reaches in the glider in hand.
@@ -52,7 +56,7 @@ A sight is seen from within 330 m. Each has a cloud of its own close by, since o
 | `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
 | `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) and plain stand-in shapes |
 | `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
-| `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, shown in the journal, kept only in memory |
+| `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, and by the player with the camera button or F; shown in the journal, kept only in memory |
 | `src/scenic/boot.js` | the tile on the home page, the way in and out |
 | `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
 | `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
@@ -111,6 +115,8 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 - The landing is the mode's own. On the last slope and through the flare the air itself carries the glider (an unseen hand, `cfg.follow`
   and `cfg.land`), so that a hands-off landing ends by the windsock and never hard. A test pilot flew every leg with every glider.
 - A touchdown is a stand-up landing when the flare has slowed the wing, else a few strides of run-out. Never a crash.
+- Taking a picture is the one thing to do with a hand during a glide besides steering, and it has no use but the keepsake: the journal
+  shows at most three pictures a leg, the player's own first (the newest two), then the landing and the sights.
 
 ## Not checked
 

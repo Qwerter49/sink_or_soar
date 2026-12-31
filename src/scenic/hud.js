@@ -1,18 +1,18 @@
 /* Scenic Route: the screens. Everything the mode writes on the screen, as one layer over the picture (#scenic), in the look of a paper journal:
-     title     the mode's first screen: the route, the sights found so far, SET OUT
+     title     the mode's first screen: the route, the sights found so far as a row of stamps, SET OUT
      flyover   the leg's card: its name, where it goes, a line about it, the glider to take; beside it a sketch map of the leg to plan by
      plan      the look around: a mark over every place that can be picked, and a panel at the foot with what the glide there comes to
-     fly       the leg (top left), the place being flown to and its distance (top right), and one line at the foot for the one thing a tap
-               would do now
+     fly       the leg (top left), the place being flown to and its distance (top right), the camera button for a picture of the view, and
+               one line at the foot for the one thing a tap would do now
      climb     the same, with "circling up"
      down      where the glider came down
      arrive    the leg's note for the journal
-     journal   the day's page after the last leg: each leg's note, with the pictures taken on it (scenic/album.js)
+     journal   the day's page after the last leg: each leg's note with the pictures taken on it (scenic/album.js), and the sights
    The layer is built the first time the mode opens, so the page and the tests carry nothing of it until then. The simulator's own HUD is
    hidden while the mode is on (scenic.css, body.scenic).
    Uses: scenic/core.js, scenic/rules.js, scenic/view.js (it sets the camera before the marks are placed); ui/settings.js (imperial),
      sim/day.js (SW.day.text), config/gliders.js (GL), ui/scoreboard-ui.js (togglePause), world/engine-world.js (camera), app/shared.js ($),
-     scenic/album.js (the day's pictures, read when the journal is drawn), THREE. Used by: scenic/boot.js (SW.scenic.hud). */
+     scenic/album.js (the day's pictures: read when the journal is drawn, taken by the camera button), input/devices.js (typing), THREE. Used by: scenic/boot.js (SW.scenic.hud). */
 'use strict';
 (() => {
   const N = SW.scenic,
@@ -67,6 +67,7 @@
 <div id="scenicTop" hidden>
   <div class="sBox sLeg"><b id="scenicNo"></b><i id="scenicName"></i></div>
   <div class="sBox sTo" id="scenicTo"><b id="scenicDist"></b><span id="scenicReach"></span></div>
+  <button class="sTool sSnap" id="scenicSnap" aria-label="Take a picture" title="Take a picture for your journal (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
   <button class="sTool" id="scenicMenu" aria-label="Pause">II</button>
 </div>
 <div id="scenicMarks" hidden></div>
@@ -100,6 +101,7 @@
   <span class="sEyebrow" id="scenicJournalTop"></span>
   <h2 id="scenicJournalName"></h2>
   <div class="sNotes" id="scenicNotes"></div>
+  <div class="sStamps" id="scenicJournalSights"></div>
   <p class="sMeta" id="scenicJournalSaw"></p>
   <div class="sRow"><button class="sGo" id="scenicAgain">ANOTHER DAY</button><button class="sGo sGhost" id="scenicHome">HOME</button></div>
 </div>
@@ -108,9 +110,13 @@
   <h1>Scenic Route</h1>
   <p class="sLine">Circle under a cloud, look around, and pick where to glide next. The glider follows your line while you enjoy the view. No clock, no crash, nothing to beat.</p>
   <p class="sMeta" id="scenicRoute"></p>
+  <div class="sStamps" id="scenicTitleSights"></div>
+  <p class="sMeta sSmall" id="scenicTitleSaw"></p>
   <div class="sRow"><button class="sGo" id="scenicPlay">SET OUT</button><button class="sGo sGhost" id="scenicGoOn" hidden></button><button class="sGo sGhost" id="scenicBack">BACK</button></div>
 </div>
-<div id="scenicFade"></div>`;
+<div id="scenicBig" hidden><figure><img id="scenicBigImg" alt=""><figcaption id="scenicBigText"></figcaption></figure></div>
+<div id="scenicFade"></div>
+<div id="scenicFlash"></div>`;
     document.body.append(root);
     root.querySelectorAll('[id]').forEach(e => (el[e.id.replace(/^scenic/, '').replace(/^./, c => c.toLowerCase())] = e));
     el.promptB = el.prompt.querySelector('b');
@@ -136,11 +142,27 @@
     tap('next', () => N.rules.aimStep(1));
     tap('go', () => N.rules.go());
     tap('menu', () => togglePause());
-    // a tap on a picture in the journal holds it up large; another tap, or one on another picture, puts it back
+    // the player's own picture of the view: the camera button, or F (it makes its own sound)
+    el.snap.addEventListener('click', e => {
+      e.stopPropagation();
+      el.snap.blur();
+      N.album.snap();
+    });
+    window.addEventListener('keydown', e => {
+      if (!N.active || e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typeof typing === 'function' && typing(e)) return;
+      N.album.snap();
+    });
+    // a tap on a picture in the journal holds it up large, with what it shows written under it; a tap anywhere puts it back
     el.notes.addEventListener('click', e => {
-      const was = el.notes.querySelector('img.sBig');
-      if (was) was.classList.remove('sBig');
-      if (e.target.tagName === 'IMG' && e.target !== was) e.target.classList.add('sBig');
+      if (e.target.tagName !== 'IMG') return;
+      el.bigImg.src = e.target.src;
+      el.bigText.textContent = cap(e.target.alt);
+      show('big', true);
+    });
+    el.big.addEventListener('click', e => {
+      e.stopPropagation();
+      show('big', false);
     });
     return true;
   }
@@ -309,6 +331,33 @@
     set('planHint', coarse() ? 'Tap a place to look at it' : '← → look around · SPACE glide there');
   }
 
+  /* ---------- The sights, as a row of stamps ---------- */
+  // A small pen drawing of each kind of sight, in a box of 32.
+  const STAMP = {
+    barn: '<path d="M5 27V14l5-7h12l5 7v13z"/><path d="M12 27v-8h8v8m-8-8 8 8m0-8-8 8"/>',
+    pond: '<ellipse cx="15" cy="20" rx="11" ry="6"/><path d="M9 20q2-1.5 4 0t4 0m-5 3q2-1.5 4 0M26 16V6m-3 9V9"/>',
+    balloon:
+      '<path d="M16 3c-5.5 0-9 4-9 8.5 0 4 3.5 7.5 6.5 10.5h5c3-3 6.5-6.5 6.5-10.5C25 7 21.5 3 16 3z"/><path d="M12.5 4.5c-1.5 3.5-1.5 9.5 1 17.5m6-17.5c1.5 3.5 1.5 9.5-1 17.5M13.5 25h5v4h-5zm0 0v-3m5 3v-3"/>',
+    camp: '<path d="M3 26 16 6l13 20z"/><path d="M16 6v20m-4.5 0 4.5-9 4.5 9M14 4l2 2 2-2"/>',
+    chapel: '<path d="M5 28V18l8-5v15zm8 0V11l5-6 5 6v17z"/><path d="M18 5V1.5M16.5 3h3m-3 25v-5.5a1.5 1.5 0 0 1 3 0V28"/>',
+    tower: '<path d="M9 12h14V8l-7-4-7 4z"/><path d="M11 12 7 29m14-17 4 17M9.5 19h13M8 25h16m-13-13 11.5 7M21 12 9.5 19"/>'
+  };
+  /* The route's sights in a row: the ones that are in the journal as stamps with their names, the others as empty rings.
+     fresh: the names of the ones flown by today, which get a mark. */
+  function stamps(route, fresh = []) {
+    const seen = N.seenOf(route.key);
+    return (route.sights || [])
+      .map(s => {
+        const got = !!seen[s.key],
+          cls = `sStamp${got ? ' sGot' : ''}${got && fresh.includes(s.name) ? ' sNew' : ''}`,
+          draw = got ? STAMP[s.kind] || STAMP.barn : '';
+        return `<span class="${cls}" title="${got ? esc(s.name) : 'Still out there'}"><svg viewBox="0 0 32 32" aria-hidden="true">${draw}</svg>${
+          got ? '' : '<b>?</b>'
+        }<i>${got ? esc(s.name.replace(/^The /, '')) : '&nbsp;'}</i></span>`;
+      })
+      .join('');
+  }
+
   /* ---------- What each phase shows ---------- */
   function drawFlyover(leg) {
     set('flyTop', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}`);
@@ -352,6 +401,10 @@
         }${n.sights.length ? ' · ' + n.sights.join(', ') : ''}</span>${shots.length ? `<div class="sShots">${prints}</div>` : ''}</div>`;
       })
       .join('');
+    el.journalSights.innerHTML = stamps(
+      T.route,
+      T.notes.reduce((a, n) => a.concat(n.sights), [])
+    );
     set(
       'journalSaw',
       all.length
@@ -365,9 +418,17 @@
       seen = N.seenOf(route.key),
       found = all.filter(s => seen[s.key]).length,
       under = N.save.under && N.save.under.route === route.key ? N.save.under : null;
+    set('route', `${route.name} · ${route.place} · ${count(route.legs.length, 'leg', 'legs')}`);
+    el.titleSights.innerHTML = stamps(route);
     set(
-      'route',
-      `${route.name} · ${route.place} · ${count(route.legs.length, 'leg', 'legs')}${all.length ? ` · sights found ${found} of ${all.length}` : ''}`
+      'titleSaw',
+      !all.length
+        ? ''
+        : found === all.length
+          ? 'All the sights are in your journal'
+          : found
+            ? `Sights in your journal: ${found} of ${all.length}`
+            : `${all.length} sights to find along the way`
     );
     show('goOn', !!under);
     if (under) set('goOn', `GO ON FROM LEG ${under.i + 1}`);
@@ -380,10 +441,12 @@
       air = to === 'fly' || to === 'climb';
     show('top', air || to === 'plan' || to === 'down' || to === 'lift');
     show('to', to !== 'plan'); // (while looking around, the marks and the panel say what is in reach)
+    show('snap', air || to === 'plan');
     show('fly', to === 'flyover');
     show('map', to === 'flyover');
     show('arrive', to === 'arrive');
     show('journal', to === 'journal');
+    show('big', false);
     show('title', to === 'title');
     show('down', to === 'down' || to === 'lift');
     show('plan', to === 'plan');
@@ -439,9 +502,18 @@
     } else if (t && leg.t < 9 && !N.save.seen.line) {
       big = 'THE GLIDER FOLLOWS YOUR LINE';
       small = 'Steer any time. Let go, and it finds the line again.';
+    } else if (t && leg.t >= 9 && leg.t < 20 && !N.save.seen.view) {
+      big = 'ENJOY THE VIEW';
+      small = coarse()
+        ? 'The camera at the top takes a picture for your journal.'
+        : 'Drag to look around. F takes a picture for your journal.';
     }
     if (t && leg.t >= 9 && !N.save.seen.line) {
       N.save.seen.line = true;
+      N.keep();
+    }
+    if (t && leg.t >= 20 && !N.save.seen.view) {
+      N.save.seen.view = true;
       N.keep();
     }
     show('prompt', !!big);
@@ -458,8 +530,17 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => show('toast', false), 5200);
   }
+  // A picture was taken (scenic/album.js): the player's own gets a blink of the screen and a word.
+  function onPhoto({ own }) {
+    if (!own || !build()) return;
+    el.flash.classList.remove('sOn');
+    void el.flash.offsetWidth; // (so that the blink starts anew)
+    el.flash.classList.add('sOn');
+    onToast({ text: 'A picture for your journal' });
+  }
   N.on('phase', onPhase);
   N.on('frame', onFrame);
   N.on('toast', onToast);
+  N.on('photo', onPhoto);
   N.hud = { build, far, near, high, tapWord };
 })();
