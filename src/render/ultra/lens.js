@@ -12,7 +12,7 @@
 
    To change: KEEP (steadier against sharper in motion), SHARP, METER (how far the exposure follows), FILM_LOOK (exposure, contrast, colour), SUN (the
      veil), GRAIN, VIGNETTE.
-   Uses: render/ultra/core.js, textures.js (pass, draw), post.js (X.view: depth and camera), render/glider-model.js (glider, drawnGround), modes/rivals.js, THREE.
+   Uses: render/ultra/core.js, textures.js (pass, draw), post.js (X.view: depth and camera), render/glider-model.js (glider, body, drawnGround), modes/rivals.js, THREE.
    Used by: render/ultra/post.js.
 */
 (function () {
@@ -28,6 +28,8 @@
     CUT = { move: 15, turn: 0.86 }, // m, cos: a camera that moves or turns more than this between two frames has cut to another view
     BOX = { mid: [0, -0.85, -0.6], half: [1.04, 2.3, 2.9] }, // the box round a glider: x in half spans, the others in m
     CORE = { wide: 1.1, under: -0.9 }, // m: lower than under, only what is this near to the middle is the pilot or the control frame
+    PILOT_BOX = { mid: [0, 0, 0.12], half: [0.3, 0.45, 1.18] }, // m, in the frame of the pilot's body (glider-model.js): your own pilot, who swings and turns under the wing
+    LIMBS = 0.6, // the old picture's share while your pilot runs, goes prone, comes upright or flares: the legs go ways of their own
     FLOOR = 0.06, // m: what is lower than this over the ground is ground, not glider
     SHARP = 0.32;
   const METER = { key: -1.35, share: 0.33, least: 0.8, most: 1.5, time: 1.6 }, // key: log2 of the brightness that needs no correction; share: how much of a difference is evened out; s
@@ -46,8 +48,9 @@
 vec3 unpack(vec3 c) { return c / max(1.0 - ${f(WHITE)} * max(c.r, max(c.g, c.b)), 0.004); }
 `;
   const STEADY = `uniform sampler2D tNow; uniform sampler2D tOld; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uTan; uniform vec2 uPx;
-uniform vec2 uJit; uniform mat4 uWorld; uniform mat4 uCraft; uniform mat4 uBox; uniform vec2 uCore; uniform vec4 uFloor; uniform float uFresh;
-${PACK}vec3 ycc(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
+uniform vec2 uJit; uniform mat4 uWorld; uniform mat4 uCraft; uniform mat4 uBox; uniform vec2 uCore; uniform vec4 uFloor; uniform mat4 uPilot; uniform mat4 uBody; uniform sampler2D tCloudAt; uniform float uClouds; uniform float uLimbs; uniform float uFresh;
+${PACK}bool pilot(vec4 v) { vec3 b = abs((uBody * v).xyz); return max(b.x, max(b.y, b.z)) < 1.0; }
+vec3 ycc(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 rgb(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
 vec4 old(vec2 u) { // a smooth curve through 4 x 4 pixels, in five looks: the old picture stays sharp although it is moved every frame
   vec2 s = u / uPx, c = floor(s - 0.5) + 0.5, f = s - c;
@@ -64,7 +67,10 @@ void main() {
   float z = pow(uFar + 1.0, d) - 1.0; vec4 v = vec4((at * 2.0 - 1.0) * uTan * z, -z, 1.0);
   vec3 b = (uBox * v).xyz; bool craft = max(abs(b.x), max(abs(b.y), abs(b.z))) < 1.0 && (b.y > uCore.y || abs(b.x) < uCore.x) && dot(uFloor, v) > 0.0;
   if (!craft) { at = vUv; z = pow(uFar + 1.0, texture2D(tDepth, vUv).r) - 1.0; v = vec4((at * 2.0 - 1.0) * uTan * z, -z, 1.0); } // (a leaf goes its own way, not that of one nearer by)
-  vec4 c = craft ? uCraft * v : uWorld * v;
+  if (!craft && uClouds > 0.5 && z > 80.0) { // at a cloud, and right beside it, a spot moves as the cloud does, not as the far ground behind it, or the cloud drags its edge along
+    float far = 1e9; for (int i = 0; i < 5; i++) { vec4 m = textureLod(tCloudAt, vUv + (i == 4 ? vec2(0.0) : vec2(i < 2 ? -3.0 : 3.0, i == 0 || i == 2 ? -3.0 : 3.0)) * uPx, 0.0); if (m.b > ${f(Math.log2(81))}) far = min(far, m.r); } // (b: less just behind the glider, where no cloud was looked for)
+    far /= length(vec3((vUv * 2.0 - 1.0) * uTan, 1.0)); if (far < min(z, 8000.0) * 0.9) v.xyz *= far / z; }
+  bool body = craft && pilot(v); vec4 c = body ? uPilot * v : craft ? uCraft * v : uWorld * v;
   vec2 u = vUv + c.xy / c.w * 0.5 + 0.5 - at; float quick = min(length((u - vUv) / uPx) / ${f(KEEP[2])}, 1.0), close = mix(${f(CLOSE[0])}, ${f(CLOSE[1])}, quick);
   // the new picture: the 3 x 3 pixels round this one, by how close to its middle each was really looked at; and how much they differ
   vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(9.0), hi = vec3(-9.0); float w = 0.0; ivec2 me = ivec2(gl_FragCoord.xy), last = textureSize(tNow, 0) - 1;
@@ -78,7 +84,9 @@ void main() {
   float out_ = max(abs(q.x), max(abs(q.y), abs(q.z))); if (out_ > 1.0) o = mid + (o - mid) / out_;
   float keep = mix(${f(KEEP[0])}, ${f(KEEP[1])}, quick);
   if (was.a > 0.01 + 1.7 / c.w) { // the glider, or its rim, was here (a: 1 / how far, so what is near counts most). Has it moved on, over what lies behind?
-    vec4 g = uCraft * vec4((vUv * 2.0 - 1.0) * uTan / was.a, -1.0 / was.a, 1.0); if (length((g.xy / g.w * 0.5 + 0.5 - u) / uPx) > 1.0) keep = 0.0; }
+    vec4 h = vec4((vUv * 2.0 - 1.0) * uTan / was.a, -1.0 / was.a, 1.0); bool him = pilot(h); vec4 g = (him ? uPilot : uCraft) * h; float off = length((g.xy / g.w * 0.5 + 0.5 - u) / uPx);
+    keep *= him ? 1.0 - smoothstep(0.1, 0.6, off) : step(off, 1.0); } // (your pilot turns slowly and would leave a trail long before it is a pixel a frame)
+  if (body) keep = min(keep, uLimbs);
   gl_FragColor = vec4(rgb(mix(sum, o, keep)), 1.0 / (z + 0.1));
 }`;
   /* From there back to light as it is, and a little sharper. The stronger the contrast already is, the less: a smooth edge must not become a
@@ -139,6 +147,11 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     uBox = { value: new M4() },
     uCore = { value: new THREE.Vector2() },
     uFloor = { value: new THREE.Vector4() },
+    uPilot = { value: new M4() },
+    uBody = { value: new M4() },
+    uLimbs = { value: 1 },
+    tCloudAt = { value: null },
+    uClouds = { value: 0 },
     uFresh = { value: 1 };
   const picture = (w, h) =>
     new THREE.WebGLRenderTarget(w, h, {
@@ -163,7 +176,23 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     if (M) return;
     const D = X.view; // (depth and camera, for shaders: post.js)
     M = {
-      steady: X.pass(STEADY, { ...D, tNow: { value: null }, tOld: { value: null }, uJit, uWorld, uCraft, uBox, uCore, uFloor, uFresh }),
+      steady: X.pass(STEADY, {
+        ...D,
+        tNow: { value: null },
+        tOld: { value: null },
+        uJit,
+        uWorld,
+        uCraft,
+        uBox,
+        uCore,
+        uFloor,
+        uPilot,
+        uBody,
+        uLimbs,
+        tCloudAt,
+        uClouds,
+        uFresh
+      }),
       show: X.pass(SHOW, { t: { value: null }, uPx: D.uPx }),
       meter: X.pass(LOOK, { t: { value: null }, tOld: { value: null }, uSun: { value: new V3() }, uEase: { value: new THREE.Vector2() } }),
       film: X.pass(FILM, {
@@ -208,6 +237,7 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     lastTo = new V3(),
     lastView = new M4(), // from the world to the last frame's screen
     lastCraft = new M4(),
+    lastBody = new M4(),
     _m = new M4(),
     _n = new M4(),
     _v = new V3();
@@ -226,6 +256,22 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
       }
     return best;
   }
+  /* How your own pilot moved, and where the box round the body is (C: where the camera is). g: the glider nearest to the camera; for another's pilot the box is empty. */
+  let lastPose = 0;
+  function pilotOf(g, C) {
+    const own = g === glider && body.visible,
+      B = body.matrixWorld,
+      { mid, half } = PILOT_BOX,
+      pose = S.pose || 0,
+      busy = pose !== lastPose || state === 'launch' || state === 'landed' || S.fl > 0.02;
+    lastPose = pose;
+    uLimbs.value = own && busy ? LIMBS : 1;
+    if (!own) return uBody.value.set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 1);
+    _n.copy(B).invert().multiply(C); // from the camera to the body
+    uPilot.value.multiplyMatrices(lastView, _m.multiplyMatrices(lastBody, _n));
+    _m.makeScale(1 / half[0], 1 / half[1], 1 / half[2]).multiply(uBody.value.makeTranslation(-mid[0], -mid[1], -mid[2]));
+    uBody.value.multiplyMatrices(_m, _n);
+  }
   /* The ground under glider g as a plane in the camera's frame (C: where the camera is), into uFloor: more than 0 for what is over the ground. On the
      launch run the ground lies inside the box round the glider, but it does not move along with it. */
   const _p = new THREE.Plane();
@@ -238,8 +284,8 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     _p.setFromNormalAndCoplanarPoint(_p.normal, _v.set(x, ground + FLOOR, z)).applyMatrix4(_m.copy(C).invert());
     uFloor.value.set(_p.normal.x, _p.normal.y, _p.normal.z, _p.constant);
   }
-  /* now: the scene with everything that moves with the world laid over it. The steady picture goes back into it. */
-  function steady(now) {
+  /* now: the scene with everything that moves with the world laid over it. clouds: { sum, meta } of clouds-max.js, or null. The steady picture goes back into it. */
+  function steady(now, clouds) {
     materials();
     targets(now.width, now.height);
     const cam = E.camera,
@@ -251,7 +297,10 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     lastTo.copy(to);
     const g = nearest(),
       G = g.matrixWorld;
-    if (g !== craft) lastCraft.copy(G);
+    if (g !== craft) {
+      lastCraft.copy(G);
+      lastBody.copy(body.matrixWorld);
+    }
     craft = g;
     uWorld.value.multiplyMatrices(lastView, C);
     _n.copy(G).invert().multiply(C); // from the camera to the glider
@@ -261,6 +310,9 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     _m.makeScale(_v.x, _v.y, _v.z).multiply(uBox.value.makeTranslation(-BOX.mid[0], -BOX.mid[1], -BOX.mid[2]));
     uBox.value.multiplyMatrices(_m, _n);
     uCore.value.set(CORE.wide / (BOX.half[0] * half), (CORE.under - BOX.mid[1]) / BOX.half[1]);
+    uClouds.value = clouds ? 1 : 0;
+    tCloudAt.value = clouds ? clouds.meta : null;
+    pilotOf(g, C);
     floorUnder(g, C);
     uFresh.value = fresh ? 1 : 0;
     if (fresh) start = true;
@@ -275,6 +327,7 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     fresh = false;
     lastView.multiplyMatrices(cam.projectionMatrix, _m.copy(C).invert());
     lastCraft.copy(G);
+    lastBody.copy(body.matrixWorld);
   }
 
   let last = 0,
@@ -305,7 +358,17 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     X.draw(M.film, to);
   }
 
-  X.lens = { SAMPLES, before, after, steady, develop, free, cut: () => (fresh = true), targets: () => T };
+  X.lens = {
+    SAMPLES,
+    before,
+    after,
+    steady,
+    develop,
+    free,
+    cut: () => (fresh = true),
+    targets: () => T,
+    last: () => T && T.old[T.at].texture
+  };
   X.parts.push({
     set() {
       free();

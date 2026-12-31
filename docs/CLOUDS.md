@@ -4,13 +4,13 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 
 ## In short
 
-| | PC Ultra | PC High | Phones and PC Low |
-| --- | --- | --- | --- |
-| Cumulus on the thermals | volumetric at every distance (`src/render/ultra/clouds.js`) | close-up look within about 2 km, the simple look beyond | the simple look, as before |
-| Wisps at cloud base | as PC High, with softer edges | many, up to 2.4 km away, and more hanging under each cumulus, up to 2.6 km | a few, up to 1.7 km |
-| The underside of a cumulus | rolls and hangs unevenly, with torn cloud under it | rolls unevenly, close up | flat, as before |
-| Low cloud at Lookout | as PC High | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
-| Inside a cloud | the volumetric cloud itself closes in | the view goes white with distance | the simple puffs, as before |
+| | PC Max | PC Ultra | PC High | Phones and PC Low |
+| --- | --- | --- | --- | --- |
+| Cumulus on the thermals | volumetric with billows down to a few metres, built up over several frames (`src/render/ultra/clouds-max.js`) | volumetric at every distance (`src/render/ultra/clouds.js`) | close-up look within about 2 km, the simple look beyond | the simple look, as before |
+| Wisps at cloud base | volumetric shreds under and between the clouds | as PC High, with softer edges | many, up to 2.4 km away, and more hanging under each cumulus, up to 2.6 km | a few, up to 1.7 km |
+| The underside of a cumulus | as Ultra, darker in the folds, lit a little by the ground | rolls and hangs unevenly, with torn cloud under it | rolls unevenly, close up | flat, as before |
+| Low cloud at Lookout | the tiny cumulus are volumetric too | as PC High | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
+| Inside a cloud | the volumetric cloud closes in, still an even grey | the volumetric cloud itself closes in | the view goes white with distance | the simple puffs, as before |
 
 **Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with their base at about 6,000 ft and a shadow (PC), and on a windy day beside them too. On a computer the base looks uneven, but for the lift it is one height. Torn shreds, and anything lower, mean nothing.
 

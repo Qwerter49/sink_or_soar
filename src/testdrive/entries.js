@@ -166,6 +166,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'max-ghosts',
+      builds: 'Build 720',
+      title: 'Ghosts in the clouds and on the pod',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Go upright and prone again (Space), then fly close past a cloud and roll left and right.',
+      look: 'Does the pod keep a clean outline? Do the cloud edges and the sky behind the wing stay clean?',
+      run: () => air('l7500')
+    },
+    {
       id: 'van-home',
       builds: 'Builds 713, 717',
       title: 'Live in the van',
