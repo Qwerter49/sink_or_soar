@@ -7,7 +7,7 @@ body:
     attributes:
       label: Build
       description: Shown at the bottom of the main menu
-      placeholder: Build 400r
+      placeholder: v1.1.0
     validations:
       required: true
   - type: input

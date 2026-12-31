@@ -2,7 +2,7 @@
    played before; a brand new player never gets it, and it waits while anything else is up (the name, TILT or TOUCH, any other card). WHAT'S NEW
    on the main menu opens it any time.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js (store), util/util.js (SW.FEAT), app/run-state.js (state), ui/menus.js (menuPg).
+   Uses: app/shared.js (store), util/util.js (SW.FEAT), app/run-state.js (state), ui/menus.js (menuPg), app/version.js.
    Used by: testdrive/entries.js. Page: #whatsNew, #btnWhatsNew.
 
    For the next release, change RELEASE only: a new id, and at most six items, the one a player notices first at the top. They have to fit an
@@ -68,6 +68,7 @@ SW.whatsNew = (() => {
       .filter(i => !i.feat || SW.FEAT[i.feat])
       .map(i => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${i.icon}</svg><div><b>${i.title}</b><span>${i.text}</span></div></li>`)
       .join('');
+    if (typeof SW_BUILD.n !== 'number') box.querySelector('.eyebrow').textContent = `VERSION ${SW_BUILD.n}`; // (DEV has no versions)
     box.hidden = false;
     $('btnWhatsNewOk').focus({ preventScroll: true });
   }
@@ -77,7 +78,8 @@ SW.whatsNew = (() => {
     store.set('whatsNewSeen', RELEASE.id);
   }
   // Nothing else up: the home page of the main menu by itself
-  const clear = () => state === 'menu' && menuPg === 'home' && !$('menu').hidden && !document.querySelector('.overlay:not(#menu):not([hidden])');
+  const clear = () =>
+    state === 'menu' && menuPg === 'home' && !$('menu').hidden && !document.querySelector('.overlay:not(#menu):not([hidden])');
   const due = () => store.get('whatsNewSeen') !== RELEASE.id && (!navigator.webdriver || SW.whatsNew.force);
   // Looked for twice a second until it has had its turn, since the cards before it come and go
   const timer = setInterval(() => {

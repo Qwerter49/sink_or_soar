@@ -1,9 +1,10 @@
 # Changelog
 
-Builds are numbered as they are shared. The build in play is shown on the main menu.
+The version or build in play is shown on the main menu. The live game has version numbers since v1.1.0 (build numbers ending in r before that); DEV has build numbers.
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 774: the live game gets version numbers, starting with v1.1.0. DEV keeps its build numbers.
 - DEV Build 773 (DEV only): when you link two devices that both have a career, the one further along is kept, whether it is on the phone or the computer: the one with more mountain flights flown. A soaring rated start’s 25 free flights don’t count. The other is kept under LINK A DEVICE.
 - DEV Build 772: career mode, the third answer to Dusty is now I’M SOARING RATED. You start on a used Falcon with half its sail efficiency left and no upgrades, with a pod harness, a full face helmet, a parachute and a basic vario, and 25 flights in your log. It takes the place of the H3 start of Build 769.
 - DEV Build 771: after an update, a WHAT’S NEW card shows the highlights on one page: the Swiss Alps, Golden Hour, the van, the Tour, aerotow, new wings and the real cliffs. It comes once, only if you have played before, and What’s new at the top of the menu opens it again.

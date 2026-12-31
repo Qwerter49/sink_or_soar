@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 774: production has version numbers (the owner, 2026-12-31); the next release is **v1.1.0**. `SW_BUILD.name` in `src/app/version.js` is what players read, on the main menu, in SEND FEEDBACK and over WHAT’S NEW. Only the type of `SW_BUILD.n` matters to the code (a number is DEV), so a version is as safe as the `r` numbers were; the score server keeps it as text. Nothing to try on DEV, which looks as before.
+
 Build 771: the WHAT’S NEW card (`src/ui/whats-new.js`; test: `npm run whats-new`). The owner asked for a short change log that players see when they first open the new release. It needs no switch: each highlight shows only where its own `SW_FEATURES` switch is on, so a release that leaves a feature out leaves its line out too. Its "Every change" link opens `CHANGELOG.md` on `main`. For a later release, change `RELEASE` in that file (a new id and items). To try: TEST CHANGES, "The WHAT’S NEW card". Claude’s choices, waiting for the owner: the six highlights and their words, and who counts as having played before. Looked at in a headless browser at phone and computer sizes; not on a real phone or controller.
 
 Build 770: the first flight off each Swiss launch follows Lena’s chalk talk (`GUIDE` in `src/modes/career-alps.js`, `src/ui/alps-guide.js`), the van stands at all four (`VANS` in `src/world/worlds/jungfrau-career.js`), and nobody goes to the ramp or behind the tug with a bagged glider, at every site (`setupFirst`). Try: the Swiss ticket step of the playtest run. Not tried: a whole guided flight by hand, a real phone or graphics card. `node tests/alps-guide.cjs`.
@@ -585,7 +587,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `online` only (thermalFallout stays off), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `online` only (thermalFallout stays off), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
