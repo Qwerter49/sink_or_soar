@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 692: career money, from 1,800 simulated careers on the game's own numbers (`OPEN_CLASS`, `SCRAP` and `sellPrice` in `src/modes/career.js`; Greg's card `open` in `src/ui/talk-words.js`; test: `npm run career`). The open class gliders have their own gate, 75 flights and 15 hours, and a glider that needs mending sells for less. Both are Claude's choices; the gate replaces an earlier choice of Claude's (the Litespeed had the Sport 3's gate), no price or pay that the owner set was changed. To try: DEV > the career's DEV page > Hill instructor: the shop should offer the Sport 3 and the Gecko but not the Litespeed, and the goal line should count down to it. Then jump to Open class gliders: Greg's card comes, and the Litespeed and the T3 can be bought. Break a glider of your own and look at its SELL price in the shop.
+
 Build 689 and 690: skipping all the training with a rating (`skipSchool` in `src/modes/career.js`; Dusty's words are `ASK` in `src/scenes/great-day.js` and the mountain card in `src/ui/talk-words.js`; test: `node tests/great-day.cjs`). To try: start the career over, press SKIP or watch the scene, pick I HAVE A RATING, and check that Dusty's mountain briefing comes and then a whole day on the Falcon. Also check the other button still leads to lesson 1. A skipper gets day 4, $145 and the recognition of the four school flights, and nobody is asked to prove the rating. Not tested on a real phone or controller.
 
 Build 685: the rental can't be totaled (`worst` in `src/modes/career.js`). To try: fly the rental into the ground or a tree as hard as you can. The result should say the control frame broke, and the shop should fix it for free.

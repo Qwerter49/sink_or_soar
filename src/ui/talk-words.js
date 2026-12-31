@@ -143,7 +143,14 @@ SW.talkWords = (() => {
         promoted: () =>
           dusty(
             `${C.SENIOR.flights} flights and ${C.SENIOR.air} hours, dude. The school wants you instructing at the training hills, like me.`,
-            `That’s $${C.DAILY.hill} every day now, and work pays $${C.WAGE.hill} an hour. The shop sells you the Sport 3 and the Litespeed too.`
+            `That’s $${C.DAILY.hill} every day now, and work pays $${C.WAGE.hill} an hour. The shop sells you the Sport 3 and the Gecko too.`,
+            `The Litespeed and the T3 wait until ${C.OPEN_CLASS.flights} flights and ${C.OPEN_CLASS.air} hours.`
+          ),
+        open: () =>
+          says(
+            'greg',
+            `${C.OPEN_CLASS.flights} flights and ${C.OPEN_CLASS.air} hours. You’re ready for a topless glider.`,
+            'The shop sells you the Litespeed and the T3 now. Either one flies the open class, and loops.'
           ),
         h1: () =>
           says(
