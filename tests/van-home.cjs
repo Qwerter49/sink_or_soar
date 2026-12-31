@@ -114,6 +114,12 @@ function check(what, ok, got) {
   at = hour();
   await P.wait(10);
   check('the clock runs out here', hour() > at);
+  check('SPEED UP THE DAY is out here', P.shows('#btnDayRush'));
+  at = hour();
+  P.run(`$('btnDayRush').dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} })`);
+  await P.wait(1);
+  P.run(`window.dispatchEvent({ type: 'pointerup', preventDefault() {}, stopPropagation() {} })`);
+  check('...and held, it runs fast', hour() - at > 0.3, hour() - at);
   P.run(`$('btnToVan').click()`);
   await P.wait(1);
   check('TO THE VAN takes you back in', inside());
@@ -126,7 +132,7 @@ function check(what, ok, got) {
     P.run('state'),
     title()
   ]);
-  for (let i = 0; i < 6 && !(s().day > day && inside()); i++) {
+  for (let i = 0; i < 6 && !(s().day > day && inside() && P.run(`state === 'setup'`)); i++) {
     // (on through the results: how you sleep, then the next day)
     P.run(`{
       const rest = !$('careerCard').hidden && $('ccBody').querySelector('[data-act="rest:night"]');

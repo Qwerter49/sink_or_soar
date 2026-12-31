@@ -421,10 +421,10 @@
       order: 65,
       mins: 8,
       phone: true,
-      builds: 'Build 717',
+      builds: 'Builds 717, 759',
       title: 'A whole day out of the van',
-      do: 'Hear the weather, go when it says to fly, fly, land, go back to the van, then END THE DAY from the bed. You wake up in it the next morning.',
-      look: 'Does the day flow? Do you know when to launch? Is there anything you miss, such as a way to make time go by outside?',
+      do: 'Hear the weather, go outside, hold SPEED UP THE DAY until it says to fly, fly, land, go back to the van, then END THE DAY from the bed. You wake up in it the next morning.',
+      look: 'Does the day flow? Do you know when to launch? Is SPEED UP THE DAY easy to find and hold, also on an upright phone?',
       run: () => career('free', s => read(s, ...ALL_CARDS))
     },
     {

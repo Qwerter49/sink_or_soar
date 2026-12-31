@@ -36,7 +36,7 @@ The owner, 2026-12-31: far too many cards as you first get in. So one short card
 
 Outside stay the ramp, the tug, setting up your glider, the storage boxes, the posters and gear at the office, and the other pilots.
 
-Claude's choices, for the owner to change: breakfast and coffee and what they give (`FOOD` in `src/modes/career.js`); the clock stands still in the van; SPEED UP THE DAY is gone in career mode, you rest instead; no driving time to Henson's Gap. Daily flying outside career mode keeps its buttons at the set-up area, and so does a career day at a site without a van.
+Claude's choices, for the owner to change: breakfast and coffee and what they give (`FOOD` in `src/modes/career.js`); the clock stands still in the van; SPEED UP THE DAY stays outside the van in career mode too, beside resting in bed (on a controller: hold X, and B goes into the van); no driving time to Henson's Gap. Daily flying outside career mode keeps its buttons at the set-up area, and so does a career day at a site without a van.
 
 ## A van at another site
 

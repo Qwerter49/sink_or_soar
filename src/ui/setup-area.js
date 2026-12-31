@@ -549,9 +549,9 @@ const setupArea = (() => {
     document.body.classList.toggle('atSetup', atSetup);
     if (box.hidden) return;
     const home = SW.vanHome.on(); // (career mode: the report, the rest and the end of the day are in the van)
-    $('btnWeather').hidden = endBtn.hidden = rushBtn.hidden = home;
+    $('btnWeather').hidden = endBtn.hidden = home;
     vanBtn.hidden = !home;
-    write(vanBtn.lastElementChild, pad.on ? 'X' : coarseUI() ? '' : 'V');
+    write(vanBtn.lastElementChild, pad.on ? 'B' : coarseUI() ? '' : 'V');
     const h = SW.day.hour,
       d = SW.fullDay.info(),
       n = d.flights.length,
@@ -603,7 +603,7 @@ const setupArea = (() => {
     if (e.repeat || typing(e)) return;
     if (state === 'setup' && SW.vanHome.inside()) return;
     if (state === 'setup' && e.code === 'KeyV') SW.vanHome.enter();
-    else if (state === 'setup' && e.code === 'KeyF') hold('key', !SW.vanHome.on());
+    else if (state === 'setup' && e.code === 'KeyF') hold('key', true);
     else if (state === 'setup' && e.code === 'KeyE') SW.setupShop.close() || askEnd();
     else if (state === 'setup' && e.code === 'KeyL') toTow();
     else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
@@ -614,13 +614,13 @@ const setupArea = (() => {
   });
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
   document.addEventListener('visibilitychange', () => held.clear());
-  // The controller here: A to the ramp, hold X, B (twice) ends the day, Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
+  // The controller here: A to the ramp, hold X, B (twice) ends the day (with the van: B goes into it), Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
-    if (SW.vanHome.on() && pressed[2]) return SW.vanHome.enter();
-    hold('pad', down(2) && !SW.vanHome.on());
+    hold('pad', down(2));
     if (pressed[0]) ramp();
     if (pressed[5]) toTow();
-    if (pressed[1]) SW.setupShop.close() || askEnd();
+    // (where you live in the van, B goes in: the day is ended in there)
+    if (pressed[1]) SW.setupShop.close() || (SW.vanHome.on() ? SW.vanHome.enter() : askEnd());
     if (pressed[3]) gliderBoxes.press();
   }
   return {
