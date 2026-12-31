@@ -2391,6 +2391,107 @@ body.bar2.coarse #h2R {
     aspect-ratio: 16 / 9;
   }
 }
+
+/* The flight in to Switzerland (src/scenes/alps-arrival.js): dark bars, the name of the peak in the picture, SKIP */
+#arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#arrival[hidden] {
+  display: none;
+}
+#arrivalBars {
+  position: absolute;
+  inset: 0;
+  border: solid #000;
+  border-width: 7vh 0;
+}
+#arrivalDark {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+#arrivalName {
+  position: absolute;
+  left: calc(5vw + var(--sal));
+  bottom: 12vh;
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(8, 16, 40, 0.7);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+}
+#arrivalName.on {
+  opacity: 1;
+  transform: none;
+}
+#arrivalName b {
+  display: block;
+  font:
+    700 min(13vw, 84px) / 1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+#arrivalName span {
+  font:
+    500 min(4.6vw, 22px) / 1.4 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+#btnArrivalSkip {
+  position: absolute;
+  z-index: 1;
+  right: calc(14px + var(--sar));
+  bottom: calc(10px + var(--sab));
+  padding: 8px 14px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+/* The trip to the Alps in career mode (src/ui/career-alps-ui.js): Lena's postcard, the boarding card, the table of the Jungfrau Cup */
+#careerCard .postcard {
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1.5deg);
+  object-fit: cover;
+}
+.boarding {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 6px 0 12px;
+  padding: 12px 8px;
+  border: 2px dashed currentColor;
+  border-radius: 10px;
+}
+.boarding p {
+  display: grid;
+  margin: 0;
+  text-align: center;
+}
+.boarding b {
+  font-size: 40px;
+  line-height: 1;
+}
+.boarding i {
+  font-size: 34px;
+  font-style: normal;
+}
+#careerCard .cupTable {
+  width: 100%;
+}
+#careerCard .cupTable .you td {
+  font-weight: 700;
+  background: rgba(192, 80, 44, 0.16);
+}
 /* The van (src/ui/van-home.js): a small card with the day, a tag on each thing you can use, and a line at the bottom with the way out. The view is dragged between them. */
 #simulator #van.overlay {
   z-index: 3;

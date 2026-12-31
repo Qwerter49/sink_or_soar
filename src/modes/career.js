@@ -12,6 +12,8 @@
                             it only once you have put a new sail on
      Henson's Gap           after HENSONS's flights a membership (paid once) lets you fly a day there instead of at Lookout: you pick at the start of a
                             day, or at the set-up area until your first flight. Events are flown at Lookout. Behind SW_FEATURES.hensonsCareer
+     The Swiss Alps         a trip that opens some flights after your first Sport 3 or Gecko: a ticket, three launches, tasks and a Cup of their own
+                            (modes/career-alps.js, docs/ALPS-TRIP.md). While you are there only that file's tasks and events count. Behind SW_FEATURES.alpsCareer
      Payment plans          half now and the rest by the day, one at a time (PLAN).
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
@@ -31,7 +33,7 @@
      career      see fresh()
      callsign    the pilot's name (ui/scoreboard-ui.js). Not part of the career: starting it again keeps it
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
-   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
+   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, modes/career-alps.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
    Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
      sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
@@ -136,15 +138,22 @@
 
   /* ---------- Sites ---------- */
   const HENSONS = { flights: 20, price: 100 }; // flights behind you, and $ once
-  const mountain = site => site === 'lookout' || site === 'hensons';
+  const Alps = SW.careerAlps,
+    mountain = site => site === 'lookout' || site === 'hensons' || Alps.isSite(site),
+    abroad = s => daily(s) && Alps.there(s);
   const sitesOpen = s =>
     !!(window.SW_FEATURES || {}).hensonsCareer && daily(s) && !(s.event && !s.event.over) && (!!s.hensons || s.flights >= HENSONS.flights);
   // Where the day is flown
-  const siteOf = s => (s.site === 'hensons' && s.hensons && sitesOpen(s) ? 'hensons' : 'lookout');
+  const siteOf = s => (abroad(s) ? Alps.siteOf(s) : s.site === 'hensons' && s.hensons && sitesOpen(s) ? 'hensons' : 'lookout');
   // May you still go to the other site today? Until your first flight of the day
-  const siteOpen = s => sitesOpen(s) && s.flew !== s.day;
+  const siteOpen = s => s.flew !== s.day && (abroad(s) ? !Alps.cupOn(s) : sitesOpen(s) || tripOpen(s));
+  const tripOpen = s => daily(s) && !(s.event && !s.event.over) && Alps.invited(s);
   // Is the day to start with the question? Once a day for a member, and once to tell you about it
-  const sitePickDue = s => siteOpen(s) && s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons);
+  const sitePickDue = s =>
+    siteOpen(s) &&
+    (abroad(s)
+      ? Alps.of(s).siteDay !== s.day && Alps.tasksDone(s) >= Alps.RULE.tasks
+      : s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons));
   const joinHensons = () =>
     change(s => {
       if (s.hensons || !sitesOpen(s) || s.money < HENSONS.price) return false;
@@ -154,9 +163,25 @@
     });
   const pickSite = site =>
     change(s => {
+      if (abroad(s)) {
+        const a = Alps.of(s);
+        if (Alps.open(s, site)) a.site = site;
+        a.siteDay = s.day;
+        return;
+      }
       s.site = site === 'hensons' && s.hensons ? 'hensons' : 'lookout';
       s.siteDay = s.day;
       s.seen.hensons = 1;
+    });
+
+  // To Switzerland or home again: you land the next morning, rested. Returns whether you went
+  const travel = out =>
+    change(s => {
+      if (!daily(s) || (s.event && !s.event.over) || !Alps.travel(s, out)) return false;
+      nextDay(s);
+      s.energy = Math.min(ENERGY.most, s.energy + REST.sleep);
+      s.night = false;
+      return true;
     });
 
   /* ---------- Energy ---------- */
@@ -183,6 +208,7 @@
   // The day is over. How you rest is picked before the next one (restPicks); a night nobody was asked about was an ordinary one
   function dayPasses(s) {
     if (s.night) recover(s, 'night');
+    Alps.closeDay(s, earn); // (a day of the Jungfrau Cup is scored)
     nextDay(s);
     s.night = true;
   }
@@ -194,7 +220,7 @@
     const { site, event } = next();
     if (event && event !== 'wing') return [];
     return Object.keys(REST)
-      .filter(how => how === 'night' || (how === 'sleep' ? mountain(site) : !event))
+      .filter(how => how === 'night' || (how === 'sleep' ? mountain(site) : !event && !Alps.cupOn(s)))
       .map(how => ({ how, energy: Math.min(ENERGY.most, s.energy + REST[how]) }));
   }
   const rest = how => read().night && change(s => recover(s, how));
@@ -354,6 +380,8 @@
     ate: null, // what you had from its stove: { day, eggs: 1, coffee: 1 }
     course: null, // the course picked among the open tasks
     hensons: 0, // 1: a member at Henson's Gap
+    hensonsFlights: 0, // flown there
+    alps: Alps.fresh(), // the trip to the Swiss Alps (modes/career-alps.js)
     site: 'lookout', // where you fly your days
     siteDay: 0, // the day you last picked it on
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
@@ -492,6 +520,7 @@
     const T = SW.careerTasks,
       step = STEPS[s.step];
     if (s.event || step.lessons) return [];
+    if (abroad(s)) return Alps.todo(s);
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
     // After Greg's talk the training hills come first: no other XC task until you have landed there
     if (s.seen.xc && !s.done.hills && siteOf(s) === 'lookout') return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
@@ -574,7 +603,10 @@
       ...at,
       glider: WINGS[s.fly].GL,
       daily: true,
-      title: `Flight ${s.flights + 1}${at.site === 'hensons' ? ' at Henson\u2019s Gap' : ''}`,
+      title:
+        Alps.cupOn(s) && abroad(s)
+          ? `${Alps.CUP.name}, day ${Alps.of(s).cup.days.length + 1} of ${Alps.CUP.days}, ${Alps.SITES[at.site].name}`
+          : `Flight ${s.flights + 1}${at.site === 'hensons' ? ' at Henson\u2019s Gap' : abroad(s) ? `, ${Alps.SITES[at.site].name}` : ''}`,
       task: s.flights >= FREE_AT ? '' : task ? task.text : 'You have done all the school tasks. Fly as you like.'
     };
   }
@@ -643,6 +675,7 @@
   const OUT_M = 1.3;
   function landedOut() {
     if (!current || !mountain(current.site) || SW.xc.reachedGoal || !landArea()) return false;
+    if (Alps.isSite(current.site)) return !Alps.fieldAt(S.pos.x, S.pos.z); // (either valley's field will do)
     return E.world.lzM(S.pos.x, S.pos.z) > OUT_M;
   }
   const ON_GROUND = ['ground', 'belly', 'whack', 'balloon', 'lawndart']; // crashes that are a bad landing
@@ -695,6 +728,8 @@
       notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flew = s.day;
       s.flights++;
+      if (current.site === 'hensons') s.hensonsFlights++;
+      if (Alps.isSite(current.site)) Alps.of(s).flights++;
       if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
       s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
@@ -729,6 +764,7 @@
       s.done[t.key] = 1;
       notes.push(`${t.name}: done, $${t.pay}.`);
     }
+    if (f.air > 0 && abroad(s) && Alps.cupOn(s)) notes.push(Alps.cupFlight(s, f));
     let signed = '';
     // Your sponsor: not on a school flight, nor one the instructor flew part of
     if (f.air > 0 && f.landed && !ferried && (current.daily || current.event)) {
@@ -785,7 +821,7 @@
         notes.push('You were seen flying over the ridge without a parachute. You are grounded until you buy one.');
       }
       const school = tasks.filter(t => !FIRST_AERO.includes(t.key)); // (the wingovers on top can wait: no 'not yet' for them)
-      if (!step.tasks && !s.event && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
+      if (!step.tasks && !s.event && !abroad(s) && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
     }
     const toPlan = wasLate - ((s.plan && s.plan.late) || 0);
     if (toPlan > 0) notes.push(`$${toPlan} of your pay went to your payment plan.`);
@@ -1300,6 +1336,7 @@
       delete s.wings[s.fly];
     }
     s.fly = k;
+    Alps.got(s, k);
     s.boxes = was;
     s.boxes = boxesOf(s);
   }
@@ -1326,7 +1363,10 @@
     return w.broken >= TOTAL || (!!(w.broken || w.torn) && s.money < fixPrice(s, s.fly) + tearPrice(s, s.fly));
   }
   // May you take glider k now? In an event: only the school's when it is due, and from it back to the one you entered with (s.event.own)
-  const mayFly = (s, k) => (!inEvent(s) ? owns(s, k) : s.fly !== k && (k === 'school' ? rentalDue(s) : k === s.event.own && owns(s, k)));
+  // On a day of the Jungfrau Cup: one of the class you entered in
+  const cupWing = (s, k) => !Alps.cupOn(s) || (Alps.bigWing(k) && openWing(k) === (Alps.of(s).cup.cls === 'open'));
+  const mayFly = (s, k) =>
+    !inEvent(s) ? cupWing(s, k) && owns(s, k) : s.fly !== k && (k === 'school' ? rentalDue(s) : k === s.event.own && owns(s, k));
   const flyWith = k =>
     change(s => {
       if (!mayFly(s, k)) return false;
@@ -1343,7 +1383,7 @@
   // Sell glider k; if you fly it you go on with the best one you have left, or the school's. Returns what you got for it
   function sell(k) {
     return change(s => {
-      const price = inEvent(s) ? 0 : sellPrice(s, k);
+      const price = inEvent(s) || Alps.cupOn(s) ? 0 : sellPrice(s, k);
       if (!price) return 0;
       s.money += price;
       s.boxes = boxesOf(s); // (the others stay in theirs)
@@ -1371,6 +1411,7 @@
   // The big jobs of a day: [{ key, from, to }], the hours between which each can be taken
   function drawGigs() {
     const list = [];
+    if (abroad(look())) return list; // (they are jobs at home)
     for (const part of GIG.from) {
       const from = between(part),
         fits = Object.keys(GIGS).filter(k => from + GIG.open[0] + GIGS[k].hours <= WORK_TO && !list.some(g => g.key === k));
@@ -1434,7 +1475,8 @@
       if (daily(s)) return 'land on your feet to finish Falcon training';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
-    if (s.seen.xc && !s.done.hills && !s.event) return 'fly to the training hills, 5 miles south-west, and land there';
+    if (s.seen.xc && !s.done.hills && !s.event && !abroad(s)) return 'fly to the training hills, 5 miles south-west, and land there';
+    if (abroad(s)) return Alps.goal(s);
     if (s.event && !s.event.over) {
       if (s.event.kind !== 'wing') return 'win the competition';
       return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
@@ -1449,6 +1491,8 @@
       [!s.kit.helmet, 'a full face helmet'],
       [!s.kit.chute, 'a parachute']
     ].filter(([no]) => no);
+    const trip = Alps.goalHome(s);
+    if (trip && !lacks.length) return trip;
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
     // What is still to fly for a gate (SPORT_CLASS, SENIOR, OPEN_CLASS), in words
     const lacking = gate => {
@@ -1483,6 +1527,10 @@
     const s = read();
     if (!daily(s) || s.event) return [];
     const list = [];
+    if (abroad(s)) {
+      const cup = Alps.cupOffer(s);
+      return cup ? [{ kind: 'cup', ...cup }] : [];
+    }
     const missing = kind =>
       !eventWing(s, kind)
         ? kind === 'open'
@@ -1515,6 +1563,11 @@
   function enter(kind) {
     const e = events().find(q => q.kind === kind);
     if (!e || e.why) return false;
+    if (kind === 'cup')
+      return change(s => {
+        dayPasses(s);
+        return Alps.enter(s);
+      });
     change(s => {
       s.money -= e.price;
       s.fly = eventWing(s, kind);
@@ -1566,7 +1619,7 @@
   /* ---------- The other pilots of a day ---------- */
   // Who flies on a day of daily flying (src/modes/day-rivals.js): midday, once you may fly at midday yourself; aero, once their crew came over. null: nobody
   function company() {
-    if (!current || !current.daily) return null; // (in daily flying there are always the beginners)
+    if (!current || !current.daily || Alps.isSite(current.site)) return null; // (in daily flying there are always the beginners)
     const s = look(),
       midday = !limitsOf(s) && fullKit(s),
       aero = s.flights >= CREW_AT;
@@ -1611,11 +1664,19 @@
     ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
     ['comps', compsOpen],
     ['promoted', s => daily(s) && senior(s)],
-    ['open', s => daily(s) && advanced(s) && !ownsRx(s)] // (Greg: the open class gliders are for sale)
+    ['open', s => daily(s) && advanced(s) && !ownsRx(s)], // (Greg: the open class gliders are for sale)
+    ['alps', s => daily(s) && Alps.invited(s)] // (Greg brings Lena's postcard)
+  ];
+  // Over there only Lena talks
+  const ALPS_CARDS = [
+    ['alpsHello', () => true],
+    ['alpsRidge', s => Alps.open(s, 'mannlichen')],
+    ['alpsSummit', s => Alps.open(s, 'schilthorn')],
+    ['alpsCup', s => Alps.cupOpen(s)]
   ];
   function card() {
     const s = read(),
-      due = s.event && !s.event.over ? null : CARDS.find(([key, when]) => !s.seen[key] && when(s));
+      due = s.event && !s.event.over ? null : (abroad(s) ? ALPS_CARDS : CARDS).find(([key, when]) => !s.seen[key] && when(s));
     return due ? due[0] : null;
   }
 
@@ -1642,6 +1703,11 @@
   // name, and what the save is there. Cards from before it count as read; the ones it is about still come up
   const RICH = { kit: { pod: 1, helmet: 1, chute: 1, vario: 1 }, money: 500 },
     ownFalcon = () => ({ school: { h: 0, broken: 0 }, falcon: withParts('falcon') });
+  const ALPS_AT = {
+      ...{ step: 4, day: 45, flights: 40, hensonsFlights: 6, air: SPORT_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 44 },
+      hensons: 1
+    },
+    ALPS_IN = { from: 28, there: 1, trips: 1, siteDay: 45 };
   const STAGES = [
     ['start', 'The welcome card', {}],
     ['h1', 'H1, the big hill', { lesson: 1 }],
@@ -1663,6 +1729,18 @@
       'open',
       'Open class gliders',
       { step: 4, day: 50, flights: OPEN_CLASS.flights, air: OPEN_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 49 }
+    ],
+    ['alps', 'The Swiss Alps: invited', { ...ALPS_AT }],
+    ['alpsDay', 'In Mürren', { ...ALPS_AT, alps: { ...Alps.fresh(), ...ALPS_IN } }],
+    [
+      'alpsCup',
+      'The Jungfrau Cup',
+      {
+        ...ALPS_AT,
+        done: Object.fromEntries(Alps.TASKS.slice(0, Alps.RULE.cup).map(t => [t.key, 1])),
+        alps: { ...Alps.fresh(), ...ALPS_IN },
+        alpsCup: 1
+      }
     ]
   ];
   // The first of CARDS that is still to be read there
@@ -1683,13 +1761,29 @@
     weekend: 'weekend',
     comps: 'xc', // (Greg on cross-country, then the comps card)
     promoted: 'promoted',
-    open: 'open'
+    open: 'open',
+    alps: 'alps',
+    alpsDay: 'alps',
+    alpsCup: 'alps'
   };
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
       s = { ...fresh(), ...JSON.parse(JSON.stringify(at)) };
     s.falconFlights = Math.max(0, s.flights - 2);
     if (s.flights >= FREE_AT) Object.assign(s, JSON.parse(JSON.stringify(RICH)), { wings: ownFalcon(), fly: 'falcon' });
+    if (key.startsWith('alps')) {
+      Object.assign(s, { money: 800, wings: { ...ownFalcon(), sport: withParts('sport') }, fly: 'sport' });
+      s.kit.nav = 1;
+      s.done.hills = 1;
+      if (key !== 'alps') s.seen.alps = 1;
+      if (s.alpsCup) {
+        for (const card of ['alpsHello', 'alpsRidge']) s.seen[card] = 1;
+        const [course] = Object.keys(Alps.SITES).flatMap(site => Alps.all().filter(t => t.course && t.site === site));
+        if (course) s.done[course.key] = 1;
+        s.alps.arrived = 1;
+        delete s.alpsCup;
+      }
+    }
     const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
     for (const [card] of CARDS.slice(0, due)) if (card !== 'monkey') s.seen[card] = 1; // (Joe still tells you, after your third wingover)
     const { SCHOOL, GUIDED } = SW.careerTasks;
@@ -1746,6 +1840,13 @@
     sitePickDue: () => sitePickDue(look()),
     joinHensons,
     pickSite,
+    travel,
+    // Are you in the Swiss Alps (modes/career-alps.js)?
+    abroad: () => abroad(look()),
+    alpsOf: () => Alps.of(look()),
+    tripOpen: () => tripOpen(look()),
+    seenArrival: () => change(s => (Alps.of(s).arrived = Alps.of(s).trips)),
+    cupRead: () => change(s => Alps.read(s)),
     site: () => siteOf(look()),
     PHOTO_PAY,
     discover,

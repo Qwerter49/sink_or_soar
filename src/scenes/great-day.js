@@ -537,7 +537,7 @@ SW.greatDay = (() => {
   window.addEventListener(
     'keydown',
     e => {
-      if (state !== 'show') return;
+      if (state !== 'show' || page.hidden) return;
       e.stopImmediatePropagation();
       if (e.code === 'Escape') close();
     },
@@ -552,7 +552,7 @@ SW.greatDay = (() => {
     // The controller, once a picture (input/devices.js): B or Start is the button in the corner; A is the one on a card. On the last card the D-pad moves
     // between its buttons and X shows it all again
     pad(press) {
-      if (state !== 'show') return false;
+      if (state !== 'show' || page.hidden) return false;
       if (press[1] || press[9]) close();
       else if (!$('showTalk').hidden) {
         if (press[0]) begins();

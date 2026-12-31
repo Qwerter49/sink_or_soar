@@ -547,6 +547,12 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu [data-world='hills'] {
   --site: url(pictures/rack-hills.svg);
 }
+#menu :is([data-world='murren'], [data-world='schilthorn'], [data-world='mannlichen']) {
+  --site: url(pictures/rack-alps.svg);
+}
+#menu [data-world='paradise'] {
+  --site: url(pictures/rack-florida.svg);
+}
 @media (min-width: 900px) and (min-height: 520px) {
   html.jBook #menu #menuCard .jLeaf[data-page='site'] {
     column-count: 1;

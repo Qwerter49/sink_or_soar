@@ -5,7 +5,7 @@
    How it works: each place is a sprite of its name (a peak or a pass with its height, in the units of the settings) that keeps its
    size on the screen however far off it is. SHOW says from how far a kind of place is named: the famous peaks from anywhere on the
    map, a hamlet only from near, so that the view stays clean. A name fades out when the pilot comes close to its place (NEAR), and
-   a mountain in front hides the names behind it.
+   a mountain in front hides the names behind it. Two names never lie over each other: the lesser one waits (before, below).
    Off in the menu, in photos and recordings (SW.labels: modes/clips.js) and with the setting "Place names and landing pointer"
    (index.html: optNames in the settings, optNames2 in the pause menu), which this file keeps (store 'mapNames', on unless switched
    off) and shows only on a map that has places.
@@ -109,6 +109,21 @@
     c.lineWidth = 4;
     c.stroke();
     c.fill();
+    return (wn + wh) / W; // how much of the canvas the words fill
+  }
+
+  /* Names never lie over each other: the first in this order keeps its place, the others fade out until there is room */
+  const FIRST = ['peak', 'village', 'pass', 'falls'],
+    before = (a, b) => a.p.rank - b.p.rank || FIRST.indexOf(a.p.kind) - FIRST.indexOf(b.p.kind) || b.p.y - a.p.y,
+    GAP = 6, // px between two names
+    FADE = 0.08; // of a name, a picture
+  // Is there ground between the camera at c and the foot of a name?
+  function behind(height, c, foot) {
+    for (let k = 1; k < 40; k++) {
+      const t = (k / 40) ** 1.5; // (closer steps near the camera)
+      if (height(c.x + (foot.x - c.x) * t, c.z + (foot.z - c.z) * t) > c.y + (foot.y - c.y) * t) return true;
+    }
+    return false;
   }
 
   let mine = []; // the materials of the last build's names (SW.labels keeps them for modes/clips.js)
@@ -116,14 +131,18 @@
   function make(api, opts) {
     const { THREE } = api,
       grp = new THREE.Group(),
-      cp = new THREE.Vector3();
+      cp = new THREE.Vector3(),
+      at = new THREE.Vector3(),
+      taken = [];
+    let turn = 0;
     SW.labels = (SW.labels || []).filter(m => !mine.includes(m));
     mine = [];
     wire();
     let unit = feet();
     const names = opts.places.map(p => {
       const s = SHOW[p.kind][p.rank - 1],
-        tex = api.canvasTex(W, H, c => draw(c, p, s.ink), true),
+        n = { p, s, wide: 0.5, room: 0, hid: false },
+        tex = api.canvasTex(W, H, c => (n.wide = draw(c, p, s.ink) || 0.5), true),
         mat = new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false, transparent: true, sizeAttenuation: false }),
         sp = new THREE.Sprite(mat);
       sp.center.set(0.5, 0); // (it stands on its mark)
@@ -133,29 +152,50 @@
       grp.add(sp);
       mine.push(mat);
       SW.labels.push(mat);
-      return { p, s, sp, tex };
+      return Object.assign(n, { sp, tex });
     });
+    names.sort(before);
     api.add(grp);
     const each = () => {
       if (unit !== feet()) {
         // the heights in the other units
         unit = feet();
         for (const n of names) {
-          draw(n.tex.image.getContext('2d'), n.p, n.s.ink);
+          n.wide = draw(n.tex.image.getContext('2d'), n.p, n.s.ink) || 0.5;
           n.tex.needsUpdate = true;
         }
       }
-      const shown = on && typeof state === 'string' && state !== 'menu',
+      const shown = on && !(SW.golden && SW.golden.active) && typeof state === 'string' && !['menu', 'show'].includes(state), // (show: a scene, which has its own words)
         tall = typeof innerHeight === 'number' && innerHeight > 0 ? innerHeight : 900,
         // a sprite that keeps its size on the screen is as tall as its scale times the half height of the view at 1 m
         px = ((2 * Math.tan((api.camera.fov * Math.PI) / 360)) / tall) * PX * clamp(tall / 900, FIT[0], FIT[1]);
       api.camera.getWorldPosition(cp);
+      // (which names a mountain hides: three are looked at in each picture)
+      for (let i = 0; i < 3 && names.length; i++) {
+        const n = names[turn++ % names.length];
+        n.hid = behind(opts.height, cp, n.sp.position);
+      }
+      taken.length = 0;
+      const wideView = typeof innerWidth === 'number' && innerWidth > 0 ? innerWidth : 1600;
       for (const n of names) {
         const d = cp.distanceTo(n.sp.position),
-          a = shown ? smooth(n.s.gone, n.s.full, d) * smooth(NEAR[0], NEAR[1], d) : 0;
-        n.sp.visible = a > 0.02;
+          a = shown && !n.hid ? smooth(n.s.gone, n.s.full, d) * smooth(NEAR[0], NEAR[1], d) : 0;
+        let free = false;
+        if (a > 0.02) {
+          at.copy(n.sp.position).project(api.camera);
+          const h = PX * clamp(tall / 900, FIT[0], FIT[1]) * n.s.k,
+            w = (h * W * n.wide) / H + GAP,
+            x = ((at.x + 1) / 2) * wideView,
+            y = ((1 - at.y) / 2) * tall;
+          // (seen: in front of the camera and on the screen)
+          free = at.z < 1 && !taken.some(q => Math.abs(q.x - x) < (q.w + w) / 2 && y - h < q.y && q.y - q.h < y);
+          if (free && x > -w && x < wideView + w) taken.push({ x, y, w, h });
+        }
+        n.room = clamp(n.room + (free ? FADE : -FADE), 0, 1);
+        const seen = a * n.room;
+        n.sp.visible = seen > 0.02;
         if (!n.sp.visible) continue;
-        n.sp.material.opacity = a;
+        n.sp.material.opacity = seen;
         n.sp.scale.set((px * n.s.k * W) / H, px * n.s.k, 1);
       }
     };

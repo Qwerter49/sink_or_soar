@@ -19,7 +19,7 @@ metres above sea level. The map reaches 20,480 m to each side.
 | --- | --- | --- | --- |
 | Mürren's launch, Wurmegg | -5,567 | 3,798 | 1,705 |
 | The Schilthorn's launch | -9,588 | 3,715 | 2,963 |
-| Männlichen's launch | -1,469 | -2,884 | 2,249 |
+| Männlichen's launch | -1,386 | -2,560 | 2,215 |
 | The landing field at Stechelberg | -4,442 | 3,802 | 859 |
 | The landing field at Grindelwald Grund | 5,310 | -3,290 | 952 |
 | Lauterbrunnen | -3,940 | -334 | 785 |
@@ -75,11 +75,31 @@ the sun. There are three:
 | --- | --- | --- | --- | --- |
 | `murren` | the meadow of Wurmegg above Mürren, 1,705 m: a slope of 22 degrees, 650 m back from the lip of the wall | east, 90 | Stechelberg, beside the Schilthorn cable car's valley station, 859 m | 846 m |
 | `schilthorn` | the scree 18 m off the summit, 2,963 m, where it falls 33 degrees | east-south-east, 118: the Jungfrau a little left of ahead | Stechelberg | 2,104 m |
-| `mannlichen` | the east meadow under the gondola station, 2,249 m | east, 100: the Wetterhorn ahead, the Eiger's north face to the right | the meadow at Grindelwald Grund, 952 m, 6.8 km out | 1,297 m |
+| `mannlichen` | the east edge of the flat top by the chairlift's upper station, 2,215 m, where the meadow begins to fall (19 degrees) | east, 100: the Wetterhorn ahead, the Eiger's north face to the right | the meadow at Grindelwald Grund, 952 m, 6.7 km out | 1,263 m |
 
-These are the real launches and landing fields, from the Swiss federation's site boards and the local clubs (the research is in the
-project thread of 2026-12-31): all three launches are slopes that a pilot runs down, used in the morning while the sun is on the east
-faces. A launch has no deck: `start.runLen` (12 m) is a run on the ground as it is, and `tests/jungfrau.cjs` checks that the slope along
+These are real launches and landing fields: all three launches are slopes that a pilot runs down, used in the morning while the sun is
+on the east faces. How real each is, checked on 2026-12-31 against the Swiss federation's boards for Lauterbrunnen and Grindelwald,
+OpenStreetMap's free-flight points, the site guides paraglidingmap.com and flyappi.org and the Interlaken hang gliding club's list:
+
+- **Mürren, Wurmegg: confirmed.** The federation's board gives 46.5563, 7.8877 and 1,720 m; the map's launch is 10 m from that point
+  (6 m from OpenStreetMap's). A small meadow by a barn, flown while the Schiltgrat ski lift does not run, tandems first, no speed
+  flying, no launch under the cable car's cables.
+- **Schilthorn: partly.** A site guide describes an east start 30 m from the summit station, "directly after the last cable car
+  mast", narrow and stony: that is the map's. The federation's board marks another spot: 46.5583, 7.8327 at 2,940 m (-9,782 / 3,589
+  on the map, 230 m along the west ridge), steep and stony, partly covered with mats, room for one glider, to be flown only in a light
+  south-east to south-west wind. From it a pilot runs down to the south-west, away from the Jungfrau; the map does not have it.
+- **Männlichen: partly.** No source gives coordinates, and the federation's board for Grindelwald lists only First. A site guide puts
+  the marked east launch below the upper station of the ski lift, open May to November, and forbids a launch to the east from the
+  ridge between the lift and the summit. Until 2026-12-31 the map's launch stood on that ridge (-1,469 / -2,884, 2,249 m); it was
+  moved 330 m south to the edge of the flat top, 50 m from the upper station of the chairlift from the Grindelwald side (my reading of
+  which lift is meant: it is the one nearest the summit).
+- **None has a ramp, and no source lists hang gliders at any of them.** They are paragliding launches on the natural slope
+  (OpenStreetMap marks First and the Grund field "hang gliding: no"). The region's hang gliding is at Interlaken, 3 to 6 km past the
+  north edge of the flying area and on the map's ground: Amisbühl above Beatenberg (1,300 m, a lane for hang gliders and tandems),
+  Luegibrüggli (1,050 m), the Niederhorn (1,950 m, with the only hang glider ramp found: "Deltarampe offen" in the club's list) and
+  the landing field at Lehn.
+
+A launch has no deck: `start.runLen` (12 m) is a run on the ground as it is, and `tests/jungfrau.cjs` checks that the slope along
 the run is between 1 and 39 degrees, that no woods stand on the line and that the ground is 12 m lower at 40 m and 40 m lower at 150 m
 past the run. The federation's point for the Grund field lies at the foot of a slope on this ground, so the field's middle is 100 m
 south of it, on the flat of the valley floor. `furnish()` puts a windsock beside each run and one at each field.
@@ -222,10 +242,10 @@ crossed over the top. Every launch has "Three giants": over the Eiger, the Mönc
 | Schilthorn | Waterfall wall | Mürren, Staubbach falls | 11.9 | sport | 20 |
 | Schilthorn | Across to Männlichen | Männlichen, Kleine Scheidegg | 20.0 | open | 40 |
 | Schilthorn | Three giants | Jungfrau, Mönch, Eiger summits | 24.1 | open | 95 |
-| Männlichen | Eiger north wall | Kleine Scheidegg, the foot of the north wall | 11.1 | sport | 30 |
+| Männlichen | Eiger north wall | Kleine Scheidegg, the foot of the north wall | 10.8 | sport | 30 |
 | Männlichen | Grindelwald valley | Grindelwald, Pfingstegg | 11.3 | sport | 25 |
-| Männlichen | Schilthorn and back | Schilthorn, Kleine Scheidegg | 27.1 | open | 55 |
-| Männlichen | Three giants | Eiger, Mönch, Jungfrau summits | 22.8 | open | 80 |
+| Männlichen | Schilthorn and back | Schilthorn, Kleine Scheidegg | 27.0 | open | 55 |
+| Männlichen | Three giants | Eiger, Mönch, Jungfrau summits | 22.6 | open | 80 |
 
 They follow what pilots fly there: the tandem flights down the waterfall wall, the morning flights off the Schilthorn and Männlichen,
 the Swiss league's tasks round Grindelwald, and the flights over the three peaks on the summer's best days. In the data each task has
@@ -297,7 +317,11 @@ On 2026-12-31, after the slope launches, the tasks, the weather and the names (c
 on High took off, flew and landed from all three launches, and the launches were looked at (Männlichen was flown to the Grund field
 before its middle moved 100 m). After the weather only four views of the sky on High were looked at: cumulus over the high peaks, the
 valleys blue. **Not looked at in a browser**: the names, the marker to the landing field, the setting, the credit line, the task
-cylinders and the HUD on a task, the windsocks at the fields, and the sky on Low, Ultra and Max. The PC crashed twice that evening
+cylinders and the HUD on a task, the windsocks at the fields, and the sky on Low, Ultra and Max.
+
+On 2026-12-31, after the Männlichen launch moved to the lift station (see "How real each is" above): `npm run check`,
+`tests/jungfrau.cjs` and `tests/phone-menu.cjs` passed, and the test pilot flew all twelve tasks to goal on their class gliders in one
+run (Männlichen's in 38, 44, 78 and 92 minutes). The new launch was **not looked at in a browser**. The PC crashed twice that evening
 under several sessions' graphics tests, and the browser runs were stopped.
 
 ## Still to do
@@ -313,7 +337,8 @@ under several sessions' graphics tests, and the browser runs were stopped.
   churches, hotels, the railways and the cable cars in the villages.
 - Past the 41 km square there is no ground. From 3,600 m over the flying area the haze hides the edge (views `edge` and `west`), but a
   flight of 15 km to the north or west reaches it.
-- More sites on the same map: the Jungfraujoch, First above Grindelwald.
+- More sites on the same map: the Jungfraujoch, First above Grindelwald; the federation's own spot on the Schilthorn's west ridge; and,
+  with the flying area widened to the north-west, the real hang gliding launches of Interlaken (the Niederhorn's ramp, Amisbühl).
 - The woods' sheet of treetops still has ragged edges from 650 m to 3 km on Low and High (its cells are 25 m there).
 - On Max a far wall is smooth grey: the picture it is painted from has no beds at that distance.
 - Not tried: a real phone (its build runs in Node only, and `--phone` of the play-test does not reach it: the test's page asks for

@@ -491,8 +491,8 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout, and on a career day at Henson's Gap...
-    offered: () => typeof mode !== 'undefined' && mode === MODE && (worldKey === SITE || (school() && worldKey === 'hensons')),
+    // It exists in free flight at Lookout, and on a career day at Henson's Gap or in the Swiss Alps...
+    offered: () => typeof mode !== 'undefined' && mode === MODE && (worldKey === SITE || (school() && SW.career.mountain(worldKey))),
     // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && (school() ? SW.career.offHours() : ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend

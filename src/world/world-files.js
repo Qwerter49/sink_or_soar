@@ -72,7 +72,8 @@
     'jungfrau-rock.js',
     'jungfrau-villages.js',
     'jungfrau-labels.js',
-    'jungfrau.js'
+    'jungfrau.js',
+    'jungfrau-career.js'
   ].map(f => FOLDER + f);
   // (on DEV only until the owner has flown it: docs/DEV-ONLY.md. The level editor's packer runs this file without the game's switches.)
   if ((SW.FEAT || {}).jungfrau) for (const site of ['murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;

@@ -166,6 +166,47 @@ SW.talkWords = (() => {
             `That’s $${C.DAILY.hill} for every day you fly now, and work pays $${C.WAGE.hill} an hour.`,
             `The Litespeed and the T3 wait until ${C.OPEN_CLASS.flights} flights and ${C.OPEN_CLASS.air} hours.`
           ),
+        alps: () => {
+          const [, second, ...rest] = says(
+            'greg',
+            '',
+            'A postcard came for you. From Switzerland. Lena, a friend of mine from Mürren. I may have told her about you.',
+            '“Greg says you fly well. Here you start at 5,600 feet and look UP at the mountains. Come and see. There is a bed. Lena”',
+            `Straight talk: this is the trip pilots save for. The ticket is $${SW.careerAlps.RULE.price}, there and back, and your gliders ride along.`,
+            'Three launches, real cross-country, and if you earn it, three days of the Jungfrau Cup. Your home hills won’t run away. Buy the ticket any morning: it’s on the map of where to fly.'
+          );
+          rest[0].html = SW.careerAlpsUi.POSTCARD;
+          return [second, ...rest];
+        },
+        alpsHello: () =>
+          SW.career.alpsOf().trips > 1
+            ? says('lena', 'You came back! Your bed is where you left it, and the Eiger too. What do we fly today?')
+            : says(
+                'lena',
+                'Grüezi! I am Lena. Breathe first. Everybody forgets that. That is the Jungfrau in front of you: 13,642 feet.',
+                'You run down this meadow, and then the wall of the valley drops away under you. The landing field is by the cable car station at Stechelberg.',
+                'Things are bigger here than they look. What seems near is three miles away, so keep your height and always know which field you can reach.',
+                'Start with my small tasks: TASKS. A few of them, and I take you to Männlichen, under the north face. And look around: the more places you find, the higher we go.'
+              ),
+        alpsRidge: () =>
+          says(
+            'lena',
+            'Good flying. Now you are ready for Männlichen, the ridge between the two valleys. From there you go under the north face of the Eiger.',
+            'You land on the other side, at Grund by Grindelwald. Pick the launch in the morning, under SITE.'
+          ),
+        alpsSummit: () =>
+          says(
+            'lena',
+            'You know this valley almost as well as I do now. So: the Schilthorn. The summit, 9,700 feet.',
+            'It is short and stony, and there is nearly 7,000 feet of air under it. Run like you mean it. It is under SITE.'
+          ),
+        alpsCup: () =>
+          says(
+            'lena',
+            `${SW.careerAlps.CUP.name}! Three days, a launch and a course each day: Mürren, Männlichen, Schilthorn. Your best flight of each day counts.`,
+            `Eleven of us fly it. Greg is coming over too. $${SW.careerAlps.CUP.entry} to enter, and $${fmtN(SW.careerAlps.CUP.prize[0])} for the winner. On a Litespeed or a T3 you fly the open class.`,
+            'I have won it twice, and I will not go easy on you. Enter under EVENTS.'
+          ),
         sport3: () =>
           dusty(
             `${C.SPORT_CLASS.flights} flights and ${C.SPORT_CLASS.air} hours, man. You’re ready for more wing than a Falcon.`,
@@ -587,6 +628,18 @@ SW.talkWords = (() => {
       `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
     );
   }
+  // After the prize giving of the Jungfrau Cup. place: yours
+  function cupOver(place) {
+    return says(
+      'lena',
+      place === 1
+        ? 'You beat me. In my own valley! I am very angry and very proud. Your name goes on the wall of the hut, next to mine.'
+        : place <= 3
+          ? 'On the podium, in your first mountains. Do you know how many pilots come here for years for that?'
+          : 'You finished the Jungfrau Cup. All three launches, in front of the biggest wall in the Alps. That stays with you.',
+      `Stay as long as you like. The next Cup is in a week. When you miss your own hills, the way home is under SITE.`
+    );
+  }
   // The van you live in, the first day you wake up in it
   const van = () =>
     dusty(
@@ -594,6 +647,7 @@ SW.talkWords = (() => {
       'Sort the day out in there: weather, work, sleep, tasks, your gliders. Then step outside and just fly. The door’s open at any hour.'
     );
   return {
+    cupOver,
     towLesson,
     van,
     afterTow,

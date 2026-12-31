@@ -1,0 +1,12 @@
+<!-- Florida site print for the custom flight menu: flat land, a lake, cypress and clouds in a street. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="60" cy="66" r="30" fill="#8c2a1f"/>
+ <path fill="#efe6cf" d="M118 24q6-13 18-9 8-11 20-3 14-3 16 12ZM182 38q5-9 13-6 7-7 15-1 9-1 10 7ZM218 50q4-6 9-4 6-4 13 0v4Z"/>
+ <path fill="#a88755" d="M0 78H240V120H0Z"/><path fill="#dfa54e" d="M0 78H240L150 86 0 84Z"/>
+ <path fill="#efe6cf" d="M66 98q48-10 112 0-44 13-112 0Z"/>
+ <path fill="#181613" d="M8 100l7-34 7 34ZM22 104l6-26 6 26ZM206 98l6-28 6 28ZM220 104l7-34 7 34ZM0 104H40l-8 16H0ZM240 104H196l10 16H240Z"/>
+ <g transform="translate(84 34) rotate(-6)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

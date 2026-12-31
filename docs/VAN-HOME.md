@@ -22,7 +22,7 @@ Career mode's home, asked for by the owner on 2026-12-31: a starting menu for th
 | Bed | rest an hour, rest until the evening, end the day |
 | Stove | eggs (20 energy, $6, 20 minutes) and coffee (10 energy, $2, 10 minutes), each once a day |
 | Job board | work |
-| Map | Lookout or Henson's Gap, before the first flight of the day |
+| Map | Lookout, Henson's Gap or the plane to Switzerland (docs/ALPS-TRIP.md), before the first flight of the day |
 | Notebook | tasks and logbook |
 | Phone | events, the shop, a payment plan |
 | Under the bed | repairs, the workshop, which glider you fly |

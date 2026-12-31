@@ -187,7 +187,7 @@ function frame(t) {
   if (state === 'loading') return;
   setPace(dt);
   undrawn = due ? 0 : since;
-  if (state === 'show') return void (due && SW.greatDay.frame(t, since)); // a scene to watch (src/scenes/great-day.js): nobody flies
+  if (state === 'show') return void (due && (SW.alpsArrival.on() ? SW.alpsArrival : SW.greatDay).frame(t, since)); // a scene to watch (src/scenes/): nobody flies
   flyStep(dt, due ? since : 0);
   if (due) drawPicture(t, since);
 }
@@ -320,6 +320,7 @@ function drawPicture(t, dt) {
   if (SW.dayRivals.on())
     SW.dayRivals.frame(state === 'paused' ? 0 : gdt * reps); // (the Daily comp: src/modes/day-rivals.js)
   else SW.rivals.update(state === 'paused' ? 0 : gdt * reps, rivalT, rivalsOn);
+  SW.cupPilots.frame(state === 'paused' ? 0 : gdt * reps); // (the Jungfrau Cup's: src/modes/cup-pilots.js)
   // (these look at you from outside, so the whole pilot shows even if you flew in the helmet cam)
   if (['analysis', 'replay', 'watch'].includes(state)) setPilotSelfVisible(true);
   if (state === 'analysis') updateAnalysis(dt);

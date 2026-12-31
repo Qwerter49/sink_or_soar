@@ -1,0 +1,194 @@
+/* Career mode's trip to the Swiss Alps (src/modes/career-alps.js, src/ui/career-alps-ui.js): when the invitation comes, the ticket, the three
+   launches, the tasks, a day there on the real map, the Jungfrau Cup and its prizes, and home again.
+   Run: node tests/career-alps.cjs   (about 15 s) */
+'use strict';
+global.SW_FEATURES = { jungfrau: true, hensonsCareer: true, alpsCareer: true };
+const H = require('./harness.cjs')(undefined, 1, true),
+  { run } = H;
+let bad = H.errors.length;
+H.errors.forEach(e => console.error('LOAD ERROR', e));
+const check = (ok, what) => {
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+    if (!ok) bad++;
+  },
+  is = (code, want, what) => {
+    let got;
+    try {
+      got = JSON.stringify(run(code));
+    } catch (e) {
+      got = `exception: ${e.stack.split('\n').slice(0, 3).join(' ')}`;
+    }
+    check(got === JSON.stringify(want), got === JSON.stringify(want) ? what : `${what}: ${got}, not ${JSON.stringify(want)}`);
+  };
+run(`globalThis.C = SW.career; globalThis.A = SW.careerAlps;
+  globalThis.save = f => { const s = C.progress(); f(s); store.set('career', JSON.stringify(s)); };`);
+
+// The invitation
+run(
+  `C.dev.jump('sport'); save(s => { s.money = 9000; for (const k of ['welcome','h1','h2','mountain','daily','tow','ten','thermals','aero','monkey','free','sport3','weekend','xc','comps','promoted','open']) s.seen[k] = 1; s.done.hills = 1; });`
+);
+is(`A.togo(C.look())`, null, 'without a Sport 3 or a Gecko nothing is said of the trip');
+run(`const at = C.look().flights; C.buy('sport'); globalThis.from = at`);
+is(`C.look().alps.from === from && A.togo(C.look())`, { flights: 10, hensons: 5 }, 'buying a Sport 3 starts the count');
+run(`save(s => { s.flights += 9; s.hensons = 1; s.hensonsFlights = 5; })`);
+is(
+  `[A.invited(C.look()), /1 more flight to an invitation/.test(C.goal())]`,
+  [false, true],
+  'nine flights on: not yet, and the goal line counts'
+);
+run(`save(s => { s.flights += 1; s.hensonsFlights = 4; })`);
+is(`[A.invited(C.look()), C.card()]`, [false, null], 'ten flights on, but Henson\u2019s Gap not known yet: not invited');
+run(`save(s => { s.hensonsFlights = 5; })`);
+is(`[A.invited(C.look()), C.card()]`, [true, 'alps'], 'ten flights on: the invitation');
+run(`C.readCard('alps')`);
+
+// The ticket
+run(`save(s => { s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1 }; s.money = 299; })`);
+is(`[A.noTicket(C.look()), C.travel(true)]`, ['$1 short', false], '$299 buys no ticket');
+run(`save(s => { s.money = 300; s.flew = 0; s.night = false; })`);
+is(
+  `const d = C.look().day; [C.travel(true), C.look().money, C.look().day - d, C.abroad(), C.site()]`,
+  [true, 0, 1, true, 'murren'],
+  '$300 does, and you wake up in Mürren the next day'
+);
+is(`C.card()`, 'alpsHello', 'Lena says hello');
+is(`C.pickSite('schilthorn'); C.site()`, 'murren', 'the Schilthorn is shut at first');
+
+// What opens
+const TASKS = `A.TASKS.map(t => t.key)`;
+is(
+  `save(s => { for (const k of ${TASKS}.slice(0, 3)) s.done[k] = 1; s.seen.alpsHello = 1; }); C.pickSite('mannlichen'); [C.site(), C.card()]`,
+  ['mannlichen', 'alpsRidge'],
+  'three tasks open Männlichen'
+);
+is(
+  `save(s => { for (let i = 0; i < 10; i++) s.sights['ju_' + i] = 1; s.seen.alpsRidge = 1; }); C.pickSite('schilthorn'); [C.site(), C.card()]`,
+  ['schilthorn', 'alpsSummit'],
+  'ten places open the Schilthorn'
+);
+is(`C.tasks().filter(t => t.course).map(t => t.open)`, [false, false], 'its two sport courses are on the list, no open one yet');
+is(
+  `save(s => { s.done['alp.course.schilthorn.xc'] = 1; }); C.tasks().filter(t => t.open).length`,
+  2,
+  'goal on a sport course opens the open ones'
+);
+is(`C.company()`, null, 'nobody of the Lookout crew flies here');
+
+// A day there, on the real map
+run(
+  `save(s => { s.money = 500; s.seen.alpsSummit = 1; s.siteDay = s.day; s.alps.site = 'murren'; s.alps.siteDay = s.day; }); C.begin(); mode = 'free'; worldKey = 'murren'; E.loadWorld('murren'); applyGlider('sport');`
+);
+is(
+  `[E.world.key, SW.fullDay.offered(), SW.fullDay.picked(), !!E.world.setup]`,
+  ['murren', true, true, true],
+  'a whole day is offered at Mürren, with a place to stand'
+);
+is(
+  `E.world.sights.length === new Set(E.world.sights.map(p => p.key)).size && E.world.sights.every(p => p.key.startsWith('ju_') && Number.isFinite(p.x + p.z))`,
+  true,
+  'its places have keys of their own'
+);
+run(`beginCountdown()`);
+is(`[state, SW.day.on, SW.day.hour < 8]`, ['setup', true, true], 'you stand at the set-up area in the morning');
+is(
+  `const u = E.world.setup.you, g = E.world.setup.glider; [E.groundAt(u.x, u.z) > 1600, Number.isFinite(E.groundAt(g.x, g.z)), Math.abs(E.groundAt(u.x, u.z) - E.groundAt(g.x, g.z)) < 8]`,
+  [true, true, true],
+  '...on the meadow, with your glider beside you'
+);
+for (const hour of [8, 13, 17.5])
+  is(
+    `SW.day.start(${hour}); globalThis.n = 0; for (let x = -9000; x < 7000; x += 700) for (let z = -6000; z < 6000; z += 700) for (const up of [80, 600]) { const l = E.liftAt(new V3(x, E.groundAt(x, z) + up, z)); if (!Number.isFinite(l)) n++; } n`,
+    0,
+    `the lift is a number everywhere at ${hour}`
+  );
+is(`C.stop() === '' || C.stop()`, true, 'you may launch');
+is(
+  `A.reset(); S.pos.set(3427, 3300, 1373 - 900); A.step(); const f = A.flown(); [Math.round(f.eiger), f.site, f.joch]`,
+  [900, 'murren', null],
+  'a pass by the Eiger is noticed'
+);
+is(
+  `const l = SW.worlds.mannlichen.lz; [A.fieldAt(l.x + 50, l.z), A.fieldAt(0, 0), A.fieldAt(E.world.lz.x, E.world.lz.z)]`,
+  ['grindelwald', '', 'lauterbrunnen'],
+  'both valleys\u2019 fields are known'
+);
+
+// The Cup
+is(`C.events().length`, 0, 'the Cup waits for eight tasks');
+is(
+  `save(s => { for (const k of ${TASKS}.slice(0, 8)) s.done[k] = 1; }); [C.events().map(e => e.kind), C.card()]`,
+  [['cup'], 'alpsCup'],
+  'eight tasks, one a course: the Cup'
+);
+run(`C.readCard('alpsCup')`);
+is(
+  `const m = C.look().money; [C.enter('cup'), m - C.look().money, C.next().title]`,
+  [true, 100, 'Jungfrau Cup, day 1 of 3, Mürren'],
+  'you enter for $100'
+);
+is(`C.alpsOf().cup.tasks.map(t => t[0])`, ['murren', 'mannlichen', 'schilthorn'], 'a launch a day');
+is(`C.alpsOf().cup.tasks.every(([w, k]) => SW.worlds[w].xcTasks[k].cls === 'sport')`, true, 'sport courses on a Sport 3');
+is(
+  `const drawn = new Set(); for (let i = 1; i < 200; i++) { const s = C.progress(); s.money = 9000; s.alps.cup = null; if (A.enter(s, i * 7717)) for (const [w, k] of s.alps.cup.tasks) drawn.add(w + '.' + k); } [drawn.size > 3, drawn.has('mannlichen.xs2'), drawn.has('mannlichen.xc')]`,
+  [true, false, true],
+  'the course that a Sport 3 does not get round is never drawn'
+);
+is(
+  `[C.course().course === C.alpsOf().cup.tasks[0][1], C.travel(false), C.siteOpen()]`,
+  [true, false, false],
+  'the day\u2019s course is set, and nobody goes home in the middle'
+);
+// The other pilots in the air on a Cup day: up at launch, clear of the hills, in goal when their time says so, and all down in the end
+run(`C.begin(); mode = 'free'; worldKey = 'murren'; E.loadWorld('murren'); applyGlider('sport'); beginCountdown(); SW.day.start(13);`);
+is(`SW.cupPilots.frame(0.1); SW.cupPilots.list.length`, 0, 'nobody is up while you stand at the set-up area');
+const day =
+  run(`(() => { atSetup = false; SW.xc.select(C.course().course); state = 'flying'; const L = SW.cupPilots.list, near = [], late = [];
+  let low = 1e9, jump = 0, t = 0;
+  for (; t < 5000 && (!L.length || L.some(p => p.how !== 'down')); t += 0.5) {
+    SW.wind.t += 0.5;
+    const was = L.map(p => p.pos.clone());
+    SW.cupPilots.frame(0.5);
+    if (!t) near.push(...L.map(p => Math.hypot(p.pos.x - E.world.start.x, p.pos.z - E.world.start.z)));
+    L.forEach((p, i) => {
+      if (p.how !== 'land' && p.how !== 'down') low = Math.min(low, p.pos.y - E.groundAt(p.pos.x, p.pos.z));
+      if (was[i]) jump = Math.max(jump, was[i].distanceTo(p.pos));
+      if (p.how === 'land' && p.time && !p.in) { p.in = 1; late.push(Math.abs(t - SW.xc.START_T - p.time)); }
+    });
+  }
+  return [L.length, Math.max(...near), low, jump, t, Math.max(...late)]; })()`);
+check(
+  day[0] === 10 && day[1] < 2500 && day[2] > 35 && day[3] < 14 && day[4] < 5000 && day[5] < 200,
+  `ten pilots fly the course: [pilots, m from launch, lowest m, longest step m, s till all are down, s off their time] ${day.map(v => Math.round(v))}`
+);
+is(
+  `save(s => { s.alps.cup.best = { pts: 1, what: '' }; }); state = 'menu'; SW.cupPilots.frame(0.1); state = 'flying'; SW.cupPilots.frame(0.1); state = 'menu'; [SW.cupPilots.list.length, SW.rivals.list.some(r => r.mesh.visible)]`,
+  [0, false],
+  'they have flown: your second flight of the day is alone'
+);
+is(
+  `const all = []; for (let d = 0; d < 3; d++) { save(s => { s.alps.cup.best = { pts: 990, what: 'goal' }; }); C.dayOver(); all.push(C.alpsOf().cup.days.length); if (d < 2) C.cupRead(); } all`,
+  [1, 2, 3],
+  'three days are scored'
+);
+is(
+  `const c = C.alpsOf().cup, t = A.standings(c); [t.length, t[0].you, t[0].pts, c.over, c.unread]`,
+  [11, true, 2970, 'You win $1,500. +300 XC recognition.', true],
+  'the best of eleven wins $1,500'
+);
+is(
+  `C.cupRead(); [C.alpsOf().cup, C.alpsOf().best, C.events()[0].why]`,
+  [null, 1, 'The next one is in 6 days.'],
+  'it is put away, and comes back in a week'
+);
+// How the others do over many Cups: a good pilot has somebody to beat, and can
+const wins = run(
+  `const w = []; for (let i = 1; i < 300; i++) { const c = { seed: i * 7717, days: [], tasks: [['murren', null], ['murren', null], ['murren', null]] }, s = { alps: { there: 1, cup: Object.assign(c, { best: null, cls: 'sport', over: '' }) }, money: 0, xc: 0, day: 5 }; for (let d = 0; d < 3; d++) A.closeDay(s); w.push(A.standings(c)[0].pts); } w.sort((a, b) => a - b); [w[15], w[150], w[285]]`
+);
+check(wins[0] > 1400 && wins[2] < 2850, `the best of the others takes ${wins.join(', ')} points in a weak, a middling and a strong Cup`);
+
+// Home
+is(`[C.travel(false), C.abroad(), C.site(), C.tripOpen()]`, [true, false, 'lookout', true], 'home again, and the next trip is open');
+run(`SW.FEAT.jungfrau; window.SW_FEATURES.alpsCareer = false`);
+is(`[A.invited(C.look()), C.goal().includes('Alps')]`, [false, false], 'without the switch nothing of it is there');
+console.log(bad ? `${bad} FAILED` : 'all ok');
+process.exit(bad ? 1 : 0);

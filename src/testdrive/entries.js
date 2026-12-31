@@ -31,7 +31,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van hgap'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van hgap alps alpsHello alpsRidge alpsSummit alpsCup'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -380,6 +380,43 @@
               }
             );
           }
+        )
+    },
+    {
+      id: 'alpsTicket',
+      builds: 'Build 729',
+      title: 'Swiss Alps: the invitation, the ticket, the flight in',
+      do: 'Read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
+      look: '$300 comes off, the peaks have their names, and you stand on the meadow in Mürren. Does it feel like a big deal?',
+      run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps'))))
+    },
+    {
+      id: 'alpsDay',
+      builds: 'Build 729',
+      title: 'Swiss Alps: a career day in Mürren',
+      do: 'Look at TASKS, SITE and WORK. Go to launch, run down the slope, fly past some places and land at Stechelberg.',
+      look: 'New places are found, an Alpine task is done, and the day goes on as at Lookout. No aerotow, office or boxes.',
+      run: () =>
+        career(
+          'alpsDay',
+          s => {
+            read(s, ...ALL_CARDS);
+            s.alps.arrived = s.alps.trips;
+          },
+          () => {}
+        )
+    },
+    {
+      id: 'alpsCup',
+      builds: 'Build 729',
+      title: 'Swiss Alps: the Jungfrau Cup',
+      do: 'EVENTS: enter for $100. Fly the course around noon, end the day, and look at the results. Two more days, two more launches.',
+      look: 'Ten pilots circle by launch and set out after three minutes. The table has your points, and after day 3 the prizes are given.',
+      run: () =>
+        career(
+          'alpsCup',
+          s => read(s, ...ALL_CARDS),
+          () => SW.careerUi.page('events')
         )
     },
     {

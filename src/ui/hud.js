@@ -260,7 +260,7 @@ function updateHUD(dt) {
   }
   pulse += dt * 5;
   if (!racing()) {
-    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && !pip.hidden) pip.hidden = true;
+    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && (!pip.hidden || (SW.mapNames && SW.mapNames.lz()))) updatePip(); // (a map with place names: the way to the landing field)
     return;
   }
   list.forEach((g, i) => {

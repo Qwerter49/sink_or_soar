@@ -123,6 +123,8 @@
     return sp;
   }
 
+  R.makeLabel = makeLabel; // (the name tags of the Jungfrau Cup's pilots: src/modes/cup-pilots.js)
+
   // glider-model.js calls this once the player's glider exists. factory(index) returns a glider copy. R.reset sets the day's values.
   R.init = (scene, factory) => {
     R.list = PILOTS.map((p, i) => {

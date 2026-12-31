@@ -1,0 +1,13 @@
+<!-- Swiss Alps site print for the custom flight menu: Eiger, Mönch and Jungfrau over the valley. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="196" cy="28" r="19" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 74L30 60 62 22 88 54 122 26 146 50 184 18 240 62V120H0Z"/>
+ <path fill="#efe6cf" d="M62 22L48 42 58 39 63 48 72 40 79 44ZM122 26L104 43 116 42 122 52 131 42 140 45ZM184 18L160 40 173 39 181 52 192 41 214 43Z"/>
+ <path fill="#181613" d="M62 22L88 54 80 70 66 52ZM122 26L146 50 136 68 124 52ZM184 18L240 62V80L200 60Z"/>
+ <path fill="#dfa54e" d="M0 82L58 70 104 88 92 120H0ZM240 76L176 74 140 90 150 120H240Z"/>
+ <path fill="#181613" d="M104 88L92 120H112L116 92ZM140 90L150 120H132L130 94Z"/>
+ <g transform="translate(24 14) rotate(9)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

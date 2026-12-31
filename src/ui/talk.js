@@ -102,6 +102,23 @@ SW.talk = (() => {
             line('M44 47L55 45M65 45L76 47', INK, 3)
         )
     },
+    lena: {
+      name: 'Lena',
+      role: 'Pilot and guide in Mürren',
+      pitch: 290,
+      face: () =>
+        face(
+          '#e3b08c',
+          '#b5322c',
+          filled('M31 50Q26 20 60 20T89 50L90 70L82 70L84 40H36L38 70L30 70Z', '#c99a4b') +
+            filled('M30 66Q24 84 30 104L38 102Q36 82 39 68ZM90 66Q96 84 90 104L82 102Q84 82 81 68Z', '#c99a4b'),
+          filled('M33 42Q34 16 60 16T87 42Q60 32 33 42Z', '#f1ece0') +
+            line('M33 41Q60 31 87 41', '#b5322c', 6) +
+            `<circle cx="60" cy="13" r="6" fill="#b5322c" stroke="${INK}" stroke-width="2.5"/>` +
+            line('M42 47Q48 43 55 46M65 46Q72 43 78 47', INK) +
+            `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
+        )
+    },
     greg: {
       name: 'Greg',
       role: 'Cross-country pilot',

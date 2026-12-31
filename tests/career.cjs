@@ -1600,7 +1600,16 @@ const PARTS = {
       A = act(P);
     for (const key of P.run('SW.career.dev.STAGES.map(s => s[0])')) {
       const cards = await A.jump(key),
-        n = A.now();
+        abroad = key.startsWith('alps');
+      // (the Alps: a new day at home begins with where to fly, and a trip with the flight in)
+      if (key === 'alps') P.run(`SW.careerUi.fly(); document.querySelector('[data-act="go:lookout"]').click()`);
+      if (abroad) {
+        await P.wait(2);
+        P.run('SW.alpsArrival.on() && SW.alpsArrival.close()');
+        await P.wait(2);
+        cards.push(...(await A.read()));
+      }
+      const n = A.now();
       check(`jump: ${key}`, n.on && ['ready', 'setup'].includes(n.state) && !P.run('SW.careerUi.open()'), n);
       // (Greg's first cross-country flight comes before every other goal)
       if (key === 'promoted' || key === 'open')

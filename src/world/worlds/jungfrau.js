@@ -249,9 +249,9 @@
     // Kleine Scheidegg, Lauterbrunnen, Stechelberg, Grindelwald and First
     HOUSE = [[-5300, 3300], [-7906, 3113], [-9000, 3900], [-2954, -2007], [-1652, -2950], [43, 530], [-3940, -334], [-4481, 5250], [6165, -3838], [7153, -7703]], // prettier-ignore
     // The thermals in front of the launches, where a pilot reaches them straight off the hill: the lip of the wall under Mürren, which
-    // lets go of the air that climbs the rock (450 m out, 1,500 m), and the shoulder of the meadow under Männlichen (350 m out, 2,070 m).
+    // lets go of the air that climbs the rock (450 m out, 1,500 m), and the shoulder of the meadow under Männlichen (350 m out, 2,085 m).
     // (The Schilthorn's is a house thermal that climbs to the crest by itself: 225 m in front of the launch.)
-    FRONT = [[-5117, 3798], [-1125, -2823]], // prettier-ignore
+    FRONT = [[-5117, 3798], [-1041, -2499]], // prettier-ignore
     // The landing fields. r: no woods within this of the middle, m; field: the meadow itself, to its edge (lzM)
     STECHELBERG = { x: -4442, z: 3802, r: 200, field: 130 }, // beside the Schilthorn cable car's valley station, 859 m
     GRUND = { x: 5310, z: -3290, r: 160, field: 120 }; // the meadow at Grindelwald Grund, 952 m: the flat of the valley floor, 100 m south of the federation's point, which lies at the slope's foot here
@@ -278,10 +278,10 @@
     },
     mannlichen: {
       name: 'Männlichen',
-      sub: 'Swiss Alps · 7,380 ft · 4,260 ft AGL',
+      sub: 'Swiss Alps · 7,270 ft · 4,140 ft AGL',
       blurb:
-        'Männlichen, 2,290 m, the grass ridge between Lauterbrunnen and Grindelwald. You run down the meadow under the lift station toward Grindelwald, with the Wetterhorn ahead and the north face of the Eiger, 1,800 m of dark rock, to your right. The landing field is at Grund on the floor of the Grindelwald valley, 7 km out and 1,300 m down: into the wind that is a long glide, so use the lift of the slope and the thermals on the way.',
-      start: { x: -1469.4, z: -2884, dx: 0.9848, dz: 0.1736 }, // on the east slope under the gondola station, where the meadow steepens (22 degrees, then 35)
+        'Männlichen, the grass ridge between Lauterbrunnen and Grindelwald. You run down the meadow by the lift station, 2,215 m, toward Grindelwald, with the Wetterhorn ahead and the north face of the Eiger, 1,800 m of dark rock, to your right. The landing field is at Grund on the floor of the Grindelwald valley, 7 km out and 1,260 m down: into the wind that is a long glide, so use the lift of the slope and the thermals on the way.',
+      start: { x: -1386, z: -2560, dx: 0.9848, dz: 0.1736 }, // the east edge of the flat top, 50 m from the upper station of the chairlift from the Grindelwald side, where the meadow begins to fall (19 degrees): the site guides' marked east launch. Not the ridge from there to the summit, where they forbid a launch to the east
       lz: GRUND,
       wind: { alt0: 950, alt1: 2100, mph0: 5, mph1: 8, from0: -190, from1: 0, compass: 100 },
       sun: SUN
