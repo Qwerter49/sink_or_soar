@@ -82,6 +82,7 @@ SW.careerCards = (() => {
     h1: 'TO THE BIG HILL',
     h2: 'TO THE MOUNTAIN',
     mountain: 'READY',
+    gift: 'NO WAY, THANKS',
     tow: 'THANKS, JORDAN',
     ten: 'THANKS, DUSTY',
     thermals: 'GOT IT',

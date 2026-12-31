@@ -183,6 +183,12 @@ SW.talkWords = (() => {
             'Duuude. You launched, you flew straight, you landed on your feet. That’s an H1. Officially. I’m kinda emotional.',
             'Next up is the big hill, where we learn to turn. Bring water.'
           ),
+        gift: () =>
+          dusty(
+            'Dude. You’re done with school. The club had an old Falcon in the rafters, and now it’s yours. Free.',
+            `She’s bagged out and bare, so she flies like the rental. Sell her whenever you like, $${C.sellPrice('usedFalcon')} toward something newer.`,
+            'Break her and it’s your bill. The school’s Falcon is still there for you, and you can’t total that one.'
+          ),
         tow: () => {
           const [low, high] = C.TOWS;
           return jordan(
@@ -198,7 +204,7 @@ SW.talkWords = (() => {
             `Dude! ${C.TEN_AT} mountain flights. I’m so proud I could cry into my sandwich. Let me tell you how things work now.`,
             `Launch till ${SW.day.text(late.to)}, or from ${SW.day.text(17)} till dark, in up to ${late.wind} mph. Midday air still takes all your own gear.`,
             `Next up: ${C.FREE_AT} flights, and the wind and the clock are your call. A Wingman Weekend comes at ${C.WEEKEND_AT}.`,
-            'Big one: get your own glider and your own harness. The school’s Falcon is baggy. Your own stuff flies better, and it opens up midday.',
+            'Big one: get your own harness, and someday a wing that isn’t baggy. Your own stuff flies better, and it opens up midday.',
             'And work a shift now and then, man. Odd jobs buy wings. No shame in a rake.'
           );
         },
