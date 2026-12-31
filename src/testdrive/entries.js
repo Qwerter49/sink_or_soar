@@ -185,10 +185,10 @@
     },
     {
       id: 'launch-line',
-      builds: 'Build 710',
+      builds: 'Builds 710, 713',
       title: 'Other pilots set up and line up',
       do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
-      look: 'Gliders stand in rows by the office. Each pilot walks theirs to a line that curves from the ramp into the set-up area. It moves up as they launch. Nobody stands in the woods.',
+      look: 'Gliders stand in rows right of the ramp. Each pilot walks theirs to a line that runs from the ramp to the right, along the kerb. It moves up as they launch. Your camper van is parked by your glider, clear of all of them.',
       run: () =>
         career(
           'free',

@@ -104,28 +104,32 @@
         [-28.6, 12],
         [-33.5, 21.5]
       ].map(([x, d]) => ({ x, z: rimZ(x) + d })), // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
-      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: in rows in front of the office (with room to walk along its wall, where the posters hang), and right of the ramp when there are many
+      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: right of the ramp, behind their line; and when there are many, in rows in front of the office (with room to walk along its wall, where the posters hang)
       rigs: [
+        [20.5, 7],
+        [31, 6],
+        [25, 10.9],
+        [36, 10.9],
+        [41, 6],
         [-32, 15.2],
         [-37.3, 19.1],
         [-42.1, 15.6],
         [-48, 19.4],
-        [-36, 22.7],
-        [20.5, 7],
-        [31, 6],
-        [25, 12.5],
-        [36, 12.5],
-        [41, 6]
+        [-36, 22.7]
       ].map(([x, d]) => ({ x, z: rimZ(x) + d, yaw: 0 })),
-      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the left, along the kerb and into the set-up area
+      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb, and at its far end in among the gliders
       line: [
         [0, 21],
-        [-3.5, 20.2],
-        [-8, 18.7],
-        [-14, 18],
-        [-30, 18.3],
-        [-60, 18.8]
+        [3.5, 20.2],
+        [8, 18.9],
+        [14, 18.4],
+        [28, 18.4],
+        [37, 17.6],
+        [41.5, 14],
+        [42, 8]
       ].map(([x, d]) => [x, rimZ(x) + d]),
+      // your van (render/van.js), on the shoulder beside the set-up area and along the road: its middle, and the way its front points (rad to the left of +x)
+      van: { x: -19.2, z: rimZ(-19.2) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
       shop: { ...shopPlace(), yaw: 0, half: SHOP.size.map(m => m / 2), high: SHOP.wall + SHOP.roof }, // a click on it opens the workshop
       walk: {
         x: [-85.6, 44],
@@ -848,6 +852,15 @@
         car(K, -11.5, 22.6, 0, 0x2b3540, 'suv');
         car(K, -46.5, 22.5, Math.PI, 0xe8eaea, 'wagon');
         car(K, -92, 22.6, Math.PI, 0x222326, 'suv');
+        if (SW.FEAT.vanHome) {
+          const { x, z, yaw, half, high } = setup.van,
+            van = SW.vanBody(),
+            y = gridH(x, z) + 0.29 * smooth(KERB + 0.6, 24, z - rimZ(x) - half[1]) + 0.03; // (its wheels on the valley side stand on the ground, those by the road a little in it)
+          van.position.set(x, y, z);
+          van.rotation.y = yaw;
+          add(van);
+          addBox(x, z, half[0], half[1], y - 1, y + high, yaw, 'car');
+        }
         car(K, -124, 11, 1.2, 0x9a9ea3, 'sedan');
         car(K, -138, 11.5, 1.75, 0x34503a, 'wagon');
         // the gas tank behind the shop, and boulders at the edge of the lot
