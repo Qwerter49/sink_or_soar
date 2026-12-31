@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 748: on Max in the Swiss Alps, the first moment of a flight (`uPSoft`, `behind` in `src/render/ultra/country.js`). The far country's picture takes some 40 frames to paint there; until a fine level is done, the next coarser one shows. Seen at Mürren and Lookout on a GTX 980 Ti at 960x540, as still pictures. To try: start a flight in the Alps on Max and watch the ground in the first second; go back to launch after a long flight.
+
 Build 747: the Niederhorn is the main launch of the career's Swiss trip (`RULE.opens`, `RULE.early`, `cupSites` in `src/modes/career-alps.js`; test: `node tests/career-alps.cjs`). To try: the flight in, a day on the ramp, landing at Lehn, and whether the order of the launches feels right.
 
 Build 745: clearer air and a bluer sky on Max, every map (`AIR.max.clear` in `src/render/ultra/core.js`: 0 milky, 1 clearest, now 0.9; `EDGE` and `VIEW` hide the end of the map). The owner asked for it. Ultra and lower levels are drawn as before. Seen at Lookout at midday, 8:12 AM and 7:24 PM; the Alps only from afar, Florida, Henson’s Gap and the training hills not yet. To try: the Build 745 entry in TEST CHANGES, and the Alps and Florida.

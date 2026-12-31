@@ -54,6 +54,9 @@
     lastX = 1e9,
     lastZ = 1e9,
     fresh = true, // there may be something to paint
+    behind = false, // after a jump: levels are still being painted, and the coarser ones stand in for them (uPSoft)
+    kept = false, // the next jump is only a new coat of paint: what is there may be seen until it is done
+    stopped = -1, // the level at which fill() ran out of blocks, or -1
     waited = 0; // frames with new land that is not in the picture yet
   const U = {
     uOff: { value: new THREE.Vector2() },
@@ -200,9 +203,11 @@
     return other;
   }
   /* Paints what is needed round (x, z), `room` blocks at most, and returns how many it could still paint (less than 0: there is more to do).
+     Coarse levels first. jump: make the smaller copies of a level even when it is not done, so that it can be seen from afar already.
      again: the blocks with an old sun; otherwise those that are not there yet, or were painted from coarser land than there is now. */
-  function fill(x, z, room, again) {
+  function fill(x, z, room, again, jump) {
     let left = room;
+    stopped = -1;
     for (let k = levels.length - 1; k >= 0; k--) {
       const l = levels[k],
         list = [],
@@ -232,9 +237,10 @@
         list.sort((a, b) => a.d - b.d);
         list.length = Math.max(0, left);
         left = -1;
+        stopped = k;
         if (!list.length) return left;
       } else left -= list.length;
-      paintBlocks(l, list, all);
+      paintBlocks(l, list, all || jump);
       for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src, sun: sun.n });
       if (!all) return left;
     }
@@ -263,7 +269,13 @@
     if (!fresh && !moved.some(Boolean) && !sun.late) return;
     const alps = X.alps.on(); // (its paint is heavier: spread over the frames)
     let left = jump ? (alps ? ALPS[0] : 1e9) : alps && fresh ? ALPS[1] : sun.late ? A_DAY : A_FRAME;
-    if (fresh || moved.some(Boolean)) fresh = (left = fill(x, z, left, false)) < 0;
+    if (fresh || moved.some(Boolean)) {
+      fresh = (left = fill(x, z, left, false, jump)) < 0;
+      if (jump && !kept) behind = true;
+      behind = behind && fresh;
+      kept = false;
+      SHOWN.uPSoft.value = behind ? Math.min(stopped + 1, 2) : 0;
+    }
     if (sun.late && left > 0) sun.late = fill(x, z, left, true) < 0;
     E.renderer.setRenderTarget(null);
   }
@@ -470,6 +482,7 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   /* ---------- Showing it ---------- */
   const SHOWN = {
     uPAt: { value: new THREE.Vector2() },
+    uPSoft: { value: 0 }, // how many of the finest levels are not painted yet after a jump, 0 to 2: the next coarser one is shown there
     uPMap: { value: new THREE.Vector4(0, 0, 1, 1) },
     uPRoom: { value: new THREE.Vector2(1, 1) } // the share of the sunlight that is in the picture (ROOM in a Full day), and 1 / that
   };
@@ -479,22 +492,23 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   // the eye. Looking away from the sun you see the sunny side of every crown, toward it the shady one; water mirrors the sky and glints.
   const fixed = v => v.toFixed(1),
     look = (k, { pix, n }) => `textureGrad(tP${k}, p / ${fixed(n * pix)}, px / ${fixed(n * pix)}, py / ${fixed(n * pix)})`;
-  const PICTURE = `${LEVELS.map((l, k) => `uniform sampler2D tP${k};`).join(' ')} uniform sampler2D tP${WHOLE}; uniform vec2 uPAt; uniform vec4 uPMap;
+  const PICTURE = `${LEVELS.map((l, k) => `uniform sampler2D tP${k};`).join(' ')} uniform sampler2D tP${WHOLE}; uniform vec2 uPAt; uniform float uPSoft; uniform vec4 uPMap;
 vec4 swLevel(int k, vec2 p, vec2 px, vec2 py) {
 ${LEVELS.map((l, k) => `  if (k == ${k}) return ${look(k, l)};`).join('\n')}
   return textureGrad(tP${WHOLE}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
-${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}) { k = ${k}; r = ${fixed(r)}; }`).join('\n')}
+${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}${k < 2 ? ` && uPSoft < ${k}.5` : ''}) { k = ${k}; r = ${fixed(r)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
 `;
   /* The same for the ground close by, from the two finest levels alone: a shader can read 16 textures at most, and that one has many of its own.
      They reach to 3.9 km; the near grid is drawn with the far ground's material from farther off (nearGrid). */
-  const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt;
+  const EARLY = 1400; // m: so far round the camera the second level is there from the first frame after a jump (ALPS[0])
+  const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt; uniform float uPSoft;
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
-  vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0);
+  vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0); if (uPSoft > 0.5) t = 1.0;
   if (t < 1.0) c = ${look(0, LEVELS[0])}; if (t == 0.0) return c;
-  p = uPAt + clamp(e, -${fixed(REACHES[1])}, ${fixed(REACHES[1])}); return mix(c, ${look(1, LEVELS[1])}, t); }
+  float r = uPSoft > 1.5 ? ${fixed(EARLY)} : ${fixed(REACHES[1])}; p = uPAt + clamp(e, -r, r); return mix(c, ${look(1, LEVELS[1])}, t); }
 `;
   const SHOW = `uniform vec4 uSunK; uniform vec2 uPRoom;
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
@@ -587,6 +601,7 @@ vec4 swAmong(vec3 at, vec3 n, out float top) {
     // What the paint reads has changed (alps.js: the photos have come): paint everything again
     repaint() {
       if (!levels) return;
+      kept = levels[0].have.size > 0; // (else there is nothing yet that could stay)
       for (const l of levels) l.have.clear();
       fresh = true;
       lastX = 1e9;
@@ -718,6 +733,7 @@ ${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
     makeLevels();
     findGrid();
     lastX = 1e9;
+    kept = behind = false;
   }
   /* The world's fixed grid of fine ground round launch and LZ (some 4 x 3 km). From more than FROM[1] m away all it shows is the picture, so it can
      have the far ground's material then: cheaper, and good at any distance. */

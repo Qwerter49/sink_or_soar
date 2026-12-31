@@ -1,7 +1,7 @@
 /* The Jungfrau map on Max from fixed places: pictures, and how long each takes to draw on this computer's graphics card. For comparing the
    map's look before and after a change (docs/JUNGFRAU-MAX.md).
    Run: node tests/playtest/alps-max.cjs <picture folder> view ... [--level max|ultra|high|low] [--world lookout, with the view "launch"] [--root <game folder>]
-                                         [--size 960x540] [--frames 12] [--set "code run in the page before the views"]
+                                         [--size 960x540] [--frames 12] [--set "code run in the page before the views"] [--early yes: also a picture of the second frame, <view>-early.jpg]
    Views: VIEWS below, three or four a run: a run ends itself after a minute. It goes easy on the graphics card (gently.cjs): single frames with
    pauses. Says for each view the ms of its quickest frame (whole, and the page's own part) and its longest single pass.
    Ends with code 1 when the page had an error, and with code 3 when Windows restarted the graphics driver: then stop.
@@ -41,6 +41,7 @@ const words = process.argv.slice(2),
   opt = (name, otherwise) => (words.includes('--' + name) ? words.splice(words.indexOf('--' + name), 2)[1] : otherwise);
 const level = opt('level', 'max'),
   world = opt('world', 'murren'),
+  early = opt('early', '') === 'yes',
   root = opt('root', path.join(__dirname, '../..')),
   set = opt('set', ''),
   [width, height] = opt('size', '960x540').split('x').map(Number),
@@ -121,6 +122,10 @@ async function main() {
       said('first frame', await page.call(() => GENTLY.frames(1)));
       const problems = await page.evaluate('[...new Set(PROBLEMS)]');
       if (problems.length) throw new Error(problems.join('\n\n').slice(0, 6000));
+      if (early) {
+        const first = await page.call(() => (GENTLY.draw(), E.renderer.domElement.toDataURL('image/jpeg', 0.92)));
+        fs.writeFileSync(path.join(out, `${name}-early.jpg`), Buffer.from(first.split(',')[1], 'base64'));
+      }
       // the ground's picture is painted piece by piece
       for (let i = 0; i < 90; i++) {
         const { busy, t } = await page.call(async () => {
