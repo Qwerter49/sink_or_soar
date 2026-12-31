@@ -5,9 +5,9 @@ const career = { step: 1, day: 2, seen: { welcome: 1, h1: 1, h2: 1 } };
 const P = require('./page.cjs').open({ saved: { world: 'hills', flights: 3, career: JSON.stringify(career) } });
 (async () => {
   await P.click('#btnCareer');
-  await P.wait(5, 'SW.careerUi.open()');
-  assert.equal(P.run('SW.career.card()'), 'mountain');
-  assert.match(P.text('#ccTitle'), /Dusty/);
+  // The mountain card is not shown: Dusty talks on the ramp and in the air (tests/flight-talk.cjs)
+  await P.wait(5, "SW.career.progress().seen.tour && state === 'ready'");
+  assert.equal(P.run('SW.career.progress().seen.mountain'), 1);
   assert.equal(P.run('E.world.key'), 'lookout');
   assert.ok(!P.run('SW.menuWorld'));
   // (height: m above the landing field)
