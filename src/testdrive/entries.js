@@ -990,9 +990,9 @@
       mins: 7,
       chose:
         'A decent flight is 5 minutes, your own flying, on your feet. The sponsor pays only for flights on its wings and stays for good.',
-      builds: 'Build 693',
+      builds: 'Builds 693, 760',
       title: 'Sign with a sponsor',
-      do: 'Career, flight 21 on a Falcon. Fly at least 5 minutes (the thermal ride helps) and land on your feet.',
+      do: 'Career, flight 21 on a Falcon. Outside the van, hold SPEED UP THE DAY if you want a later hour. Fly at least 5 minutes (the thermal ride helps) and land on your feet.',
       look: 'Wills Wing signs you and pays for that flight. The LOGBOOK shows your sponsor. Does the pay feel right?',
       run: () =>
         career('free', s => {
