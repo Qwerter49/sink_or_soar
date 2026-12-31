@@ -13,7 +13,7 @@
    How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
    the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
    To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
-   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, max-terrain.js, world/engine-world.js, THREE.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, alps.js, max-terrain.js, world/engine-world.js, THREE.
    Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land, X.country.settle().
 */
 (function () {
@@ -37,6 +37,7 @@
     LOWEST = Math.sin((8 * Math.PI) / 180), // and is never painted lower than 8 degrees, or shadows would have no end
     ROOM = 0.6, // a Full day is painted with this share of its sunlight, which leaves room for slopes that face a low sun
     READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
+    ALPS = [1024, 48], // in the high mountains (alps.js): at a jump, and in each frame after it until all is there
     PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
     JUMP_MS = 900; // ms: then this long for reading the land at once
@@ -74,6 +75,8 @@
     uSun: { value: new THREE.Vector3() }, // the painted sun (moveSun)
     uDay: { value: new THREE.Vector2() } // (country-photo.js)
   };
+  Object.assign(U, X.alps.U);
+  const source = () => (X.alps.on() ? X.alps.paint(photo.PAINT) : photo.PAINT); // (high mountains have a paint of their own: alps.js)
   const flat = new THREE.Camera();
   function target(w, h) {
     const t = new THREE.WebGLRenderTarget(w, h, {
@@ -185,7 +188,7 @@
     if (!other && next.angleTo(now) < (STEP * Math.PI) / 180) return false;
     if (day !== sun.day) {
       if (paint) paint.dispose();
-      paint = X.pass((day ? '#define DAY\n' : '') + photo.PAINT, U);
+      paint = X.pass((day ? '#define DAY\n' : '') + source(), U);
     }
     now.copy(next);
     photo.light(now, day);
@@ -258,7 +261,8 @@
       waited = 0;
     }
     if (!fresh && !moved.some(Boolean) && !sun.late) return;
-    let left = jump ? 1e9 : sun.late ? A_DAY : A_FRAME;
+    const alps = X.alps.on(); // (its paint is heavier: spread over the frames)
+    let left = jump ? (alps ? ALPS[0] : 1e9) : alps && fresh ? ALPS[1] : sun.late ? A_DAY : A_FRAME;
     if (fresh || moved.some(Boolean)) fresh = (left = fill(x, z, left, false)) < 0;
     if (sun.late && left > 0) sun.late = fill(x, z, left, true) < 0;
     E.renderer.setRenderTarget(null);
@@ -348,7 +352,7 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
       g,
       `attribute vec4 side; attribute vec3 tint; varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS;
 void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.xy * h; vS = side.xy * side.z; vR = vec3(side.z * h, position.z, side.w); vTint = tint; vP = p; gl_Position = onMap(p); }`,
-      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS; uniform sampler2D tLand; uniform vec4 uAt;
+      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS; uniform sampler2D tLand; uniform sampler2D tGround; uniform vec4 uAt;
 ` + frag,
       blend,
       1e9
@@ -376,7 +380,8 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
       room = [],
       tint = [],
       c = [0, 0, 0];
-    for (const b of yards.list()) {
+    for (const b of X.alps.on() ? [] : yards.list()) {
+      // (in the high mountains the air photo has the roofs)
       at.push(b.x, b.z, b.c, b.s);
       size.push(b.hw, b.hd, Math.min(Math.max(2, b.top), 14));
       room.push(b.room);
@@ -399,7 +404,7 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
     for (const y of [0, 1]) for (const z of [-1, 1]) for (const x of [-1, 1]) cube.push(x, y, z);
     const head = `attribute vec4 at; attribute vec3 size; vec2 turn(vec2 q) { return vec2(q.x * at.z + q.y * at.w, q.y * at.z - q.x * at.w) + at.xy; }
 `;
-    return [
+    const all = [
       overlay(
         make([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], [0, 1, 2, 0, 2, 3]),
         head +
@@ -435,6 +440,7 @@ void main() { vec2 s = size.xy + uPix; vQ = position.xz * s; vS = size.xy; vTint
         40
       )
     ];
+    return X.alps.on() ? all.slice(1) : all; // (there the photos have the gardens and the ways)
   }
   // Single trees: the shadow each throws
   function trees() {
@@ -552,7 +558,8 @@ vec4 swAmong(vec3 at, vec3 n) {
   };
   // The rest of the shader (cloud shadows, contact shading) may ask three.js's own sums how much of the light is the sun's
   const SHARES = ` reflectedLight.directDiffuse = outgoingLight - swSh; reflectedLight.indirectDiffuse = swSh; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0);`;
-  const needsPlace = `varying vec3 vGPos;\n`;
+  const needsPlace = `varying vec3 vGPos;\n`,
+    LOOKED_UP = 'swPhoto(swP, dFdx(swP), dFdy(swP))';
   X.country = {
     // For tests: read all the land round the camera and paint all of it now (ms at most), so that a picture does not depend on how long it waited.
     settle(ms = 6000) {
@@ -565,8 +572,18 @@ vec4 swAmong(vec3 at, vec3 n) {
       do update(p[12], p[14]);
       while ((fresh || sun.late) && performance.now() - t0 < 2 * ms);
     },
+    // The world has other houses now (alps-towns.js): begin anew
+    rebuild: () => levels && start(),
+    // What the paint reads has changed (alps.js: the photos have come): paint everything again
+    repaint() {
+      if (!levels) return;
+      for (const l of levels) l.have.clear();
+      fresh = true;
+      lastX = 1e9;
+    },
     FROM,
     levels: () => levels,
+    busy: () => !!levels && fresh, // is there still something to paint? (for the tests)
     land,
     // The ground more than X.FAR_TILE m away: nothing but the picture.
     farGround(sh) {
@@ -584,9 +601,10 @@ vec4 swAmong(vec3 at, vec3 n) {
           .replace(
             OUT,
             DAY +
-              `  vec2 swP = vGPos.xz; vec3 swSh; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh);` +
+              `  vec2 swP = vGPos.xz; vec3 swSh; vec3 outgoingLight = swLit(${LOOKED_UP}, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh);` +
               SHARES
           );
+      if (X.alps.on()) X.alps.far(sh, LOOKED_UP);
       X.quickDepth(sh);
     },
     // The ground closer by (ground.js; vGPos the place, gd its distance): the picture takes over between FROM[0] and FROM[1].
@@ -608,17 +626,20 @@ vec4 swAmong(vec3 at, vec3 n) {
       vec3 swSh, l = swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh); outgoingLight = mix(outgoingLight, l, swK);
       reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, l - swSh, swK); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, swSh, swK); } }`
         );
+      if (X.alps.on()) X.alps.near(sh);
     },
     // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
     sheet(sh) {
       add(sh);
       sh.uniforms.tCrown = CROWN;
+      sh.uniforms.uWoodSide = X.alps.side;
       Object.assign(sh.uniforms, yards.U);
       sh.vertexShader =
         'varying vec3 vWoodN;\n' +
         sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
       sh.fragmentShader =
-        'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
+        'varying vec3 vWoodN; uniform float uWoodSide;\n' +
+        sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
       sh.fragmentShader = sh.fragmentShader
         .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN)
         .replace(
@@ -628,6 +649,7 @@ vec4 swAmong(vec3 at, vec3 n) {
   // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, -swEye.y));
   swSide = max(swSide, max(smoothstep(0.94, 0.82, abs(swF.y)) * smoothstep(0.052, 0.075, swC.g), smoothstep(0.76, 0.6, abs(swF.y))) * (1.0 - smoothstep(0.5, 0.8, -swEye.y))); // (a field's colour must not run up the trees, nor a crown be drawn out down their side)
+  swSide *= uWoodSide;
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
   { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45 * uPRoom.x), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
   if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);
@@ -675,8 +697,10 @@ vec4 swAmong(vec3 at, vec3 n) {
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;
-    paint = X.pass(photo.PAINT, U);
-    over = [...buildings(), strips('road', ROAD, LAY), strips('stream', STREAM, WET), trees()].filter(Boolean); // (yards and shadows first)
+    paint = X.pass(source(), U);
+    over = [...buildings(), strips('road', ROAD, LAY), strips('stream', X.alps.on() ? X.alps.STREAM : STREAM, WET), trees()].filter(
+      Boolean
+    ); // (yards and shadows first)
     makeLevels();
     findGrid();
     lastX = 1e9;

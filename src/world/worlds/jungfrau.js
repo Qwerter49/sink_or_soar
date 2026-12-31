@@ -440,7 +440,7 @@
      REACH, m: how far over its ground a thermal climbs at the most ("very high" in the German federation's reading of a forecast is
      2,000 m over the ground). So one from a valley floor ends at 3,000 to 3,300 m in clear air, one from the terraces near 3,900 m, and
      only those from ground over 2,250 m reach the clouds (worlds/jungfrau-thermals.js). */
-  const CREDIT = 'Mountains: swissALTI3D \u00a9 swisstopo \u00b7 Land cover: ESA WorldCover 2021'; // shown small under the site's text in the menu (ui/menus.js); the terms are in README.md
+  const CREDIT = 'Mountains, air photos, buildings: \u00a9 swisstopo \u00b7 Land cover: ESA WorldCover 2021'; // shown small under the site's text in the menu (ui/menus.js); the terms are in README.md
   const CLOUD_BASE = 4600,
     REACH = 2200,
     THERMALS = { x0: -10500, z0: -7300, x1: 8000, z1: 7300 }; // where thermals stand: the flying area, a kilometre in from its edge
@@ -536,6 +536,16 @@
       exposure: 0.6,
       sky: { turbidity: 4, rayleigh: 1.3, mie: 0.005, g: 0.82 },
       shadowTint: [0.6, 0.65, 0.78],
+      // For Max (render/ultra/alps.js): the ground's real heights and the air photos that it is painted from; and the clear air of the high Alps
+      alpine: {
+        base: BASE,
+        fine: FLY,
+        photos: [
+          { url: 'src/world/worlds/jungfrau-photo-all.webp', x0: -20480, z0: -20480, w: 40960, h: 40960 },
+          { url: 'src/world/worlds/jungfrau-photo-fly.webp', x0: -11520, z0: -8320, w: 20480, h: 16640 }
+        ]
+      },
+      maxAir: { haze: 0.7e-5, lid: CLOUD_BASE - 100, thin: 0.55 },
       snowyTrees: false,
       treeCount: 900,
       farTrees: 0,

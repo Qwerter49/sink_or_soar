@@ -85,6 +85,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Florida: highways | OpenStreetMap contributors | ODbL 1.0 | `SW.floridaRoads` in `florida-data.js` |
 | Buildings | Overture Maps (includes OpenStreetMap) | ODbL 1.0 | the `bld` lists in `open-data/*-detail.js` |
 | Ground height of the Jungfrau map, from 2 m lidar | swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-data.js`, `jungfrau-fine-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU.md) |
+| Air photos, buildings and rivers of the Jungfrau map (Max only) | SWISSIMAGE, swissBUILDINGS3D 2.0, swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-photo-*.webp`, `jungfrau-houses-data.js`, `jungfrau-rivers-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU-MAX.md) |
 | Land cover of the Jungfrau map | ESA WorldCover 2021 | CC BY 4.0 | `jungfrau-cover-data.js`; made by `tools/jungfrau/cover.mjs` |
 
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).

@@ -291,6 +291,19 @@
       run: ramp
     },
     {
+      id: 'alps-max',
+      group: 'world',
+      order: 32,
+      mins: 8,
+      max: true,
+      builds: 'Build 737',
+      title: 'The Swiss Alps on Max',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch at Mürren, fly along the walls of the Lauterbrunnen valley and over the villages.',
+      look: 'Do rock, snow, houses, rivers, waterfalls and the low clouds along the slopes look real? Does it stay smooth? A few seconds after the start the ground gets its photos: is that in your way?',
+      saved: { world: 'murren' },
+      run: ramp
+    },
+    {
       id: 'flare-pose',
       group: 'must',
       order: 95,

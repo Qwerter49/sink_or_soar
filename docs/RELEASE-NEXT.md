@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 737: the Swiss Alps on Max, only with `SW_FEATURES.jungfrau` (docs/JUNGFRAU-MAX.md; `src/render/ultra/alps*.js`). Every other graphics level and map is drawn as before. To try on a PC on Max: the walls, the towns, the waterfalls and the low clouds from the air, and whether it runs smoothly.
+
 Build 736: 20x lasts past the red house on the instructor's flights (`SLOW_AT`, `FAST_TO` in `src/sim/school-ferry.js`). The owner asked for it. To try: the Build 733 entry in TEST CHANGES; judge whether the hand-over is still calm.
 
 Build 735: the Tour, career mode's end game (`SW_FEATURES.tour`; `src/modes/tour.js`, `src/ui/rival-words.js`, `src/ui/tour-ui.js`; test: `npm run tour`; docs/TOUR.md has the whole season, its money and the pilots). The owner asked for personalities, rivalries, smack talk, scores that add up, 1 to 7 day comps, a next season, and Florida and the Alps as the harder ones. Claude's choices, waiting for the owner: the six characters and all they say; a $50 one-day opener so that anybody gets in; the prices, prizes and points; bets of 5% of your money; that the rivals get better after each season you win; three days between comps; that the Jungfrau Cup counts whenever you fly it, once a season, for 350 points, the most of all. The other pilots in Florida appear at the end of their tow; they have no tug. Outside career mode Florida's tasks are still flown alone, but their race too now starts 8 minutes after the tow begins (it was 3). To try: TEST CHANGES, the five entries that begin with "The Tour" or "NEXT SEASON".

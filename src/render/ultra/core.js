@@ -42,7 +42,7 @@
   };
   const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
   const SHARED = {
-    uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: 0 off, 1 Ultra, 2 Max; y: haze, z: its height, w: the camera's height over the floor
+    uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: 0 off, 1 Ultra, 2 Max (and 2 + how much thinner the air of a high world is: world.maxAir); y: haze, z: its height, w: the camera's height over the floor
     uSunD: { value: xyz(0, 1, 0) }, // toward the sun, for light and shade
     uDisc: { value: xyz(0, 1, 0) }, // toward its disc and the glow round it: the same, but it can be below the horizon (render/day-light.js)
     uSunC: { value: xyz(1, 1, 1) }, // the lit air's colour x brightness
@@ -73,7 +73,8 @@ uniform vec4 uAir; uniform vec3 uSunD; uniform vec3 uDisc; uniform vec3 uSunC; u
 #ifndef SW_AIR
 #define SW_AIR
 ${SW.daySky.TWILIGHT}
-const vec3 SW_BLUE = vec3(${AIR.blue.map(v => v.toExponential(3)).join(', ')});
+const vec3 SW_BLUE_ = vec3(${AIR.blue.map(v => v.toExponential(3)).join(', ')});
+#define SW_BLUE (uAir.x > 2.0 ? SW_BLUE_ * (3.0 - uAir.x) : SW_BLUE_)
 float swGlow(float mu) { mu = max(mu, 0.0); return 1.0 + 0.55 * pow(mu, 5.0) + 1.6 * pow(mu, 48.0) + 4.0 * pow(mu, 700.0); }
 vec3 swAirC(vec3 d) { // the lit air's colour in the direction d. With a low sun it is warm: most under the sun, less all round the horizon and higher up
   float toward = 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5));
@@ -285,7 +286,10 @@ vec3 swSky(vec3 d) { // all the way out
       dusk = DUSK.bright * dim;
     Object.assign(SHARED.uDusk.value, { x: dusk * warm.r, y: dusk * warm.g, z: dusk * warm.b, w: now.band });
     Object.assign(SHARED.uTwilight.value, { x: dusk * rose.r, y: dusk * rose.g, z: dusk * rose.b, w: now.blush });
-    SHARED.uAir.value.y = (X.max ? AIR.max.haze : AIR.haze) * now.haze;
+    /* world.maxAir (optional, Max only): the air of high mountains. thin: 0..1, how much less air there is than at sea level; haze and lid as in AIR.max */
+    const high = (X.max && w.maxAir) || AIR.max;
+    if (X.max) Object.assign(SHARED.uAir.value, { x: 2 + (high.thin || 0), z: high.lid });
+    SHARED.uAir.value.y = (X.max ? high.haze : AIR.haze) * now.haze;
     Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
     const { x: dx, y: dy, z: dz } = now === MIDDAY ? s : SW.dayLight.disc;
     Object.assign(SHARED.uDisc.value, { x: dx, y: dy, z: dz });

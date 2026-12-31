@@ -529,6 +529,7 @@
       addBox(c.x, c.z, c.w * 0.62, c.d * 0.575, c.y - 2, c.y + c.h + c.w * 0.34, c.rot, 'chalet');
     });
     bodies.frustumCulled = roofs.frustumCulled = false;
+    bodies.name = roofs.name = 'chalets'; // (render/ultra/alps-towns.js finds them by it)
     add(bodies, true, true);
     add(roofs, true);
   }

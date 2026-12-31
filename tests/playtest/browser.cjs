@@ -10,7 +10,7 @@
    - The scripts that fly run inside the page and get P, which works as in playtest.cjs: run, tick, hold, down, up, click, shot.
    - Frames are only drawn when shot() asks for one. It first lets the ground, trees and clouds round the camera finish building.
    - load({ clock: 'real' }) leaves the page its own clock and frames, for measuring; there is no P then.
-   Used that way by views.cjs.
+   Used that way by views.cjs; with pace: ms, the page's frames come that far apart (gently.cjs).
    What differs from playtest.cjs: shot() gives a picture back (a data: address) instead of saving it, and there is no screenText(). */
 'use strict';
 const fs = require('fs'),
@@ -29,7 +29,14 @@ const BROWSERS = [
   '/usr/bin/google-chrome',
   '/usr/bin/chromium'
 ];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp'
+};
 
 /* ---------- Inside the page ---------- */
 // Runs before the page's first script: settings, random numbers and the clock. o: { seed, saved, storage } as in playtest.cjs.
@@ -46,6 +53,7 @@ function beforePage(o) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  if (o.pace) window.requestAnimationFrame = fn => window.setTimeout(() => fn(performance.now()), o.pace); // (gently.cjs)
   if (o.clock === 'real') return;
   const clock = { now: 0, frames: [], timers: new Map(), id: 1, realTimeout: window.setTimeout.bind(window) };
   const addTimer = (fn, ms, every) => {
@@ -202,7 +210,10 @@ async function open({ root, width, height }) {
   const exe = BROWSERS.find(f => f && fs.existsSync(f));
   if (!exe) throw new Error('No Chrome or Edge found: put its place in the environment variable BROWSER_PATH');
   const site = await serve(root),
-    profile = newProfile();
+    kept = process.env.BROWSER_PROFILE, // a folder to keep the browser's profile in: shaders made once are ready in the next run
+    profile = kept || newProfile();
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  fs.rmSync(portFile, { force: true }); // (a kept profile still has the last run's)
   const browser = spawn(
     exe,
     [
@@ -212,12 +223,14 @@ async function open({ root, width, height }) {
       '--no-first-run',
       '--no-default-browser-check',
       '--mute-audio',
-      '--ignore-gpu-blocklist',
+      // BROWSER_SOFT=1: the processor draws instead of the graphics card. Very slow; for seeing whether shaders build while others use the card
+      ...(process.env.BROWSER_SOFT
+        ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        : ['--ignore-gpu-blocklist']),
       'about:blank'
     ],
     { stdio: 'ignore' }
   );
-  const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !(fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').includes('\n')); i++) await sleep(100);
   const [port, where] = fs.readFileSync(portFile, 'utf8').split('\n'),
     socket = new WebSocket(`ws://127.0.0.1:${port}${where.trim()}`),
@@ -287,6 +300,7 @@ async function open({ root, width, height }) {
       await Promise.race([gone, sleep(3000)]);
     }
     site.close();
+    if (kept) return;
     try {
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     } catch (e) {

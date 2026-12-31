@@ -72,6 +72,7 @@
     'jungfrau-rock.js',
     'jungfrau-villages.js',
     'jungfrau-labels.js',
+    ...(SW.PHONE ? [] : ['jungfrau-rivers-data.js']),
     'jungfrau.js',
     'jungfrau-career.js'
   ].map(f => FOLDER + f);
