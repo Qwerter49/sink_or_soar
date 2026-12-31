@@ -36,6 +36,11 @@
     a.turn = g.turn * k * T.turn; // (the rate of turn falls with the speed: this keeps it)
     a.rollGain = g.rollGain * T.roll;
     a.rollMax = g.rollMax * T.roll;
+    // The whole bar banks this far and no further: a held turn key makes a firm turn, not a wingover, and the wings are level again soon
+    // after it is let go.
+    a.bankMax = Math.min(g.bankMax, T.bank * DEG);
+    a.hardBank = a.bankMax;
+    if (g.slipBank) a.slipBank = Math.min(g.slipBank, a.bankMax);
     if (g.pullK) a.pullK = g.pullK / k; // (degrees of nose for each m/s that is missing)
     a.noSpin = true;
     a.stallSink = 0;
@@ -81,6 +86,11 @@
     S.vel.copy(S.vdir).multiplyScalar(S.v);
     GL.vMax = real;
   };
+
+  // The keys: no bank is kept when a turn key is let go (input/key-bank.js keeps it in the classic game, for circling in a thermal). Here a
+  // turn ends when the key does, and the wings level.
+  const keptReal = SW.keyBank.roll;
+  SW.keyBank.roll = (key, r, dt, others) => keptReal(key, r, dt, others || GH.arcade);
 
   /* ---------- The start and the gust ---------- */
   const _h = new THREE.Vector3(),

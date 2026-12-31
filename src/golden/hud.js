@@ -34,6 +34,8 @@
     <div class="gh-flow"><div class="gh-flow-pips"><span></span><span></span><span></span></div><div class="gh-flow-bar"><i></i></div><div class="gh-flow-hint">BOOST</div></div>
     <div class="gh-speed"><b>0</b><span>mph</span></div>
     <div class="gh-chain"><b></b><span>lights</span></div>
+    <div class="gh-score"><b>0</b><span></span></div>
+    <div class="gh-arrow"><b></b><span>TRAIL</span></div>
     <div class="gh-toast"></div>
     <div class="gh-flash"></div>`;
   document.body.appendChild(hud);
@@ -54,6 +56,11 @@
     speed: q(hud, '.gh-speed b'),
     chain: q(hud, '.gh-chain'),
     chainN: q(hud, '.gh-chain b'),
+    score: q(hud, '.gh-score b'),
+    scoreBest: q(hud, '.gh-score span'),
+    arrow: q(hud, '.gh-arrow'),
+    arrowText: q(hud, '.gh-arrow span'),
+    hint: q(hud, '.gh-flow-hint'),
     toast: q(hud, '.gh-toast'),
     flash: q(hud, '.gh-flash')
   };
@@ -74,10 +81,10 @@
       H.line.appendChild(u);
     }
   }
-  function toast(text, kind) {
+  function toast(text, kind, secs) {
     H.toast.textContent = text;
     H.toast.className = 'gh-toast on ' + (kind || 'info');
-    toastT = 2.6;
+    toastT = secs || 2.2;
   }
   function flash(kind) {
     H.flash.className = 'gh-flash';
@@ -115,6 +122,23 @@
     put(H.speed, 'speed', String(Math.round(S.v * MPH)));
     H.chain.classList.toggle('on', run.chain >= 5);
     put(H.chainN, 'chain', '×' + run.chain);
+    // the score as it stands, and the one to beat
+    const score = Math.round(run.s * cfg.score.m + run.points),
+      best = GH.bestOf(C.key).score;
+    put(H.score, 'score', score.toLocaleString('en-US'));
+    put(H.scoreBest, 'best', best ? (score > best ? 'NEW BEST' : 'BEST ' + best.toLocaleString('en-US')) : 'SCORE');
+    // the bar under the boosts says what Space will do
+    put(H.hint, 'hint', run.boostT > 0 ? 'BOOST!' : whole > 0 ? (SW.PHONE ? 'TAP: BOOST' : 'SPACE: BOOST') : 'COLLECT LIGHT TO FILL');
+    // off the trail: which way it is
+    const A = GH.assist,
+      lost = A.lost && GH.phase === 'run';
+    H.arrow.classList.toggle('on', lost);
+    if (lost) {
+      const back = Math.abs(A.turn) > 115 * DEG;
+      H.arrow.classList.toggle('right', A.turn > 0);
+      H.arrow.classList.toggle('left', A.turn <= 0);
+      put(H.arrowText, 'arrow', back ? 'TURN AROUND' : 'TRAIL');
+    }
     if (toastT > 0) {
       toastT -= dt;
       if (toastT <= 0) H.toast.classList.remove('on');
@@ -159,13 +183,15 @@
     }
   });
   GH.on('noBoost', () => {
+    if (toastT <= 0) toast('NO BOOST YET · COLLECT LIGHT TO FILL THE BAR', 'info');
     H.flow.classList.remove('no');
     void H.flow.offsetWidth;
     H.flow.classList.add('no');
   });
   GH.on('sunLow', () => toast('THE SUN IS LOW · GRAB LIGHT', 'bad'));
   GH.on('skim', e => {
-    if (e.secs >= 2) toast((e.kind === 'trees' ? 'TREE SKIM' : e.kind === 'cliff' ? 'CLIFF SKIM' : 'LOW PASS') + '  +' + e.points, 'good');
+    if (e.secs >= 2)
+      toast((e.kind === 'trees' ? 'TREE SKIM' : e.kind === 'cliff' ? 'CLIFF SKIM' : 'LOW PASS') + '  +' + e.points, 'good', 1.1);
   });
 
   /* ---------- The start screen ---------- */
@@ -286,9 +312,9 @@
     } else {
       R.head.textContent = 'SUNSET';
       R.line.textContent =
-        r.toGo < 1500
+        r.toGo < 400
           ? `So close: the sun went down ${dist(r.toGo)} short of ${r.toName}.`
-          : `The sun went down ${dist(r.toGo)} short of ${r.toName}. More light, more time.`;
+          : `The sun went down ${dist(r.toGo)} short of ${r.toName}. Every light is time.`;
     }
     R.wayDone.style.transform = `scaleX(${clamp(r.share, 0, 1).toFixed(4)})`;
     R.way.querySelectorAll('u').forEach(u => u.remove());

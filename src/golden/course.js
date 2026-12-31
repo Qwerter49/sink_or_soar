@@ -269,9 +269,9 @@
     layStages(C, G);
     layBeats(C, G);
     C.finish = makeFinish(C, G);
-    C.start = makeStart(C, G);
     if (G.build) G.build(C, { lifted, layThermal: (s, room, out) => layThermal(C, s, room, out, {}, {}), SPACING, RING_R, STEP });
     C.lights.sort((a, b) => a.s - b.s);
+    C.start = makeStart(C, G);
     return C;
   }
 
@@ -304,11 +304,20 @@
       p = C.at(0, {});
     if (S0.x != null)
       return { x: S0.x, y: S0.y, z: S0.z, hx: S0.hdg != null ? -Math.sin(S0.hdg) : p.tx, hz: S0.hdg != null ? -Math.cos(S0.hdg) : p.tz };
-    const out = S0.out != null ? S0.out : GH.cfg.start.out,
-      up = S0.up != null ? S0.up : GH.cfg.start.up,
-      x = p.x + p.nx * out,
-      z = p.z + p.nz * out;
-    return { x, y: lifted(x, p.y + up, z, 30), z, hx: p.tx, hz: p.tz };
+    if (S0.out != null || S0.up != null || !C.lights.length) {
+      const x = p.x + p.nx * (S0.out != null ? S0.out : 60),
+        z = p.z + p.nz * (S0.out != null ? S0.out : 60);
+      return { x, y: lifted(x, p.y + (S0.up != null ? S0.up : 30), z, 30), z, hx: p.tx, hz: p.tz };
+    }
+    // On the trail: 120 m before the first light, at its height and as far out from the rim, flying at it. Hands off, the first lights
+    // are caught.
+    const l = C.lights[0],
+      at = C.locate(l.x, l.z, {}),
+      q = C.at(Math.max(0, at.s - 120), {}),
+      x = q.x + q.nx * at.off,
+      z = q.z + q.nz * at.off,
+      d = Math.hypot(l.x - x, l.z - z) || 1;
+    return { x, y: lifted(x, l.y, z, 24), z, hx: (l.x - x) / d, hz: (l.z - z) / d };
   }
 
   /* ---------- 4. The beats: lights, thermals, rings and bursts ---------- */

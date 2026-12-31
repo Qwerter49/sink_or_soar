@@ -47,13 +47,13 @@
     day: {
       start: 80, // s of daylight a run starts with
       max: 150, // s: the most the sun can be held back to
-      camp: 35, // s given at each camp
-      light: 0.45, // s for each light collected
-      ring: 2.5, // s for each ring flown through
+      camp: 30, // s given at each camp
+      light: 0.35, // s for each light collected
+      ring: 2, // s for each ring flown through
       chain: 5, // s more for a whole chain of rings
       top: 8, // s for topping out a thermal under its cloud
       warn: 20, // s left: the low sun warning
-      afterglow: 22, // s the last glide lasts after the sun is down, if you stay in the air
+      afterglow: 9, // s the last glide lasts after the sun is down, if you stay in the air
       hourFull: 18.5, // the hour of the day (6:30 PM) the sky shows with cfg.day.max s left...
       hourSet: 20.0 // ...and with none left: sunset (the last glide runs on to dusk, 8:20 PM)
     },
@@ -63,15 +63,16 @@
       skim: 0.22, // per s of flying close
       trick: 0.5,
       top: 0.5, // topping out a thermal
-      most: 3 // boosts that can be held
+      most: 3, // boosts that can be held
+      start: 1 // what a run starts with: one boost, so that Space does something from the first second
     },
     boost: {
       secs: 2.4, // game s a boost lasts
       push: 15, // m/s2 along the path while it lasts
       top: 1.3, // x the glider's top speed that a boost may reach
-      lift: 3 // m/s of rising air with it, so that a boost low down is not a trap
+      lift: 1.5 // m/s of rising air with it, so that a boost low down is not a trap
     },
-    pick: { light: 15, burst: 36 }, // m: how close counts
+    pick: { light: 22, high: 26, burst: 36 }, // m: how close counts. A light: this far to the side and (high) above or below, which is the harder to judge
     skim: { near: 16, least: 0.6 }, // m to the ground, a cliff or the trees that counts as close; s a stretch must last to score
     ridge: {
       lift: 2.5, // m/s in the best of the band along the rim
@@ -85,10 +86,60 @@
     score: { m: 0.1, light: 10, ring: 50, camp: 500, summit: 3000, left: 25, skim: 40, trick: 150 }, // points: per metre, each light...
     pace: { fly: 1.75, slow: 1.4 }, // the game's speed in the air and in tricks (app/main-loop.js setPace)
     // The gliders fly faster here than they really do. top: m/s; trim: the share of it flown hands off; sink: x the real sink at the matching
-    // speed; turn: x the real rate of turn; roll: x the real roll rate.
-    tune: { top: { falcon: 36, malibu: 36, sport: 40, gecko: 44, rx: 48, t3: 52, alpha: 32 }, trim: 0.62, sink: 0.85, turn: 1, roll: 1.25 },
-    touch: { cost: 6, bump: 3, free: 25, up: 45, out: 80, safe: 2.5, safeBump: 1.2, low: 240, far: 900, clear: 14, most: 34, keep: 0.85 }, // touching the mountain: s of daylight it costs; s of a run in which it is free; m the gust lifts you over the rim and out from it; s nothing can touch you after; m below the rim and m out from it where the gust comes without a touch
-    start: { out: 70, up: 45, v: 0.8 } // where a run starts: m out from the rim and over it, and the share of the top speed
+    // speed; turn: x the real rate of turn; roll: x the real roll rate; bank: the most degrees of bank the bar gives.
+    tune: {
+      top: { falcon: 36, malibu: 36, sport: 40, gecko: 44, rx: 48, t3: 52, alpha: 32 },
+      trim: 0.62,
+      sink: 0.85,
+      turn: 0.7,
+      roll: 2.2,
+      bank: 52
+    },
+    touch: {
+      cost: 6,
+      bump: 3,
+      flow: 0.6,
+      free: 25,
+      up: 45,
+      out: 80,
+      safe: 2.5,
+      safeBump: 2,
+      again: 6,
+      under: 60,
+      low: 240,
+      far: 900,
+      clear: 14,
+      most: 34,
+      keep: 0.85
+    }, // touching the mountain: s of daylight it costs; s of a run in which it is free; m the gust lifts you over the rim and out from it; s nothing can touch you after; m below the rim and m out from it where the gust comes without a touch
+    // The helping hand for a bar that is let go (golden/assist.js). line, height: 0 .. 1, how much of it there is for turning back to the trail
+    // and for holding its height. dead: the bar counts as let go under this; wait, ease: s before the hand comes in, and over which it does.
+    // gain: rad of bank per rad the trail is off the nose; bank, bankLost: the most degrees of bank it uses, and when the trail is well off the
+    // nose. pull: how far it holds the bar in; slope: more of that per m/m the trail is below. near, reach, lights: it looks at up to `lights`
+    // lights from near to reach m ahead; out, up: where the trail is beside the rim when there are none. arrow: degrees off the nose from
+    // which the HUD points the way. keyIn, keyBack: how fast the keys move the bar over and back to the middle, per s. over: m above the lights that it flies (they are caught from above as well).
+    assist: {
+      line: 1,
+      height: 1,
+      dead: 0.06,
+      keyIn: 4.5,
+      keyBack: 8,
+      wait: 0.25,
+      ease: 0.6,
+      gain: 0.5,
+      bank: 8,
+      bankLost: 34,
+      pull: 0.3,
+      slope: 4.5,
+      near: 140,
+      reach: 420,
+      lights: 4,
+      out: 55,
+      up: 25,
+      over: 8,
+      arrow: 42
+    },
+    start: { v: 0.8 } // a run starts on the trail, 120 m before its first light, at this share of the top speed (a course may give out and up)
   };
   const baseCfg = JSON.parse(JSON.stringify(cfg));
   // Fly with a course's own numbers: `over` holds what differs from the balance above, section by section ({ day: { start: 100 }, sink: 0.5 }).
@@ -218,7 +269,7 @@
     chainT: 0, // s since the last light
     bestChain: 0,
     rings: 0,
-    flow: 0, // 0 .. cfg.flow.most: whole numbers are boosts ready
+    flow: cfg.flow.start, // 0 .. cfg.flow.most: whole numbers are boosts ready
     boostT: 0, // game s of boost left
     boosts: 0, // boosts spent
     score: 0,
@@ -234,6 +285,8 @@
     secondWind: cfg.secondWind,
     touches: 0, // times the mountain was touched
     safeT: 0, // s that nothing can touch you (after a gust)
+    bumpT: -99, // the run's time at the last bump, and how many there were in a row
+    bumps: 0,
     offT: 0, // s flown away from the course
     topSpeed: 0,
     over: false,

@@ -1,0 +1,146 @@
+/* Golden Hour: the keys, and the helping hand. A first-time player on the keys has enough to do with left and right, so:
+     - the turn keys answer at once and let go at once. The classic game moves the bar as an arm would (it is still coming back two seconds
+       after the key is let go, and the glider turns on); here the bar is at the key's side in a quarter of a second and back in the middle
+       in an eighth. (The classic "bank held" for the keys, input/key-bank.js, is off in this mode as well: golden/flight.js.)
+   and while the bar is let go:
+     - the wings level
+     - the glider eases back to fly along the trail: toward the middle of the next lights, or along the rim where there are none. That help
+       is whole up to the first camp and less after each one
+     - it holds the trail's height, a little pulled in, so that it flies fast and turns well, and a boost does not climb into the sky
+   Any input on an axis takes that axis back at once, and gets all of it: the hand only helps a bar that is let go. cfg.assist says how much
+   (line and height: 0 is none).
+   SW.golden.assist, for the HUD and the tests:
+     to      { x, y, z }: where the trail goes from here
+     turn    rad that it is to the right of the nose (- = to the left)
+     far     m to it
+     lost    the trail is behind, or far off to the side: the HUD points the way (hud.js)
+     roll, pitch   what the hand adds to the bar now
+   It wraps readInput (input/devices.js) and loads before golden/bot.js, whose pilot takes the bar over altogether.
+   Uses: golden/core.js, course.js, rules.js, input/devices.js (readInput, keys, invertPitch), input/input-state.js, sim/flight-state.js (S),
+     sim/wingover.js (WO). Used by: golden/hud.js. */
+'use strict';
+(() => {
+  const GH = SW.golden,
+    cfg = GH.cfg,
+    { clamp, smooth } = SW.util;
+  const A = (GH.assist = { to: { x: 0, y: 0, z: 0 }, turn: 0, far: 0, lost: false, roll: 0, pitch: 0 });
+  const LATER = [1, 0.8, 0.6, 0.45, 0.35]; // how much of the turn back to the trail is left after each camp: the first stage welcomes, the last asks
+  const _p = {},
+    _r = new THREE.Vector3(),
+    _u = new THREE.Vector3();
+  let from = 0, // the first light that may still be ahead
+    mineR = 0, // what the hand added to the bar at the last picture
+    mineP = 0,
+    keyR = 0, // where the keys have the bar, -1 .. 1
+    keyP = 0,
+    offR = 0, // s that the player has let the roll (the pitch) of the bar go
+    offP = 0;
+  GH.on('runStart', () => {
+    from = 0;
+    mineR = mineP = keyR = keyP = 0;
+    offR = offP = 1; // (a run starts with the hand on: the first lights are caught with no key down)
+    A.lost = false;
+  });
+
+  // Where the trail goes: the middle of the next few lights that are still there, or a point beside the rim where there are none.
+  function ahead() {
+    const C = GH.course,
+      run = GH.run,
+      L = C.lights,
+      K = cfg.assist,
+      T = A.to;
+    while (from > 0 && L[from - 1].s > run.at + K.near) from--; // (flown back: the lights behind count again)
+    while (from < L.length && L[from].s < run.at + K.near) from++;
+    let n = 0,
+      x = 0,
+      y = 0,
+      z = 0;
+    for (let i = from; i < L.length && L[i].s < run.at + K.reach && n < K.lights; i++) {
+      const l = L[i];
+      if (l.taken) continue;
+      x += l.x;
+      y += l.y;
+      z += l.z;
+      n++;
+    }
+    if (n) {
+      T.x = x / n;
+      T.y = y / n;
+      T.z = z / n;
+    } else {
+      C.at(Math.min(C.len, run.at + 220), _p);
+      T.x = _p.x + _p.nx * K.out;
+      T.y = _p.y + K.up;
+      T.z = _p.z + _p.nz * K.out;
+    }
+    return T;
+  }
+  // One axis of the bar on the keys: toward the key at `into` a second, back to the middle (or over to the other side) at `back` a second.
+  const toKey = (v, key, into, back, dt) =>
+    v + clamp(key - v, -(key < v && v > 0 ? back : into) * dt, (key > v && v < 0 ? back : into) * dt);
+
+  const real = readInput;
+  readInput = dt => {
+    // (the game's own filter of the bar runs on the player's part alone)
+    input.roll -= mineR;
+    input.pitch -= mineP;
+    real(dt);
+    mineR = mineP = 0;
+    if (!GH.arcade || GH.phase !== 'run' || state !== 'flying' || !GH.course) {
+      A.roll = A.pitch = keyR = keyP = 0;
+      A.lost = false;
+      return;
+    }
+    const K = cfg.assist,
+      run = GH.run;
+    // the keys, taken as they are
+    if (input.kb) {
+      const flip = typeof invertPitch !== 'undefined' && invertPitch ? -1 : 1,
+        kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
+        kp = ((keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)) * flip;
+      keyR = toKey(keyR, kr, K.keyIn, K.keyBack, dt);
+      keyP = toKey(keyP, kp, K.keyIn, K.keyBack, dt);
+      input.roll = keyR;
+      input.pitch = keyP;
+    } else keyR = keyP = 0;
+
+    const p = S.pos,
+      T = ahead(),
+      h = Math.hypot(S.vdir.x, S.vdir.z) || 1,
+      hx = S.vdir.x / h,
+      hz = S.vdir.z / h,
+      dx = T.x - p.x,
+      dz = T.z - p.z,
+      d = Math.hypot(dx, dz) || 1;
+    A.turn = Math.atan2(hx * dz - hz * dx, hx * dx + hz * dz);
+    A.far = d;
+    A.lost = Math.abs(A.turn) > K.arrow * DEG && d > 50;
+    offR = Math.abs(input.roll) < K.dead ? offR + dt : 0;
+    offP = Math.abs(input.pitch) < K.dead ? offP + dt : 0;
+    if (WO.on || S.rolling || S.upright) {
+      A.roll = A.pitch = 0;
+      return; // (a wingover or a roll is the player's own)
+    }
+    const kLevel = smooth(0.02, 0.1, offR), // (the wings level at once)
+      kR = K.line * LATER[Math.min(run.camp, LATER.length - 1)] * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
+      kP = K.height * smooth(K.wait, K.wait + K.ease, offP);
+    if (kLevel > 0) {
+      // a gentle bank toward the trail; a firm one when it is well off the nose
+      const most = (K.bank + (K.bankLost - K.bank) * smooth(35 * DEG, 80 * DEG, Math.abs(A.turn))) * DEG,
+        want = kR * clamp(A.turn * K.gain, -most, most);
+      _r.set(1, 0, 0).applyQuaternion(S.q);
+      _u.set(0, 1, 0).applyQuaternion(S.q);
+      const bank = Math.atan2(-_r.y, _u.y);
+      mineR = kLevel * clamp(want / GL.bankMax + (want - bank) * 1.1, -1, 1);
+    }
+    if (kP > 0) {
+      // pulled in a little, more when the trail is below the glide and less (down to pushed out) when it is above
+      const slope = (T.y + K.over - p.y) / Math.max(90, d);
+      mineP = kP * clamp(K.pull - slope * K.slope, -0.45, 0.9);
+    }
+    input.roll = clamp(input.roll + mineR, -1, 1);
+    input.pitch = clamp(input.pitch + mineP, -1, 1);
+    A.roll = mineR;
+    A.pitch = mineP;
+  };
+})();

@@ -87,7 +87,7 @@
       }
       break;
     }
-    if (best) return best.r ? best : { x: best.x, y: best.y + 3, z: best.z, s: best.s, spiral: best.spiral }; // (a light: a little over it)
+    if (best) return best.r ? best : { x: best.x, y: best.y + 9, z: best.z, s: best.s, spiral: best.spiral }; // (a light: over it, where it is caught as well)
     // no light near: the trail's own line, beside the rim
     C.at(run.at + 220, _p);
     return { x: _p.x + _p.nx * 55, y: _p.y + 25, z: _p.z + _p.nz * 55 };

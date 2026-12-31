@@ -88,7 +88,8 @@
     // lights (sorted by s)
     const L = C.lights,
       near = cfg.pick.light,
-      near2 = near * near;
+      near2 = near * near,
+      high = cfg.pick.high;
     while (first < L.length && L[first].s < _l.s - 900) first++;
     for (let i = first; i < L.length; i++) {
       const l = L[i];
@@ -97,7 +98,7 @@
       const dx = l.x - p.x,
         dy = l.y - p.y,
         dz = l.z - p.z;
-      if (dx * dx + dy * dy + dz * dz > near2) continue;
+      if (dx * dx + dz * dz > near2 || Math.abs(dy) > high) continue;
       l.taken = true;
       run.light++;
       run.chain++;
@@ -269,8 +270,11 @@
       GH.gust(run.at);
       return true;
     }
-    // A graze of the ground or the trees is a bump: lifted clear where it is, flying on. Deep in, or against a wall, the gust takes it.
-    const bumped = GH.bump(run.at);
+    // A graze of the ground or the trees is a bump: lifted clear where it is, flying on. Deep in, against a wall, far down the slope under
+    // the rim or scraping again and again, the gust takes it back up beside the rim.
+    const again = run.t - run.bumpT < T.again;
+    run.bumps = again ? run.bumps + 1 : 1;
+    const bumped = run.high > -T.under && run.bumps < 3 && GH.bump(run.at);
     if (run.safeT > 0) {
       if (!bumped) GH.gust(run.at);
       return true; // (still inside the last touch: nothing more is lost)
@@ -285,15 +289,18 @@
     run.daylight = Math.max(1, run.daylight - cost);
     if (run.chain >= 8) GH.emit('chainBreak', { chain: run.chain });
     run.chain = 0;
+    run.flow = Math.max(0, run.flow - cfg.touch.flow); // (and some of the boost that was filling: hitting the hill pays nothing)
     if (bumped) {
       GH.emit('scrape', { x: S.pos.x, y: S.pos.y, z: S.pos.z, cost });
       if (cost) GH.toast('SCRAPE  −' + cost + ' s', 'bad');
       run.safeT = T.safeBump;
+      run.bumpT = run.t;
     } else {
       GH.emit('secondWind', { left: run.secondWind, cost });
       GH.toast(cost ? 'GUST!  −' + cost + ' s' : 'SECOND WIND', cost ? 'bad' : 'info');
       GH.gust(run.at);
       run.safeT = T.safe;
+      run.bumps = 0;
     }
     return true;
   };
