@@ -1113,10 +1113,10 @@
       group: 'flying',
       order: 20,
       mins: 3,
-      builds: 'Build 683',
+      builds: 'Builds 683, 750',
       title: 'Controller roll',
-      do: 'With a controller: launch the Falcon and throw the stick side to side. Then speed up time.',
-      look: 'No snap off the launch, still a full turn at full stick, and no time speeding up while you hold a little roll.',
+      do: 'With a controller: launch the Falcon. Push the stick over quickly and let go, hold it half over, then all the way. Try it at 10x too, and a wingover: dive, then full stick and push out.',
+      look: 'A quick push is only a small roll, and a held stick rolls in slowly and evenly. Gradual enough, or now too slow when you turn onto final?',
       saved: { glider: 'falcon' },
       run: () => ramp()
     },

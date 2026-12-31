@@ -374,7 +374,7 @@ function loopEntry(dt, r, p) {
   if (
     S.loopDue > 0 &&
     S.loopPush > LOOP.hold &&
-    Math.abs(r) < (input.kb ? LOOP.rollKeys : at(LOOP.roll)) &&
+    Math.max(Math.abs(r), Math.abs(input.asksR || 0)) < (input.kb ? LOOP.rollKeys : at(LOOP.roll)) && // (a stick held over: its bar is still on the way)
     Math.abs(Math.atan2(-_r.y, _u.y)) < at(LOOP.bank) &&
     S.v > GL.vFast * LOOP.least &&
     simSpeed <= 2 && // (faster than that a push out lasts too long to mean one)

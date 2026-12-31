@@ -65,8 +65,9 @@ for (const speed of [10, 20]) {
     ['a key', 0],
     ['the full stick', 1]
   ]) {
-    const { bank } = H.run(`turned(${speed}, ${stick}, 0.8)`);
-    check(bank > 45, `${speed}x: ${what} held 0.8 s banks ${bank.toFixed(0)} degrees`);
+    const secs = stick ? 1.8 : 0.8, // (the controller leans in more slowly: PAD_ROLL, src/input/devices.js)
+      { bank } = H.run(`turned(${speed}, ${stick}, ${secs})`);
+    check(bank > 45, `${speed}x: ${what} held ${secs} s banks ${bank.toFixed(0)} degrees`);
   }
   const low = H.run(
     `inAir(${speed}, 0, 1900, -300); (() => { let st = false; stick(0, -1); seconds(1, () => (st = st || S.stalled)); stick(0, 0); return st; })()`
@@ -163,7 +164,7 @@ for (const speed of [10, 20])
       steps.map(s => s[0]).join(' ') === want,
       `${speed}x: ${what} held 2.5 s: ${steps.map(s => `${s[0]}x after ${s[1]} degrees`).join(', ')}`
     );
-    check(steps.length && steps[0][1] > 80 && steps[0][1] < 330, `${speed}x: ${what}: the first step comes within one circle`);
+    check(steps.length && steps[0][1] > 80 && steps[0][1] < 360, `${speed}x: ${what}: the first step comes within one circle`);
     check(!stalled, `${speed}x: ${what}: no stall after the step down`);
   }
 for (const speed of [10, 20]) {
@@ -171,7 +172,7 @@ for (const speed of [10, 20]) {
   check(H.run(`held(${speed}, [], 0.4, 3).sim`) === speed, `${speed}x: a gentle turn on the stick keeps the speed`);
 }
 check(!H.run(`held(5, ['ArrowRight'], 0, 2)`).steps.length, '5x: a held turn keeps the speed');
-H.run(`pad.was = 20; held(10, [], 1, 1)`);
+H.run(`pad.was = 20; held(10, [], 1, 2)`);
 check(H.run('pad.was') === 5, 'after a step down, letting go of a held speed button does not go faster');
 
 /* Circles a strong thermal at 1x for 20 s, then picks speed. hands from then on: held (a key toward the turn), taps (0.1 s of it, two or three a second),

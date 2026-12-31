@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 750: a more gradual controller roll without flicks (`PAD_ROLL` in `src/input/devices.js`: `out` higher rolls in quicker, `home` is the way back through the centre; test: `npm run controller`). The owner asked for it. It holds at 2x to 20x as well, where the stick had no limit from 10x up. To try, with a real controller: a quick push, half stick and full stick off the launch and in flight, a turn onto final, 10x, and linked wingovers. Gradual enough, or too slow low down?
+
 Build 748: on Max in the Swiss Alps, the first moment of a flight (`uPSoft`, `behind` in `src/render/ultra/country.js`). The far country's picture takes some 40 frames to paint there; until a fine level is done, the next coarser one shows. Seen at Mürren and Lookout on a GTX 980 Ti at 960x540, as still pictures. To try: start a flight in the Alps on Max and watch the ground in the first second; go back to launch after a long flight.
 
 Build 747: the Niederhorn is the main launch of the career's Swiss trip (`RULE.opens`, `RULE.early`, `cupSites` in `src/modes/career-alps.js`; test: `node tests/career-alps.cjs`). To try: the flight in, a day on the ramp, landing at Lehn, and whether the order of the launches feels right.

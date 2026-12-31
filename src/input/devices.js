@@ -283,9 +283,9 @@ const RC = {
   fine: 0.12 // curve slope at centre (bar per unit of stick): lower = finer small inputs
 };
 /* Snap: how fast the
-     stick itself is moving out (touch, tilt, controller; not keys, which always jump) sets input.snapR / snapP (0..1, held ~snapHold s).
-     A quick, hard flick stiffens the move-out spring up to snapW x its full-step value (full roll ~0.17 s instead of ~0.3 s) and lets the
-     sim answer faster (src/sim/flight.js roll / pitch rate caps); a slow, progressive input (under snapV[0]) is exactly as soft as before. */
+     stick itself is moving out (touch and tilt; not keys, which always jump, nor a controller) sets input.snapR / snapP (0..1, held ~snapHold s).
+     A quick, hard flick stiffens the move-out spring up to snapW x its full-step value (full roll ~0.17 s instead of ~0.3 s); a slow,
+     progressive input (under snapV[0]) keeps the soft spring. */
 const snapS = { r: 0, p: 0, tr: null, tp: null };
 function snapOf(ax, t, v, dt) {
   const k = ax === 'r' ? 'tr' : 'tp',
@@ -343,24 +343,25 @@ function relSpring(ax, v, t, dt) {
      - moving out or reversing: the move-out spring (stiffer for big steps and flicks; keys also capped in speed);
      - on the run, or at 5x / 10x: a plain first-order follow (k per frame): direct is true. */
 const EASE_W = 11; // critically damped: 90% of the step in ~0.35 s
-/* The controller's roll. A thumb throws the stick over in a twentieth of a second, which a finger on the glass or a tilted phone can't, and as a
-     flick that rolls the wing over at once. So here the bar has a top speed, there is no snap, and it is back sooner once the stick is let go.
-     All of it goes by real seconds, so a faster game speed makes the stick no sharper. */
+/* The controller's roll. A thumb throws the stick over in a twentieth of a second, which a finger on the glass or a tilted phone can't. So here only
+     how far the stick is over and how long it is held count, not how fast it got there: the bar leans in at a slow, even pace, and a short push
+     is a small roll. Toward the centre it goes faster, so that a bank can be stopped in time. All of it goes by real seconds, so a faster game
+     speed makes the stick no sharper, and neither does flying at 2x to 20x. */
 const PAD_ROLL = {
-  cap: 1.4, // bar units/s, moving out: the whole way takes about 0.8 s
-  back: 5, // spring W with the stick let go: 95% in about 1 s
+  out: 0.5, // bar units/s, leaning in: the whole way takes a little over 2 s
+  soft: 4, // spring W while leaning in: lower starts and ends more gently
+  home: 1.4, // bar units/s, back to the centre with the stick held to the other side
+  back: 5, // spring W with the stick eased back or let go: 95% in about 1 s
   off: 0.6 // the most roll just off the launch, where hanging upright swings the bar further (UPRIGHT_ROLL_BOOST, src/sim/flight.js)
 };
+function padFilter(v, t, direct, k, dt) {
+  const other = t * v < 0 && Math.abs(v) > 0.02,
+    cap = other ? PAD_ROLL.home : PAD_ROLL.out;
+  if (t * v >= 0 && Math.abs(t) <= Math.abs(v)) return direct ? lerp(v, t, k) : barSpring('r', v, t, PAD_ROLL.back, 0, dt);
+  return direct ? v + clamp((t - v) * k, -cap * dt, cap * dt) : barSpring('r', v, t, PAD_ROLL.soft, cap, dt);
+}
 function barFilter(ax, v, t, direct, kb, k, dt, sn, byPad) {
-  if (byPad) {
-    const out = Math.abs(t) > Math.abs(v) || t * v < 0;
-    if (direct) return out ? v + clamp((t - v) * k, -PAD_ROLL.cap * dt, PAD_ROLL.cap * dt) : lerp(v, t, k);
-    return t === 0
-      ? barSpring(ax, v, t, PAD_ROLL.back, 0, dt)
-      : out
-        ? outSpring(ax, v, t, RC.outR, PAD_ROLL.cap, dt, 0)
-        : barSpring(ax, v, t, EASE_W, 0, dt);
-  }
+  if (byPad) return padFilter(v, t, direct, k, dt);
   if (direct) return lerp(v, t, k);
   if (t === 0) return relSpring(ax, v, t, dt);
   const r = ax === 'r',
@@ -1033,14 +1034,15 @@ function readInput(dt) {
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
   const kb = keyHold.kb > 0 && !byDrag, // the bar is being flown on the keys (PC)
     direct = onRun || fastSim,
-    // On the controller a small input gets little of the snap, a big one all of it: a quick thumb onto the stick is not a hard flick.
-    padK = pad.on && pad.act ? v => U.smooth(0.05, 0.35, Math.abs(v)) : () => 1,
-    sR = kb ? 0 : snapOf('r', r, input.roll, dt) * padK(r),
-    sP = kb ? 0 : snapOf('p', p, input.pitch, dt) * padK(p);
+    even = kb || (pad.on && pad.act), // no flicks: on the keys, and on the controller, where every quick thumb would be one
+    sR = even ? 0 : snapOf('r', r, input.roll, dt),
+    sP = even ? 0 : snapOf('p', p, input.pitch, dt);
   input.kb = !onRun && kb; // (wingovers need a firmer entry on the keys: src/sim/wingover.js)
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
   if (direct) barV.r = barV.p = 0;
-  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, pad.rolls && !onRun && !fast);
+  const byPad = pad.rolls && !onRun;
+  input.asksR = byPad ? r : 0;
+  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, byPad);
   input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

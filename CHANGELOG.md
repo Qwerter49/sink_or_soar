@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 750: on a controller the glider rolls much more gradually. How fast you move the stick no longer matters, only how far it is over and how long you hold it: a quick push is a small roll, and a full, held stick leans into the turn over about two seconds. At 10x and 20x the stick used to throw the wing over at once, and that is gone too. Wingovers still work with full stick. Keys, touch and tilt are unchanged.
 - DEV Build 749 (DEV only): the two glider set-up steps of the playtest run no longer sit on BUILDING LOOKOUT. At the set-up area the step button no longer covers the SET-UP switch.
 - DEV Build 748 (DEV only): the Swiss Alps on Max no longer show black ground for a moment when a flight starts. The whole landscape is there at once in plain colors, and the detail fills in right after.
 - DEV Build 747 (DEV only): in career mode the trip to the Swiss Alps now begins at the Niederhorn, the hang gliding ramp over Lake Thun. The flight in goes past the Eiger, Mönch and Jungfrau, over Interlaken and down to the ramp, where Lena draws you the site on her board. Two Alpine tasks open Mürren, five open Männlichen, and 14 places found open the Schilthorn. There are two new tasks, Over the lake and Along the crest, 16 new places to find round the lakes, and the Jungfrau Cup starts on the Niederhorn and draws its other two launches. If you have been to the Alps before, every launch you had stays open.

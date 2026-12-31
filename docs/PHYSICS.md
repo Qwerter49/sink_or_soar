@@ -8,7 +8,7 @@ Units everywhere in the code: metres, seconds, metres per second, radians (multi
 
 `frame(t)` in `src/app/main-loop.js` runs once per screen refresh (about 60 times a second). The time step `dt` is the time since the last frame, capped at 0.05 s so a stutter can't throw the glider.
 
-1. **Input.** `readInput(dt)` (`src/input/devices.js`) turns touch, tilt, mouse, keys or a controller into `input.roll` and `input.pitch`, each from -1 to +1. Positive pitch is pulling the bar in (faster). A controller's roll has a top speed of its own in real seconds (`PAD_ROLL`), because a thumb throws the stick over at once.
+1. **Input.** `readInput(dt)` (`src/input/devices.js`) turns touch, tilt, mouse, keys or a controller into `input.roll` and `input.pitch`, each from -1 to +1. Positive pitch is pulling the bar in (faster). A controller's roll leans in at a slow, even pace in real seconds at every sim speed, however fast the stick was thrown over (`PAD_ROLL`), because a thumb throws the stick over at once.
 2. **Simulation, repeated `simSpeed` times** (1x, 2x, 5x, 10x or 20x). At 10x and 20x `src/sim/fast-time.js` first looks along the path ahead and goes back to 1x before a crash or a landing, and to 10x or 5x when a turn is held until the glider spins round. It makes the bar finer near the middle, and keeps a circle in a thermal at up to 40° of bank. Each pass:
    - the wind clock moves on, the world updates (`E.update`), and the launch wind is set;
    - the VG rope moves (`src/sim/vg.js`);

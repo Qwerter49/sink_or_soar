@@ -1,7 +1,8 @@
 /* Controller test: the stick rolls the wing no faster on the screen than a thumb can follow, at the game speed players get. Launches off Lookout and
    throws the stick over at once, shortly after take-off (hanging upright) and in flight, through the game's own padTick and flyStep. Checks: the roll in the first half
-   second and its fastest, that full stick still gives a full turn, that the glider comes back when the stick is let go, that a new flick the other
-   way is no snap, that 2x is held to the same bar, and that time does not run faster by itself while the stick is held.
+   second and its fastest, that a short push is a small roll, that full stick still gives a full turn, that the glider comes back when the stick is
+   let go, that a throw to the other side is no snap, that 2x to 20x are held to the same bar, that a wingover still starts (and no loop instead),
+   and that time does not run faster by itself while the stick is held.
    Run: npm run controller
    What it can't show: how it feels in the hand. Uses: harness.cjs. */
 'use strict';
@@ -30,13 +31,16 @@ for (const key of ['falcon', 'malibu', 'sport', 'rx']) {
   H.run(`launched('${key}', 1.5)`);
   const off = H.run('stick(1, 1)');
   check(
-    off.half < 30 && off.most < 85,
+    off.half < 14 && off.most < 60,
     `${key}, off the launch: ${off.half.toFixed(0)} deg in half a second, ${off.most.toFixed(0)} deg/s at most`
   );
   H.run(`flying('${key}')`);
-  const air = H.run('stick(1, 2.5)');
+  const short = (H.run('stick(1, 0.15)'), H.run('stick(0, 0.5)'));
+  check(Math.abs(short.end) < 8, `${key}: a short push rolls it ${Math.abs(short.end).toFixed(0)} deg`);
+  H.run(`flying('${key}')`);
+  const air = H.run('stick(1, 3.5)');
   check(
-    air.half < 35 && air.most < 95,
+    air.half < 14 && air.most < 50,
     `${key}, in flight: ${air.half.toFixed(0)} deg in half a second, ${air.most.toFixed(0)} deg/s at most`
   );
   check(air.end > 45, `${key}: full stick still banks it ${air.end.toFixed(0)} deg`);
@@ -44,11 +48,22 @@ for (const key of ['falcon', 'malibu', 'sport', 'rx']) {
   check(Math.abs(back.end) < 15, `${key}: let go, it is at ${back.end.toFixed(0)} deg after 4 s`);
 }
 H.run(`flying('falcon'); stick(1, 1.5)`);
-const flick = H.run('stick(-1, 1)');
-check(flick.bar < 1.5, `stick thrown to the other side: the bar goes ${flick.bar.toFixed(1)} a second`);
-H.run(`flying('falcon'); SW.setSimSpeed(2)`);
-const twice = H.run('stick(1, 0.5)');
-check(twice.bar < 1.5, `at 2x: the bar goes ${twice.bar.toFixed(1)} a second`);
+const thrown = H.run('stick(-1, 1)');
+check(thrown.bar < 1.5, `stick thrown to the other side: the bar goes ${thrown.bar.toFixed(1)} a second`);
+for (const x of [2, 5, 10, 20]) {
+  H.run(`flying('falcon'); SW.setSimSpeed(${x})`);
+  const fast = H.run('stick(1, 0.5)');
+  check(
+    fast.bar < 0.6 && fast.half < 25,
+    `at ${x}x: the bar goes ${fast.bar.toFixed(1)} a second, ${fast.half.toFixed(0)} deg in half a second`
+  );
+}
+// A dive, then full roll and push out together: a wingover, also on the glider that can loop
+for (const key of ['falcon', 'rx']) {
+  const at = H.run(`flying('${key}'); axs[1] = 1; for (let i = 0; i < 180; i++) tick(); axs[0] = 1; axs[1] = -1; var at = 0, looped = false;
+    for (let i = 1; i <= 120; i++) { tick(); if (WO.on && !at) at = i / 60; looped = looped || !!S.loopOn; } axs[0] = axs[1] = 0; looped ? 0 : at`);
+  check(at > 0 && at < 1.2, `${key}: full stick and push out of a dive starts a wingover after ${at.toFixed(1)} s`);
+}
 // Half a stick to one side and the other, as in small corrections: little bar, but somebody steers. The same with the stick left alone.
 const speeds = x =>
   H.run(`flying('falcon'); SW.tryouts.set('idle', true); var most = 1; for (let i = 0; i < 12; i++) { stick(i % 2 ? ${x} : ${-x}, 1); most = Math.max(most, simSpeed); }
