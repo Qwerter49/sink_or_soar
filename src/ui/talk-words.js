@@ -169,7 +169,7 @@ SW.talkWords = (() => {
         sport3: () =>
           dusty(
             `${C.SPORT_CLASS.flights} flights and ${C.SPORT_CLASS.air} hours, man. You’re ready for more wing than a Falcon.`,
-            'The shop sells you the Sport 3 and the Gecko now. Used ones too.'
+            'You can buy the Sport 3 and the Gecko now. Used ones are on the office wall.'
           ),
         open: () =>
           says(
@@ -212,7 +212,7 @@ SW.talkWords = (() => {
         vario: () =>
           dusty(
             `${C.VARIO_AT} flights! Time to get a vario, man. It beeps when you’re going up, faster when it’s better. Your butt only tells you so much.`,
-            `It’s $${C.PRICE.vario} in the shop. There’s a fancy one with a thermal assistant for $${C.PRICE.nav}, when you’re feeling rich.`
+            `It’s $${C.PRICE.vario} under the porch. There’s a fancy one with a thermal assistant for $${C.PRICE.nav}, when you’re feeling rich.`
           ),
         h2: () =>
           dusty(

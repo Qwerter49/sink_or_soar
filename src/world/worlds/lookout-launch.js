@@ -510,6 +510,12 @@
 
         // Toward the road: the sign, a bench on blue barrels, and the wooden screen round the meters
         const wallZ = oz + D / 2 + 0.05;
+        // Where career mode sells (src/ui/setup-shop.js): the posters on this wall over the bench, and the gear under the porch, on a floor at y
+        setup.sales = { wall: { z: wallZ, y: g0 }, porch: { rim, y: g0 } };
+        setup.walk.fences.push([
+          [-41.1, rim + 10.2],
+          [-37.6, rim + 10.2]
+        ]); // (the table of gear under the porch) // prettier-ignore
         board(5.4, 1.1, -47.45, g0 + 4.1, wallZ, 0, [512, 104], paintSign);
         K.box(6.4, 0.07, 0.36, 0x9c7a55, -46.6, g0 + 0.52, wallZ + 0.35);
         for (const x of [-49, -46.6, -44.2]) K.shape(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), 0x2f6fb0, x, g0 + 0.25, wallZ + 0.35);

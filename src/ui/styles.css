@@ -2195,3 +2195,173 @@ body.bar2.coarse #h2R {
     align-self: center;
   }
 }
+
+/* Career mode's sales at the set-up area (src/ui/setup-shop.js): a poster off the wall, its front and its back side by side, or the note on a piece of
+   gear. --fit shrinks it to the screen: nothing here scrolls. */
+#saleCard {
+  --fit: 1;
+  position: fixed;
+  left: 50%;
+  top: calc(50% - 26px);
+  transform: translate(-50%, -50%) scale(var(--fit));
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  z-index: 6;
+  pointer-events: auto;
+  color: #2b2620;
+  text-align: center;
+}
+#saleCard[hidden] {
+  display: none;
+}
+#saleCard.gear {
+  left: auto;
+  right: 12px;
+  top: 12px;
+  transform: scale(var(--fit));
+  transform-origin: top right;
+}
+.salePaper {
+  width: 320px;
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  background: #efe6cf;
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  line-height: 1.3;
+}
+#saleCard.poster .salePaper {
+  animation: saleFlip 0.35s ease-out both;
+}
+#saleCard.poster .saleBack {
+  animation-delay: 0.15s;
+}
+@keyframes saleFlip {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+.salePaper h2,
+.salePaper h3,
+.salePaper h4,
+.salePaper p {
+  margin: 0;
+}
+.salePaper h2 {
+  font:
+    900 40px/1.1 Impact,
+    'Arial Black',
+    sans-serif;
+}
+.salePaper h3 {
+  margin: 8px 0 2px;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.salePaper h4 {
+  margin: 8px 0 2px;
+  color: #a63d2a;
+  font:
+    900 17px Impact,
+    'Arial Black',
+    sans-serif;
+  text-align: left;
+}
+.salePaper img,
+.salePaper > i {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 45%;
+  border: 6px solid #fff;
+  box-sizing: border-box;
+  background: #cfd8dc;
+}
+.saleFront img,
+.saleFront > i {
+  margin-top: 8px;
+  aspect-ratio: 4 / 3;
+}
+.salePrice {
+  color: #a63d2a;
+  font:
+    900 54px/1.15 Impact,
+    'Arial Black',
+    sans-serif;
+}
+.saleBack .salePrice {
+  font-size: 30px;
+}
+.saleRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px solid #cbbd9b;
+  text-align: left;
+}
+.saleRow.yes b {
+  color: #2f6b3f;
+}
+.saleRow.no b {
+  color: #8a8272;
+}
+.saleWhy {
+  margin: 6px 0 0 !important;
+  font-size: 12px;
+}
+.saleBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.saleBtns button {
+  flex: 1;
+  min-height: 42px;
+  border: 2px solid #2b2620;
+  border-radius: 6px;
+  background: none;
+  color: #2b2620;
+  font:
+    700 15px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.saleBtns .saleBuy {
+  border-color: #2f6b3f;
+  background: #2f6b3f;
+  color: #fff;
+}
+.saleBtns .saleBuy:disabled {
+  border-color: #8a8272;
+  background: #8a8272;
+  cursor: default;
+}
+.saleBtns .saleWhy,
+.saleBtns .saleOwn {
+  order: 3;
+  width: 100%;
+}
+.saleOwn {
+  color: #2f6b3f;
+  font-weight: 700;
+}
+@media (orientation: portrait) {
+  #saleCard.poster {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .saleFront h2,
+  .saleFront > p:not(.salePrice) {
+    display: none;
+  }
+  .saleFront img,
+  .saleFront > i {
+    aspect-ratio: 16 / 9;
+  }
+}

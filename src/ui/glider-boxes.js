@@ -88,7 +88,7 @@ const gliderBoxes = (() => {
     SW.fullDay.begin(); // (the other pilots of a Daily comp fly copies of your glider)
     setupArea.refit();
   }
-  const busy = i => i >= 0 && out[i] !== (isOut(i) ? 1 : 0); // (-1: the shop)
+  const busy = i => typeof i === 'number' && i >= 0 && out[i] !== (isOut(i) ? 1 : 0); // (-1: the shop; words: something for sale)
 
   /* ---------- Where they stand ---------- */
   function arrive() {
@@ -242,6 +242,9 @@ const gliderBoxes = (() => {
       see('box', i, toBox(b));
       if (isOut(i)) see('glider', i, toGlider(i, slack));
     });
+    // (the posters and the gear lie close to the office's walls: the look for a wall in the way stops short of them)
+    const sale = SW.setupShop.pointed(ray, near);
+    if (sale && !walled(sale.far - 0.8)) return sale;
     return best && !walled(near) ? best : null;
   }
   // The same at a place of the page (px), which the picture fills
@@ -250,6 +253,7 @@ const gliderBoxes = (() => {
   /* ---------- Pressing ---------- */
   // What a press on it does: { words, name, go } (go: none when there is nothing to do)
   function offer({ what, i }) {
+    if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],
       box = `${places()[i].name} box`;
@@ -266,7 +270,8 @@ const gliderBoxes = (() => {
     const { go } = offer(target);
     if (go) go();
   }
-  const tap = (px, py) => here() && use(pointedOnPage(px, py));
+  // (a tap past an open poster pins it back, and does nothing else)
+  const tap = (px, py) => here() && !SW.setupShop.pinBack() && use(pointedOnPage(px, py));
 
   let mouse = null, // where the mouse is on the picture: [x, y] of the page
     held = false, // it is on the button: that goes on being about the same thing

@@ -17,7 +17,7 @@
    Used by: render/glider-model.js, render/ultra/craft.js, craft-max.js, ui/setup-area.js, ui/glider-boxes.js. */
 (function () {
   'use strict';
-  const HOW_MANY = 3, // one for each storage box
+  const HOW_MANY = 4, // one for each storage box, and the last for the photos of the gliders for sale (ui/setup-shop.js)
     KEEL_Y = -0.075; // m: the underside of the keel
   const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now, saved: the save that this comes from }
   let ground = null; // the scene, for the shadows
@@ -57,13 +57,14 @@
   const sailOf = setup => SW.gliderSetup.colors(setup, { ...baseColors(), ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
   const asIts = (mesh, fn) =>
     SW.rivals.onRig(mesh, () => SW.gliderSetup.as(mesh.userData.setup, () => SW.baseTube.as(mesh.userData.glider, fn)));
-  function dress(i, { key, wing }) {
+  function dress(i, { key, wing, sale }) {
     const G = list[i],
       { mesh } = G,
-      saved = `${key} ${wing} ${schemeKey} ${store.get(wing ? 'career' : 'setups')}`; // (asked every frame, so only a changed save is looked into)
+      // (asked every frame, so only a changed save is looked into)
+      saved = sale ? `${key} ${JSON.stringify(sale)} ${schemeKey}` : `${key} ${wing} ${schemeKey} ${store.get(wing ? 'career' : 'setups')}`;
     if (G.saved === saved) return;
     G.saved = saved;
-    const setup = SW.gliderSetup.of(key, wing || null),
+    const setup = sale ? SW.gliderSetup.forSale(key, sale.paint, sale) : SW.gliderSetup.of(key, wing || null),
       look = `${JSON.stringify(setup)} ${schemeKey}`;
     if (G.look === look) return;
     G.look = look;

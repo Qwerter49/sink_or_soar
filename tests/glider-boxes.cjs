@@ -52,7 +52,7 @@ const act = P => ({
   flown: () => P.run('SW.career.on() ? SW.career.look().fly : GL.key'),
   setUp: () => P.run('SW.fullDay.setUp()').join(),
   // Which copies stand there, by box
-  copies: () => P.run('SW.parked.list.map(g => (g.mesh.visible ? g.mesh.userData.glider : "-"))').join(),
+  copies: () => P.run('SW.parked.list.slice(0, 3).map(g => (g.mesh.visible ? g.mesh.userData.glider : "-"))').join(),
   // How far your own glider is from where box i sets one up, and from its place by the ramp, m
   yours: i =>
     P.run(
@@ -293,7 +293,7 @@ const PARTS = {
     await A.clickBox(0);
     check('the school’s comes out', A.setUp() === 'school' && A.yours(0) < 0.01, A.setUp());
 
-    P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 45); SW.career.dev.add('airtime', 10)`);
+    P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 75); SW.career.dev.add('airtime', 15)`);
     const at = P.run('setupWalk.at.x');
     P.run(`SW.careerUi.page('shop')`);
     // (a new glider opens the workshop: leave it, and come back to the shop)

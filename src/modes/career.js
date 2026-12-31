@@ -274,6 +274,7 @@
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
+    ads: { seed: 0, set: -1, taken: 0, list: [] }, // the used gliders for sale on the office wall (ads)
     weekendEnd: 0, // the career day your last Wingman Weekend ended on; 0: none yet
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
@@ -838,11 +839,13 @@
   }
   // Which of your gliders (in WINGS) you are on when you fly glider `key` (of GLIDERS); null outside career mode (src/render/sails.js)
   const flying = key => (current && WINGS[look().fly].GL === key ? look().fly : null);
-  // A used glider still has the sail it came with, which can't be painted. (The hours count too: saves of before newSail had a new one at 0)
+  // A used glider still has the sail it came with, which can't be painted: `paint`, the sail it was advertised with, or on one of before the wall's
+  // posters USED_H hours and no newSail. (The hours count there too: saves of before newSail had a new one at 0)
   const sailSet = k => {
     const w = look().wings[k];
-    return !!w && WINGS[k].used && !w.newSail && w.h >= USED_H;
+    return !!w && WINGS[k].used && !w.newSail && (!!w.paint || w.h >= USED_H);
   };
+  const paintOf = k => (sailSet(k) && look().wings[k].paint) || null; // the picks of that sail (config/glider-setup.js)
   // What the workshop asks (config/glider-setup.js): whether glider k (in WINGS) has a part of the shop, or you have a vario; and how you set k up
   const hasPart = (k, part) => {
       const s = look();
@@ -881,7 +884,8 @@
       name = WINGS[s.fly].name,
       list = [];
     const add = (id, title, sub, price, group, may = true) =>
-      list.push({ id, name: title, sub, price, group, can: may && (!price || s.money >= price) }); // (free: also with money owed)
+      // (free: also with money owed. porch: sold under the office porch and not in the SHOP card)
+      list.push({ id, name: title, sub, price, group, porch: PORCH_GROUPS.includes(group), can: may && (!price || s.money >= price) });
     if (w.broken && owns(s, s.fly))
       add('fix', `Fix: ${name}`, `${BROKEN[w.broken]}. You can't fly it before that`, fixPrice(s, s.fly), 'REPAIRS');
     if (mine && (w.torn === 1 || w.torn === 2))
@@ -940,20 +944,149 @@
         );
       }
     if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with, or the school's)
-    const full = yours(s).length >= BOXES;
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
-      if (k === 'school' || owns(s, k)) continue;
-      const gate = likeOf(WINGS[k].GL) === 'falcon' ? null : openWing(k) ? OPEN_CLASS : SPORT_CLASS,
-        allowed = !gate || flown(s, gate),
-        may = allowed && !full,
-        sub = used ? `Baggy, ${USED_H} hours, sail stays as it is.` : 'Your own sail design, no parts yet.',
-        needs = allowed
-          ? 'Your storage boxes are full. Sell a glider first'
-          : `You need ${gate.flights} flights and ${gate.air} hours in the air to buy one`;
-      add(k, used ? what : `New ${what}`, may ? `${sub} ${about}`.trim() : needs, price, 'GLIDERS', may);
+      if (used || k === 'school' || owns(s, k)) continue;
+      const needs = notYet(s, k);
+      add(k, `New ${what}`, needs || `Your own sail design, no parts yet. ${about}`.trim(), price, 'GLIDERS', !needs);
     }
     return list;
   }
+  // Why glider k (in WINGS) is not sold to you now, or ''. You can have one of each kind, used or new, and BOXES in all
+  function notYet(s, k) {
+    const { GL: key } = WINGS[k],
+      gate = likeOf(key) === 'falcon' ? null : openWing(k) ? OPEN_CLASS : SPORT_CLASS,
+      has = yours(s).find(q => WINGS[q].GL === key);
+    if (gate && !flown(s, gate)) return `You need ${gate.flights} flights and ${gate.air} hours in the air to buy one`;
+    if (inEvent(s)) return 'You finish this competition on the glider you entered with';
+    if (has) return `You have a ${WINGS[has].name.replace('Used ', '')}. Sell it first`;
+    return yours(s).length >= BOXES ? 'Your storage boxes are full. Sell a glider first' : '';
+  }
+
+  /* ---------- Used gliders: the posters on the office wall ----------
+     AD_COUNT of them are up, at least one of each kind of glider and one or two Falcons more. Every AD_DAYS days of the career they are all new, and a
+     sold one is replaced at once. An advert: { id, k (a used one in WINGS), h (hours on its sail), speed, down, king (the parts it has), patched, paint (its sail:
+     the picks of config/glider-setup.js) }. All of it is drawn from the save's own seed, so it takes nothing from the game's random numbers. */
+  const AD_COUNT = 8,
+    AD_DAYS = 3,
+    AD_H = [20, 80], // hours on the sail
+    AD_PATCH = { odds: 0.2, price: 0.85 }, // how many have had a patch, and what that leaves of the price
+    AD_PART_ODDS = 0.3, // that it has each of the parts
+    AD_PARTS_WORTH = 0.6; // ...which cost this share of what they do in the shop, and the whole advert at least this share of all it has (RESALE is under it)
+  const usedKinds = () => Object.keys(WINGS).filter(k => WINGS[k].used);
+  // $: the price of its kind, more for few hours on the sail and less for many, and its parts
+  function adPrice(a) {
+    const base = WINGS[a.k].price,
+      parts = PARTS.reduce((sum, id) => sum + (a[id] ? partPrice(a.k, id) : 0), 0),
+      own = base * (1 + (50 - a.h) / 100) * (a.patched ? AD_PATCH.price : 1),
+      price = Math.max(own + AD_PARTS_WORTH * parts, AD_PARTS_WORTH * (base + parts)),
+      step = price < 1000 ? 5 : 50;
+    return Math.round(price / step) * step;
+  }
+  function drawAd(rand, k, id) {
+    const a = { id, k, h: Math.round(U.lerp(...AD_H, rand())) };
+    for (const part of PARTS) if (rand() < AD_PART_ODDS) a[part] = 1;
+    if (rand() < AD_PATCH.odds) a.patched = 1;
+    a.paint = SW.gliderSetup.randomSail(WINGS[k].GL, rand);
+    return a;
+  }
+  // Puts up what is missing: all of them after AD_DAYS days, one for each that was sold
+  function putUp(s) {
+    const set = Math.floor((s.day - 1) / AD_DAYS),
+      ads = s.ads || (s.ads = fresh().ads);
+    if (ads.set === set && ads.list.length >= AD_COUNT) return false;
+    ads.seed = ads.seed || (Date.now() % 1e9) + 1;
+    if (ads.set !== set) Object.assign(ads, { set, taken: 0, list: [] });
+    const kinds = usedKinds();
+    while (ads.list.length < AD_COUNT) {
+      const no = ads.list.length + ads.taken,
+        rand = U.makeRand(ads.seed + 977 * set + 31 * no),
+        missing = kinds.filter(k => !ads.list.some(a => a.k === k)),
+        k = missing.length ? missing[0] : ['usedFalcon', 'usedFalcon', 'usedMalibu', 'usedSport'][Math.floor(rand() * 4)];
+      for (let i = 0; i < 4; i++) rand(); // (the first numbers of neighbouring seeds run alike)
+      ads.list.push(drawAd(rand, k, `${set}-${no}`));
+    }
+    return true;
+  }
+  // The posters: the advert with its name, price, words on the kind, why you can't buy it, and can
+  function ads() {
+    const s = read();
+    if (putUp(s)) write(s);
+    return s.ads.list.map(a => {
+      const why = notYet(s, a.k),
+        price = adPrice(a);
+      return { ...a, key: WINGS[a.k].GL, name: WINGS[a.k].name, about: WINGS[a.k].about, price, why, can: !why && s.money >= price };
+    });
+  }
+  // Buys the glider of the poster with this id; returns whether you did
+  function buyAd(id) {
+    const ad = ads().find(a => a.id === id);
+    if (!ad || !ad.can) return false;
+    change(s => {
+      s.money -= ad.price;
+      const { k, h, paint } = s.ads.list.find(a => a.id === id),
+        w = { h, broken: 0, paint };
+      for (const part of PARTS) if (ad[part]) w[part] = 1;
+      s.wings[k] = w;
+      take(s, k);
+      s.ads.list = s.ads.list.filter(a => a.id !== id);
+      s.ads.taken++;
+      putUp(s);
+    });
+    return true;
+  }
+
+  /* ---------- Gear: what lies under the porch ----------
+     Every piece of gear, part and spare, also those you have: { id, name, sub, price, own: you have it, can: you may buy it now, why: if not, gain:
+     points of efficiency it adds }. What can be bought is what shop() sells, so buy(id) buys it. */
+  const PORCH_GROUPS = ['PARTS', 'GEAR', 'WARM CLOTHES', 'SPARES'];
+  function goods() {
+    const s = read(),
+      sold = new Map(shop().map(i => [i.id, i])),
+      w = s.wings[s.fly],
+      own = s.fly !== 'school' && owns(s, s.fly),
+      name = WINGS[s.fly].name;
+    return GOODS.map(([id, title, about]) => {
+      const item = sold.get(id),
+        part = PARTS.includes(id),
+        spare = id.startsWith('spare-'),
+        mine = part ? !!(own && w[id]) : spare ? false : id === 'libero' ? !!s.kit.pod : !!s.kit[id] || (id === 'vario' && !!s.kit.nav);
+      const price = part ? partPrice(s.fly, id) : spare ? FIX[SPARES.indexOf(id.slice(6))] : id === 'libero' ? 0 : PRICE[id];
+      let why = '';
+      if (!item && !mine) {
+        if (part) why = 'Parts go on a glider of your own';
+        else if (spare) why = 'Spares are for competitions, once you fly them';
+        else if (id === 'tenax' || id === 'libero') why = 'Buy your own harness first';
+      } else if (item && !item.can) why = s.money < item.price ? `$${item.price - s.money} short` : item.sub;
+      return {
+        id,
+        name: part ? `${title} for your ${name}` : title,
+        sub: spare && item ? item.sub : about,
+        price,
+        own: mine,
+        can: !!(item && item.can),
+        why,
+        gain: ['speed', 'down', 'king', 'pod', 'helmet', 'tenax'].includes(id) && !mine ? 1 : 0
+      };
+    });
+  }
+  const GOODS = [
+    ['pod', 'Pod harness', '+1 efficiency, and you need it over the ridge'],
+    ['tenax', 'Tenax 4 harness', 'Woody Valley racing pod with a long tail: 2 efficiency in place of the pod\u2019s 1'],
+    ['libero', 'Libero harness', 'Black, with one colored stripe down each side. Flies as the pod does'],
+    ['helmet', 'Full face helmet', '+1 efficiency, and midday air asks for it'],
+    ['chute', 'Parachute', 'You need one over the ridge'],
+    ['vario', 'Vario', 'Beeps when you climb, and shows how fast'],
+    ['nav', 'Thermal assistant vario', 'Maps the strongest lift and circles up in it for you'],
+    ['gloves', 'Gloves', 'Cold hands lose their grip on the bar'],
+    ['pants', 'Warm pants', 'Warmer than gloves'],
+    ['jacket', 'Warm jacket', 'Half the warmth. With gloves and pants, no cold gets in'],
+    ['speed', 'Speed base tube', '+1 efficiency, and the nose goes down farther'],
+    ['down', 'Aero down tubes', '+1 efficiency'],
+    ['king', 'Aero king post', '+1 efficiency'],
+    ['spare-tube', 'Spare tube', 'Mends one in a competition, with no day missed'],
+    ['spare-frame', 'Spare control frame', 'Mends one in a competition, with no day missed']
+  ];
+
   // A glider from the shop is bare: its speed base tube, down tubes and king post are its own (PARTS), so each glider needs them bought anew. What you wear (KIT) stays yours
   const newWing = k => ({ h: WINGS[k].used ? USED_H : 0, broken: 0 }),
     withParts = k => ({ ...newWing(k), speed: 1, down: 1, king: 1 });
@@ -1552,6 +1685,7 @@
     flying,
     hasPart,
     sailSet,
+    paintOf,
     lookOf,
     setLook,
     designs,
@@ -1561,6 +1695,12 @@
     wirePts: () => wirePts(),
     shop,
     buy,
+    ads,
+    buyAd,
+    sailLeftOf: h => sailPts({ h }),
+    SAIL_PTS,
+    goods,
+    AD_DAYS,
     sellPrice: k => sellPrice(look(), k),
     sell,
     flyWith,

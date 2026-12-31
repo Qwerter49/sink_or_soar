@@ -308,8 +308,8 @@ SW.gliderSetup = (() => {
     if (key === 'alpha') return setup;
     const has = part => !wing || career().hasPart(wing, part);
     for (const [part, [row, bare]] of Object.entries(BARE)) if (!has(part)) setup[row] = bare;
-    const worn = wing && USED[wing] && career().sailSet(wing); // (its old sail: nothing of the sail was picked)
-    if (worn) Object.assign(setup, USED[wing]);
+    const worn = wing && career().sailSet(wing); // (its old sail: nothing of the sail was picked)
+    if (worn) Object.assign(setup, career().paintOf(wing) || USED[wing]);
     for (const [row, value] of Object.entries(current(saved(key, wing), key))) {
       if (!fits(row, value) || (worn && ofSail(row))) continue; // (from another build)
       const { needs } = itemOf(row, value) || {};
@@ -462,6 +462,8 @@ SW.gliderSetup = (() => {
     said: '',
     preview,
     of,
+    randomSail,
+    forSale,
     rows,
     value,
     lack,
@@ -646,6 +648,29 @@ SW.gliderSetup = (() => {
     applyGlider(key);
     applyVG();
     return true;
+  }
+  /* A sail nobody picked, for a used glider for sale (modes/career.js): one of the designs its kind can wear and a color for every panel of it, drawn
+     with rand (0..1). Returns picks, as a setup keeps them. */
+  function randomSail(key, rand) {
+    const one = list => list[Math.floor(rand() * list.length)],
+      own = MAKERS.includes(key),
+      designs = part =>
+        PARTS.find(p => p.id === part)
+          .rows.find(r => r.id === part)
+          .list.filter(i => (own ? i.only === key : !i.only || i.only === key)),
+      picks = { under: SW.wing.of(key) ? one(designs('under')).id : stock(key).under };
+    if (!own) picks.top = one(designs('top').filter(i => i.id !== 'tiedye' || rand() < 0.3)).id;
+    as({ key, wing: null, ...stock(key), ...picks }, () => {
+      for (const part of SW.wing.of(key) ? ['top', 'under'] : ['top'])
+        for (const row of colorRows(part, key)) picks[row.id] = one(row.colors || COLORS)[1];
+    });
+    return picks;
+  }
+  // The setup of a glider that is for sale, not yours: its sail, and the parts that it has
+  function forSale(key, picks, parts) {
+    const setup = { key, wing: null, ...stock(key), ...picks };
+    for (const [part, [row, bare]] of Object.entries(BARE)) if (!parts[part]) setup[row] = bare;
+    return setup;
   }
   // Glider numbers g (an entry of GLIDERS, or what sim/vg.js and career mode made of it) with your trim
   function tuned(g) {

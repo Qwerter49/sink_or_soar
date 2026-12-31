@@ -158,6 +158,7 @@ const setupArea = (() => {
       }
     }
     gliderBoxes.frame(dt);
+    SW.setupShop.frame();
     draw();
   }
 
@@ -583,7 +584,7 @@ const setupArea = (() => {
   window.addEventListener('keydown', e => {
     if (e.repeat || typing(e)) return;
     if (state === 'setup' && e.code === 'KeyF') hold('key', true);
-    else if (state === 'setup' && e.code === 'KeyE') askEnd();
+    else if (state === 'setup' && e.code === 'KeyE') SW.setupShop.close() || askEnd();
     else if (state === 'setup' && e.code === 'KeyL') toTow();
     else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
     else if (state === 'ready' && SW.day.on && e.code === 'KeyB') toSetup();
@@ -598,7 +599,7 @@ const setupArea = (() => {
     hold('pad', down(2));
     if (pressed[0]) ramp();
     if (pressed[5]) toTow();
-    if (pressed[1]) askEnd();
+    if (pressed[1]) SW.setupShop.close() || askEnd();
     if (pressed[3]) gliderBoxes.press();
   }
   return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp: ramp, tow, toSetup, pad: padHere };

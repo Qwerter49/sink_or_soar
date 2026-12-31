@@ -4,7 +4,7 @@
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
-     (beginCountdown), modes/career.js (SW.career, its DEV jumps), ui/career-ui.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
+     (beginCountdown), modes/career.js (SW.career, its DEV jumps), ui/career-ui.js, ui/setup-walk.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
 (() => {
@@ -122,6 +122,21 @@
       }
     );
 
+  // Career mode with money to spend, standing where x and the z that z() gives are, facing one of the office's sales
+  const atSales = (x, z) =>
+    career(
+      'free',
+      s => {
+        read(s, ...ALL_CARDS);
+        s.money = 9000;
+      },
+      () => {
+        SW.careerUi.close();
+        SW.fullDay.setHour(11); // (in full light)
+        Object.assign(setupWalk.at, { x, z: z(E.world.setup.sales), heading: 0 });
+      }
+    );
+
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
@@ -172,6 +187,22 @@
       do: 'GO opens the try-out page in a new tab. Fly from the three Jungfrau launches. Come back to this tab to mark it.',
       look: 'Does the mountain look huge and real? Any holes, seams or slowdowns? "©swisstopo" must show.',
       run: tryOut
+    },
+    {
+      id: 'used-posters',
+      builds: 'Build 702',
+      title: 'Used gliders on the office wall',
+      do: 'You have $9,000. Click a poster (or LOOK) to take it off the wall, read its back, then BUY or PIN IT BACK.',
+      look: 'Do the posters look right and read well? Are the prices fair for the condition? Buy one and set it up.',
+      run: () => atSales(-47.9, sales => sales.wall.z + 4.5)
+    },
+    {
+      id: 'porch-gear',
+      builds: 'Build 702',
+      title: 'Gear for sale under the office porch',
+      do: 'You have $9,000. Click a thing on the porch table or rack, read the price and stats, then BUY. SHOP no longer sells these.',
+      look: 'Can you tell what each thing is? Is anything missing or hard to click?',
+      run: () => atSales(-39.4, sales => sales.porch.rim + 15)
     },
     {
       id: 'discovery-first',

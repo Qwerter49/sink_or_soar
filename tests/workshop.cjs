@@ -378,7 +378,8 @@ const PARTS = {
     check("the school's Falcon can't be changed", /belongs to the school/.test(words()), words());
     await A.act('done');
     P.run(
-      `SW.career.dev.add('money', 200 - SW.career.look().money); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:usedFalcon"]').click(); SW.careerUi.close()`
+      // (a used Falcon, as it comes off the office wall: tests/sales.cjs)
+      `SW.career.dev.add('money', 200 - SW.career.look().money); { const s = SW.career.progress(); s.wings.usedFalcon = { h: 60, broken: 0 }; s.money -= 100; store.set('career', JSON.stringify(s)); SW.career.flyWith('usedFalcon'); } SW.careerUi.refit()`
     );
     P.run('SW.workshop.open()');
     await A.in();
@@ -438,7 +439,9 @@ const PARTS = {
     check('...and the rest is still the school\u2019s', /belongs to the school/.test(words()), words());
     await A.act('done');
     // A new glider goes straight to the workshop
-    P.run(`SW.career.dev.add('money', 300); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:falcon"]').click()`);
+    P.run(
+      `SW.career.sell('usedFalcon'); SW.career.dev.add('money', 300); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:falcon"]').click()`
+    ); // (one of each kind)
     await A.in();
     check('a new glider opens the workshop on it', A.name() === 'Falcon' && !P.run('SW.careerUi.open()') && !P.run('SW.gliderSetup.sewn()'), [A.name()]); // prettier-ignore
     await A.act('done');

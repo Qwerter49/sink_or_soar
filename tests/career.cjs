@@ -447,14 +447,12 @@ const PARTS = {
       sixteen.join() === 'vario' && P.run(`SW.vario.kind === 'off' && SW.career.noVario()`),
       sixteen
     );
-    P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="buy:vario"]').click()`);
+    P.run(`SW.career.buy('vario'); SW.careerUi.refit()`);
     check('a vario for $50 is the simple one', A.save().money === 0 && P.run(`SW.vario.kind === 'classic' && !SW.career.noVario()`), [
       A.save().money,
       P.run('SW.vario.kind')
     ]);
-    P.run(
-      `SW.career.dev.add('money', 300); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:nav"]').click(); SW.careerUi.close()`
-    );
+    P.run(`SW.career.dev.add('money', 300); SW.career.buy('nav'); SW.careerUi.refit(); SW.careerUi.close()`);
     check('...the thermal assistant is $300', A.save().money === 0 && P.run(`SW.vario.kind`) === 'thermal', [
       A.save().money,
       P.run('SW.vario.kind')
@@ -663,9 +661,8 @@ const PARTS = {
     check('a totaled glider can’t be mended', !P.run(`SW.career.shop().some(i => i.id === 'fix')`) && !P.run(`SW.career.buy('fix')`));
     check('...nor flown', /Totaled/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
     check(
-      'your own totaled Falcon: a new one is for sale, parts are not',
-      P.run(`SW.career.shop().map(i => i.id).join()`) ===
-        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedMalibu,malibu,usedSport,sport,usedGecko,gecko,usedRx,rx,usedT3,t3',
+      'your own totaled Falcon: a new one is listed, parts are not',
+      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,malibu,sport,gecko,rx,t3',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
@@ -849,7 +846,12 @@ const PARTS = {
     await A.jump('six');
     const sink = () => P.run('GL.pa + GL.pb'),
       eff = () => P.run('SW.career.efficiency()'),
-      buy = id => P.run(`SW.career.buy('${id}')`);
+      buy = id => P.run(`SW.career.buy('${id}')`),
+      // A glider that is yours, whatever the shop says: a used one comes off the office wall (tests/sales.cjs), and a save of before can have two of a kind
+      had = (k, used = k.startsWith('used')) =>
+        P.run(
+          `{ const s = SW.career.progress(); s.wings.${k} = { h: ${used ? 60 : 0}, broken: 0 }; s.money -= SW.career.WINGS.${k}.price; store.set('career', JSON.stringify(s)); SW.career.flyWith('${k}'); }`
+        );
     check('the school’s Falcon is a 0', eff() === 0);
     const school = sink(),
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
@@ -861,10 +863,10 @@ const PARTS = {
     P.run(`SW.career.dev.add('money', 9000)`);
     check(
       'no Sport 3 or Litespeed yet',
-      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx', 'usedT3', 't3'].every(k => !buy(k))
+      ['sport', 'gecko', 'rx', 't3'].every(k => !buy(k))
     );
     P.run(`SW.career.dev.add('flights', 45)`);
-    check('...not with 50 flights alone', !buy('usedSport') && P.run('SW.career.wage()') === 15);
+    check('...not with 50 flights alone', !buy('sport') && P.run('SW.career.wage()') === 15);
     P.run(`SW.career.dev.add('airtime', 10)`);
     check(
       '50 flights and 10 hours: hill instructor at $25 and $80 a day',
@@ -874,27 +876,22 @@ const PARTS = {
     const offer = id => P.run(`SW.career.shop().find(i => i.id === '${id}')`);
     check(
       '...the Sport 3 and the Gecko are for sale, the Litespeed and the T3 are not yet',
-      offer('usedSport').can &&
-        offer('gecko').can &&
-        !offer('usedRx').can &&
-        !offer('t3').can &&
-        /75 flights and 15 hours/.test(offer('usedRx').sub),
-      offer('usedRx')
+      offer('sport').can && offer('gecko').can && !offer('rx').can && !offer('t3').can && /75 flights and 15 hours/.test(offer('rx').sub),
+      offer('rx')
     );
     P.run(`SW.career.dev.add('flights', 25)`);
-    check('...not with 75 flights alone', !offer('usedRx').can && !buy('usedRx'));
+    check('...not with 75 flights alone', !offer('rx').can && !buy('rx'));
     P.run(`SW.career.dev.add('airtime', 5)`);
-    check('75 flights and 15 hours: the Litespeed and the T3 are for sale', P.run('SW.career.advanced()') && offer('usedRx').can && offer('t3').can, offer('usedRx')); // prettier-ignore
-    check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
+    check('75 flights and 15 hours: the Litespeed and the T3 are for sale', P.run('SW.career.advanced()') && offer('rx').can && offer('t3').can, offer('rx')); // prettier-ignore
+    had('usedFalcon');
+    check('a used Falcon is a 2', eff() === 2, eff());
     for (const id of ['speed', 'down', 'king', 'pod', 'helmet']) buy(id);
     P.run(`applyGlider('falcon')`);
     check('...white with a red front', sail() === 'Red front', sail());
     check('three parts, a pod and a helmet: 7', eff() === 7, eff());
-    check(
-      'a new Falcon: a fresh sail, but the parts stayed on the old one: 8 and the pod and helmet',
-      buy('falcon') && eff() === 10,
-      eff()
-    );
+    check('one of each kind: no new Falcon while you have the used one', !buy('falcon'));
+    had('falcon');
+    check('a new Falcon: a fresh sail, but the parts stayed on the old one: 8 and the pod and helmet', eff() === 10, eff());
     P.run(`applyGlider('falcon')`);
     check('...with a monarch on it', sail() === 'Monarch', sail());
     P.run(`applyScheme('ember')`);
@@ -909,8 +906,8 @@ const PARTS = {
     const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
     check(
       'used and new gliders',
-      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx', 'usedT3', 't3'].map(price).join() ===
-        '400,2000,700,2800,1500,4000,1500,4000'
+      ['sport', 'gecko', 'rx', 't3'].map(price).join() === '2000,2800,4000,4000' &&
+        P.run("['usedSport', 'usedGecko', 'usedRx', 'usedT3'].map(k => SW.career.WINGS[k].price).join()") === '400,700,1500,1500'
     );
     check(
       'a new Falcon is $300, a parachute $100',
@@ -945,7 +942,7 @@ const PARTS = {
     // Three storage boxes, so three gliders. A save from before Build 594 can have more, and keeps them
     const inBoxes = () => P.run('SW.career.boxes()').join();
     check('two gliders and the school’s Falcon fill the boxes', inBoxes() === 'usedFalcon,falcon,school', inBoxes());
-    buy('usedSport');
+    had('usedSport');
     check('...and a third glider takes its place', inBoxes() === 'usedFalcon,falcon,usedSport' && flown() === 'usedSport', inBoxes());
     const fourth = P.run(`SW.career.shop().find(i => i.id === 'rx')`);
     check('no fourth one: the boxes are full', !fourth.can && /full/.test(fourth.sub) && !P.run(`SW.career.buy('rx')`), fourth);
@@ -967,7 +964,7 @@ const PARTS = {
     }
     check(
       'all six are yours: only the Malibus, the Geckos and the T3s are for sale',
-      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedMalibu,malibu,usedGecko,gecko,usedT3,t3',
+      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'malibu,gecko,t3',
       A.save().wings
     );
     P.run(`SW.careerUi.page('shop')`);
@@ -1005,10 +1002,9 @@ const PARTS = {
     );
     P.run(`store.set('career', ${JSON.stringify(now)}); SW.career.begin(); applyGlider('falcon')`);
 
-    P.run(`SW.careerUi.page('shop')`);
-    P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
+    P.run(`SW.career.buy('chute'); SW.careerUi.refit()`); // (as from under the porch)
     check(
-      'bought in the shop, and the glider is set up anew',
+      'bought under the porch, and the glider is set up anew',
       A.save().kit.chute === 1 && Math.abs(sink() - best) < 1e-9 && P.run('GL.maxDn') === dive,
       sink()
     );
@@ -1208,9 +1204,8 @@ const PARTS = {
     const had = A.save().money;
     check(
       'a spare tube costs what mending one does',
-      P.run(
-        `SW.careerUi.page('shop'); document.querySelector('[data-act="buy:spare-tube"]').click(); SW.careerUi.close(); SW.career.progress().spares.tube === 1`
-      ) && A.save().money === had - 50,
+      P.run(`SW.career.buy('spare-tube'); SW.careerUi.refit(); SW.careerUi.close(); SW.career.progress().spares.tube === 1`) &&
+        A.save().money === had - 50,
       A.save()
     );
     check(

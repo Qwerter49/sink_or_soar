@@ -835,7 +835,7 @@ SW.careerUi = (() => {
     shop() {
       const s = C.look(),
         groups = {};
-      for (const i of C.shop()) (groups[i.group] = groups[i.group] || []).push(i);
+      for (const i of C.shop()) if (!i.porch) (groups[i.group] = groups[i.group] || []).push(i); // (the rest lies under the office porch)
       const own = Object.keys(s.wings),
         eff = C.efficiency();
       show({
@@ -845,6 +845,7 @@ SW.careerUi = (() => {
         title: `${C.WINGS[s.fly].name}: ${eff} of ${C.EFF_MOST}`,
         html:
           line('The workshop', 'Try on tubes, bars and varios, and paint the sail', button('garage:main', 'OPEN'), 'on') +
+          `<p class="fine">Gear, parts and spares are under the office porch. Used gliders are on the office wall, over the bench.</p>` +
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
