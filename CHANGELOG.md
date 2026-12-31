@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 763 (DEV only): the Niederhorn has its picture in Custom flight, the same print of the Alps as the other Swiss launches.
 - DEV Build 762 (DEV only): the chalk talk boards look like the places. Each is now painted from the site’s own ground: ridges and valleys in relief, woods, fields, lakes, roads and houses, with a scale, north and names of places. A new last page draws the landing field close up, with its shape, the way you fly your final, the wind, and at Henson’s Gap the power lines. North on the Lookout and Henson’s boards used to point the wrong way and is right now.
 - DEV Build 761: career mode, the first mountain flights again. On flight 1 the launch and the landing are yours, and Dusty flies everything between. From flight 2 on the approach is yours too. The speed-up ends before you are over the landing field. Dusty now talks on a small card at the top that never stops the flight and goes by itself. Arrows on the ground show downwind, base and final, with a name on each. Dusty also used to fly the first landings with the wind behind him; he lands into it now. And after the great flying day you wake up in your van, with Dusty in it.
 - DEV Build 760 (DEV only): the playtest step “Sign with a sponsor” comes back to try again and says how to make time go by.

@@ -550,7 +550,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu [data-world='hills'] {
   --site: url(pictures/rack-hills.svg);
 }
-#menu :is([data-world='murren'], [data-world='schilthorn'], [data-world='mannlichen']) {
+#menu :is([data-world='niederhorn'], [data-world='murren'], [data-world='schilthorn'], [data-world='mannlichen']) {
   --site: url(pictures/rack-alps.svg);
 }
 #menu [data-world='paradise'] {

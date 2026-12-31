@@ -326,10 +326,10 @@
       group: 'world',
       order: 29,
       mins: 10,
-      builds: 'Build 746',
+      builds: 'Builds 746, 763',
       title: 'Niederhorn: the ramp above Lake Thun',
       do: 'You stand on the wooden ramp on the Niederhorn. Run off, circle in the lift straight ahead, then fly left round the corner to Interlaken and land at Lehn by the lake. Then try the task WATERFALLS AND BACK.',
-      look: 'Does the ramp look right on the cliff, with the tower, the restaurant and the lift station behind it? How does the lake look where the map ends, to the west? Are there houses in Interlaken, and names on the peaks, villages and both lakes?',
+      look: 'Does the ramp look right on the cliff, with the tower, the restaurant and the lift station behind it? How does the lake look where the map ends, to the west? Are there houses in Interlaken, and names on the peaks, villages and both lakes? Does its card in CUSTOM FLIGHT have a picture?',
       saved: { world: 'niederhorn' },
       run: ramp
     },
