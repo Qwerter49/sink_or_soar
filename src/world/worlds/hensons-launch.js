@@ -1,6 +1,7 @@
 /* Henson's Gap: the top of the mountain round launch. The Tree Toppers' radial ramp, the clubhouse beside it, the set-up area under tall
    hardwoods behind it with your storage boxes, the gravel parking place at the end of the drive, and the two launches next door: the paraglider slope
-   to the south-west and the Burnside clearing to the north-east.
+   to the south-west and the Burnside clearing to the north-east, which a trail
+   through the woods joins to the set-up area.
    Laid out from the club's set-up map, its photos of the ramp and an air photo, turned into the game's directions. The two clearings, the clubhouse,
    the set-up lawns, the drive and the parking place lie where they really are; which tree stands where, the storage boxes and the cars are made up.
    Nothing here draws a random number, so a change does not move the woods, houses and clouds that the seed places.
@@ -77,7 +78,21 @@
       LOT = [[-34, 75.6], [15, 76.4], [17, 87], [-3, 90.5], [-34, 89]], // prettier-ignore
       PARKING = area(LOT),
       BURNSIDE_AREA = area([[54, 12], [68, 2], [92, 6], [111, 46], [108, 73], [123, 94], [120, 106], [71, 94], [55, 73], [51, 36]]), // prettier-ignore
-      PG_AREA = area([[-69, 22], [-46, 18], [-41, 45], [-50, 70], [-61, 71], [-70, 56]]); // prettier-ignore
+      PG_AREA = area([[-69, 22], [-46, 18], [-41, 45], [-50, 70], [-61, 71], [-70, 56]]), // prettier-ignore
+      TRAIL_AREA = area([
+        [20, 34],
+        [58, 30],
+        [58, 64],
+        [20, 66]
+      ]), // the walk through the woods to Burnside, its trees cut back
+      TRAIL = [
+        [20, 49.5],
+        [28, 49],
+        [36, 47.6],
+        [44, 48.4],
+        [52, 49.6],
+        [60, 48]
+      ]; // the worn path along it
     const CLUB = { x: -24.7, z: 40.6, yaw: 0.06, w: 11.7, d: 5.6, deck: 2.6 },
       PG = { x: -56, z: 44 },
       BURNSIDE = { x: 82, z: 40 };
@@ -86,12 +101,21 @@
       SETUP(x, z) > -3 ||
       BURNSIDE_AREA(x, z) > 0 ||
       PG_AREA(x, z) > 0 ||
+      TRAIL_AREA(x, z) > 0 ||
       inFront(x, z, 0, 20) ||
       inFront(x, z, 80, 22) ||
       inFront(x, z, -57, 14);
-    const lawn = (x, z) => Math.max(smooth(-2, 4, SETUP(x, z)), smooth(-2, 5, PG_AREA(x, z))),
+    const lawn = (x, z) => Math.max(smooth(-2, 4, SETUP(x, z)), smooth(-2, 5, PG_AREA(x, z)), smooth(-2, 4, TRAIL_AREA(x, z))),
       gravel = (x, z) => smooth(-1.5, 1.5, PARKING(x, z)),
       bare = (x, z) => smooth(-3, 6, BURNSIDE_AREA(x, z));
+    // Where you can walk, m of z from the drop back: the set-up area, the trail east of it, then Burnside. [up to x, edge, back]
+    const WALK = [
+      [26, RAMP.zB + 3, 90],
+      [56, 43, 55],
+      [72, 32, 70],
+      [106, 32, 88]
+    ];
+    const reach = (x, i) => (WALK.find(part => x <= part[0]) || WALK[WALK.length - 1])[i];
 
     /* ---------- The set-up area ----------
        Behind the ramp a lane runs back through the trees (x -4 to 7): the line for the ramp. To its left, by the clubhouse, your glider; behind it the
@@ -141,7 +165,7 @@
       ],
       // your van (render/van.js), beside the drive's end and along it, its door toward the set-up area
       van: { x: -17, z: 78.2, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
-      walk: { x: [-44, 26], edge: () => RAMP.zB + 3, back: () => 90, fences: [] }
+      walk: { x: [-44, WALK[WALK.length - 1][0]], edge: x => reach(x, 1), back: x => reach(x, 2), fences: [] }
     };
     // [x, z, width and height (1: 6.2 m wide, 17 m tall)]. The crowns start 5 to 7 m up: you walk and carry gliders under them
     const trees = [
@@ -151,7 +175,12 @@
       [-33.6, 54.4, 1.4, 1.42], [-33, 48.6, 1.2, 1.3], [-39.6, 58.4, 1.35, 1.36], [-41, 49.5, 1.3, 1.34], [-44.4, 66.8, 1.35, 1.4], [-10.4, 70.6, 1.35, 1.4],
       [-19.3, 73, 1.2, 1.32], [-36.6, 73.2, 1.3, 1.36], [-15.4, 34.6, 1.1, 1.14], [-36, 40.5, 1.3, 1.28],
       [19, 79.5, 1.3, 1.36], [18.5, 91.5, 1.35, 1.4], [-2.5, 93.6, 1.3, 1.34], [-13, 92.6, 1.4, 1.4], [-25, 92, 1.3, 1.36], [-37.5, 86, 1.4, 1.42]
-    ].map(([x, z, s, s2]) => ({ x, z, s, s2, wood: 'oak' })); // prettier-ignore
+    ]
+      .concat([ // along both sides of the trail to Burnside
+        [31, 40.5, 1.2, 1.3], [39, 39.5, 1.3, 1.36], [47.5, 40, 1.15, 1.24], [29.5, 60, 1.3, 1.34], [37, 59, 1.35, 1.4], [45, 60.5, 1.2, 1.3],
+        [52, 59, 1.3, 1.32]
+      ])
+      .map(([x, z, s, s2]) => ({ x, z, s, s2, wood: 'oak' })); // prettier-ignore
 
     function build(api, parts, things) {
       const { THREE, lin, add, addBox, gridH } = api,
@@ -162,6 +191,7 @@
       storageBoxes(setup.boxes);
       parkVan(setup.van, 0.05);
       parking();
+      trail();
       const K = kit();
       clubhouse(K);
       grounds(K);
@@ -273,6 +303,31 @@
             C.push(tone.r, tone.g, tone.b);
             if (i < NX && j < NZ) I.push(a, a + 1, b, b, a + 1, b + 1);
           }
+        add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, ...decal(-2) })), false, true);
+      }
+
+      // The trail to Burnside: bare earth 1.6 m wide, laid on the ground a metre at a time
+      function trail() {
+        const P = [],
+          I = [],
+          C = [],
+          tone = new THREE.Color();
+        for (let i = 0; i < TRAIL.length - 1; i++) {
+          const [ax, az] = TRAIL[i],
+            [bx, bz] = TRAIL[i + 1],
+            n = Math.ceil(bx - ax);
+          for (let k = i ? 1 : 0; k <= n; k++) {
+            const x = lerp(ax, bx, k / n),
+              z = lerp(az, bz, k / n),
+              a = P.length / 3;
+            for (const s of [-0.8, 0.8]) {
+              P.push(x, gridH(x, z + s) + 0.05, z + s);
+              tone.set(lin(0x8a7458)).multiplyScalar(0.92 + 0.12 * Math.sin(a * 3.1 + s * 7.7));
+              C.push(tone.r, tone.g, tone.b);
+            }
+            if (a) I.push(a - 2, a - 1, a, a, a - 1, a + 1);
+          }
+        }
         add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, ...decal(-2) })), false, true);
       }
 

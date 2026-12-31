@@ -731,11 +731,12 @@
       order: 182,
       mins: 4,
       phone: true,
-      chose: 'The ramp is 18 m long (the real one about 16), and there is no launching from Burnside or the paraglider slope.',
-      builds: 'Build 719',
+      chose:
+        'The ramp is 18 m long (the real one about 16). You can walk to Burnside, but there is no launching from it or from the paraglider slope.',
+      builds: 'Builds 719, 753',
       title: 'Henson’s Gap: the ramp and the set-up area',
-      do: 'You wake up in your van. Go out of the door and walk under the trees to the clubhouse, and the storage boxes. Take a glider out of a box, then TO THE RAMP.',
-      look: 'Tall trees over the grass, with room to walk between them. The ramp is a grey wooden fan with a round front. Burnside is the bare clearing to the right, the paraglider slope is to the left. Nothing is for sale. Does the phone stay smooth here?',
+      do: 'You wake up in your van. Go out of the door and walk under the trees to the clubhouse and the storage boxes. Then walk the trail through the woods to Burnside. Take a glider out of a box, then TO THE RAMP.',
+      look: 'Tall trees over the grass, with room to walk between them. The ramp is a grey wooden fan with a round front. The trail leads off to the right to Burnside, a bare clearing with two gliders tied down. The paraglider slope is to the left. Nothing is for sale. Does the phone stay smooth here?',
       run: () =>
         career(
           'free',

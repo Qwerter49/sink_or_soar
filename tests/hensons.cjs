@@ -99,7 +99,7 @@ function check(what, ok, got) {
   // Walk everywhere from where you stand, in half metres, with the other pilots' gliders all there
   const walked = j(`(() => {
     const { you, boxes, rigs, van, glider } = E.world.setup, k = (x, z) => x + ',' + z, seen = new Set([k(you.x, you.z)]), todo = [[you.x, you.z]],
-      ends = { clubhouse: [-22, 46.5], ramp: [0, 34], van: [van.x, van.z - 2], glider: [glider.x, glider.z + 3.5], picnic: [-37.6, 48],
+      ends = { clubhouse: [-22, 46.5], ramp: [0, 34], van: [van.x, van.z - 2], glider: [glider.x, glider.z + 3.5], picnic: [-37.6, 48], burnside: [82, 40],
         ...Object.fromEntries(boxes.map(b => [b.name, [b.x, b.z - 5]])), ...Object.fromEntries(rigs.map((r, i) => ['rig' + i, [r.x + 1.5, r.z + 2]])) },
       near = Object.fromEntries(Object.keys(ends).map(e => [e, 1e9]));
     while (todo.length) {
@@ -112,7 +112,7 @@ function check(what, ok, got) {
     }
     return near; })()`);
   check(
-    'you can walk to the clubhouse, the ramp, the van, the boxes and every glider',
+    'you can walk to the clubhouse, the ramp, the van, Burnside, the boxes and every glider',
     Object.values(walked).every(d => d < 1.5),
     walked
   );
