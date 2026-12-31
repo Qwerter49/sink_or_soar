@@ -124,8 +124,11 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   trade is about what one would like to see, never a punishment or a clock.
 - The close look is from 10 to 17 m up, not from the ground: the ground is drawn in rings of detail round the glider, which is some
   hundred m away then, and from down on the ground by the sight the rings' seams showed on Ultra as dark flat patches and a striped strip.
-- A landing's card shows the leg's pictures as they will lie in the journal (the second round of testers could not find theirs). With a
+- A landing's card shows the leg's pictures as they will lie in the journal (the second round of testers could not find theirs), and
+  YOUR JOURNAL on it opens the journal as it stands so far. With a
   day under way, GO ON FROM LEG n is the first screen's main button. The mode's layer is put away while the game's pause menu is open.
+- A field's windsock stands beyond the spot and to the right of the way in from the leg's first cloud, on a 14 m pole: ahead of the
+  pilot all the way down.
 - The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
   put where the way in passes clear of it.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
@@ -143,3 +146,15 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 ## Not checked
 
 No real graphics card, phone or controller here: frame rates, touch feel and the look on Max need Jay. The sound was measured, not heard.
+On Jay's card the lead flew leg 1 to the landing on Ultra (at 0e1cfef). Not seen on a real card: the later legs, the close looks, the
+faster time on long glides. The faster time is the autopilot's sim speed (`glide.start()` in flight.js returns the most it may ask
+for; it returned 1 until 863d3cd, so nothing sped up): it was measured by stepping the game's own `flyStep`, which the frame loop
+calls; the frame loop itself draws about one picture a second here, too slow to time a glide.
+
+## What the simulated players said
+
+Six personas played by Claude (the playtest thread), no sound. Round 1 (1f0d667): relaxing 8 of 10, choosing 3 to 5, play again 3 to 5;
+everyone stopped after 2 or 3 legs. After the trade-offs and close looks (d123d76; golf fan, pilot, non-gamer): choosing 7, 7, 5,
+relaxing 9, 9, 8, play again 6, 6, 6; the close look at the red barn was the best moment for all three. Still open from them: the
+sights are plain from close (boxes, a flat pond), the pretty way costs little, heights in feet mean nothing to a non-gamer, and the
+whole journal is only shown at the end of the day.

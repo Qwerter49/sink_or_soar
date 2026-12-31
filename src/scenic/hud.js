@@ -98,7 +98,7 @@
   <p class="sMeta" id="scenicArriveHow"></p>
   <p class="sLine" id="scenicArriveSaw"></p>
   <div class="sShots" id="scenicArriveShots" hidden></div>
-  <button class="sGo" id="scenicOn">THE NEXT LEG</button>
+  <div class="sRow"><button class="sGo" id="scenicOn">THE NEXT LEG</button><button class="sGo sGhost" id="scenicPeek">YOUR JOURNAL</button></div>
 </div>
 <div class="sCard sWide" id="scenicJournal" hidden>
   <span class="sEyebrow" id="scenicJournalTop"></span>
@@ -106,7 +106,7 @@
   <div class="sNotes" id="scenicNotes"></div>
   <div class="sStamps" id="scenicJournalSights"></div>
   <p class="sMeta" id="scenicJournalSaw"></p>
-  <div class="sRow"><button class="sGo" id="scenicAgain">ANOTHER DAY</button><button class="sGo sGhost" id="scenicHome">HOME</button></div>
+  <div class="sRow"><button class="sGo" id="scenicJournalBack" hidden>BACK TO THE FIELD</button><button class="sGo" id="scenicAgain">ANOTHER DAY</button><button class="sGo sGhost" id="scenicHome">HOME</button></div>
 </div>
 <div class="sCard sWide" id="scenicTitle" hidden>
   <span class="sEyebrow">A SLOW DAY IN THE SKY</span>
@@ -134,6 +134,8 @@
       });
     tap('setOff', () => N.rules.setOff());
     tap('on', () => N.rules.next());
+    tap('peek', () => peek(true));
+    tap('journalBack', () => peek(false));
     tap('again', () => N.rules.startTrip(N.trip ? N.trip.route.key : N.save.route));
     tap('home', () => N.boot.close());
     tap('play', () => N.boot.play(false));
@@ -432,7 +434,19 @@
     set('arriveHow', parts.join(' · '));
     set('arriveSaw', n.sights.length ? `On the way: ${n.sights.join(', ')}.` : '');
     set('on', leg.n < leg.of ? 'THE NEXT LEG' : 'THE JOURNAL');
+    show('peek', leg.n < leg.of);
     drawArriveShots();
+  }
+  // On a landing's card: a look into the journal as it stands so far, and back to the card. (The day's last landing goes on to the
+  // journal itself.)
+  function peek(on) {
+    if (N.phase !== 'arrive') return;
+    if (on) drawJournal();
+    show('journal', on);
+    show('arrive', !on);
+    show('journalBack', on);
+    show('again', !on);
+    show('home', !on);
   }
   // The leg's pictures on its landing card, as they will lie in the journal (the landing's own picture comes a moment after the card)
   function drawArriveShots() {
@@ -512,6 +526,9 @@
     show('map', to === 'flyover');
     show('arrive', to === 'arrive');
     show('journal', to === 'journal');
+    show('journalBack', false); // (shown only for a look into the journal from a landing's card: peek())
+    show('again', true);
+    show('home', true);
     show('big', false);
     show('title', to === 'title');
     show('down', to === 'down' || to === 'lift');
