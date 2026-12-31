@@ -158,7 +158,7 @@
       n = (e && e.n) || 1,
       f = leg && leg.field;
     if (f) {
-      P.field.moveTo(f.x, f.z, { own: !!f.own }); // own: the site has its target and windsock there already
+      P.field.moveTo(f.x, f.z, { own: !!f.own, from: leg.start }); // own: the site has its target and windsock there already
       P.mist.moveTo(f.x, f.z);
       P.flies.moveTo(f.x, groundAt(f.x, f.z), f.z);
     }
