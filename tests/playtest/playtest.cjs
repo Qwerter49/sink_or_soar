@@ -182,8 +182,12 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
     }
   };
   const run = code => vm.runInThisContext(code);
-  const draw = g.SW.gfx.render;
+  const drawWorld = g.SW.gfx.render,
+    { vanHome } = g.SW,
+    drawVan = vanHome ? vanHome.draw : () => {},
+    draw = () => (drawWorld(), drawVan()); // (as drawPicture in src/app/main-loop.js)
   g.SW.gfx.render = () => {}; // drawn on request only (shot)
+  if (vanHome) vanHome.draw = () => {};
   if (level) g.SW.gfx.setQuality(level);
   if (best) g.SW.ultra.fixed = true; // full resolution, however long a picture takes
 

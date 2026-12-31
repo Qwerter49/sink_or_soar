@@ -554,6 +554,7 @@
     high: () => record().high || null,
     // Its weather report (src/modes/forecast.js), and whether you still have to see it: told() says so once a day
     forecast: () => forecastOf(record()),
+    heard: () => !!record().told, // (the same, without counting as told)
     told() {
       const r = record();
       if (r.told || r.over) return false;

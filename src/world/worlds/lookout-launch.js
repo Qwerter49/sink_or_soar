@@ -856,6 +856,7 @@
           const { x, z, yaw, half, high } = setup.van,
             van = SW.vanBody(),
             y = gridH(x, z) + 0.29 * smooth(KERB + 0.6, 24, z - rimZ(x) - half[1]) + 0.03; // (its wheels on the valley side stand on the ground, those by the road a little in it)
+          Object.assign(setup.van, { y, body: van }); // (ui/van-home.js: you go in there)
           van.position.set(x, y, z);
           van.rotation.y = yaw;
           add(van);

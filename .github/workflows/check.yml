@@ -36,6 +36,8 @@ jobs:
         run: node tests/setup-pilots.cjs
       - name: The other pilots' gliders at the set-up area, and their line for the ramp
         run: node tests/launch-line.cjs
+      - name: Living in the van in career mode
+        run: node tests/van-home.cjs
       - name: Setting up your glider from its bag at the first set-up of a day
         run: node tests/setup-stages.cjs
       - name: Payment plans

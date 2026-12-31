@@ -13,6 +13,7 @@
      refit()       you took another glider, or it was set up somewhere else: it is parked anew, and you stay where you are
      flightDone()  from the results screen (showResult, ui/menus.js): writes the flight down and shows the day so far
      again()       the results screen's first button: after the flight that ended a day it leads to the day's results (showDay)
+     fadeTo(), endDay()   for the van (ui/van-home.js): a short fade to black, and the end of the day
      tap(), pad()  the keys and the controller (input/devices.js)
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
@@ -28,6 +29,7 @@ const setupArea = (() => {
     rushBtn = $('btnDayRush'),
     rampBtn = $('btnToRamp'),
     towBtn = $('btnTow'),
+    vanBtn = $('btnToVan'),
     backBtn = $('btnSetup');
   const EYE = 1.7, // m: your eyes over the ground
     DOWN = 4 * DEG, // how far down you look at first, where the world's `you.up` does not say
@@ -55,6 +57,7 @@ const setupArea = (() => {
     park();
     setupStages.arrive();
     setupWalk.reset();
+    SW.vanHome.arrive();
     SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
     state = 'setup';
@@ -64,6 +67,7 @@ const setupArea = (() => {
     setPilotSelfVisible(true);
     body.visible = strap.visible = false; // (you are not on the glider)
     showArms(false);
+    if (SW.vanHome.inside()) return SW.vanHome.look(dt); // (in the van: ui/van-home.js)
     setupWalk.update(dt, LOOKS); // walking and turning (ui/setup-walk.js)
     updateLook(dt, LOOKS, 0);
     const { at, sway } = setupWalk,
@@ -96,6 +100,7 @@ const setupArea = (() => {
     }, FADE_MS);
   }
   const toRamp = () => {
+    if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
     if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
@@ -120,7 +125,7 @@ const setupArea = (() => {
   };
   // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
   const toTow = () => {
-    if (SW.careerUi.open() || !SW.career.towOpen()) return;
+    if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours');
     SW.careerUi.page('tow');
   };
@@ -134,6 +139,7 @@ const setupArea = (() => {
     SW.careerUi.entered();
     if (flying) return;
     stand();
+    SW.vanHome.wake();
     SW.weatherReport.due();
   }
 
@@ -150,7 +156,8 @@ const setupArea = (() => {
       aloft = up;
       if (up) SW.day.tick(dt * reps, SW.day.PACE.air);
       if (waiting) {
-        SW.day.tick(dt, state !== 'setup' ? SW.day.PACE.wait : held.size ? SW.day.PACE.rush : SW.day.PACE.setup);
+        // (it stands still in the van: only what you do there takes time)
+        if (!SW.vanHome.inside()) SW.day.tick(dt, state !== 'setup' ? SW.day.PACE.wait : held.size ? SW.day.PACE.rush : SW.day.PACE.setup);
         sinceKept += dt;
         if (sinceKept > KEEP_S) {
           sinceKept = 0;
@@ -163,6 +170,7 @@ const setupArea = (() => {
     setupStages.frame(dt);
     SW.setupShop.frame();
     SW.setupPilots.frame(dt);
+    SW.vanHome.frame(dt);
     draw();
   }
 
@@ -535,10 +543,14 @@ const setupArea = (() => {
   const endArm = twoTaps(draw, () => state === 'setup');
   function draw() {
     const here = state === 'setup';
-    box.hidden = !here;
+    box.hidden = !here || SW.vanHome.inside();
     backBtn.hidden = !(SW.day.on && state === 'ready');
     document.body.classList.toggle('atSetup', atSetup);
-    if (!here) return;
+    if (box.hidden) return;
+    const home = SW.vanHome.on(); // (career mode: the report, the rest and the end of the day are in the van)
+    $('btnWeather').hidden = endBtn.hidden = rushBtn.hidden = home;
+    vanBtn.hidden = !home;
+    write(vanBtn.lastElementChild, pad.on ? 'X' : coarseUI() ? '' : 'V');
     const h = SW.day.hour,
       d = SW.fullDay.info(),
       n = d.flights.length,
@@ -572,10 +584,11 @@ const setupArea = (() => {
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);
   }
-  const askEnd = () => !SW.careerUi.open() && endArm.tap(endDay);
+  const askEnd = () => !SW.vanHome.on() && !SW.careerUi.open() && endArm.tap(endDay);
   rampBtn.addEventListener('click', ramp);
   towBtn.addEventListener('click', toTow);
   backBtn.addEventListener('click', toSetup);
+  vanBtn.addEventListener('click', () => SW.vanHome.enter());
   endBtn.addEventListener('click', askEnd);
   // Held with a finger or the mouse, also when it slides off the button. A long press must not open the browser's own menu.
   rushBtn.addEventListener('pointerdown', e => {
@@ -587,7 +600,9 @@ const setupArea = (() => {
   // Keys: hold F, Space to the ramp, E (twice) ends the day, G for the storage box or glider in front of you; B on the ramp goes back.
   window.addEventListener('keydown', e => {
     if (e.repeat || typing(e)) return;
-    if (state === 'setup' && e.code === 'KeyF') hold('key', true);
+    if (state === 'setup' && SW.vanHome.inside()) return;
+    if (state === 'setup' && e.code === 'KeyV') SW.vanHome.enter();
+    else if (state === 'setup' && e.code === 'KeyF') hold('key', !SW.vanHome.on());
     else if (state === 'setup' && e.code === 'KeyE') SW.setupShop.close() || askEnd();
     else if (state === 'setup' && e.code === 'KeyL') toTow();
     else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
@@ -600,11 +615,28 @@ const setupArea = (() => {
   document.addEventListener('visibilitychange', () => held.clear());
   // The controller here: A to the ramp, hold X, B (twice) ends the day, Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
-    hold('pad', down(2));
+    if (SW.vanHome.on() && pressed[2]) return SW.vanHome.enter();
+    hold('pad', down(2) && !SW.vanHome.on());
     if (pressed[0]) ramp();
     if (pressed[5]) toTow();
     if (pressed[1]) SW.setupShop.close() || askEnd();
     if (pressed[3]) gliderBoxes.press();
   }
-  return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp: ramp, tow, toSetup, pad: padHere };
+  return {
+    enter,
+    fadeTo,
+    endDay,
+    stand,
+    park,
+    refit,
+    step,
+    look,
+    flightDone,
+    again,
+    backToResults,
+    toRamp: ramp,
+    tow,
+    toSetup,
+    pad: padHere
+  };
 })();

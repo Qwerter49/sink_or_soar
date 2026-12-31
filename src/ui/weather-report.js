@@ -1,5 +1,5 @@
 /* The weather report on the screen (what it says and how right it is: src/modes/forecast.js). It opens by itself as a Full day begins, once a day, and
-   again with WEATHER REPORT at the set-up area. The day's clock stands still while it is open. When a day ends, the next day's report opens over the
+   again with WEATHER REPORT at the set-up area; in career mode it is on the radio in the van (ui/van-home.js) instead. The day's clock stands still while it is open. When a day ends, the next day's report opens over the
    results, and again with TOMORROW'S WEATHER there; career mode also shows it where you pick how to rest. It uses career mode's overlay
    (src/ui/career-ui.js show).
    Uses: modes/forecast.js, modes/full-day.js, sim/day.js, sim/temperature.js, sim/cold.js, modes/career.js, ui/career-ui.js, ui/settings.js.
@@ -50,15 +50,70 @@ SW.weatherReport = (() => {
       `</tbody></table>${foot ? `<p class="fine">${note(hours)}</p>` : ''}`
     );
   }
-  const show = (title, forecast) =>
+  /* When to fly, in one line and a sentence: { hours, why }. The hours are those of the report with no wind from behind to speak of, none strong across
+     and none too strong; in career mode also inside your launch hours and your wind. Of these the ones with lift worth flying for, if there are any. */
+  const FLY = { behind: 2, cross: 6.7, most: 18, lift: 2 }; // mph, mph, mph, and an index into LIFT
+  function when(all) {
+    const C = SW.career,
+      daily = C.on() && C.daily(),
+      limit = daily && C.limits(),
+      text = h => SW.day.text(h).replace(':00', '');
+    if (SW.fullDay.towDay()) return { hours: 'Any hour, behind the tug', why: 'The wind is wrong for the mountain all day.' };
+    const behind = h => h.mph >= CALM && Math.abs(h.from) > 90,
+      safe = all.filter(
+        h =>
+          !(behind(h) && h.mph > FLY.behind) &&
+          !(Math.abs(h.from) > 45 && h.mph > FLY.cross) &&
+          h.mph <= (limit ? limit.wind : FLY.most) &&
+          !(daily && C.shutAt(h.hour)) &&
+          h.hour + 1 <= SW.day.DUSK
+      ),
+      lifted = safe.filter(h => h.lift >= FLY.lift),
+      good = lifted.length ? lifted : safe,
+      runs = [];
+    for (const { hour } of good) {
+      const last = runs[runs.length - 1];
+      if (last && last[1] === hour) last[1]++;
+      else runs.push([hour, hour + 1]);
+    }
+    runs.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+    const top = lifted.filter(h => h.lift !== GLASS).reduce((a, b) => (a && a.lift >= b.lift ? a : b), null),
+      glass = safe.find(h => h.lift === GLASS),
+      late = all.filter(h => h.hour < 13 && behind(h) && h.mph > FLY.behind).pop();
+    return {
+      hours: runs.length
+        ? runs
+            .slice(0, 2)
+            .sort((a, b) => a[0] - b[0])
+            .map(([a, b]) => `${text(a)} to ${text(b)}`)
+            .join(', and ')
+        : 'Not today',
+      why: [
+        late && `Wind from behind until ${text(late.hour + 1)}.`,
+        top && `Best lift around ${text(top.hour)}.`,
+        glass && `Smooth lift along the ridge from ${text(glass.hour)}.`,
+        !top && !glass && (runs.length ? 'Little lift: a glide to the field.' : 'Too windy, or from the wrong side.')
+      ]
+        .filter(Boolean)
+        .join(' ')
+    };
+  }
+  const whenHtml = hours => {
+    const { hours: at, why } = when(hours);
+    return `<div class="wxWhen"><b>When to fly: ${at}</b><small>${why}</small></div>`;
+  };
+  const show = (title, forecast, advice) =>
     SW.careerUi.show({
       tag: 'WEATHER REPORT',
       title,
       goal: note(forecast), // (under the title: the table alone fills a page of the notebook)
-      html: table(forecast, false),
+      html: table(forecast, false) + (advice ? whenHtml(forecast) : ''),
       buttons: [['CLOSE', SW.careerUi.close]]
     });
-  const open = () => show('Today at launch', SW.fullDay.forecast());
+  const open = () => {
+    SW.fullDay.told();
+    show('Today at launch', SW.fullDay.forecast(), true);
+  };
   // The evening report, on the results of a day. Returns whether there is one
   function openTomorrow() {
     const next = SW.fullDay.tomorrow();
@@ -67,10 +122,12 @@ SW.weatherReport = (() => {
   }
   return {
     open,
+    when: () => when(SW.fullDay.forecast()),
     openTomorrow,
     table,
     // As you arrive at the set-up area: the report of a day whose report you have not seen
     due() {
+      if (SW.vanHome.on()) return; // (career mode: the radio in the van has it)
       if (SW.fullDay.told()) open();
     }
   };

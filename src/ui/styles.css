@@ -2382,3 +2382,255 @@ body.bar2.coarse #h2R {
     aspect-ratio: 16 / 9;
   }
 }
+/* The van (src/ui/van-home.js): a small card with the day, a tag on each thing you can use, and a line at the bottom with the way out. The view is dragged between them. */
+#simulator #van.overlay {
+  z-index: 3;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  --van: clamp(15px, 0.35vw + 1.05vh, 30px);
+}
+#simulator #van.overlay[hidden],
+#van [hidden] {
+  display: none;
+}
+#van button {
+  pointer-events: auto;
+}
+#vanHud,
+#vanFoot {
+  position: absolute;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+#vanHud {
+  left: calc(14px + var(--sal));
+  top: calc(14px + var(--sat));
+  width: calc(var(--van) * 14.5);
+  padding: 7px 14px 10px;
+}
+#vanHud b {
+  display: block;
+  font: 700 calc(var(--van) * 1.8) / 1 var(--f-hand);
+}
+#vanHud span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: calc(var(--van) * 0.88);
+}
+#vanHud i {
+  font-style: normal;
+}
+#vanHud .ccBar {
+  margin: 4px 0 0;
+  background: rgba(43, 40, 31, 0.2);
+}
+#vanHud .ccBar i {
+  background: var(--olive);
+}
+#vanFoot {
+  left: 50%;
+  bottom: calc(14px + var(--sab));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  box-sizing: border-box;
+  padding: 8px 10px 8px 18px;
+}
+#vanFoot p {
+  margin: 0;
+  font-size: calc(var(--van) * 0.95);
+  line-height: 1.3;
+}
+#vanFoot .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 18px;
+  font: 700 calc(var(--van) * 1.45) / 1 var(--f-hand);
+  letter-spacing: 0;
+  color: #f7efd8;
+  background: var(--rust);
+  border: 0;
+  border-radius: 12px 5px 12px 6px;
+  box-shadow: none;
+}
+.vanTag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.vanTag span {
+  position: relative;
+  display: block;
+  padding: 4px 11px 3px 21px;
+  white-space: nowrap;
+  color: var(--j-ink);
+  font: 700 calc(var(--van) * 1.25) / 1.15 var(--f-hand);
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 4px 9px rgba(0, 0, 0, 0.45);
+}
+.vanTag span::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2a2216;
+}
+.vanTag i {
+  font-style: normal;
+}
+.vanTag u {
+  display: none;
+  text-decoration: none;
+}
+.vanTag:is(:hover, :focus-visible, .padFocus) span {
+  background: #fff8e2;
+  border-color: var(--rust);
+}
+.vanTag.main span {
+  color: #f7efd8;
+  background: var(--rust);
+  border-color: #4c130c;
+}
+.vanTag.dot span {
+  border-color: var(--rust);
+}
+.vanTag.dot span::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--rust);
+}
+/* Upright: too narrow for tags on the things, so they are buttons over the line at the bottom */
+@media (max-aspect-ratio: 1/1) {
+  #vanTags {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(96px + var(--sab));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .vanTag {
+    position: static;
+    transform: none !important;
+  }
+  .vanTag.main {
+    display: none;
+  }
+  .vanTag span {
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: 2px;
+    border-radius: 8px;
+    font-size: 19px;
+  }
+  .vanTag span::before,
+  .vanTag i {
+    display: none;
+  }
+  .vanTag u {
+    display: block;
+  }
+  #vanFoot {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + var(--sab));
+    transform: none;
+    width: auto;
+    max-width: none;
+    min-height: 74px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+  }
+  #vanFoot p {
+    font-size: 14px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #van {
+    --van: 13px;
+  }
+  #vanHud {
+    padding: 5px 12px 7px;
+  }
+  #vanFoot {
+    bottom: calc(6px + var(--sab));
+    padding: 4px 5px 4px 14px;
+  }
+}
+/* When to fly, under the report. The two fit on one page of the notebook on a phone too, held either way. */
+.wxWhen {
+  margin-top: 8px;
+  padding: 7px 12px 5px;
+  border: 3px solid var(--rust);
+}
+.wxWhen b {
+  display: block;
+  font: 700 27px/1.05 var(--f-hand);
+}
+.wxWhen small {
+  font-size: 14px;
+}
+.wxTable td {
+  white-space: nowrap;
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  #careerCard .wxTable {
+    font-size: min(12px, 2.95vw);
+  }
+  .wxTable :is(td, th) {
+    padding-right: 2px;
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  #careerCard .wxTable {
+    font-size: 11.5px;
+    line-height: 1.1;
+  }
+  .wxTable td {
+    padding-block: 0.5px;
+  }
+  .wxTable th {
+    padding-bottom: 1px;
+    line-height: 1;
+  }
+  .wxWhen {
+    margin-top: 4px;
+    padding: 2px 8px 1px;
+    border-width: 2px;
+  }
+  .wxWhen b {
+    font-size: 18px;
+  }
+  .wxWhen small {
+    font-size: 11px;
+  }
+}

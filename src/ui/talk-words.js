@@ -286,7 +286,7 @@ SW.talkWords = (() => {
             'Three days, ten other pilots, and only your best flight of each day counts. Landing near the bullseye is worth a lot of points.',
             'On a Falcon you score for time in the air. On a Sport 3 you fly a task. All ten fly the same glider as you.',
             'Bring your own Falcon or Sport 3, pod, full face helmet and parachute. You’ll get a mentor. Everyone earns XC recognition.',
-            'Sign up under EVENTS. It comes back every four days until the competitions take you, less often after. Between flights you can work and repair.'
+            `Sign up under EVENTS${SW.vanHome.on() ? ' on your phone' : ''}. It comes back every four days until the competitions take you, less often after. Between flights you can work and repair.`
           ),
         xc: () =>
           says(
@@ -302,7 +302,7 @@ SW.talkWords = (() => {
           ...says(
             'willie',
             `Willie again. XC comp: five days, a task a day, through the turnpoints to goal. Entry $100. Prizes $${C.PRIZE[0]}, $${C.PRIZE[1]} and $${C.PRIZE[2]}.`,
-            'Every day you fly earns recognition for distance, airtime, height, goal and your place. With a Litespeed, open class is yours too. Enter under EVENTS.'
+            `Every day you fly earns recognition for distance, airtime, height, goal and your place. With a Litespeed, open class is yours too. Enter under EVENTS${SW.vanHome.on() ? ' on your phone' : ''}.`
           )
         ]
       };
@@ -338,7 +338,9 @@ SW.talkWords = (() => {
         ? `New pilots fly the mellow air. For flight ${n}, launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph.`
         : `No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.`,
       `It opens up as you fly: until ${SW.day.text(second.to)} after ${C.LIMITS[0].flights} flights, ${SW.day.text(third.to)} after ${second.flights}, any time after ${third.flights}.`,
-      'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.',
+      SW.vanHome.on()
+        ? 'Shut out? Get some work in, or rest till evening. You do both in your van, parked right here.'
+        : 'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.',
       `The ride back up takes an hour, so you can fly more than once. WORK pays $${C.WAGE.odd} an hour, and every day you fly pays $${C.DAILY.odd} on top.`
     );
   }
@@ -573,8 +575,15 @@ SW.talkWords = (() => {
       `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
     );
   }
+  // The van you live in, the first day you wake up in it
+  const van = () =>
+    dusty(
+      'Nice van, dude. That’s home now: bed, stove, radio, your whole life on wheels.',
+      'Sort the day out in there: weather, work, sleep, tasks, your gliders. Then step outside and just fly. The door’s open at any hour.'
+    );
   return {
     towLesson,
+    van,
     afterTow,
     solo,
     sponsor,

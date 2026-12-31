@@ -159,7 +159,7 @@ window.addEventListener('pointermove', e => {
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
         if (state === 'setup')
-          gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
+          SW.vanHome.inside() ? SW.vanHome.tap(e.clientX, e.clientY) : gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
         else if (!SW.autopilot.tapped()) launchTap();
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
@@ -711,7 +711,8 @@ const PAD_BACK = [
   'btnBoardClose',
   'btnClipsBack',
   'btnResume',
-  'btnStepBack'
+  'btnStepBack',
+  'btnVanOut'
 ];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now

@@ -27,11 +27,12 @@
   const ramp = () => world(beginCountdown);
   // No morning weather report over what is to be seen (this page load only)
   const noReport = () => (SW.weatherReport.due = () => {});
-  // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area
+  // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
+  // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons'.split(' ');
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van'.split(' ');
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
-  function career(stage, patch, then) {
+  function career(stage, patch, then, inVan) {
     SW.career.dev.jump(stage);
     if (patch) {
       const s = SW.career.progress();
@@ -44,7 +45,14 @@
       SW.talk.queue = () => {}; // (nor anybody talking over the page)
     }
     SW.careerUi.fly();
-    if (then) when(() => state === 'setup', then);
+    if (then)
+      when(
+        () => state === 'setup',
+        () => {
+          if (!inVan) SW.vanHome.arrive(); // (at your glider, not in the van where the day begins)
+          then();
+        }
+      );
   }
   // The shop, with money in the bank and no card in the way
   const shop = (patch, stage = 'free') =>
@@ -156,6 +164,28 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'van-home',
+      builds: 'Builds 713, 717',
+      title: 'Live in the van',
+      do: 'Career, 6:40 in the morning. Look round, then use everything once: weather, stove, bed, work, map, tasks, phone, glider. GO OUTSIDE, walk about, and go back in with TO THE VAN or a tap on the van.',
+      look: 'Is anything hard to find or to read? Does the light suit the hour? Is anything missing outside that you want back there?',
+      run: () =>
+        career(
+          'free',
+          s => (read(s, ...ALL_CARDS), delete s.seen.van),
+          () => {},
+          true
+        )
+    },
+    {
+      id: 'van-day',
+      builds: 'Build 717',
+      title: 'A whole day out of the van',
+      do: 'Hear the weather, go when it says to fly, fly, land, go back to the van, then END THE DAY from the bed. You wake up in it the next morning.',
+      look: 'Does the day flow? Do you know when to launch? Is there anything you miss, such as a way to make time go by outside?',
+      run: () => career('free', s => read(s, ...ALL_CARDS))
+    },
+    {
       id: 'max-sharp-launch',
       builds: 'Build 716',
       title: 'Sharp ground at launch on Max',
@@ -215,7 +245,7 @@
       id: 'first-falcon',
       builds: 'Build 712',
       title: 'Your first Falcon, free',
-      do: 'Your school flights are just behind you. Hear Dusty out, then open SHOP: your Falcon is there with SELL $50, and the school’s with FLY IT.',
+      do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there. SELL $50 is in the shop, on the PHONE.',
       look: 'Is it worn enough, and is $50 right for it? Break it: the rental is still yours to fly.',
       run: () => career('daily', s => delete s.seen.gift)
     },
