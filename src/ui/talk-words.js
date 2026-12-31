@@ -155,7 +155,7 @@ SW.talkWords = (() => {
     if (tows > TOW_WORDS || !why) return [];
     return jordan(
       /^LOCKOUT/.test(why)
-        ? 'That was a lockout. Start correcting the moment the tug leaves the middle, with small shifts. Waiting is what gets you.'
+        ? 'That was a lockout. The moment you drift off, lean back toward the tug and hold it till you swing in. Waiting is what gets you.'
         : /^TOO HIGH/.test(why)
           ? 'You ballooned up over the tug. When it starts to drop below the horizon, pull in a little and hold it there.'
           : /^TOO LOW/.test(why)

@@ -1052,14 +1052,14 @@
         }, 'sport')
     },
     {
-      id: 'tow-turns',
-      group: 'world',
-      order: 70,
+      id: 'tow-save',
+      order: 10,
       mins: 4,
-      builds: 'Builds 682 to 691',
-      title: 'Free flight aerotow from the field',
-      do: 'Tap when ready, wings level, bar alone on the roll. Follow the tug round its turn, roll too far in, then try the outside. Tap releases.',
-      look: 'Off the cart by itself. Too far inside swings you back, the outside still locks out. The engine runs up and fades. Too hard?',
+      builds: 'Build 755',
+      title: 'Aerotow: drift off and come back',
+      do: 'Tap when ready, wings level, bar alone on the roll. In the air let it drift to a side until the warning, then lean fully to the other side. Then do it from farther out. At the end do nothing at all.',
+      look: 'Does a prompt lean back always save it? Does the warning come at the right moment? Doing nothing should still lock you out. Too easy now?',
+      chose: 'The tug pilot waits until you are 30 m off to a side, 26 before, and the warning comes at about 6 m, 14 before.',
       saved: { glider: 'falcon', launchKind: 'field' },
       run: () => ramp()
     },

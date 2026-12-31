@@ -8,7 +8,8 @@
      'tow'   flying on the rope. The glider's place is counted from where it should be: the tug's track, GAP m behind it, with the tug on the
              horizon. x: m to the right of that, y: m above it. The bar moves it: weight to a side banks the wing and it goes that way, pulled in it
              sinks, pushed out it climbs; the air pushes it about too. The rope pulls it back toward the middle, but past LOCK_FROM m to a side the
-             rope rolls the wing further away (a lockout). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
+             rope rolls the wing further away (a lockout). Weight held against that in time still gets the
+             glider back (SAVE). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
      'free'  released: the flight model has the glider again (src/sim/flight.js), from where and how it was. The tug turns away left and goes down.
 
    The tug: rolls to V_TOW through the air, climbs CLIMB m/s without a pause, straight down the field to TURN_AGL, then a wide circle to the left around
@@ -62,12 +63,17 @@
     PULL = 0.075, // 1/s2: the rope's pull back to the middle, per m to the side...
     DAMP = 0.3, // ...and what slows the swing, 1/s
     LOCK_FROM = 13, // m to a side: from here the rope rolls the wing further out...
-    LOCK_FULL = 24, // ...and here with LOCK_ROLL rad/s, more than the pilot has
+    LOCK_FULL = 26, // ...and here with LOCK_ROLL rad/s, more than the pilot has (but see SAVE)
     LOCK_ROLL = 1.0,
-    SIDE_OUT = 26, // m to a side: the tug pilot lets go
+    SIDE_OUT = 30, // m to a side: the tug pilot lets go
+    /* Getting back. Weight held against the drift counts for more than its roll alone, all of it from `full` of the bar on: rolled against a bank it
+       also takes that bank off (`level`, 1/s), and held toward the tug it takes `hold` of the lockout's roll away and makes the rope's pull to the middle
+       `pull` times as strong. So a prompt, full correction saves the tow from far out, and nothing changes for a pilot who does nothing. */
+    SAVE = { full: 0.4, level: 2.2, hold: 0.75, pull: 1.6 },
     HIGH_OUT = 11, // m too high: it lifts the tug's tail
     LOW_OUT = 9, // m too low
     WARN_K = 0.55, // of those: a warning
+    DRIFT = { out: 9, ahead: 1.2 }, // the first warning to a side: where the glider will be in `ahead` s is `out` m off
     RISE = 3.2, // m/s up or down for the bar fully out or in
     RISE_S = 0.7, // s to get there
     /* The tug's turn. A glider behind a turning tug has to turn too: the bank that takes is the tug's own. The rope does that work for a glider that
@@ -361,14 +367,22 @@
       turning = U.smooth(0, 3 * DEG, Math.abs(turnBank)),
       held = turning * U.smooth(0, INSIDE.deep, inside), // 0..1: how much the inside of the turn holds the glider (INSIDE)
       over = Math.max(0, (A.bank - turnBank) * Math.sign(turnBank)), // rad of bank further into the turn than the tug's
-      lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side) * (1 - held);
+      back = U.smooth(0, SAVE.full, -r * Math.sign(A.x)), // 0..1: the weight held toward the tug (SAVE)
+      against = U.smooth(0, SAVE.full, -r * Math.sign(A.bank - turnBank)), // 0..1: ...and against the bank
+      lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side) * (1 - held) * (1 - SAVE.hold * back);
     A.bank = clamp(
-      A.bank + (ROLL * r + A.gRoll + lock - Math.sign(turnBank) * INSIDE.level * turning * U.smooth(-2, INSIDE.deep, inside) * over) * dt,
+      A.bank +
+        (ROLL * r +
+          A.gRoll +
+          lock -
+          SAVE.level * against * (A.bank - turnBank) -
+          Math.sign(turnBank) * INSIDE.level * turning * U.smooth(-2, INSIDE.deep, inside) * over) *
+          dt,
       -BANK_MOST,
       BANK_MOST
     );
     // sideways: a banked wing turns; the tug's own turn asks for a little bank; the rope pulls back to the middle
-    const pull = PULL * (1 + (INSIDE.pull - 1) * held),
+    const pull = PULL * (1 + (INSIDE.pull - 1) * held) * (1 + (SAVE.pull - 1) * back),
       // On the inside the rope pulls the glider round and it needs no bank of its own, up to an easy turn; on the outside it is swung wide
       easy = Math.min(1, TURN.easy / (Math.abs(turnBank) || 1e-6)),
       own = 1 - easy * U.smooth(TURN.out, TURN.in, inside) + TURN.wide * U.smooth(0, TURN.far, -inside);
@@ -406,8 +420,8 @@
     if (low >= 1 && S.pos.y > floor + 0.5) return release('TOO LOW · THE TUG PILOT RELEASED YOU', true);
     warn(
       dt,
-      out > WARN_K
-        ? `TOO FAR ${A.x > 0 ? 'RIGHT' : 'LEFT'} · GET BACK BEHIND THE TUG`
+      out > WARN_K || (held < 0.5 && side + DRIFT.ahead * A.vx * Math.sign(A.x) > DRIFT.out)
+        ? `DRIFTING ${A.x > 0 ? 'RIGHT · ROLL LEFT' : 'LEFT · ROLL RIGHT'}`
         : high > WARN_K
           ? 'TOO HIGH · PULL IN'
           : low > WARN_K && S.pos.y > floor + 0.5

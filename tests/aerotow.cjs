@@ -1,5 +1,5 @@
 /* Aerotow from the field (src/sim/aerotow.js): the cart roll, the tow behind the tug and every way off the rope.
-   Flies six tows at Lookout with a simple pilot, about 10 s.
+   Flies the tows at Lookout with a simple pilot, about 10 s.
    Run: node tests/aerotow.cjs [rootDir]
    Uses: harness.cjs. */
 'use strict';
@@ -100,9 +100,31 @@ check(
 const lock = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.roll = 0.7; }');
 check(
   'held to one side: a lockout, and the tug pilot lets go',
-  lock.phase === 'free' && /LOCKOUT/.test(lock.flash) && lock.side >= 26 && Math.abs(lock.bank) > 0.6,
+  lock.phase === 'free' && /LOCKOUT/.test(lock.flash) && lock.side >= 30 && Math.abs(lock.bank) > 0.6,
   `${lock.side.toFixed(0)} m, "${lock.flash}"`
 );
+
+// Drifting off to a side: rolled out until 14 m off (past the start of the lockout), then nothing, or the weight thrown to the other side as slowly as the
+// controller's stick moves the bar at the usual game speed. In straight flight and in the tug's turn (out of the turn: to the right).
+const drift = (over, back) =>
+  tow(`(() => { let gone = 0; return a => { steady(a); if (a.phase !== 'tow' || T.pos.y - T.lz < ${over}) return;
+    T.lz = Math.max(T.lz, T.pos.y - ${over} - 20); // (as high as that, however long it takes)
+    if (!gone && a.x < 14) input.roll = 0.5;
+    else { gone += 1 / 60; if (gone < 0.4 || !${back}) input.roll = 0; else if (gone < 5) input.roll = a.x > 3 ? -Math.min(1, (gone - 0.4) * 0.87) : input.roll; }
+    if (gone > 25) launchTap(); }; })()`);
+for (const [over, where] of [
+  [30, 'straight ahead'],
+  [120, 'in the turn, on its outside']
+]) {
+  const saved = drift(over, true),
+    left = drift(over, false);
+  check(
+    `14 m off to the side ${where}: a full correction saves the tow`,
+    saved.flash === 'RELEASED' && saved.side > 14,
+    `${saved.side.toFixed(1)} m at the most, "${saved.flash}"`
+  );
+  check(`...and with nothing done it is a lockout`, /LOCKOUT/.test(left.flash), `"${left.flash}"`);
+}
 
 const high = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.pitch = -1; }');
 check('pushed out on tow: too high, and the tug pilot lets go', high.phase === 'free' && /TOO HIGH/.test(high.flash), `"${high.flash}"`);

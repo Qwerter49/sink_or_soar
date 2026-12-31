@@ -44,7 +44,7 @@ the flight model; at the release the flight model gets the glider back as it fli
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | On the cart, standing | Tap when ready (or 4 s pass)                                                                                                      | The tug goes                                                                                                                                                       |
 | The roll              | Wings level, bar alone. A weight shift and the air roll the wing more the faster it goes                                          | It flies off at 1.22 x its stall speed. Pushed out: off too slow, a crash. A wing tip down 24 degrees: a crash                                                     |
-| On the rope           | Stay behind the tug: weight to a side banks and moves it there, pulled in it sinks, pushed out it climbs. The air pushes it about | A tap. Or 26 m to a side (past 13 m the rope rolls the wing further out: a lockout), 11 m too high, 9 m too low: the tug pilot lets go. Or 2,500 ft over the field |
+| On the rope           | Stay behind the tug: weight to a side banks and moves it there, pulled in it sinks, pushed out it climbs. The air pushes it about | A tap. Or 30 m to a side (past 13 m the rope rolls the wing further out: a lockout), 11 m too high, 9 m too low: the tug pilot lets go. Or 2,500 ft over the field |
 
 The tug rolls to 30 mph through the air (more for a glider that stalls faster), climbs 900 ft a minute, goes straight to 200 ft over the field and then
 steers onto a circle of 330 m to the left around a point between the field and launch. Where it meets 1.3 m/s of lift, above 400 ft, its pilot holds the left arm
@@ -57,6 +57,24 @@ the tug turns, a glider on the inside is swung back out: the rope's pull to the 
 further into the turn than the tug's own is taken off (`level`), and the rope does not roll the wing into a lockout on that side. With the bar held
 hard into the turn for the whole climb the glider stays within about 10 m. The outside of the turn and straight flight are as they were: a lockout.
 
+**Getting back from a drift** (`SAVE`, `DRIFT`, Build 755; the owner: "its too easy to lock out on aerotow once it gets a little off even a full
+control to the other side doesnt save it"). Until then the first warning came 14 m out, where the wing was already banked away and the rope had begun
+to roll it further: a full correction from there failed in most tows. Now weight held against a drift takes the outward bank off quicker (`level`),
+takes most of the lockout's roll away (`hold`) and makes the rope pull harder to the middle (`pull`), all of it from 40% of the bar on. The warning
+says which way to roll, and comes when the glider will be 9 m out in 1.2 s, about 6 m out. The tug pilot waits to 30 m (26 before). Hands off is as
+before: a lockout, after 10 to 20 s in normal air. The tow is the same for every glider; only the towing speed differs.
+
+Share of tows saved, hands off until so far out, then 0.4 s to react and a correction at the usual game speed (50 tows each on the Falcon, normal air,
+the outside of the tug's turn):
+
+| Corrected from    | Controller before | now  | Keys before | now  | Touch before | now | Tilt before | now  |
+| ----------------- | ----------------- | ---- | ----------- | ---- | ------------ | --- | ----------- | ---- |
+| 6 m               | 78%               | 100% | 68%         | 96%  | 94%          | 96% | 98%         | 98%  |
+| 10 m              | 46%               | 100% | 30%         | 98%  | 76%          | 98% | 74%         | 96%  |
+| 14 m              | 12%               | 74%  | 8%          | 94%  | 32%          | 98% | 32%         | 96%  |
+| 18 m              | 0%                | 42%  | 0%          | 40%  | 0%           | 84% | 0%          | 92%  |
+| The first warning | 14%               | 98%  | 14%         | 100% | 28%          | 98% | 38%         | 100% |
+
 **The tug's sound** (`src/audio/tug-sound.js`, Build 691; the owner: "There should be a sound to the tug planes prop"). Oscillators, no recording:
 the blades, the engine and a throb. Idle while it waits, full power on the roll and the climb, throttled back after the release, louder the closer
 it is. Checked in a real browser that it plays and how loud it is at each power; nobody has listened to it yet.
@@ -65,7 +83,7 @@ The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the
 
 ## Checked, and not
 
-- `node tests/aerotow.cjs`: a good tow to 2,500 ft, a tap, pushing out and a low wing on the cart, a lockout, too high, too low, the tug's climb and its height
+- `node tests/aerotow.cjs`: a good tow to 2,500 ft, a tap, pushing out and a low wing on the cart, a lockout, a save from 14 m out, too high, too low, the tug's climb and its height
   over the ground.
 - `node tests/day-weather.cjs`: how many wind days there are, that they blow along the field at every height all day, and that the launch is shut on them.
 - `node tests/career.cjs tow`: no tow before 5 flights, the two buttons and prices, Jordan's lesson, the $10 tow to 1,000 ft over launch, and no

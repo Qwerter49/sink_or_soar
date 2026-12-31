@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 755: lockouts on aerotow can be saved (`SAVE`, `DRIFT`, `LOCK_FULL`, `SIDE_OUT` at the top of `src/sim/aerotow.js`; the numbers before and after: docs/AEROTOW.md; test: `npm run aerotow`). DEV only with the aerotow. The owner asked for it. Flown by simulated pilots only, on keys, touch, tilt and a controller. To try: TEST CHANGES, "Aerotow: drift off and come back".
+
 **Held back from `main` at the owner's word (2026-12-31). Do not add their switches to `main`'s `SW_FEATURES` line:**
 - Florida (`florida`): the map needs a major rework. Off everywhere until then: menu, career, the Tour, aerotow.
 - The Cloudland run (`raceCourse`): not approved, to be refined first.
