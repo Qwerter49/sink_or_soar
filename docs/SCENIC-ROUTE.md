@@ -112,6 +112,10 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   stamps, the low glide to a cloud over a sight and the close look, the whole day hands off to the journal (two legs by way of the
   sights), the game's clock against the mode's day, the saves, and what leaving puts back.
 - `node tests/scenic-fx.cjs`: the things drawn in the world. `node tests/calm-sound.cjs`: the sound's levels.
+- No menu scrolls (Jay's rule for phones). Measured by hand, not in a test: after a whole day by way of the sights (six fields, five
+  sights, eleven pictures) the journal's content is as tall as its card at 1280x720, 1280x640, 1280x600, 1024x560, 1100x520, 960x500,
+  932x430, 844x390, 812x375, 740x360, 667x375, 640x360 and 568x320. The compact layout in scenic.css starts at 540 px of height, a
+  tighter one at 340 px. Held upright the game asks for the phone to be turned, and there the journal would scroll.
 
 ## Decisions (Claude's, Jay asleep)
 
