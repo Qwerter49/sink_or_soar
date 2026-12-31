@@ -155,6 +155,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'air-start-pose',
+      builds: 'Build 714',
+      title: 'Flights in the air start lying down',
+      do: 'You start on tow, 2,000 ft over launch. Watch the pilot in the first second. Pause and RESTART to see it again.',
+      look: 'The pilot lies in the harness with both hands on the bar from the first moment, and never hangs upright first.',
+      run: () => world(() => startAirborne('l2000'))
+    },
+    {
       id: 'first-falcon',
       builds: 'Build 712',
       title: 'Your first Falcon, free',

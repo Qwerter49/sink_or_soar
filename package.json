@@ -37,6 +37,7 @@
     "own-body": "node tests/own-body.cjs",
     "follow-cam": "node tests/follow-cam.cjs",
     "cine-cam": "node tests/cine-cam.cjs",
+    "air-starts": "node tests/air-starts.cjs",
     "pilot-pose": "node tests/pilot-pose.cjs",
     "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",

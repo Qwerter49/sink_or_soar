@@ -130,6 +130,8 @@ jobs:
         run: node tests/great-day.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
+      - name: Flights that start in the air (the pilot is prone from the first picture)
+        run: node tests/air-starts.cjs
       - name: Aerotow from the field (the cart roll, the tow to 2,500 ft, a lockout, too high and too low, a tap)
         run: node tests/aerotow.cjs
       - name: The shared scoreboard (the server's checks and lists, what the game sends, the ALL PILOTS page)
