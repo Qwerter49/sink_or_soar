@@ -100,10 +100,32 @@
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       boxes: boxPlaces(),
       pilots: [
-        [-14, 15],
-        [-17, 21],
-        [-36, 18]
+        [-14.5, 12.5],
+        [-28.6, 12],
+        [-33.5, 21.5]
       ].map(([x, d]) => ({ x, z: rimZ(x) + d })), // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
+      // the other pilots' gliders (modes/pilot-gliders.js), the best place first: in rows in front of the office (with room to walk along its wall, where the posters hang), and right of the ramp when there are many
+      rigs: [
+        [-32, 15.2],
+        [-37.3, 19.1],
+        [-42.1, 15.6],
+        [-48, 19.4],
+        [-36, 22.7],
+        [20.5, 7],
+        [31, 6],
+        [25, 12.5],
+        [36, 12.5],
+        [41, 6]
+      ].map(([x, d]) => ({ x, z: rimZ(x) + d, yaw: 0 })),
+      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the left, along the kerb and into the set-up area
+      line: [
+        [0, 21],
+        [-3.5, 20.2],
+        [-8, 18.7],
+        [-14, 18],
+        [-30, 18.3],
+        [-60, 18.8]
+      ].map(([x, d]) => [x, rimZ(x) + d]),
       shop: { ...shopPlace(), yaw: 0, half: SHOP.size.map(m => m / 2), high: SHOP.wall + SHOP.roof }, // a click on it opens the workshop
       walk: {
         x: [-85.6, 44],

@@ -4,10 +4,12 @@
 
    Who is there: by the day's weather report, so it is the same however often you leave the day and come back (count, chosen). No random numbers
    are drawn for it. About half the days there is nobody.
-     Career mode (daily flying days): pilots of the day's crew (modes/day-rivals.js), and only while they stand on top. They are gone while they fly,
-       and what they say they will do is what they are about to do.
+     Career mode (daily flying days): pilots of the day's crew (modes/day-rivals.js), and only while they stand on top. Whoever has a glider set up
+       there (modes/pilot-gliders.js) stands beside it until it is time to take it to the line, some of the others stand about. They are gone while they
+       fly, and what they say they will do is what they are about to do.
+     A Daily comp, a Wingman Weekend: its pilots, beside their gliders.
      Daily flying outside career mode: nobody else flies, so each has an hour of their own at which they leave.
-     A Daily comp, a Wingman Weekend, a school day: nobody (the comp's pilots are busy).
+     A school day: nobody.
 
      frame(dt)          once a picture: puts them where they stand, moves them
      spots()            who stands there now: [{ name, x, y, z }] (y: the ground), empty when you are not at the set-up area
@@ -17,7 +19,7 @@
    To change: how often anybody is there in COUNT, their looks in PILOTS, the words in weather(), lift() and plan(), where they stand in the world's
    file (`setup.pilots`). The store's 'setupPilots' (1 to 3) puts that many there on any day, for the DEV test list and tests.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: scenes/dusty.js, ui/talk.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
+   Uses: scenes/dusty.js, ui/talk.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/pilot-gliders.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
      ui/setup-walk.js, config/gliders.js, world/engine-world.js, app/run-state.js, app/shared.js, THREE (three.js r128, loaded from index.html).
    Used by: ui/setup-area.js, ui/glider-boxes.js, ui/setup-walk.js. */
 'use strict';
@@ -100,7 +102,8 @@ SW.setupPilots = (() => {
   }
   // Who stands on top now: [{ name, glider, ready, flights }]
   function present() {
-    if (SW.fullDay.comp() || SW.fullDay.weekend()) return [];
+    const beside = p => p.here && !!SW.pilotGliders.of(p.name);
+    if (SW.fullDay.comp() || SW.fullDay.weekend()) return SW.dayRivals.plans().filter(beside);
     if (SW.career.on()) {
       if (!SW.career.company()) return [];
       const plans = SW.dayRivals.plans(),
@@ -108,7 +111,7 @@ SW.setupPilots = (() => {
           dayNumber(),
           plans.map(p => p.name).filter(name => BY[name])
         );
-      return plans.filter(p => mine.includes(p.name) && p.here);
+      return plans.filter(p => beside(p) || (mine.includes(p.name) && p.here));
     }
     const { names, go } = visitors();
     return names
@@ -190,6 +193,7 @@ SW.setupPilots = (() => {
     const before = flown(flights),
       hour = SW.day.hour;
     if (SW.fullDay.towDay()) return `${before}Me? I’m not flying off the hill today.`;
+    if (SW.fullDay.weekend()) return `${before}We all go when you go. I’ll be right behind you in the line.`;
     if (ready === null) return flights.length ? `${before}That’s me done for today.` : 'I’m just watching today.';
     if (ready <= hour + 0.15) return `${before}I’m going as soon as it looks right off the ramp.`;
     return `${before}${flights.length ? 'Going again' : 'I’ll launch'} around ${SW.day.text(Math.round(ready * 4) / 4)}, if it cooperates.`;
@@ -269,12 +273,14 @@ SW.setupPilots = (() => {
       here = present(),
       taken = standing.filter(s => here.some(p => p.name === s.name));
     // (whoever stands there stays where they are; a newcomer takes a free place)
-    standing = here.slice(0, spots.length).map(({ name }) => {
-      const was = taken.find(s => s.name === name);
-      if (was) return was;
-      const at = spots.findIndex((s, i) => !taken.some(o => o.at === i));
-      const { x, z } = spots[at];
-      const s = { name, at, x, z, y: E.groundAt(x, z) };
+    standing = here.flatMap(({ name }) => {
+      const was = taken.find(s => s.name === name),
+        own = SW.pilotGliders.of(name); // (beside their glider)
+      if (was && !own === !was.own) return was;
+      const at = own ? spots.length + here.findIndex(p => p.name === name) : spots.findIndex((s, i) => !taken.some(o => o.at === i));
+      if (at < 0) return [];
+      const { x, z } = own || spots[at];
+      const s = { name, at, own: !!own, x, z, y: E.groundAt(x, z) };
       taken.push(s);
       return s;
     });

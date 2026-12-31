@@ -123,7 +123,7 @@ const PARTS = {
     check('on the ramp all ten stand in line', P.run('SW.dayRivals.pilots().filter(p => p.r.mesh.visible).length') === 10 && P.run('SW.dayRivals.pilots().every(p => !p.now)')); // prettier-ignore
     await P.click('#btnSetup');
     await P.wait(1);
-    check('...and are out of sight again at the set-up area', P.run('SW.dayRivals.pilots().every(p => !p.r.mesh.visible)'));
+    check('...and at the set-up area their gliders stand on the grass again', P.run('SW.dayRivals.pilots().every(p => p.rig != null && p.r.line == null)'));
 
     // They go 5 s apart, the first one 5 s after you
     await P.click('#btnToRamp');

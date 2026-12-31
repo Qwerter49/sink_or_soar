@@ -1270,11 +1270,11 @@ const PARTS = {
     check('one tries at 12:30', P.run(`${NOON}.filter(p => p.now || p.flights.length).length`) === 1);
     // somebody gets over the ridge: the rest line up
     P.run(`{ const p = ${NOON}.find(p => !p.now && !p.flights.length); p.ready = 0; }
-      SW.dayRivals.catchUp(12.75);
+      SW.dayRivals.catchUp(12.77);
       globalThis.lead = ${NOON}.find(p => p.now); lead.now.top = SW.dayRivals.LAUNCH + 60;
-      SW.dayRivals.catchUp(12.752)`);
+      SW.dayRivals.catchUp(12.772)`);
     check('one over the ridge: the others line up at once', P.run(`${NOON}.every(p => p.now || p.flights.length || p.r.line != null)`));
-    P.run('SW.dayRivals.catchUp(12.8)');
+    P.run('SW.dayRivals.catchUp(12.9)');
     check('...and are off within minutes', P.run(`${NOON}.every(p => p.now || p.flights.length)`));
     P.run('SW.dayRivals.catchUp(24)');
     check(

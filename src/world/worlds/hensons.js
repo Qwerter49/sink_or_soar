@@ -888,10 +888,27 @@
     glider: { x: -6, z: 42, yaw: 0 },
     boxes: [],
     pilots: [
-      { x: 2, z: 50 },
-      { x: 14, z: 48 },
-      { x: -11, z: 57 }
+      { x: -4, z: 46 },
+      { x: 9.5, z: 54 },
+      { x: -3.5, z: 64 }
     ], // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
+    // the other pilots' gliders (modes/pilot-gliders.js) and the line for the ramp (modes/launch-line.js)
+    rigs: [
+      [-9, 49],
+      [14, 43.5],
+      [-9, 54.5],
+      [14, 49],
+      [-9, 60]
+    ].map(([x, z]) => ({ x, z, yaw: 0 })),
+    line: [
+      [0, RAMP.zB + 3],
+      [2, 38],
+      [3, 44],
+      [3, 50],
+      [2, 56],
+      [0, 62],
+      [-4, 68]
+    ],
     walk: { x: [-30, 30], edge: () => RAMP.zB + 4, back: () => 72, fences: [] }
   };
 

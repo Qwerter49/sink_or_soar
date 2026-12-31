@@ -167,6 +167,27 @@
         })
     },
     {
+      id: 'launch-line',
+      builds: 'Build 710',
+      title: 'Other pilots set up and line up',
+      do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
+      look: 'Gliders stand in rows by the office. Each pilot walks theirs to a line that curves from the ramp into the set-up area. It moves up as they launch. Nobody stands in the woods.',
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => {
+            SW.careerUi.close();
+            SW.fullDay.setHour(12.3);
+            const five = () => SW.dayRivals.pilots().filter(p => p.role === 'midday');
+            when(
+              () => five().some(p => p.rig != null),
+              () => setTimeout(() => five().forEach(p => !p.now && !p.flights.length && (p.ready = SW.dayRivals.hour())), 8000)
+            );
+          }
+        )
+    },
+    {
       id: 'setup-pilots',
       builds: 'Build 705',
       title: 'Pilots to talk to at the set-up area',

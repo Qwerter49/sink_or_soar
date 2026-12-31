@@ -1,7 +1,8 @@
-/* What the glider you fly looks like before it is set up (ui/setup-stages.js): its bag, the folded wing on its control frame, the wing spread
-   without battens, the battens laid out and the empty bag. Built by code for the glider you fly, at its size, with its own sail on the loose wing.
+/* What a glider looks like before it is set up (yours: ui/setup-stages.js; the other pilots': modes/pilot-gliders.js): its bag, the folded wing on its control frame, the wing spread
+   without battens, the battens laid out and the empty bag. Built by code for one glider, at its size, with its own sail on the loose wing.
 
-     make(at)      at: where it is parked, { x, z, yaw }. Returns the kit, added to the scene:
+     make(at, of)  at: where it is parked, { x, z, yaw }. of: which glider, { key (in GLIDERS), scale (of its rig), sail (its material) }; none: the one
+                   you fly. Returns the kit, added to the scene:
        bag(k)      the closed bag: k 0 lying on the ground .. 1 up on the control frame, which unfolds under it
        wing(f, t)  the wing without its bag: f 0 folded .. 1 spread; t 0 no battens (the cloth hangs) .. 1 as it flies
        battens(k)  the battens on the ground, k 0 all of them .. 1 all in the sail, and the empty bag
@@ -13,7 +14,7 @@
    To change: BAG (size and color of the bag), HANG (how far the cloth hangs without battens), BATTENS (their lengths).
    Uses: util/util.js, render/airframe.js, wing-shape.js, glider-model.js (rig, FRAME, sailMat, TOPLESS), parked-gliders.js, world/engine-world.js,
      config/gliders.js, app/shared.js (V3), THREE (three.js r128, loaded from index.html).
-   Used by: ui/setup-stages.js.
+   Used by: ui/setup-stages.js, modes/pilot-gliders.js.
 */
 (function () {
   'use strict';
@@ -24,9 +25,9 @@
     HANG = { base: 0.2, mid: 0.55, tip: 0.25 }, // m: how far the back of the cloth sags at the root, in mid wing and at the tip
     BATTENS = [2.55, 2.4, 2.22, 2.02, 1.8, 1.55, 1.25]; // m, on a glider of 1:1 depth; two of each
 
-  function make(at) {
-    const key = GL.key,
-      scale = rig.scale.clone(),
+  function make(at, of = { key: GL.key, scale: rig.scale, sail: sailMat }) {
+    const { key } = of,
+      scale = of.scale.clone(),
       root = new THREE.Group(),
       made = []; // shapes, materials and pictures of this kit, freed by remove()
     E.scene.add(root);
@@ -68,7 +69,7 @@
       c.fillStyle = '#14233f';
       c.font = '900 56px Arial, sans-serif';
       c.textAlign = 'center';
-      c.fillText(GL.name.toUpperCase(), w / 2 + 12, 84, w - 60);
+      c.fillText(GLIDERS[key].name.toUpperCase(), w / 2 + 12, 84, w - 60);
     });
     const add = (parent, geo, material) => {
       const m = new THREE.Mesh(keep(geo), material);
@@ -224,7 +225,7 @@
     const sailGeo = keep(
       W ? SW.wing.build(W, { step: 4, top: 20, low: 10 }) : SW.airframe.sheet({ step: 6, top: 30, low: 0, wrap: SW.airframe.wraps(key) })
     );
-    add(wingRig, sailGeo, sailMat);
+    add(wingRig, sailGeo, of.sail);
     const taut = Float32Array.from(sailGeo.attributes.position.array),
       loose = new Float32Array(taut.length),
       where = sailGeo.attributes.aWing,

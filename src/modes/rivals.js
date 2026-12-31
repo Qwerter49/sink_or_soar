@@ -11,7 +11,7 @@
    soar the ridge, and go to the landing field when they get low. Everything about how they fly is shared; `free` below marks what differs.
    The Wingman Weekend (R.spot, set there too) flies either way, and everybody who can lands on the landing field's target, because it pays.
    Uses: util/util.js, world/engine-world.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js, sim/launch.js, sim/flight.js,
-     sim/coring.js, app/main-loop.js (simSpeed), config/gliders.js, world/cloud-base.js, world/birds.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
+     sim/coring.js, modes/launch-line.js, app/main-loop.js (simSpeed), config/gliders.js, world/cloud-base.js, world/birds.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, app/run-state.js, sim/scoring.js, sim/free-score.js, ui/hud.js, ui/menus.js, ui/analysis.js,
      modes/spectate.js, modes/day-rivals.js, app/main-loop.js. Tests: tests/rival-circles.cjs, tests/airframe.cjs.
 */
@@ -161,6 +161,7 @@
   // On top, ready to launch, with nothing of the last flight left.
   R.readyUp = r => {
     Object.assign(r, { mode: 'wait', dnf: false, goLand: false, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
+    Object.assign(r, { s: null, turn: 0, walkV: 0, lift: 1, stood: null }); // the line for the ramp (launch-line.js)
     Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
     Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
     Object.assign(r, { held: 0, vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
@@ -240,7 +241,7 @@
     r.launched = true;
     r.y0 = r.pos.y;
   }
-  /* The pilots queue on the pad behind the ramp, off to the side, and launch one at a time: each in turn walks to the top of the ramp, runs
+  /* The pilots stand in line behind the ramp (modes/launch-line.js) and launch one at a time: each in turn walks to the top of the ramp, runs
      down it and flies off the end, about 15 s apart, the first ~10 s after you go.
      Launch order (competition, src/modes/comp.js): the previous day's top score goes first. Pilots ahead of you have already
      launched by the time you stand on the ramp (flown through quickly when the day starts: R.pre); the rest follow you. */
@@ -260,66 +261,47 @@
     }
     return k < me ? { q: k, slot: -RAMP_GAP * (me - k) - 45 } : { q: k - 1, slot: RAMP_FIRST + RAMP_GAP * (k - me - 1) };
   }
+  const line = SW.launchLine;
   function queue(r) {
-    const E = SW.engine,
-      rp = E.world.ramp,
-      so = slotOf(r),
-      x = rp.x + 11 + (so.q % 2) * 3,
-      z = rp.zTop + 22 + 6 * so.q;
-    r.pos.set(x, E.groundAt(x, z) + 2.7, z);
-    r.yaw = 0;
-    r.placed = true;
+    const so = slotOf(r);
+    line.place(r, so.q);
     r.slot = so.slot;
-    r.runV = 0;
   }
-  /* In line beside the top of the ramp, the q-th of them (0 first), to follow you off it: their runs begin FOLLOW_GAP s apart, the first one that
-     long after yours. slot: when each has to start walking for that, in s after you went (the clock that freeStep is given). */
-  const FOLLOW_GAP = 5,
-    WALK = 2.2; // m/s
+  /* The q-th in line (0 first), to follow you off the ramp: their runs begin FOLLOW_GAP s apart, the first one that long after yours. slot: when each
+     has to start walking for that, in s after you went (the clock that freeStep is given). */
+  const FOLLOW_GAP = 5;
   R.lineUp = (r, q) => {
-    const E = SW.engine,
-      rp = E.world.ramp,
-      x = rp.x + 11 + (q % 2) * 3,
-      z = rp.zTop + 8 + 5 * q;
-    r.pos.set(x, E.groundAt(x, z) + 2.7, z);
-    r.slot = FOLLOW_GAP * (q + 1) - Math.hypot(x - rp.x, z - (rp.zTop + 3)) / WALK;
-    Object.assign(r, { mode: 'wait', yaw: 0, runV: 0, placed: true });
+    line.place(r, q);
+    r.slot = FOLLOW_GAP * (q + 1) - line.spotOf(0) / line.WALK;
   };
+  // How many wait in line in front of r
+  const before = r => R.list.reduce((n, o) => n + (o !== r && o.mode === 'wait' && o.placed && !o.dnf && o.turn < r.turn ? 1 : 0), 0);
+  // How near the ramp r may come behind those who are walking up to it
+  function behind(r) {
+    let to = 0;
+    for (const o of R.list) if (o !== r && o.mode === 'walk' && o.s != null && r.s != null && o.s < r.s) to = Math.max(to, o.s + 4);
+    return to;
+  }
   function rampStep(r, dt, t) {
-    // 'wait' in the queue -> 'walk' to the top of the ramp -> 'run' down it -> launch off the end
+    // 'wait' in the line, moving up -> 'walk' to the top of the ramp -> 'run' down it -> launch off the end
     const E = SW.engine,
       rp = E.world.ramp;
-    if (r.mode === 'wait') {
-      if (t >= r.slot) r.mode = 'walk';
-      return;
-    }
+    if (r.mode === 'wait' && t >= r.slot) r.mode = 'walk';
+    if (r.mode === 'wait') return void line.walk(r, dt, line.spotOf(before(r)));
     if (r.mode === 'walk') {
-      const tx = rp.x,
-        tz = rp.zTop + 3,
-        dx = tx - r.pos.x,
-        dz = tz - r.pos.z,
-        d = Math.hypot(dx, dz),
-        st = Math.min(d, WALK * dt);
-      if (d > 0.3) {
-        r.pos.x += (dx / d) * st;
-        r.pos.z += (dz / d) * st;
-        r.yaw = Math.atan2(-dx, -dz);
-      } else {
+      const to = behind(r);
+      if (line.walk(r, dt, to) && !to && !R.list.some(o => o.mode === 'run')) {
         r.mode = 'run';
         r.yaw = 0;
       }
-    } else {
-      // run: straight down the ramp, faster and faster
-      r.runV = Math.min(RUN_V, r.runV + RUN_A * dt);
-      r.pos.z -= r.runV * dt;
-      r.pos.x += (rp.x - r.pos.x) * Math.min(1, dt * 2);
-      if (r.pos.z < rp.zEnd) {
-        r.pos.y = E.groundAt(r.pos.x, r.pos.z) + 2.7;
-        launch(r);
-        return;
-      }
+      return;
     }
+    // run: straight down the ramp, faster and faster
+    r.runV = Math.min(RUN_V, r.runV + RUN_A * dt);
+    r.pos.z -= r.runV * dt;
+    r.pos.x += (rp.x - r.pos.x) * Math.min(1, dt * 2);
     r.pos.y = E.groundAt(r.pos.x, r.pos.z) + 2.7;
+    if (r.pos.z < rp.zEnd) launch(r);
   }
 
   // A world lists its working thermals as { x, z, r, w (climb m/s), top } through world.rivalThermals(t).
@@ -1414,8 +1396,15 @@
     if (!flying) r.mesh.position.y += Math.max(0, g + 2.7 - r.pos.y) * r.up; // landed: drawn standing (hang point 2.7 m up), not lying
     const pitch = flying ? clamp(0.05 - 0.4 * (r.vf - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, ease(2.5, FAST.bank));
-    r.mesh.rotation.set(ramp ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD + fl[1], sm ? D.yaw : r.yaw, r.bank, 'YXZ');
-    const speed = r.mode === 'walk' ? 2.2 : r.mode === 'run' ? r.runV || 0 : flying ? r.vG : 0;
+    const held = ramp && r.lift < 1 && r.stood ? smooth(0, 1, r.lift) : 1; // (picking it up off the ground: launch-line.js)
+    if (held < 1) r.mesh.position.y = lerp(r.stood.y, r.mesh.position.y, held);
+    r.mesh.rotation.set(
+      ramp ? lerp(held < 1 ? r.stood.pitch : 0, rampPose(r), held) : flying && r.lp ? r.lp.gam : r.pitchD + fl[1],
+      sm ? D.yaw : r.yaw,
+      r.bank,
+      'YXZ'
+    );
+    const speed = r.mode === 'walk' || r.mode === 'wait' ? r.walkV || 0 : r.mode === 'run' ? r.runV || 0 : flying ? r.vG : 0;
     R.posePilot(r.mesh, { up: r.up, speed: r.up ? speed : 0, push: r.mode === 'run', ramp: ramp || !!(flying && r.lp), flying }, dt);
   }
   /* Falling out of a thermal: the same rough patch you get (FALLOUT in src/sim/wind.js), at their "falling out" step: sized by

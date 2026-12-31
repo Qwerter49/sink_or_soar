@@ -34,6 +34,8 @@ jobs:
         run: node tests/sales.cjs
       - name: Pilots at the set-up area
         run: node tests/setup-pilots.cjs
+      - name: The other pilots' gliders at the set-up area, and their line for the ramp
+        run: node tests/launch-line.cjs
       - name: Setting up your glider from its bag at the first set-up of a day
         run: node tests/setup-stages.cjs
       - name: Payment plans
