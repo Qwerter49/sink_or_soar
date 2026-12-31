@@ -186,6 +186,31 @@ const wins = run(
 );
 check(wins[0] > 1400 && wins[2] < 2850, `the best of the others takes ${wins.join(', ')} points in a weak, a middling and a strong Cup`);
 
+// With the Tour (src/modes/tour.js) its six stars fly in the Cup, and it counts for the season, once
+run(`SW.FEAT.tour = true; globalThis.cupWith = s => { s.alps = { ...A.fresh(), there: 1, trips: 1 }; s.money = 9000; A.enter(s, 7717); for (let d = 0; d < 3; d++) { s.alps.cup.best = { pts: 990, what: 'goal' }; A.closeDay(s); } return s.alps.cup; };
+  globalThis.S1 = C.progress(); S1.tour = null; globalThis.K1 = cupWith(S1);`);
+is(
+  `const n = K1.days[0].rows.map(r => r.name); [n.length, ['Mara', 'Jonas', 'Lia', 'Theo', 'Nina', 'Oskar', 'Lena'].every(k => n.includes(k))]`,
+  [11, true],
+  'the six of the Tour fly in the Cup, with Lena'
+);
+is(
+  `const T1 = S1.tour.sport; [K1.over.includes('+350 Tour points'), T1.cup, T1.pts.YOU, T1.pts.LENA, Object.values(T1.pts).sort((a, b) => b - a), S1.tour.vs.MARA.w, SW.tour.mayCut({ ...S1, event: null }, 'sport')]`,
+  [true, 1, 350, undefined, [350, 280, 231, 193, 161, 133, 109], 1, true],
+  'its points go to the Tour, by the order they came in'
+);
+is(
+  `const k = cupWith(S1); [k.over.includes('Tour points'), S1.tour.sport.pts.YOU]`,
+  [false, 350],
+  'a second Cup in a season does not count again'
+);
+is(
+  `[...['MARA', 'JONAS']].map(n => { K1.days[2].rows.sort((a, b) => (b.name.toUpperCase() === n) - (a.name.toUpperCase() === n)); return SW.rivalWords.cupEvening({ ...K1, over: '' }).length <= 1; }).concat(SW.rivalWords.cupEvening(K1).length)`,
+  [true, true, 0],
+  'they say one thing at most about a day, and leave the end to Lena'
+);
+run(`SW.FEAT.tour = false`);
+
 // Home
 is(`[C.travel(false), C.abroad(), C.site(), C.tripOpen()]`, [true, false, 'lookout', true], 'home again, and the next trip is open');
 run(`SW.FEAT.jungfrau; window.SW_FEATURES.alpsCareer = false`);

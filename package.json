@@ -5,6 +5,7 @@
   "license": "MIT",
   "scripts": {
     "check": "node tools/check.mjs",
+    "tour": "node tests/tour.cjs",
     "smoke": "node tests/smoke.cjs",
     "controls": "node tests/controls.cjs",
     "roll": "node tests/roll.cjs",

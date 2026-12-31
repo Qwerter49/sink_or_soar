@@ -1583,6 +1583,27 @@ body.noVario #vario {
     width: 100%;
   }
 }
+.ccTable {
+  width: 100%;
+  max-width: 440px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.ccTable td {
+  padding: 2px 8px;
+}
+.ccTable td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ccTable .you td {
+  font-weight: 700;
+  background: rgba(255, 210, 74, 0.28);
+}
+.ccTable .rival td:nth-child(2)::after {
+  content: ' (your rival)';
+  opacity: 0.75;
+}
 .ccGrid {
   display: flex;
   flex-wrap: wrap;
@@ -2114,6 +2135,18 @@ body.bar2.coarse #h2R {
 #careerCard .talk .lede {
   margin: 0;
   flex: 1;
+}
+/* (a line of a rival on a page of the Tour: src/ui/tour-ui.js) */
+#careerCard .rivalSays {
+  margin: 10px 0;
+  cursor: auto;
+}
+#careerCard .rivalSays .talkFace {
+  width: 72px;
+}
+#careerCard .rivalSays small {
+  display: block;
+  opacity: 0.75;
 }
 .talkRest {
   visibility: hidden;

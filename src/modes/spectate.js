@@ -39,7 +39,7 @@ const watchBox = $('optWatch');
 watchBox.checked = store.get('devWatch') === '1';
 watchBox.addEventListener('change', () => store.set('devWatch', watchBox.checked ? '1' : '0'));
 const watchAllowed = () => watchBox.checked && (document.body.classList.contains('dev') || typeof SW_BUILD.n === 'number');
-const watchable = () => watchAllowed() && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
+const watchable = () => watchAllowed() && xcMode() && !!SW.xc.task && !SW.xc.solo() && SW.rivals.list.length > 0;
 const yourGoalTime = () => (SW.xc.reachedGoal ? SW.xc.goalTime : 0);
 // The view straight ahead again.
 const lookAhead = () => {

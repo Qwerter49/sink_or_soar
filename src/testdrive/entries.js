@@ -75,6 +75,24 @@
       },
       () => SW.careerUi.page('shop')
     );
+  // The Tour (modes/tour.js), entering the comp that is next: at the DEV jump `stage`, stop: go to that comp of the season (0 to 5)
+  function tour(stage, stop, kind = 'sport') {
+    SW.career.dev.jump(stage);
+    const s = SW.career.progress();
+    read(s, ...ALL_CARDS, 'open');
+    s.money = 5000;
+    s.tour.next = 0;
+    if (kind === 'open') {
+      s.wings.rx = { h: 0, broken: 0 };
+      s.fly = 'rx';
+    }
+    if (stop !== undefined) s.tour[kind].stop = stop;
+    if (stop) SW.tour.STARS.forEach(n => (s.tour.told.met[n] = 1));
+    store.set('career', JSON.stringify(s));
+    SW.fullDay.forgetCareer();
+    SW.career.enter(kind);
+    SW.careerUi.fly();
+  }
   // A flight of the menu's kind `m`, from the ramp
   const flight = m =>
     world(() => {
@@ -171,6 +189,70 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'tour-first',
+      mins: 10,
+      builds: 'Build 735',
+      title: 'The Tour: your first comp',
+      do: 'One day at Lookout. Read the page before the day, fly the course, land, and read what one of them says after it. Then EVENTS on the phone, STANDINGS.',
+      look: 'Are they funny? Is it clear what a season is and what you play for? Is the fee of $50 right?',
+      chose:
+        'The six pilots and every word they say are made up by Claude. The first comp costs $50 and lasts one day, so that anybody gets in, and you can bet 5% of your money.',
+      run: () => tour('tour')
+    },
+    {
+      id: 'tour-final',
+      mins: 8,
+      builds: 'Build 735',
+      title: 'The Tour: the seven-day Final',
+      do: 'Five comps are behind you. The page before the day has your rival and DROP OUT. Fly a day or two, then drop out to see the season end.',
+      look: 'Does a rivalry come across? Do they say too much or too little? Is it fun to be behind, and to be ahead?',
+      chose: 'The rivals fly for real, and all get a little better after each season you win. Three days lie between comps.',
+      run: () => tour('tourFinal')
+    },
+    {
+      id: 'tour-florida',
+      mins: 15,
+      builds: 'Build 735',
+      title: 'The Tour: Florida, five days',
+      do: 'The Green Swamp Open. The tug takes you up, the race starts 8 minutes after you go, and the others let go of their tow round the field. Fly with them for a while at 5x or more.',
+      look: 'Are the others where you expect them? Is the start fair? Is the day too long?',
+      chose: 'The race in Florida starts 8 minutes after your tow begins, outside career mode too.',
+      run: () => tour('tour', 3)
+    },
+    {
+      id: 'tour-alps',
+      mins: 12,
+      builds: 'Build 735',
+      title: 'The Tour in the Alps: the Jungfrau Cup',
+      do: 'EVENTS: enter for $100, then fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
+      look: 'Your rivals are in the air and in the table, beside Lena and three locals. STANDINGS on the phone has the Cup under THE SEASON.',
+      chose: 'The Cup counts once a season, whenever you fly it, and for the most points of all: 350.',
+      run: () =>
+        career(
+          'alpsCup',
+          s => {
+            read(s, ...ALL_CARDS);
+            SW.tour.played(s, 'sport', 2);
+          },
+          () => SW.careerUi.page('events')
+        )
+    },
+    {
+      id: 'tour-next-season',
+      mins: 2,
+      builds: 'Build 735',
+      title: 'NEXT SEASON',
+      do: 'The standings page late in a season. Look through it, then press NEXT SEASON twice at the bottom.',
+      look: 'Everybody is back at zero, and your records against the pilots stay. Is anything missing on the page?',
+      chose: 'You can go on to the next season at any time between comps. A season cut short pays no champion\u2019s money.',
+      run: () =>
+        career(
+          'tourFinal',
+          s => read(s, ...ALL_CARDS, 'open'),
+          () => SW.careerUi.page('tour')
+        )
+    },
     {
       id: 'golden',
       group: 'world',

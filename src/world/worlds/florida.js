@@ -254,6 +254,7 @@
     gliderport: [885, 14195, 1000, 'SEMINOLE-LAKE', 'Seminole-Lake Gliderport'],
     clermont: [7812, -2326, 1000, 'CLERMONT', 'Clermont'],
     r474: [2289, 17507, 1200, 'HWY 33 AND 474', 'Highways 33 and 474'],
+    eva: [1293, 23030, 1200, 'EVA', 'Eva'],
     deanStill: [2404, 31431, 1500, 'DEAN STILL', 'Dean Still Road'],
     r98: [-20492, 31722, 1500, 'HWY 98 AND 471', 'Highways 98 and 471'],
     lacoochee: [-31846, 7588, 1500, 'LACOOCHEE', 'Lacoochee'],
@@ -265,9 +266,14 @@
   const TASKS = {
     xc: ['Down 33 and back', 3000, 'gliderport'],
     xs2: ['Clermont and 474', 4500, 'clermont', 'r474'],
+    xs3: ['Clermont and Seminole', 4200, 'clermont', 'gliderport'],
+    xs4: ['Tarrytown and back', 4300, 'tarrytown'],
+    xs5: ['Eva and back', 4800, 'eva'],
     xco: ['Round the Green Swamp', 9000, 'r474', 'deanStill', 'r98', 'lacoochee', 'tarrytown'],
     xcp: ['The east side', 7500, 'i4', 'polkCity'],
-    xcs: ['Across the swamp', 7200, 'tarrytown', 'r98']
+    xcs: ['Across the swamp', 7200, 'tarrytown', 'r98'],
+    xcr: ['Polk City and back', 6300, 'polkCity'],
+    xct: ['Lakes and swamp', 8200, 'clermont', 'deanStill', 'tarrytown']
   };
   const START = { x: -33, z: -470, dx: 0, dz: 1 }; // the north end of 18/36, looking down it to the south, to the swamp
   function tasks() {
@@ -385,6 +391,9 @@
     /* No launch on foot: every flight starts on the cart behind the tug (sim/aerotow.js). strips: the runways, each from one end to the
        other; the tug takes the one, and the way along it, that points best into the wind. */
     towOnly: true,
+    // For the other pilots (modes/rivals.js): from this high up they see the next climb further off, and with no ridge to run to they look for it earlier
+    seeFar: 3,
+    lookEarly: 2.2,
     towField: {
       strips: STRIPS.map(({ a, b }) => [
         { x: a[0], z: a[1] },

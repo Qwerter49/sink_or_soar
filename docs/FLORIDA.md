@@ -35,9 +35,18 @@ simple pilot of `tests/florida-tasks.cjs` in a light wind; it climbs to the top 
 |---|---|---|---|
 | Down 33 and back | sport | 29 | 71 min Sport 3, 88 min Falcon |
 | Clermont and 474 | sport | 46 | 101 min both |
+| Clermont and Seminole | sport | 40 | 90 min Sport 3 |
+| Tarrytown and back | sport | 41 | 109 min Sport 3 |
+| Eva and back | sport | 47 | 125 min Sport 3 |
 | Round the Green Swamp | open | 117 | 208 min Litespeed RX |
 | The east side | open | 94 | 183 min Litespeed RX |
+| Polk City and back | open | 78 | 160 min Litespeed RX |
+| Lakes and swamp | open | 104 | 182 min Litespeed RX |
 | Across the swamp | open | 92 | 161 min Litespeed RX |
+
+Since Build 735 the other pilots of `src/modes/rivals.js` fly these tasks too, in a comp of the Tour (docs/TOUR.md); outside career mode you fly alone. They appear at the end of their tow, 762 m over the field and
+40 seconds apart (`towStep`), and the race starts 8 minutes after your tow begins (`TOW_START_T` in `src/modes/xc.js`). `seeFar` and `lookEarly` in
+`florida.js` let them see lift from farther off and look for it sooner than at a ridge; without them most landed out.
 
 These are times from the first air (Build 711); in the stronger air of Build 718 they are much the same. The Falcon made Clermont and 474 on
 three days of four and landed out on the other.
@@ -51,4 +60,4 @@ On the Sport 3 the same pilot does not finish the open class tasks within 4 hour
 
 ## Ideas for later
 
-Sea breeze front, afternoon storms, other pilots on the tasks, whole days, career mode.
+Sea breeze front, afternoon storms, whole days, a tug for the other pilots.

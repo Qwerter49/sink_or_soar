@@ -27,7 +27,7 @@ const onTask = () => (xcMode() && !!SW.xc.task) || SW.wingman.task();
 // A mode this world can fly (cross-country needs the world's task; a site can name the only ones it has: `only` in the world's file)
 const menuSite = () => SW.worlds[SW.menuWorld || worldKey] || {};
 const modeOK = m =>
-  (!menuSite().only || menuSite().only.includes(m)) &&
+  (!menuSite().only || menuSite().only.includes(m) || (['comp', 'comps'].includes(m) && SW.tour.event())) &&
   (m !== 'race' || !!menuSite().race) &&
   (m !== 'xc' || !!SW.xc.task) &&
   (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&

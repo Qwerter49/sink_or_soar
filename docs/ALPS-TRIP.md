@@ -24,6 +24,8 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
 
 ## Numbers Claude picked (the owner may change any)
 
+With the Tour (docs/TOUR.md) the Cup also pays Tour points, once a season, and its field is the Tour's six rivals, Lena, Reto, Anouk and Greg.
+
 Ticket for each trip; 5 flights at Henson's first; 3 tasks for Männlichen, 10 places for the Schilthorn, 8 tasks for the Cup; Cup entry $100,
 prizes $1,500, $750 and $400, recognition 300, 180 and 120, for everybody else 40. A Cup flight is worth up to 1,000 points: 500 for the
 distance, 100 for goal, 300 for speed, 100 for a safe landing. The other pilots' results are worked out by their skill and the day, and

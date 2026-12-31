@@ -8,6 +8,7 @@
    open({ stillMenu: false }) keeps the live world behind the menu on a phone, to compare the two ways of loading.
    A Full day here is a hot one, with a glass-off, unless `saved` says otherwise (dayHigh), and its weather report opens by itself only with open({ report: true }).
    Career mode has its buttons at the set-up area, as without SW_FEATURES.vanHome; open({ van: true }) starts its days in the van.
+   Its competitions are the single ones of before, as without SW_FEATURES.tour; open({ tour: true }) has the Tour.
    P.net counts the downloads and can break them: P.net.mode = 'ok' | 'offline' | 'stalled'. P.frames counts frames asked for, P.draws
    pictures drawn, P.sound.state the sound device.
    What it can't show: layout, pictures, real touch, speed. Needs three (npm install); without it only the menus run (P.has3D is false).
@@ -284,6 +285,7 @@ function open({
   seed = 1,
   report = false,
   van = false,
+  tour = false,
   server // (answers the game's requests to http addresses: tests/scores.cjs)
 } = {}) {
   const g = global,
@@ -497,6 +499,7 @@ function open({
   }
 
   if (!van) run('if (SW.FEAT) SW.FEAT.vanHome = false;');
+  if (!tour) run('if (SW.FEAT) SW.FEAT.tour = false;');
   if (!report)
     run('if (SW.weatherReport) { SW.weatherReport.due = () => {}; SW.weatherReport.openTomorrow = () => !!SW.fullDay.tomorrow(); }'); // (the next day is drawn all the same)
 

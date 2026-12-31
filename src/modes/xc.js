@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];
+  const CLIMB_T = 180;
   // Everyone launches together, then has START_T seconds to climb before the race clock starts.
   const X = (SW.xc = {
     task: null,
@@ -15,7 +16,8 @@
     total: 0,
     reachedGoal: false,
     goalTime: 0,
-    START_T: 180,
+    START_T: CLIMB_T,
+    TOW_START_T: 480, // ...and this many where every flight begins behind the tug (world.towOnly)
     started: false
   });
 
@@ -123,6 +125,7 @@
   }
   SW.worldHooks.push((api, world) => {
     Object.assign(X, noTask, { tasks: {} });
+    X.START_T = X.climbTime(world);
     for (const [key, t] of Object.entries(world.xcTasks || {})) X.tasks[key] = buildTask(api, world, t);
     // For the level editor: add or replace one task of the loaded world, or take it out (t: null).
     X.addTask = (key, t) => {
@@ -184,6 +187,10 @@
     }
   };
 
+  // START_T of the site that is loaded
+  X.climbTime = (world = SW.engine.world) => (world && world.towOnly ? X.TOW_START_T : CLIMB_T);
+  // Is the task flown without the other pilots? Not in a comp of the Tour (src/modes/tour.js)
+  X.solo = () => !!(X.task && X.task.solo) && !(SW.tour && SW.tour.event());
   X.reset = () => {
     X.next = 0;
     X.reachedGoal = false;

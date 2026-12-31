@@ -44,6 +44,8 @@ jobs:
         run: node tests/setup-stages.cjs
       - name: Payment plans
         run: node tests/pay-plans.cjs
+      - name: The Tour, career mode's season of competitions
+        run: node tests/tour.cjs
       - name: Aerotow days in career mode (from flight 10, what a tow costs)
         run: node tests/career.cjs tow
       - name: Launching with the wind from behind on a Full day's morning is as risky as it should be

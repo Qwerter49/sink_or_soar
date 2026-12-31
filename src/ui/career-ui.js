@@ -108,7 +108,12 @@ SW.careerUi = (() => {
     apply(f, C.freshEvent());
     // (the first morning in Switzerland: over the peaks first, src/scenes/alps-arrival.js)
     const arriving = C.abroad() && C.alpsOf().arrived !== C.alpsOf().trips;
-    ensureWorld(arriving ? arrive : beginCountdown, toMenu); // (BACK on the loading screen)
+    const go = () => {
+      close();
+      ensureWorld(arriving ? arrive : beginCountdown, toMenu); // (BACK on the loading screen)
+    };
+    if (SW.tour.event()) return SW.tourUi.morning(go);
+    go();
   }
   function arrive() {
     C.seenArrival();
@@ -265,13 +270,22 @@ SW.careerUi = (() => {
   }
   // A day of a competition is written down
   function compDay(flight) {
-    const place = flight.air > 0 ? dayPlace() : 0;
+    const place = flight.air > 0 ? dayPlace() : 0,
+      tour = SW.tour.event();
     if (place) say(C.compDayRec(flight, place));
     C.dayOver();
     say(paid());
-    if (!SW.comp.over()) return;
-    const { place: at, pts } = SW.comp.info();
-    say(C.eventOver(at, pts > 0));
+    if (!SW.comp.over()) {
+      if (tour) SW.talk.aside(SW.rivalWords.afterDay({ place, goal: flight.goal, hurt: youInjured() }));
+      return;
+    }
+    const { place: at, pts } = SW.comp.info(),
+      totals = SW.comp.totals();
+    say(C.eventOver(at, pts > 0, totals));
+    if (tour) {
+      SW.talk.aside(SW.rivalWords.afterComp(C.look().event.result, totals));
+      $('resTable').innerHTML += SW.tourUi.table();
+    }
     $('btnAgain').textContent = 'BACK TO LOOKOUT';
   }
   // The results of a whole day: the button flies on instead of starting a new day of your own
@@ -965,10 +979,12 @@ SW.careerUi = (() => {
             button('go:events', 'LOOK', !C.events().length),
             next ? 'on' : ''
           ) +
+          SW.tourUi.line() +
           line('The shop', 'New gliders, new sails, and selling yours', button('go:shop', 'OPEN')) +
           planLine(s),
         act: {
           go: name => PAGES[name](),
+          tour: () => PAGES.tour(),
           payoff() {
             if (!C.payOff()) return;
             refit();
@@ -1214,16 +1230,18 @@ SW.careerUi = (() => {
         tab: 'events',
         goal: '',
         title: 'Enter',
-        html: C.events()
-          .map(e =>
-            line(
-              e.name,
-              e.why || `${e.sub}. Begins tomorrow morning`,
-              button(`enter:${e.kind}`, e.price ? money(e.price) : 'ENTER', !!e.why)
+        html:
+          SW.tourUi.line() +
+          C.events()
+            .map(e =>
+              line(
+                e.name,
+                e.why || `${e.sub}. Begins tomorrow morning`,
+                button(`enter:${e.kind}`, e.price ? money(e.price) : 'ENTER', !!e.why)
+              )
             )
-          )
-          .join(''),
-        act: { enter: kind => C.enter(kind) && flyAnew() },
+            .join(''),
+        act: { enter: kind => C.enter(kind) && flyAnew(), tour: () => PAGES.tour() },
         buttons: [CLOSE]
       });
     },
@@ -1249,6 +1267,7 @@ SW.careerUi = (() => {
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}${cell('DISCOVERY', s.disc)}</dl>` +
           (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
           SW.careerAlpsUi.inTheLog(s) +
+          SW.tourUi.line() +
           assistantWords(s) +
           placesWords(s) +
           head('YOUR BEST FLIGHTS') +
@@ -1256,7 +1275,7 @@ SW.careerUi = (() => {
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
           '<p class="fine">Flights at Lookout Mountain, Henson\u2019s Gap and in the Alps. Altitude is above sea level.</p>',
-        act: { name: () => PAGES.name(PAGES.log) },
+        act: { name: () => PAGES.name(PAGES.log), tour: () => PAGES.tour() },
         buttons: SW.vanHome.inside() && !C.event() ? [CLOSE, ['TASKS', PAGES.tasks, true]] : [CLOSE]
       });
     },
@@ -1422,7 +1441,10 @@ SW.careerUi = (() => {
     show,
     letters: () => (pad.on ? letterKeys() : ''),
     close,
-    page
+    page,
+    // For pages in files of their own (ui/tour-ui.js)
+    addPages: pages => Object.assign(PAGES, pages),
+    kit: { show, line, button, head, money, CLOSE, flyAnew }
   };
 })();
 // The very first start asks who you are, so that every flight has a pilot's name (not under a test driver, which has nobody to ask)

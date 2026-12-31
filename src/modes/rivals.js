@@ -64,7 +64,7 @@
   // Day form: the chance of a bad day and of missing a thermal both fall steeply with skill.
   const BAD_DAY = s => 0.07 + 0.35 * Math.pow(1 - s, 1.3),
     MISS = s => 0.03 + 0.35 * Math.pow(1 - s, 1.5);
-  const R = (SW.rivals = { list: [], events: [] });
+  const R = (SW.rivals = { list: [], events: [], PILOTS, BAD_DAY });
   // Free flying: null, or { home: { x, y, z } (where they glide back to between climbs; y: the height of launch), down (true: everybody goes to land) }.
   R.free = null;
   R.spot = false; // true: the landing field's target counts whatever else they did. r.goLand sends a pilot down to it
@@ -133,7 +133,20 @@
       mesh.add(makeLabel(p.name));
       scene.add(mesh);
       const St = { ...STYLES[p.style], ...CAUTION[p.style] };
-      return { ...p, St, mesh, pos: new THREE.Vector3(), yaw: 0, net: 0, mode: 'wait', next: 0, goalTime: 0, seed: 0.3 + 1.7 * i };
+      return {
+        ...p,
+        base: p.skill,
+        St0: St,
+        St,
+        mesh,
+        pos: new THREE.Vector3(),
+        yaw: 0,
+        net: 0,
+        mode: 'wait',
+        next: 0,
+        goalTime: 0,
+        seed: 0.3 + 1.7 * i
+      };
     });
   };
 
@@ -152,11 +165,11 @@
     // their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). A Sport 3 and a Falcon as they come: about 1 and 1.
     r.vG = (11 + 2.5 * s) * gV * St.fast;
     r.sinkG = (1.35 - 0.25 * s) * gS * St.fast * St.fast; // 25-30 mph, glide ~8.5-11:1
-    r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
+    r.lowAGL = ((750 - 250 * s) * St.lowK - (r.bad ? 150 : 0)) * ((SW.engine.world && SW.engine.world.lookEarly) || 1); // (a bad day: pushes on too low before looking)
     r.leave = St.leave + 60 * (1 - s);
     r.course = (0.2 + 0.7 * s) * St.course;
     r.miss = MISS(r.skill) * (r.bad ? 3 : 1);
-    r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
+    r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1) * ((SW.engine.world && SW.engine.world.seeFar) || 1); // how far away they spot a working thermal (m)
     r.vg = r.vgWant = hasVG(r) ? 0.25 : 0;
     r.climbAvg = St.minW * 0.8;
   };
@@ -179,6 +192,10 @@
       r.dnf = out;
       r.path = []; // 3D track every 2 s of the day clock, for the post-flight analysis
       r.mesh.visible = false;
+      const T = SW.tour, // (none in the Arcade)
+        skill = T ? T.skillOf(r.name, r.base) : r.base; // (in career mode's Tour they get better, and have moods: modes/tour.js)
+      r.skill = skill;
+      if (T) r.St = T.mood(r.name, r.St0);
       const bad = Math.random() < BAD_DAY(r.skill); // a bad day: off the pace, and misses thermals
       const s = clamp(r.skill + (Math.random() - 0.5) * 0.12 - (bad ? 0.25 : 0), 0, 1);
       const ridgeRun = !!r.St.ridge || Math.random() < 0.25; // rides the ridge the whole way when the task follows it: the ridge stylists always, a quarter of the rest on any day
@@ -283,6 +300,24 @@
     let to = 0;
     for (const o of R.list) if (o !== r && o.mode === 'walk' && o.s != null && r.s != null && o.s < r.s) to = Math.max(to, o.s + 4);
     return to;
+  }
+  /* A site with no launch on foot (world.towOnly): they are towed up one after the other, TOW_GAP s apart, and you see each from where the tug lets
+     go, TOW_UP m over the field, near a house thermal. */
+  const TOW_FIRST = 40,
+    TOW_GAP = 40,
+    TOW_UP = 762;
+  function towStep(r, t) {
+    const { q } = slotOf(r);
+    if (t < TOW_FIRST + TOW_GAP * q) return;
+    const { lz } = SW.engine.world,
+      a = q * 2.4;
+    r.pos.set(lz.x + Math.sin(a) * 700, 0, lz.z + Math.cos(a) * 700);
+    r.pos.y = SW.engine.groundAt(r.pos.x, r.pos.z) + TOW_UP;
+    r.yaw = wrap(a + Math.PI / 2);
+    r.runV = RUN_V;
+    launch(r);
+    r.lp = null; // (off the tug: no dive)
+    r.launchT = 0;
   }
   function rampStep(r, dt, t) {
     // 'wait' in the line, moving up -> 'walk' to the top of the ramp -> 'run' down it -> launch off the end
@@ -407,6 +442,7 @@
       if (live() && r.launchT <= 0 && 0.8 * reach(r, cx, cz, r.pos.y - SW.engine.groundAt(cx, cz) - 100) < d) continue; // out of glide reach (with a margin for sink on the way)
       let cost = d + r.course * Math.hypot(t.x - tp.x, t.z - tp.z) - r.course * 60 * mk.w;
       if (St.gaggle && R.list.some(q => q !== r && q.mode === 'circle' && q.th && Math.hypot(q.cx - cx, q.cz - cz) < 250)) cost -= 900; // others are climbing in it
+      if (St.shadow && state === 'flying' && (S.lift || 0) > 0.8 && Math.hypot(S.pos.x - cx, S.pos.z - cz) < 250) cost -= 1400; // you are: your shadow in the Tour
       if (St.minW < 1.8) cost -= 150 * mk.w; // (cautious: the strongest nearby, not the best placed)
       if (cost < bc) {
         bc = cost;
@@ -463,7 +499,8 @@
     const L = CFG.bumps ? WLEVELS[SW.wind.level] : null;
     if (!L || !L.turb) return 0;
     const agl = aglOf(r),
-      tw = SW.engine.world.turbAt(r.pos);
+      w = SW.engine.world,
+      tw = w.turbAt ? w.turbAt(r.pos) : 0; // (none over the flat land of Florida)
     return (1 + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air), 2.5));
   }
   /* Pitch and VG. The polar: sink at airspeed factor vf
@@ -1490,12 +1527,12 @@
   R.update = (dt, t, active) => {
     if (R.flying && !R.inFly) return; // the day is being flown out (R.flyOut): the frame loop leaves the pilots alone
     const X = SW.xc;
-    shown = !!(active && X.task && !X.task.solo); // (solo tasks: no rivals)
+    shown = !!(active && X.task && !X.solo()); // (solo tasks: no rivals)
     if (shown && R.pre) {
       // the pilots launching ahead of you (launch order): fly them off the ramp before you stand on it
       R.pre = false;
       const t0 = Math.min(0, ...R.list.map(r => slotOf(r).slot));
-      for (let tt = t0 - 1; tt < 0; tt += 0.25) R.update(0.25, tt, true);
+      if (!SW.engine.world.towOnly) for (let tt = t0 - 1; tt < 0; tt += 0.25) R.update(0.25, tt, true);
     }
     for (const r of R.list) {
       if (!shown || r.dnf) {
@@ -1503,8 +1540,14 @@
         continue;
       }
       if (onRamp(r)) {
-        if (!r.placed) queue(r);
-        rampStep(r, dt, t);
+        if (SW.engine.world.towOnly) {
+          towStep(r, t);
+          r.mesh.visible = false;
+          if (onRamp(r)) continue; // (still behind the tug)
+        } else {
+          if (!r.placed) queue(r);
+          rampStep(r, dt, t);
+        }
       }
       r.mesh.visible = true;
       const rate = step(r, dt, t);
@@ -1601,7 +1644,7 @@
   // Fly the rest of the day quickly (when you land): until every pilot is down or the task closes.
   R.finishDay = t0 => {
     const X = SW.xc;
-    if (!X.task || X.task.solo || !R.list.length) return;
+    if (!X.task || X.solo() || !R.list.length) return;
     const keep = SW.wind.t;
     SW.wind.t = flyAhead(Math.max(t0 || 0, 0), keep, Infinity, closeTime()).wT;
     for (const r of R.list)
@@ -1725,7 +1768,7 @@
      (R.estimateRest) and is done. The wind clock is the fly-out's own between slices. */
   R.flyOut = (t0, done, budgetMs) => {
     const X = SW.xc;
-    if (!X.task || X.task.solo || !R.list.length) {
+    if (!X.task || X.solo() || !R.list.length) {
       done();
       return;
     }

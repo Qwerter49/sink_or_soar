@@ -18,6 +18,7 @@
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
      Sponsor                the maker of the glider you fly on your first decent flight pays you to fly its wings (SPONSOR)
+     The Tour               those competitions as a season with rivals: modes/tour.js, behind SW_FEATURES.tour
      Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
                             each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
    A flight counts once it has left a ramp, at Lookout or Henson's Gap. The training hills count for none.
@@ -144,7 +145,14 @@
   const sitesOpen = s =>
     !!(window.SW_FEATURES || {}).hensonsCareer && daily(s) && !(s.event && !s.event.over) && (!!s.hensons || s.flights >= HENSONS.flights);
   // Where the day is flown
-  const siteOf = s => (abroad(s) ? Alps.siteOf(s) : s.site === 'hensons' && s.hensons && sitesOpen(s) ? 'hensons' : 'lookout');
+  const siteOf = s =>
+    s.event && !s.event.over && s.event.tour
+      ? s.event.tour.site
+      : abroad(s)
+        ? Alps.siteOf(s)
+        : s.site === 'hensons' && s.hensons && sitesOpen(s)
+          ? 'hensons'
+          : 'lookout';
   // May you still go to the other site today? Until your first flight of the day
   const siteOpen = s => s.flew !== s.day && (abroad(s) ? !Alps.cupOn(s) : sitesOpen(s) || tripOpen(s));
   const tripOpen = s => daily(s) && !(s.event && !s.event.over) && Alps.invited(s);
@@ -344,6 +352,7 @@
   const SPORT_AT = 180, // XC recognition that opens the sport class comps; winning a weekend does too
     WEEKEND_REC = [180, 140, 115, 95, 80, 70, 60, 50, 45, 40, 35], // by place, all eleven, with or without points
     LOSS = { out: 5, tree: [0, 10, 20, 40], total: 40 }, // XC recognition you lose: landing out, hitting a tree (by crash tier), any other crash that destroys the glider
+    FULL_COMP = 5, // days of a comp that pays all of COMP_REC, below
     COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // at the end of a competition; the rest: 25
   /* Each day of a competition you fly. For the flying: km of the course made, each 10 minutes in the air, each 1,000 ft of your highest point over launch,
      and making goal. For the standing: by your place on the day, all eleven. The open class gives OPEN times as much for both. */
@@ -393,6 +402,7 @@
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
     ads: { seed: 0, set: -1, taken: 0, list: [] }, // the used gliders for sale on the office wall (ads)
     gift: 0, // 1 once the school's flights are behind you: then you got your first Falcon, if you had no glider (firstGlider)
+    tour: null, // the seasons, your record against the others: modes/tour.js
     weekendEnd: 0, // the career day your last Wingman Weekend ended on; 0: none yet
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
@@ -560,6 +570,8 @@
   const told = (s, t) => !t.key.startsWith('monkey') || !!s.seen.monkey;
   const EVENTS = { wing: 'Wingman Weekend', sport: 'Sport class competition', open: 'Open class competition' };
 
+  const eventName = e => (e.tour ? SW.tour.STOPS[e.tour.stop].name : EVENTS[e.kind]);
+
   /* The flight the save asks for: { site, glider (its key in GLIDERS), step, day, title, task }. A lesson also has lesson, hill, wind, feet, real (the tutorial's own), tutor (its number there), from (which of them is number 1 here);
      a flight at Lookout upright and apron (what you wear), daily, event. */
   function next() {
@@ -584,7 +596,7 @@
       };
     }
     const at = { site: siteOf(s), step: s.step, day: s.day, hill: null, upright: false, apron: !s.kit.pod };
-    if (s.event && !s.event.over) return { ...at, glider: WINGS[s.fly].GL, event: s.event.kind, title: EVENTS[s.event.kind], task: '' };
+    if (s.event && !s.event.over) return { ...at, glider: WINGS[s.fly].GL, event: s.event.kind, title: eventName(s.event), task: '' };
     const [task] = tasksOf(s);
     if (step.tasks) {
       // The school's glider for these flights, until you have bought one of your own: that one is flown from the very next launch
@@ -1478,7 +1490,7 @@
     if (s.seen.xc && !s.done.hills && !s.event && !abroad(s)) return 'fly to the training hills, 5 miles south-west, and land there';
     if (abroad(s)) return Alps.goal(s);
     if (s.event && !s.event.over) {
-      if (s.event.kind !== 'wing') return 'win the competition';
+      if (s.event.kind !== 'wing') return s.event.tour ? `win the ${eventName(s.event)}` : 'win the competition';
       return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
     }
     if (s.flights < LIMITS[0].flights) return `${n(LIMITS[0].flights)} to launch until ${SW.day.text(LIMITS[1].to)}`;
@@ -1513,6 +1525,7 @@
     }
     if (!flown(s, SPORT_CLASS)) return sportGoal();
     if (!senior(s)) return `${lacking(SENIOR)} to become a hill instructor`;
+    if (SW.tour.on() && (ownsRx(s) || !advanced(s))) return `win the ${ownsRx(s) ? 'open' : 'sport'} class Tour`;
     if (ownsRx(s)) return 'win an open class competition';
     return advanced(s)
       ? 'win a sport class competition, and save for a Litespeed or a T3'
@@ -1531,7 +1544,7 @@
       const cup = Alps.cupOffer(s);
       return cup ? [{ kind: 'cup', ...cup }] : [];
     }
-    const missing = kind =>
+    const missing = (kind, price = ENTRY) =>
       !eventWing(s, kind)
         ? kind === 'open'
           ? 'You need a Litespeed or a T3.'
@@ -1540,8 +1553,8 @@
           ? 'You need a pod, a full face helmet and a parachute.'
           : s.wings[eventWing(s, kind)].broken || s.wings[eventWing(s, kind)].torn
             ? 'Your glider is broken.'
-            : kind !== 'wing' && s.money < ENTRY
-              ? `It costs $${ENTRY} to enter.`
+            : kind !== 'wing' && s.money < price
+              ? `It costs $${price} to enter.`
               : '';
     if (weekendDue(s))
       list.push({
@@ -1551,7 +1564,20 @@
         price: 0,
         why: missing('wing')
       });
-    if (compsOpen(s)) {
+    if (compsOpen(s) && SW.tour.on()) {
+      for (const kind of ownsRx(s) ? ['sport', 'open'] : ['sport']) {
+        const t = SW.tour.nextStop(s, kind),
+          { days, price, prize, wait } = t;
+        list.push({
+          kind,
+          name: `${t.name}, ${kind} class`,
+          sub: `${days === 1 ? 'One day' : `${days} days`} at ${SW.tour.SITE_NAMES[t.site]}. $${prize.join(', $')} for the first three`,
+          price,
+          stop: t,
+          why: wait ? `Begins in ${wait + 1} days: enter ${wait === 1 ? 'tomorrow' : `in ${wait} days`}.` : missing(kind, price)
+        });
+      }
+    } else if (compsOpen(s)) {
       const { tube = 0, frame = 0 } = s.spares || {},
         sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three. Spares: ${tube} tube, ${frame} frame`;
       list.push({ kind: 'sport', name: EVENTS.sport, sub, price: ENTRY, why: missing('sport') });
@@ -1571,13 +1597,14 @@
     change(s => {
       s.money -= e.price;
       s.fly = eventWing(s, kind);
-      s.event = { kind, fresh: true };
+      s.event = { kind, fresh: true, ...(e.stop ? { tour: SW.tour.eventOf(s, kind) } : {}) };
       dayPasses(s);
     });
     return true;
   }
-  // The event is over: your place (1 = first), and whether you scored at all. Returns what you take home, in words; again: the same words
-  function eventOver(place, scored) {
+  /* The event is over: your place (1 = first), and whether you scored at all. totals: the final standings of a comp of the Tour, best first.
+     Returns what you take home, in words; again: the same words */
+  function eventOver(place, scored, totals) {
     return change(s => {
       const e = s.event;
       if (!e) return '';
@@ -1585,8 +1612,10 @@
       const i = place - 1,
         wing = e.kind === 'wing',
         // everybody who was in a Wingman Weekend is known for it afterwards; a competition takes points
-        rec = wing ? WEEKEND_REC[i] || WEEKEND_REC[WEEKEND_REC.length - 1] : scored ? COMP_REC[e.kind][i] || 25 : 0,
-        prize = !wing && scored ? PRIZE[i] || 0 : 0;
+        tour = e.tour && totals ? SW.tour.close(s, totals) : null,
+        share = e.tour ? Math.min(1, e.tour.days / FULL_COMP) : 1, // (a short comp is worth less recognition)
+        rec = wing ? WEEKEND_REC[i] || WEEKEND_REC[WEEKEND_REC.length - 1] : scored ? Math.round((COMP_REC[e.kind][i] || 25) * share) : 0,
+        prize = tour ? tour.prize : !wing && scored ? PRIZE[i] || 0 : 0;
       s.xc += rec;
       earn(s, prize);
       if (e.own && s.wings[e.own]) s.fly = e.own; // (the rental goes back to the school)
@@ -1595,6 +1624,15 @@
         if (place === 1 && scored) s.weekendWon = true;
       }
       e.over = `${prize ? `You win $${prize}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}`;
+      if (tour) {
+        const { points, bet, season } = tour;
+        if (bet && bet.won) earn(s, 2 * bet.stake);
+        if (season) earn(s, season.prize);
+        e.result = tour;
+        e.over += ` +${points} Tour points.${bet ? ` The bet: you ${bet.won ? 'win' : 'lose'} $${bet.stake}.` : ''}`;
+        if (season)
+          e.over += ` The season is over: ${season.place === 1 ? 'you are the Tour champion' : `you came ${ordinal(season.place)}`}${season.prize ? `, and that pays $${season.prize}` : ''}.`;
+      }
       return e.over;
     });
   }
@@ -1742,7 +1780,9 @@
         alps: { ...Alps.fresh(), ...ALPS_IN },
         alpsCup: 1
       }
-    ]
+    ],
+    ['tour', 'The Tour, before its first comp', { step: 4, day: 40, flights: 60, air: 12 * 3600, xc: 600, weekendEnd: 38, tourAt: 0 }],
+    ['tourFinal', 'The Tour, before the Final', { step: 4, day: 40, flights: 90, air: 30 * 3600, xc: 2000, weekendEnd: 38, tourAt: 5 }]
   ];
   // The first of CARDS that is still to be read there
   const BEFORE = {
@@ -1765,7 +1805,9 @@
     open: 'open',
     alps: 'alps',
     alpsDay: 'alps',
-    alpsCup: 'alps'
+    alpsCup: 'alps',
+    tour: 'open',
+    tourFinal: 'open'
   };
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
@@ -1784,6 +1826,12 @@
         s.alps.arrived = 1;
         delete s.alpsCup;
       }
+    }
+    if ('tourAt' in at) {
+      delete s.tourAt;
+      Object.assign(s, { money: 3000, wings: { school: { h: 0, broken: 0 }, sport: withParts('sport') }, fly: 'sport' });
+      Object.assign(s.seen, { open: 1 });
+      SW.tour.played(s, 'sport', at.tourAt);
     }
     const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
     for (const [card] of CARDS.slice(0, due)) if (card !== 'monkey') s.seen[card] = 1; // (Joe still tells you, after your third wingover)
@@ -1943,6 +1991,10 @@
     event,
     // The competition's own save, beside the ones flown outside career mode (src/modes/comp.js)
     comp: () => ['sport', 'open'].includes(event()),
+    // Its courses, day by day, when it is one of the Tour
+    compTasks: () => ((look().event || {}).tour || {}).tasks || null,
+    edit: change,
+    compsOpen: () => compsOpen(look()),
     next,
     goal,
     tasks: () => tasksOf(look()),

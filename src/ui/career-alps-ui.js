@@ -5,7 +5,7 @@
      results(then)   the standings of the Jungfrau Cup after each of its days, with the trophies after the last
      inTheLog()      the trip in the logbook
      POSTCARD        Lena's card, as html
-   Uses: modes/career.js, modes/career-alps.js, ui/career-ui.js, ui/trophies.js, app/shared.js. Used by: ui/career-ui.js, ui/talk-words.js. */
+   Uses: modes/career.js, modes/career-alps.js, ui/career-ui.js, ui/trophies.js, app/shared.js, ui/rival-words.js, ui/tour-ui.js. Used by: ui/career-ui.js, ui/talk-words.js. */
 'use strict';
 SW.careerAlpsUi = (() => {
   const C = SW.career,
@@ -114,7 +114,11 @@ SW.careerAlpsUi = (() => {
       tag: last ? 'JUNGFRAU CUP \u00b7 PRIZE GIVING' : `JUNGFRAU CUP \u00b7 DAY ${n} OF ${Alps.CUP.days}`,
       title: words,
       goal: last ? cup.over : `Tomorrow: ${Alps.SITES[tomorrow[0]].name}.`,
-      html: (last ? `<div class="podium">${SW.trophies.podium(rows.slice(0, 3))}</div>` : '') + table(rows, n),
+      html:
+        // (a pilot of the Tour on the day; at the end Lena has the word)
+        (last
+          ? `<div class="podium">${SW.trophies.podium(rows.slice(0, 3))}</div>`
+          : SW.rivalWords.cupEvening(cup).map(SW.tourUi.quote).join('')) + table(rows, n),
       buttons: [
         [
           last ? 'DONE' : 'GO ON',

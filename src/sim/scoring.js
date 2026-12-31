@@ -143,7 +143,7 @@ function resultAfter(kind, ms, lost) {
   SW.flightLog.down(kind);
   const t0 = performance.now(),
     go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
-  if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
+  if (ffOn() && xcMode() && SW.xc.task && !SW.xc.solo()) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
   else go(); // (bounded: at most ~1.5 s, or the animation's own time)
 }
 const LAND_FLASH = { perfect: 'PERFECT FLARE!', runout: 'RAN IT OUT', wheels: 'ROLLED IN', flop: 'BELLY FLOP!', loop: 'GROUND LOOP!' };

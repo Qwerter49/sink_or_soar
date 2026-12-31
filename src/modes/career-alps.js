@@ -322,6 +322,8 @@
     ['Elin', 0.48],
     ['Luca', 0.38]
   ];
+  // Who flies: with the Tour (modes/tour.js) its six stars, then Lena and the best of the locals
+  const pilotsOf = cup => (cup.stars ? [...cup.stars, ...PILOTS.slice(0, PILOTS.length - cup.stars.length)] : PILOTS);
   // The class you fly in is that of your glider
   const classOf = s => (GLIDERS[SW.career.WINGS[s.fly].GL].open ? 'open' : 'sport');
   const flyable = () => Object.keys(SITES).some(site => courseKeys(site).length), // are there courses at all?
@@ -335,7 +337,7 @@
     return {
       name: `${CUP.name}, ${classOf(s)} class`,
       price: CUP.entry,
-      sub: `Three days, three launches, a course a day. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three`,
+      sub: `Three days, three launches, a course a day. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
       why: wait
         ? `The next one is in ${wait} day${wait === 1 ? '' : 's'}.`
         : !bigWing(s.fly)
@@ -357,6 +359,7 @@
     of(s).cup = {
       cls,
       seed,
+      stars: SW.tour && SW.tour.on() ? SW.tour.cupField(s, cls) : null, // [name, how good] of the Tour's pilots who came
       // [launch, course] of each day
       tasks: CUP.sites.map(site => {
         const keys = courseKeys(site, cls).filter(k => SW.worlds[site].xcTasks[k].ref <= CUP.longest && !CUP.skip.includes(`${site}.${k}`)),
@@ -415,7 +418,7 @@
     const good = 0.75 + 0.3 * rand(), // the day
       [site, key] = cup.tasks[day],
       ref = (key && SW.worlds[site].xcTasks[key].ref) || 1800;
-    return PILOTS.map(([name, skill]) => {
+    return pilotsOf(cup).map(([name, skill]) => {
       const form = clamp(skill * good + 0.24 * (rand() - 0.5), 0.05, 1),
         goal = rand() < form,
         time = goal ? ref * (1.75 - 0.75 * form + 0.3 * (rand() - 0.5)) : 0,
@@ -457,7 +460,8 @@
     a.cups++;
     if (scored) a.best = a.best ? Math.min(a.best, at + 1) : at + 1;
     cup.place = at + 1;
-    cup.over = `${prize ? `You win $${fmtN(prize)}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}`;
+    const points = cup.stars ? SW.tour.cupOver(s, cup.cls, table) : 0;
+    cup.over = `${prize ? `You win $${fmtN(prize)}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}${points ? ` +${points} Tour points.` : ''}`;
   }
   // The day's results have been read
   function read(s) {

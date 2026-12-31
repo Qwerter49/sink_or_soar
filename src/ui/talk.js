@@ -2,6 +2,7 @@
    nothing scrolls. A tap on the card, or the button, shows the rest of a page at once; the button then goes on.
      SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button }]. done: after the last
      SW.talk.queue(pages, done)  say them when no other card is up (flush)
+     SW.talk.aside(pages)    the same, but not when somebody else already waits: small talk
      SW.talk.flush()             show what waits, if nothing lies over the screen
      SW.talk.clear()             forget what waits
    What they say: ui/talk-words.js. The card itself is career mode's (ui/career-ui.js), so a controller and the notebook's looks work on it.
@@ -212,9 +213,14 @@ SW.talk = (() => {
   }
   return {
     PEOPLE,
+    ART: { face, line, filled, INK }, // to draw more of them (ui/rival-words.js)
     show,
     queue(pages, done) {
       if (pages.length) waiting.push({ pages, done });
+    },
+    // ...only when nobody else is waiting to say something
+    aside(pages) {
+      if (!waiting.length) this.queue(pages);
     },
     flush,
     clear: () => (waiting = [])

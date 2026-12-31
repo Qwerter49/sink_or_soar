@@ -18,7 +18,7 @@
 'use strict';
 const ffOn = () =>
   (mode === 'free' || xcMode()) &&
-  (['lookout', 'hensons', 'hills'].includes(worldKey) || (SW.career.on() && SW.careerAlps.isSite(worldKey))); // (they all score alike)
+  (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) || (SW.career.on() && SW.careerAlps.isSite(worldKey))); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },
@@ -170,7 +170,7 @@ function ffParts() {
         ['Task distance', X.distance(S.pos) * FF_PTS.task, `${distF(X.distance(S.pos)).toFixed(1)} of ${dist1(X.total)}`]
       ];
     if (FF.goal) xc.push(['Speed', xcSpeedPts(X.goalTime, X.task && X.task.ref), fmt(X.goalTime)]);
-    if (X.task && !X.task.solo && X.started) {
+    if (X.task && !X.solo() && X.started) {
       // racing the other pilots (1,000 for every pilot you finish ahead of, goal or not)
       const place = xcPlace(),
         n = SW.rivals.count();

@@ -77,11 +77,10 @@
     SW.xc.START_T = 0;
     SW.xc.reset();
   }
-  const CLIMB_WINDOW = SW.xc.START_T;
   function leave() {
     if (!on) return;
     if (on.task) {
-      SW.xc.START_T = CLIMB_WINDOW;
+      SW.xc.START_T = SW.xc.climbTime();
       SW.xc.select('xc');
       SW.xc.showOnly(mode);
       pip.hidden = true; // (the turnpoint pointer, ui/hud.js)
