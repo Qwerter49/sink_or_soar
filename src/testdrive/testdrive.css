@@ -176,6 +176,10 @@
   left: auto;
   transform: none;
 }
+/* At the set-up area the right edge has SKIP SET-UP and SET-UP: the button goes under them */
+#tdChip.tdSetup {
+  top: calc(env(safe-area-inset-top) + 164px);
+}
 /* On the main menu: the top left corner, which is empty */
 #tdChip.tdMenu {
   left: max(8px, env(safe-area-inset-left));

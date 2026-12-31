@@ -534,6 +534,7 @@
       run: () =>
         day(10.5, () => {
           noReport();
+          beginCountdown();
           when(
             () => state === 'setup',
             () => {
@@ -555,6 +556,7 @@
       run: () =>
         day(10.5, () => {
           noReport();
+          beginCountdown();
           when(
             () => state === 'setup',
             () => {

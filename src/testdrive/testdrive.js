@@ -438,6 +438,7 @@
       chip.hidden = !here && state !== 'menu';
       chip.classList.toggle('tdMenu', state === 'menu'); // (on the menu it stands at the left, clear of Sound and Settings)
       chip.classList.toggle('tdPlay', state !== 'menu');
+      chip.classList.toggle('tdSetup', state === 'setup');
       requestAnimationFrame(watch);
     };
     watch();
