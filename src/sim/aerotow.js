@@ -24,7 +24,7 @@
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
    To change: every number is in the constants below, with its unit.
-   Uses: render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
      (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
    Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
@@ -74,6 +74,10 @@
        sits `in` m to the inside of the turn, as long as the turn asks for no more than `easy` of bank; from `out` m (less than 0: on the outside) the
        glider has to bank for all of it, and `far` m to the outside it is swung wide and needs `wide` as much again. */
     TURN = { easy: 6 * DEG, in: 0, out: -4, far: 8, wide: 2 },
+    /* The inside of the tug's turn is the safe side. The rope goes slack-ward there and swings the glider back out: its pull to the middle grows to
+       `pull` times by `deep` m inside, it takes off the bank that goes further into the turn than the tug's own (`level`, 1/s), and it does not roll
+       the wing into a lockout there. So a pilot who over-rolls into the turn is held, and has to work at it to be let go. */
+    INSIDE = { deep: 8, pull: 6, level: 5 },
     HOLD_UP = 0.06, // 1/s: the rope's pull back to the tug's height
     CAM_UP = -0.4, // m: the chase camera's height on tow, from where it is in free flight. Lower shows better where you are behind the tug; too low and the wing hides it
     FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
@@ -324,15 +328,23 @@
     A.gRoll = noise(A.gRoll, GUST.roll * (1 + A.wave), dt);
     A.gLift = noise(A.gLift, GUST.lift * (1 + A.wave), dt);
     // bank: the weight shift, the air, and past LOCK_FROM the rope rolling the wing away from the tug
-    const lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side);
-    A.bank = clamp(A.bank + (ROLL * r + A.gRoll + lock) * dt, -BANK_MOST, BANK_MOST);
-    // sideways: a banked wing turns; the tug's own turn asks for a little bank; the rope pulls back to the middle
     const turnBank = -Math.atan((T.v * T.turn) / G), // (the tug turning left: bank left)
       inside = -Math.sign(T.turn) * A.x, // m toward the middle of the tug's turn
+      turning = U.smooth(0, 3 * DEG, Math.abs(turnBank)),
+      held = turning * U.smooth(0, INSIDE.deep, inside), // 0..1: how much the inside of the turn holds the glider (INSIDE)
+      over = Math.max(0, (A.bank - turnBank) * Math.sign(turnBank)), // rad of bank further into the turn than the tug's
+      lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side) * (1 - held);
+    A.bank = clamp(
+      A.bank + (ROLL * r + A.gRoll + lock - Math.sign(turnBank) * INSIDE.level * turning * U.smooth(-2, INSIDE.deep, inside) * over) * dt,
+      -BANK_MOST,
+      BANK_MOST
+    );
+    // sideways: a banked wing turns; the tug's own turn asks for a little bank; the rope pulls back to the middle
+    const pull = PULL * (1 + (INSIDE.pull - 1) * held),
       // On the inside the rope pulls the glider round and it needs no bank of its own, up to an easy turn; on the outside it is swung wide
       easy = Math.min(1, TURN.easy / (Math.abs(turnBank) || 1e-6)),
       own = 1 - easy * U.smooth(TURN.out, TURN.in, inside) + TURN.wide * U.smooth(0, TURN.far, -inside);
-    A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank) * own) * 0.35 - PULL * A.x - DAMP * A.vx) * dt;
+    A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank) * own) * 0.35 - pull * A.x - DAMP * A.vx) * dt;
     A.x += A.vx * dt;
     // up and down: the bar, the air, the rope
     A.vy += ((RISE * p + A.gLift - HOLD_UP * A.y * 4 - A.vy) / RISE_S) * dt;
@@ -462,10 +474,16 @@
     if (!shown || (A.phase === 'free' && T.after > 45)) {
       plane.visible = rope.visible = false;
       cart.visible = shown;
+      SW.tugSound.set(0, 0);
       if (!shown) A.phase = 'off';
       return;
     }
     if (state === 'paused') return;
+    // its engine: idling while it waits, full power on the roll and the climb, throttled back once it has let go; silent after a crash
+    SW.tugSound.set(
+      state !== 'flying' && state !== 'landed' ? 0 : A.phase === 'wait' ? SW.tugSound.IDLE : A.phase === 'free' ? 0.7 : 1,
+      S.pos.distanceTo(T.pos)
+    );
     if (A.phase === 'free') {
       // the tug flies on by itself, the empty cart rolls out
       T.after += dt;
@@ -504,5 +522,5 @@
     }
   }
 
-  SW.aerotow = { CAM_UP, GUST, TURN, on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
+  SW.aerotow = { CAM_UP, GUST, TURN, INSIDE, on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
 })();
