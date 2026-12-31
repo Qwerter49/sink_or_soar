@@ -180,7 +180,9 @@ SW.talkWords = (() => {
           ),
         mountain: () => [
           ...dusty(
-            'Okay. Mountain. Deep breath. Same glider, same you, just way more air underneath.',
+            C.progress().seen.rated
+              ? 'Okay. You’ve got a rating, so you’re signed off for the whole day up here. A quick word about our mountain.'
+              : 'Okay. Mountain. Deep breath. Same glider, same you, just way more air underneath.',
             'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you.',
             `For your first ${SW.career.GUIDE_FLIGHTS} flights we’ll give you a hand getting to the LZ. I’ll take the bar after launch and fly you over there.`,
             'At the red house by the field I let go. From there you set up your own approach, man. Under 300 ft, the markers help.',

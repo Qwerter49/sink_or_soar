@@ -462,15 +462,23 @@
       button: done ? 'TO LOOKOUT' : 'NEXT LESSON'
     };
   }
-  /* A pilot who has a rating skips the training hills (src/scenes/great-day.js asks): the save is as if every lesson there had just been passed */
+  /* A pilot who has a rating skips all the training (src/scenes/great-day.js asks): the hills and the school's flights at Lookout, two on the Alpha and
+     two on the Falcon. The save is as if each had been passed, a day for each of the three steps, so daily flying is next. seen.rated: how you got there */
   function skipSchool() {
     change(s => {
-      const step = STEPS[s.step];
-      if (step.site !== 'hills') return;
-      s.lesson = step.lessons.length;
-      advance(s);
-      dayPasses(s);
-      for (const key of ['welcome', 'h1', 'h2']) s.seen[key] = 1; // (cards about the hills)
+      if (STEPS[s.step].site !== 'hills') return;
+      const school = STEPS.filter(step => step.tasks);
+      for (const key of school.flatMap(step => step.tasks)) {
+        const t = SW.careerTasks.SCHOOL.find(q => q.key === key);
+        s[t.kind] += t.rec;
+        s.money += t.pay;
+        s.done[key] = 1;
+        s.flights++;
+      }
+      s.falconFlights = school.filter(step => step.glider === 'falcon').flatMap(step => step.tasks).length;
+      s.step = STEPS.findIndex(step => step.daily);
+      for (let day = 0; day <= school.length; day++) dayPasses(s); // (the hills' morning, then one for each glider)
+      for (const key of ['welcome', 'h1', 'h2', 'rated']) s.seen[key] = 1; // (cards about the hills)
       store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
     });
   }

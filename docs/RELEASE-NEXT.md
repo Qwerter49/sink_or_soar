@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
-Build 689: skipping the training hills with a rating (`skipSchool` in `src/modes/career.js`; Dusty's words are `ASK` in `src/scenes/great-day.js`; test: `node tests/great-day.cjs`). To try: start the career over, press SKIP or watch the scene, pick I HAVE A RATING, and check that Dusty's mountain briefing comes and the first flight is off the ramp. Also check the other button still leads to lesson 1. Claude's choices: a skipper gets day 2 and its $40 like a pilot who flew the lessons, all nine lessons are ticked on the hills' own page, and nobody is asked to prove the rating. Not tested on a real phone or controller.
+Build 689 and 690: skipping all the training with a rating (`skipSchool` in `src/modes/career.js`; Dusty's words are `ASK` in `src/scenes/great-day.js` and the mountain card in `src/ui/talk-words.js`; test: `node tests/great-day.cjs`). To try: start the career over, press SKIP or watch the scene, pick I HAVE A RATING, and check that Dusty's mountain briefing comes and then a whole day on the Falcon. Also check the other button still leads to lesson 1. A skipper gets day 4, $145 and the recognition of the four school flights, and nobody is asked to prove the rating. Not tested on a real phone or controller.
 
 Build 685: the rental can't be totaled (`worst` in `src/modes/career.js`). To try: fly the rental into the ground or a tree as hard as you can. The result should say the control frame broke, and the shop should fix it for free.
 

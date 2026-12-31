@@ -224,9 +224,21 @@ async function main() {
     P.run('[SW.career.card(), worldKey, state]')
   );
   check(
-    'and the save is as after the last lesson: day 2, paid, all lessons passed',
-    P.run('SW.career.progress().step === 1 && SW.career.progress().day === 2 && SW.career.progress().money === 40 && SW.lessons.done()'),
+    'and the save is as after all the training: daily flying, day 4, four flights, two on the Falcon, paid',
+    P.run(
+      "(s => s.step === 4 && s.day === 4 && s.flights === 4 && s.falconFlights === 2 && s.money === 145 && ['straight', 'bar', 'falcon', 'turn360'].every(k => s.done[k]) && SW.lessons.done())(SW.career.progress())"
+    ),
     P.run('SW.career.progress()')
+  );
+  for (let i = 0; i < 20 && P.run('SW.careerUi.open()'); i++) {
+    P.run("$('ccBtns').lastElementChild.click()");
+    await P.wait(1);
+  }
+  await P.wait(5);
+  check(
+    'and then a whole day on the Falcon is next',
+    P.run('(f => !!f.daily && f.glider === "falcon")(SW.career.next())'),
+    P.run('SW.career.next()')
   );
   console.log(failed ? `${failed} FAILED` : 'All good');
   process.exit(failed ? 1 : 0);
