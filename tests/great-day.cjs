@@ -151,8 +151,34 @@ async function main() {
   P.run('SW.greatDay.now = SW.greatDay.WORDS.name - SW.showFlights.stunt().from - 1.5');
   await P.wait(2);
   check('the name of the game comes up', P.run("$('show').classList.contains('named') && $('showCard').hidden"));
-  await P.wait(6);
-  check('and then the card', P.run("!$('showCard').hidden"));
+
+  // The dream: you take over after the loop
+  const saved = P.run("[store.get('glider'), mode, GL.key]");
+  await P.wait(12, "state === 'flying'");
+  await P.wait(0.5);
+  check(
+    'then you fly the Litespeed, with the card of tricks and SKIP, and nothing else of the HUD',
+    P.run("state === 'flying' && GL.key === 'rx' && SW.dream.on() && !$('dream').hidden && !$('hud').hidden && $('show').hidden && document.body.classList.contains('dream')"),
+    P.run('[state, GL.key]')
+  );
+  check('high over the ground', P.run('S.agl > 60'), P.run('S.agl'));
+  P.run("togglePause(); launchTap(); SW.setSimSpeed(5)");
+  check('no pause, no sitting up, no faster time', P.run("state === 'flying' && !S.upright && simSpeed === 1"), P.run('[state, S.upright, simSpeed]'));
+  P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 40');
+  const low = P.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)');
+  await P.wait(3);
+  check('near the ground the air lifts you', P.run('S.agl') > low + 3, [low, P.run('S.agl')]);
+  P.run('score.wos = 1');
+  await P.wait(0.3);
+  check('a trick is ticked', P.run("$('dreamList').querySelectorAll('.done').length === 1"));
+  P.run('score.wos = 2; score.loops = 1');
+  await P.wait(8, "state === 'show'");
+  await P.wait(2);
+  check(
+    'with all three done, Dusty pops up and asks whether you are dreaming',
+    P.run("state === 'show' && !SW.dream.on() && $('dream').hidden && $('hud').hidden && !$('showCard').hidden && /dreaming/.test($('showWords').textContent)"),
+    P.run("[state, $('showWords').textContent]")
+  );
   P.run("$('btnShowAgain').click()");
   await P.wait(0.5);
   check(
@@ -163,6 +189,11 @@ async function main() {
   P.run('SW.greatDay.close()');
   await P.wait(0.5);
   check('BACK leads to the main menu', P.run("state === 'menu' && $('show').hidden && !$('menu').hidden"));
+  check(
+    'your glider and flight type are as before the dream',
+    JSON.stringify(P.run("[store.get('glider'), mode, GL.key]")) === JSON.stringify(saved) && P.run("!document.body.classList.contains('dream')"),
+    [saved, P.run("[store.get('glider'), mode, GL.key]")]
+  );
   check(
     'and all is as before: the site, the flight type, the wind, your glider',
     P.run("worldKey === 'hensons' && mode === 'comp' && glider.visible && !SW.day.on") && P.run('wind.level') === wind,
@@ -182,8 +213,14 @@ async function main() {
   check('a new career opens with it', P.run("state === 'show' && $('btnShowBack').textContent === 'SKIP'"), P.run('state'));
   await P.wait(3);
   check('Dusty knows your name', /Sam/.test(P.run("$('showTalk').textContent")), P.run("$('showTalk').textContent"));
-  P.run("$('btnShowLook').click(); SW.greatDay.now = 60");
+  P.run("$('btnShowLook').click(); SW.greatDay.now = SW.greatDay.FLY - SW.showFlights.stunt().from - 1");
+  await P.wait(3, "state === 'flying'");
   await P.wait(0.5);
+  const money = P.run('JSON.stringify(SW.career.progress())');
+  P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) - 5'); // (flown into the ground)
+  await P.wait(2.5);
+  check('a crash only wakes you', P.run("state === 'show' && !$('showCard').hidden"), P.run('state'));
+  check('and nothing of it is saved in the career', P.run('JSON.stringify(SW.career.progress())') === money);
   P.run("$('btnShowSleep').click()");
   await P.wait(3);
   check(

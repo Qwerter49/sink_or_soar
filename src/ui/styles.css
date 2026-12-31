@@ -1825,6 +1825,97 @@ body.noVario #vario {
   opacity: 1;
   transition: opacity 1.3s ease;
 }
+/* The dream that you fly (src/scenes/dream-flight.js): SKIP in the corner and a small card with the tricks. No score, no other buttons */
+#dream {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#dream[hidden] {
+  display: none;
+}
+#btnDreamSkip {
+  position: absolute;
+  top: calc(10px + var(--sat));
+  right: calc(12px + var(--sar));
+  padding: 8px 18px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+#dreamCard {
+  position: absolute;
+  left: 50%;
+  top: calc(10px + var(--sat));
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px 16px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  font-size: 14px;
+  line-height: 1.35;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%);
+  animation: showCard 0.9s ease both;
+}
+#dreamCard p {
+  margin: 0;
+}
+#dreamCard b {
+  display: block;
+  color: var(--rust);
+  letter-spacing: 0.06em;
+}
+#dreamCard.brief p:first-child {
+  display: none;
+}
+#dreamList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+#dreamList li::before {
+  content: '\2610  ';
+}
+#dreamList li.next {
+  font-weight: 700;
+}
+#dreamList li.done {
+  color: var(--rust);
+}
+#dreamList li.done::before {
+  content: '\2611  ';
+}
+#dreamBar {
+  color: var(--j-soft);
+  font-size: 12px;
+}
+body.dream :is(#pScore, #gateBar, #speedBar, #btnMonkey) {
+  display: none !important;
+}
+/* (a narrow screen: under the speed and the vario, and clear of SKIP) */
+@media (max-width: 700px) {
+  #dreamCard {
+    top: calc(96px + var(--sat));
+    font-size: 13px;
+  }
+}
+/* (a phone held sideways: smaller) */
+@media (max-height: 480px) {
+  #dreamCard {
+    width: 300px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  #dreamBar {
+    display: none;
+  }
+}
 /* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {
   position: fixed;

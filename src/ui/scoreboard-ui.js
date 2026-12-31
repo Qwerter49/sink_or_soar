@@ -354,6 +354,7 @@ function toMenu() {
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
+  if (SW.dream.on()) return; // (no pause menu in the dream; it has SKIP: scenes/dream-flight.js)
   if (['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) {
     prevState = state;
     state = 'paused';

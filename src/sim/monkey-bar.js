@@ -54,7 +54,7 @@ SW.monkey = (() => {
     !staysUpright() &&
     (SW.career.on()
       ? SW.career.daily() && SW.career.monkey()
-      : (mode === 'free' || mode === 'trick') && !SW.lessons.on() && !SW.wingman.on() && !(SW.day.on && SW.fullDay.comp()));
+      : (mode === 'free' || mode === 'trick') && !SW.dream.on() && !SW.lessons.on() && !SW.wingman.on() && !(SW.day.on && SW.fullDay.comp()));
   const flying = () => state === 'flying' && !S.upright && !S.rolling && S.airT > 8 && !(S.ldT > 0) && !SW.ferry.on();
   const upset = () => S.spin || WO.on || S.loopOn || S.rollOn;
   function start() {

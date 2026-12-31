@@ -95,6 +95,7 @@ const youInjured = () =>
     !SAFE_CRASH.includes(crashCause) &&
     !(SAFE_OUT.includes(crashCause) && SW.career.landedOut()));
 function crash() {
+  if (SW.dream.on()) return SW.dream.wake(); // (in the dream you only wake up: scenes/dream-flight.js)
   if (state === 'finished') {
     state = 'landed';
     return;
@@ -141,6 +142,7 @@ function resultAfter(kind, ms, lost) {
 }
 const LAND_FLASH = { perfect: 'PERFECT FLARE!', runout: 'RAN IT OUT', wheels: 'ROLLED IN', flop: 'BELLY FLOP!', loop: 'GROUND LOOP!' };
 function land() {
+  if (SW.dream.on()) return SW.dream.wake();
   const wasFinished = state === 'finished';
   state = 'landed';
   landed = true;

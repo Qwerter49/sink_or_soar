@@ -647,6 +647,7 @@ function padTick() {
     pad.prev[i] = d;
   }
   if (SW.workshop.pad(press, L, R)) return; // the garage is open (src/workshop/door.js)
+  if (SW.dream.on() && press[9]) SW.dream.wake(); // Start: skip the dream (src/scenes/dream-flight.js)
   if (SW.greatDay.pad(press)) return; // a scene to watch (src/scenes/great-day.js)
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (state === 'setup') {

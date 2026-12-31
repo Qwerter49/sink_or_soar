@@ -53,6 +53,7 @@
   // Simply flying, past the launch: nothing else is asked of the pilot.
   const free = m =>
     state === 'flying' &&
+    !SW.dream.on() &&
     SW.breakup.on() === !!m.falling &&
     (m.falling || m.lesson || (S.airT > 8 && !(S.ldT > 0) && !S.upright)) &&
     !S.stalled &&

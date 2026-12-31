@@ -91,6 +91,7 @@ SW.breakup = (() => {
   // How far over the wing is, 0 level .. 180 deg on its back
   const lean = () => (WO.on ? Math.abs(WO.phi) : Math.acos(clamp(_u.y, -1, 1)));
   function fly(dt) {
+    if (SW.dream.on()) return; // (nothing breaks in a dream: scenes/dream-flight.js)
     if (!mayBreak()) {
       B.strain = 0;
       return;

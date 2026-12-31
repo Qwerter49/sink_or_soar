@@ -33,6 +33,7 @@ const speedBtns = [
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = (k, lit) => {
+  if (SW.dream && SW.dream.on() && k > 1) return; // (the dream is flown at 1x)
   if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
   if (SW.breakup.on() && k > 1 && (SW.breakup.open() < 1 || SW.chuteRide.room() < 0)) return; // (no hurry while you fall, or close to the ground)
   lit ??= k;
@@ -243,6 +244,7 @@ function flyStep(dt, seen) {
       step(h);
       SW.autopilot.felt(h);
       SW.breakup.fly(h); // does the glider bear that? (src/sim/breakup.js)
+      SW.dream.step(h); // (the dream of a new career: src/scenes/dream-flight.js)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
