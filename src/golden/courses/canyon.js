@@ -22,17 +22,17 @@
       { kind: 'top', len: 260 }
     ],
     [
-      { kind: 'rim', len: 360, out: 36, up: -15, weave: 16 },
+      { kind: 'rim', len: 360, out: 36, up: -15, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'rim', len: 260, out: 50, up: 10, weave: 10 }
     ],
     [
-      { kind: 'rim', len: 300, out: 34, up: -20, weave: 18 },
+      { kind: 'rim', len: 300, out: 34, up: -20, weave: 12 },
       { kind: 'thermal', out: 260 }
     ],
     [
       { kind: 'dead', len: 500, lift: 0.3 },
-      { kind: 'rim', len: 380, out: 40, up: -10, weave: 16 },
+      { kind: 'rim', len: 380, out: 40, up: -10, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'rim', len: 420, out: 50, up: 10, weave: 12 }
     ]

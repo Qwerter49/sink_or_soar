@@ -37,7 +37,7 @@
     ],
     [
       // Gimmelwald: down the shoulder, then out over the mouth of the Sefinen valley, where the wall is gone
-      { kind: 'rim', len: 520, out: 45, up: 0, weave: 14 },
+      { kind: 'rim', len: 520, out: 45, up: 0, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'dead', len: 800, lift: 0.3 },
       { kind: 'thermal', out: 220 }
@@ -47,26 +47,26 @@
       { kind: 'rim', len: 500, out: 40, up: 0, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'rim', len: 900, out: 30, up: 5, weave: 6 },
-      { kind: 'rim', len: 500, out: 42, up: 0, weave: 14 }
+      { kind: 'rim', len: 500, out: 42, up: 0, weave: 12 }
     ],
     [
       // The Black Monk: under a kilometre and a half of rock, past the Trümmelbach gorge
-      { kind: 'rim', len: 600, out: 40, up: -8, weave: 16 },
+      { kind: 'rim', len: 600, out: 40, up: -8, weave: 12 },
       { kind: 'thermal', out: 280 },
       { kind: 'dead', len: 700, lift: 0.3 },
-      { kind: 'rim', len: 450, out: 36, up: -12, weave: 14 },
+      { kind: 'rim', len: 450, out: 36, up: -12, weave: 12 },
       { kind: 'burst', up: 45 },
       { kind: 'rim', len: 400, out: 44, up: 0, weave: 12 }
     ],
     [
       // Staubbach: along the wall under Wengen, with the falls across the valley, to Lauterbrunnen
-      { kind: 'rim', len: 600, out: 36, up: -10, weave: 18 },
+      { kind: 'rim', len: 600, out: 36, up: -10, weave: 12 },
       { kind: 'thermal', out: 300 },
-      { kind: 'rim', len: 500, out: 44, up: 0, weave: 14 },
+      { kind: 'rim', len: 500, out: 44, up: 0, weave: 12 },
       { kind: 'burst', up: 50 },
-      { kind: 'rim', len: 450, out: 40, up: 5, weave: 16 },
+      { kind: 'rim', len: 450, out: 40, up: 5, weave: 12 },
       { kind: 'thermal', out: 280 },
-      { kind: 'rim', len: 600, out: 40, up: 10, weave: 14 }
+      { kind: 'rim', len: 600, out: 40, up: 10, weave: 12 }
     ]
   ];
   GH.addCourse({

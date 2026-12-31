@@ -1,5 +1,5 @@
-/* Calm mode sound (src/audio/calm-sound.js): records the pretend hole of src/dev/calm-sound.html in a real browser's sound engine,
-   with no sound card, and checks the levels: always gentle, never dead silent, the music blooms in the climb, and the round closes. Also that every call is safe with no sound at all.
+/* Calm mode sound (src/audio/calm-sound.js): records the pretend flight of src/dev/calm-sound.html in a real browser's sound engine,
+   with no sound card, and checks the levels: always gentle, never dead silent, the music blooms in the climb, it reaches a flowing passage, and the session closes. Also that every call is safe with no sound at all.
    Run: node tests/calm-sound.cjs [out.wav]   (with a path, the recording is saved there to listen to)
    Needs Playwright with Chromium (as tests/playtest does); not part of the GitHub check. */
 'use strict';
@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const SECONDS = 120;
+const SECONDS = 184;
 
 // 1. Without a browser and without sound: every call must be a quiet no-op.
 {
@@ -85,12 +85,16 @@ function wav(rate, left, right) {
   assert.ok(got.peak < 0.5, 'stays gentle: no loud peaks (peak ' + got.peak + ')');
   assert.ok(got.peak > 0.04, 'loud enough to hear (peak ' + got.peak + ')');
   assert.ok(Math.max(...windows) < 0.08, 'never loud for long');
-  assert.ok(Math.min(...windows.slice(0, 27)) > 0.0008, 'the place is never dead silent');
+  assert.ok(Math.min(...windows.slice(0, 41)) > 0.0008, 'the place is never dead silent');
   const mean = (from, to) => windows.slice(from, to).reduce((a, x) => a + x, 0) / (to - from);
   assert.ok(mean(6, 11) > mean(2, 5), 'the music blooms in the climb (22 to 47 s) over the glide before it');
   assert.equal(got.log.find(s => s.t === 100).hour, 19.6, 'the hour follows frame()');
-  assert.equal(got.log.find(s => s.t === 110).closing, true, 'after the round no new phrases start');
-  console.log('ok  the recorded hole: levels, climb and close');
+  assert.ok(
+    got.log.some(s => s.section === 'flow'),
+    'the music reaches a flowing passage'
+  );
+  assert.equal(got.log.find(s => s.t === 175).closing, true, 'after the session no new music starts');
+  console.log('ok  the recorded flight: levels, climb and close');
 })().catch(e => {
   console.error(e);
   process.exit(1);

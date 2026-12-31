@@ -24,42 +24,42 @@
     [
       { kind: 'rim', len: 420, out: 55, up: 10, weave: 12 },
       { kind: 'thermal', out: 240 },
-      { kind: 'rim', len: 460, out: 45, up: 0, weave: 16 },
+      { kind: 'rim', len: 460, out: 45, up: 0, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'rim', len: 380, out: 60, up: 10, weave: 12 }
     ],
     [
       { kind: 'top', len: 380 },
       { kind: 'dead', len: 700, lift: 0.3 },
-      { kind: 'rim', len: 460, out: 38, up: -18, weave: 20 },
+      { kind: 'rim', len: 460, out: 38, up: -18, weave: 12 },
       { kind: 'thermal', out: 380 },
       { kind: 'rim', len: 300, out: 60, up: -5, weave: 12 },
       { kind: 'burst', up: 40 }
     ],
     [
-      { kind: 'rim', len: 420, out: 40, up: -10, weave: 20 },
+      { kind: 'rim', len: 420, out: 40, up: -10, weave: 12 },
       { kind: 'dead', len: 1000, lift: 0.2 },
-      { kind: 'rim', len: 520, out: 36, up: -20, weave: 18 },
+      { kind: 'rim', len: 520, out: 36, up: -20, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'top', len: 420 },
       { kind: 'thermal', out: 440 }
     ],
     [
       { kind: 'dead', len: 1200, lift: 0.15 },
-      { kind: 'rim', len: 380, out: 34, up: -25, weave: 18 },
+      { kind: 'rim', len: 380, out: 34, up: -25, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'rim', len: 340, out: 70, up: 10, weave: 10 },
-      { kind: 'rim', len: 420, out: 36, up: -20, weave: 22 },
+      { kind: 'rim', len: 420, out: 36, up: -20, weave: 12 },
       { kind: 'thermal', out: 500 }
     ],
     [
       { kind: 'dead', len: 1500, lift: 0.1 },
       { kind: 'thermal', out: 480 },
-      { kind: 'rim', len: 400, out: 40, up: -15, weave: 20 },
+      { kind: 'rim', len: 400, out: 40, up: -15, weave: 12 },
       { kind: 'top', len: 400 },
       { kind: 'burst', up: 40 },
       { kind: 'thermal', out: 420 },
-      { kind: 'rim', len: 700, out: 45, up: 15, weave: 14 }
+      { kind: 'rim', len: 700, out: 45, up: 15, weave: 12 }
     ]
   ];
   GH.addCourse({
@@ -77,6 +77,6 @@
     start: { out: 70, up: 60 },
     finishName: 'The Ramp',
     // Later in the evening than the main course: weaker ridge, a little more daylight to start with, and the sun nearly down from the first second.
-    cfg: { day: { start: 90, camp: 44, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
+    cfg: { day: { start: 90, camp: 38, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
   });
 })();

@@ -852,3 +852,36 @@ body.golden #pauseMenu .steerRow,
 body.golden #pauseMenu .steerNote {
   display: none !important;
 }
+
+/* The way to the other new mode, the calm one (src/scenic/): under the corner button; hidden when that mode is not on the page. */
+.gh-t-scenic {
+  position: absolute;
+  top: calc(58px + var(--sat));
+  right: max(16px, calc(var(--sar) + 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  color: #fff;
+  text-align: left;
+  font: 600 14px/1.1 var(--gh-font);
+  letter-spacing: 0.04em;
+  background: linear-gradient(160deg, rgba(64, 120, 150, 0.6), rgba(30, 60, 90, 0.6));
+  border: 1px solid rgba(190, 230, 255, 0.45);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.gh-t-scenic b {
+  font: italic 800 20px/1 var(--gh-font);
+  letter-spacing: 0.06em;
+}
+.gh-t-scenic[hidden] {
+  display: none;
+}
+
+/* The mode's tile on the classic home page (boot.js): a sunset for its picture. */
+#rackHome #btnGolden {
+  --art:
+    radial-gradient(circle at 68% 82%, #fff3c4 0 7%, rgba(255, 196, 96, 0.85) 8% 13%, rgba(255, 160, 70, 0) 34%),
+    linear-gradient(180deg, #33204f 0%, #7a2f5e 45%, #d9623a 76%, #f2a13c 100%);
+}

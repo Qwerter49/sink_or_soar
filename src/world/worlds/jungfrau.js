@@ -7,15 +7,16 @@
 
    The ground is read from two grids of lidar heights (jungfrau-data.js: every 40 m, the whole square; jungfrau-fine-data.js: every 10 m, the
    flying area, computers only), blended over EDGE metres where the fine one ends. Past the square the ground goes on as its edge.
-   What covers the ground is worked out from its height and its steepness (cover()): woods on the slopes up to the tree line, meadows where it
-   is flatter, rock where it is steep, scree above the meadows, snow and ice above the snow line, water at the lakes' levels.
+   What covers the ground comes from a grid of land cover (jungfrau-cover-data.js: the kind of ground every 20 m) and from how steep the
+   lidar ground is: woods, meadows, villages, snow and glaciers where they really are, rock where it is steep, scree where bare ground lies
+   flatter, water at the lakes' levels.
 
    The launch is a timber deck that stands out over the edge on posts (deck()): the real ground is too steep and too rough to stand a
    glider on, and the engine draws it from points 10 m apart, which holds no ledge.
 
    One map, several sites: each is a world of its own in SW.worlds that only differs in where you launch and land, the wind and the sun (SITES).
    To add one: an entry in SITES, its key in FILES_OF (src/world/world-files.js) and in tools/make-site-cards.cjs, then `npm run site-cards`.
-   Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-fine-data.js (when loaded); in build(): world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/site-parts.js.
+   Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-cover-data.js, jungfrau-fine-data.js (when loaded); in build(): world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/site-parts.js.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js.
 */
 (function () {
@@ -58,18 +59,37 @@
   }
 
   /* ---------- 2. What covers it ---------- */
-  const LAKES = [
+  /* The kind of ground every 20 m, from ESA WorldCover (jungfrau-cover-data.js): where the woods, meadows, bare ground, snow and ice,
+     villages and water really are. What a place looks like comes from its kind and from how steep the lidar ground is there. */
+  const COVER = SW.jungfrauCover,
+    KIND = { grass: 0, woods: 1, shrubs: 2, built: 3, bare: 4, snow: 5, water: 6 },
+    LAKES = [
       { level: 564.4, where: x => x > -7000 }, // Lake Brienz (563.7 m)
       { level: 558.4, where: x => x < -9500 } // Lake Thun (557.8 m)
     ],
-    TREES = { line: 1880, wander: 130, flat: [0.2, 0.34], cliff: [1.5, 1.05] }, // m: the tree line and how far it wanders; woods grow between these slopes
-    SNOW = { line: 2880, wander: 220, band: 170, cliff: [0.72, 0.45] }, // m: the snow line; ny (the normal's up part) between which snow lets go of a wall
-    ROCK = [0.8, 0.62], // ny: from a slope of 37 degrees the ground shows rock, from 52 nothing else
-    GRASS = [2150, 2650]; // m: meadows thin out to scree between these heights
+    ROCK = [0.8, 0.62], // ny (the normal's up part): from a slope of 37 degrees the ground shows rock, from 52 nothing else
+    SNOW_CLIFF = [0.62, 0.42], // ny: snow and ice let go of a wall between these, 52 and 65 degrees
+    SHOWS = [0.3, 0.7], // the share of a kind round a place at which it starts to show, and at which nothing else does
+    TREE_LINE = 1900; // m: about where the woods end here; trees are drawn smaller toward it
   const isWater = (x, y) => LAKES.some(L => y < L.level && L.where(x));
-  /* The woods at (x, z), 0..1, read from a grid that is worked out once for every 40 m of the square: below the tree line, on slopes too steep
-     to mow and not too steep to stand on. */
-  let WOODS = null;
+  // How much of the ground round (x, z) is of a kind, 0..1: between the four points of the cover grid.
+  function share(kind, x, z) {
+    const G = COVER,
+      c = G.cells,
+      fx = clamp((x - G.x0) / G.step, 0, G.nx - 1.001),
+      fz = clamp((z - G.z0) / G.step, 0, G.nz - 1.001),
+      ix = fx | 0,
+      iz = fz | 0,
+      i = iz * G.nx + ix,
+      tx = fx - ix,
+      tz = fz - iz;
+    return (
+      ((c[i] === kind) * (1 - tx) + (c[i + 1] === kind) * tx) * (1 - tz) +
+      ((c[i + G.nx] === kind) * (1 - tx) + (c[i + G.nx + 1] === kind) * tx) * tz
+    );
+  }
+  // The same with a ragged edge, 0 or 1 away from it: the grid's own edges are straight lines 20 m long.
+  const patch = (kind, x, z) => smooth(SHOWS[0], SHOWS[1], share(kind, x, z) + 0.3 * (vnoise(x * 0.03, z * 0.03 + kind) - 0.5));
   // 0 at the launches and on the landing fields of all the sites, 1 away from them: no woods stand there.
   const cleared = (x, z) =>
     Object.values(SITES).reduce(
@@ -77,52 +97,35 @@
         k * smooth(90, 170, Math.hypot(x - S.start.x, z - S.start.z)) * smooth(S.lz.r, S.lz.r + 80, Math.hypot(x - S.lz.x, z - S.lz.z)),
       1
     );
-  function makeWoods() {
-    const { nx, nz, step, x0, z0 } = BASE,
-      w = new Uint8Array(nx * nz);
-    for (let j = 1; j < nz - 1; j++)
-      for (let i = 1; i < nx - 1; i++) {
-        const x = x0 + i * step,
-          z = z0 + j * step,
-          h = grid(BASE, x, z),
-          line = TREES.line + TREES.wander * fbm(x * 0.0007 + 4, z * 0.0007, 3);
-        if (h > line + 80 || isWater(x, h)) continue;
-        const s = slope(x, z, step),
-          patch = 0.12 * vnoise(x * 0.004, z * 0.004 + 9); // (a ragged edge)
-        w[j * nx + i] =
-          255 *
-          smooth(line + 60, line - 90, h) *
-          smooth(TREES.flat[0], TREES.flat[1], s + patch) *
-          smooth(TREES.cliff[0], TREES.cliff[1], s) *
-          cleared(x, z);
-      }
-    return w;
-  }
-  function woods(x, z) {
-    if (!WOODS) WOODS = makeWoods();
-    const G = BASE,
-      fx = clamp((x - G.x0) / G.step, 0, G.nx - 1.001),
-      fz = clamp((z - G.z0) / G.step, 0, G.nz - 1.001),
-      ix = fx | 0,
-      iz = fz | 0,
-      i = iz * G.nx + ix,
-      a = WOODS[i] + (WOODS[i + 1] - WOODS[i]) * (fx - ix),
-      b = WOODS[i + G.nx] + (WOODS[i + G.nx + 1] - WOODS[i + G.nx]) * (fx - ix);
-    return (a + (b - a) * (fz - iz)) / 255;
-  }
+  // The woods at (x, z), 0..1
+  const woods = (x, z) => patch(KIND.woods, x, z) * cleared(x, z);
   const canopy = (x, z) => smooth(0.3, 0.7, woods(x, z));
-  // The shares of the ground at (x, y, z) with the normal's up part ny, into out: [rock, snow, grass] (what is left of 1 after them is scree).
-  function bare(x, y, z, ny, out) {
-    const big = fbm(x * 0.0009 + 3, z * 0.0009, 3),
-      small = vnoise(x * 0.012, z * 0.012 + 5);
-    out[0] = smooth(ROCK[0], ROCK[1], ny + 0.05 * small);
-    out[1] = smooth(-SNOW.band, SNOW.band, y - SNOW.line - SNOW.wander * big + 60 * small) * smooth(SNOW.cliff[1], SNOW.cliff[0], ny);
-    out[2] = smooth(GRASS[1], GRASS[0], y - 180 * big);
+  // The up part of the ground's normal at (x, z), from the lidar ground over 2d metres: 1 flat .. 0 a wall.
+  const flatness = (x, z, d) => {
+    const s = slope(x, z, d);
+    return 1 / Math.sqrt(1 + s * s);
+  };
+  // How far the ground at (x, y, z) stands out of the ground RELIEF.d metres round it: 1 on a rib or a crest, -1 in a gully, 0 on an even slope.
+  const RELIEF = { d: 45, full: 18 }; // m: full is the height above (or below) the ground around at which it counts in full
+  const relief = (x, y, z) =>
+    clamp(
+      (y - (height(x + RELIEF.d, z) + height(x - RELIEF.d, z) + height(x, z + RELIEF.d) + height(x, z - RELIEF.d)) / 4) / RELIEF.full,
+      -1,
+      1
+    );
+  // The shares of the ground at (x, z) that is ny flat and stands out by rib (relief()), into out: [rock, snow, grass] (what is left of 1
+  // after them is scree). Snow lies in the gullies of a face that is too steep for it on the ribs.
+  function bare(x, z, ny, rib, out) {
+    const stony = patch(KIND.bare, x, z);
+    out[0] = Math.max(smooth(ROCK[0], ROCK[1], ny + 0.05 * vnoise(x * 0.012, z * 0.012 + 5)), stony * smooth(0.97, 0.86, ny)); // (bare ground is rock from 15 to 30 degrees up, scree where it lies flatter)
+    out[1] = patch(KIND.snow, x, z) * smooth(SNOW_CLIFF[1], SNOW_CLIFF[0], ny - (rib > 0 ? 0.08 : 0.14) * rib);
+    out[2] = 1 - stony;
     return out;
   }
 
   let C = null; // the colours, made when first asked for
   const shares = [0, 0, 0];
+  // The colour of the ground at (x, y, z). The engine's ny goes by its mesh, which is coarse far away; the lidar ground tells it better.
   function color(x, y, z, ny, out) {
     if (!C)
       C = {
@@ -131,40 +134,45 @@
         forest: U.lin(0x34522c),
         dark: U.lin(0x24402a),
         scree: U.lin(0x8d877b),
-        rock: U.lin(0x8a8880),
-        band: U.lin(0x5f5b57), // the darker beds of the limestone
+        rock: U.lin(0x7d7b76),
+        band: U.lin(0x4f4c49), // the darker beds of the limestone
         snow: U.lin(0xf4f7fb),
-        ice: U.lin(0xc4d9e6),
-        water: U.lin(0x2f8f96)
+        ice: U.lin(0xb9d3e3), // bare glacier ice, low on the glaciers
+        village: U.lin(0x9c948a), // roofs, yards and roads between the gardens
+        water: U.lin(0x2f8f96), // the two lakes
+        stream: U.lin(0x6f9fa3) // tarns, reservoirs and the wide beds of the glacier streams
       };
     if (isWater(x, y)) return out.copy(C.water);
-    const [rock, snow, grass] = bare(x, y, z, ny, shares),
+    const flat = flatness(x, z, 15),
+      rib = relief(x, y, z),
+      [rock, snow, grass] = bare(x, z, flat, rib, shares),
       w = woods(x, z),
       n = vnoise(x * 0.02, z * 0.02),
       beds = 0.5 + 0.5 * Math.sin(y * 0.05 + 2.5 * vnoise(x * 0.0015, z * 0.0015 + 2)); // the rock's layers lie nearly level
     out.copy(C.valley).lerp(C.alp, smooth(1100, 2100, y)); // meadows, yellower with height
     out.lerp(C.scree, 1 - grass);
+    out.lerp(C.village, 0.6 * patch(KIND.built, x, z));
     out.lerp(C.forest, w).lerp(C.dark, w * smooth(-0.2, 0.6, fbm(x * 0.0025 + 9, z * 0.0025, 3)) * 0.5);
-    out.lerp(C.rock, rock).lerp(C.band, rock * beds * 0.55);
-    out.lerp(C.snow, snow).lerp(C.ice, snow * smooth(0.2, 0.7, vnoise(x * 0.003 + 7, z * 0.003)) * smooth(3100, 2500, y) * 0.5);
-    return out.multiplyScalar(0.94 + 0.1 * n);
+    out.lerp(C.rock, rock).lerp(C.band, rock * beds * 0.6);
+    out.lerp(C.snow, snow).lerp(C.ice, snow * smooth(0.2, 0.7, vnoise(x * 0.003 + 7, z * 0.003)) * smooth(3100, 2500, y) * 0.6);
+    out.lerp(C.stream, 0.8 * patch(KIND.water, x, z) * smooth(0.9, 0.97, flat));
+    // Gullies darker and ribs lighter, rock most of all: far off, where the engine's mesh is too coarse to shade them, this is the face's relief
+    return out.multiplyScalar((0.94 + 0.1 * n) * (1 + (0.1 + 0.22 * rock * (1 - snow)) * rib));
   }
   // For Ultra and Max: [open, built, water, a place with a look of its own]. All of it has its own look: no crops, hedges or barns up here.
   function land(x, z, out) {
     const y = height(x, z);
     out[0] = 1 - canopy(x, z);
-    out[1] = 0;
+    out[1] = share(KIND.built, x, z);
     out[2] = isWater(x, y) ? 1 : 0;
     out[3] = 1;
     return out;
   }
   // Ground with no grass on it: rock, scree, snow and water.
   function noGrass(x, z) {
-    const y = height(x, z),
-      s = slope(x, z, 6);
-    if (isWater(x, y)) return true;
-    bare(x, y, z, 1 / Math.sqrt(1 + s * s), shares);
-    return shares[0] > 0.3 || shares[1] > 0.3 || shares[2] < 0.5;
+    if (isWater(x, height(x, z))) return true;
+    bare(x, z, flatness(x, z, 6), 0, shares);
+    return shares[0] > 0.3 || shares[1] > 0.3 || shares[2] < 0.5 || share(KIND.built, x, z) > 0.5;
   }
   // A place to land: open, not too steep, no water.
   const meadow = (x, z) => canopy(x, z) < 0.3 && slope(x, z, 8) < 0.25 && !isWater(x, height(x, z));
@@ -178,27 +186,48 @@
   /* Each: where the launch deck begins and the way it points (start: x, z, dx, dz; the pilot runs off its far end), the landing field
      (lz: its middle and the way to land), the wind's shape (src/sim/wind.js: it blows onto the launch, compass is the way the launch faces),
      and the sun the ground is painted for (compass, degrees up). */
+  const SUN = { az: 158, elev: 52 }, // late morning in summer: the light rakes along both walls of the Lauterbrunnen valley
+    // Where the house thermals start their way up the slope: Mürren's terrace, Birg, the Schilthorn's ridge, Wengen, Männlichen,
+    // Kleine Scheidegg, Lauterbrunnen, Stechelberg, Grindelwald and First
+    HOUSE = [[-5300, 3300], [-7906, 3113], [-9000, 3900], [-2954, -2007], [-1652, -2950], [43, 530], [-3940, -334], [-4481, 5250], [6165, -3838], [7153, -7703]]; // prettier-ignore
   const SITES = {
     murren: {
       name: 'Mürren',
-      sub: 'off a 2,500 ft wall in the Swiss Alps',
+      sub: 'Swiss Alps · 5,320 ft · 2,520 ft AGL',
       blurb:
         'The Lauterbrunnen valley in the Bernese Oberland: a trench a kilometre wide between walls up to 800 m high, with waterfalls down both. You run off a timber deck on the lip of the wall at Mürren, with the Eiger, Mönch and Jungfrau across the valley, and the air that climbs the sunlit wall carries you up.',
       start: { x: -4946, z: 3464, dx: 1, dz: 0 }, // the back of the deck, on the lip of the wall east of the village
       lz: { x: -4330, z: 3520, r: 260 }, // the meadows of the valley floor under the wall; r: m of it without woods
       // (gentle growth with height: over 2,000 m the engine adds its own wind aloft for a world with clouds, src/sim/wind.js ALOFT)
       wind: { alt0: 850, alt1: 2400, mph0: 5, mph1: 9, from0: 10, from1: 0, compass: 90 },
-      // Where the house thermals start their way up the slope: Mürren's terrace, Birg, the Schilthorn's ridge, Wengen, Männlichen,
-      // Kleine Scheidegg, Lauterbrunnen, Stechelberg, Grindelwald and First
-      house: [[-5300, 3300], [-7906, 3113], [-9000, 3900], [-2954, -2007], [-1652, -2950], [43, 530], [-3940, -334], [-4481, 5250], [6165, -3838], [7153, -7703]], // prettier-ignore
-      sun: { az: 135, elev: 50 }
+      sun: SUN
+    },
+    schilthorn: {
+      name: 'Schilthorn',
+      sub: 'Swiss Alps · 9,730 ft · 6,930 ft AGL',
+      blurb:
+        'The Schilthorn, 2,970 m, above Mürren. You run off a timber deck on the summit with the Eiger, Mönch and Jungfrau in a row across the valley, glide down past the Birg and over the terrace of Mürren, and then the ground drops away: the Lauterbrunnen wall, 800 m of it, with the landing field at its foot, 2,100 m under the launch.',
+      start: { x: -9604, z: 3706, dx: 0.8829, dz: 0.4695 }, // just off the summit, toward the east-south-east: the Jungfrau a little left of ahead
+      lz: { x: -4330, z: 3520, r: 260 }, // Mürren's field
+      wind: { alt0: 850, alt1: 3000, mph0: 4, mph1: 10, from0: -10, from1: 0, compass: 118 },
+      sun: SUN
+    },
+    mannlichen: {
+      name: 'Männlichen',
+      sub: 'Swiss Alps · 7,450 ft · 4,350 ft AGL',
+      blurb:
+        'Männlichen, 2,290 m, the grass ridge between Lauterbrunnen and Grindelwald. You run off a timber deck toward Grindelwald with the Wetterhorn ahead and the north face of the Eiger, 1,800 m of dark rock, to your right. The landing field is at Grund on the floor of the Grindelwald valley, 6 km out and 1,300 m down: into the wind that is a long glide, so use the lift of the slope and the thermals on the way.',
+      start: { x: -1560, z: -2900, dx: 0.9848, dz: 0.1736 }, // on the east slope under the gondola station, toward the east
+      lz: { x: 4150, z: -3650, r: 220 }, // the meadows at Grund
+      wind: { alt0: 850, alt1: 2400, mph0: 4, mph1: 9, from0: 10, from1: 0, compass: 100 },
+      sun: SUN
     }
   };
 
   /* The launch deck of a site: DECK.long m of planks from the site's start, level with the ground there, out over the falling ground.
      top(x, z): the height of its planks at (x, z), or far below where it is not (world.surface: solid, though not part of the drawn ground).
      draw(api): the planks, the beams under them and the posts down to the rock. */
-  const DECK = { long: 26, wide: 11, thick: 0.3, posts: [5, 12.5, 20, 25.4], rise: 0.4, back: 4 }; // m; back: where the pilot stands, from its back end
+  const DECK = { long: 26, wide: 11, thick: 0.3, posts: [5, 12.5, 20, 25.4], rise: 0.4, back: 4, board: 0.22, gap: 0.03 }; // m; back: where the pilot stands, from its back end
   function deck(S) {
     const { x: bx, z: bz } = S.start,
       n = Math.hypot(S.start.dx, S.start.dz),
@@ -213,8 +242,7 @@
     }
     function draw(api) {
       const { THREE, add, lin } = api,
-        wood = new THREE.MeshLambertMaterial({ color: lin(0x9a7b52) }),
-        dark = new THREE.MeshLambertMaterial({ color: lin(0x5d4a35) }),
+        dark = new THREE.MeshLambertMaterial({ color: lin(0x4a3b2b) }),
         turn = Math.atan2(-az, ax),
         piece = (geometry, material, u, v, py) => {
           const m = new THREE.Mesh(geometry, material),
@@ -223,7 +251,28 @@
           m.rotation.y = turn;
           add(m, true, true);
         };
-      piece(new THREE.BoxGeometry(DECK.long + 1, DECK.thick, DECK.wide), wood, DECK.long / 2 - 0.5, 0, y - DECK.thick / 2);
+      // The planks: boards laid across, in four tones, the last one red (the line at the lip), on a dark slab that shows through the gaps
+      const step = DECK.board + DECK.gap,
+        n = Math.floor((DECK.long + 1) / step),
+        tones = [0x9a7b55, 0x8c6e4a, 0xa4855d, 0x937352].map(h => new THREE.Color(lin(h))),
+        boards = new THREE.InstancedMesh(new THREE.BoxGeometry(DECK.board, 0.06, DECK.wide), new THREE.MeshLambertMaterial(), n),
+        one = new THREE.Object3D();
+      for (let i = 0; i < n; i++) {
+        const [x, z] = at(DECK.long - (i + 0.5) * step, 0);
+        one.position.set(x, y - 0.03, z);
+        one.rotation.y = turn;
+        one.updateMatrix();
+        boards.setMatrixAt(i, one.matrix);
+        boards.setColorAt(i, i === 0 ? new THREE.Color(lin(0xd01818)) : tones[(i * 7) % 4]);
+      }
+      add(boards, true, true);
+      piece(
+        new THREE.BoxGeometry(DECK.long + 1, DECK.thick - 0.05, DECK.wide - 0.1),
+        dark,
+        DECK.long / 2 - 0.5,
+        0,
+        y - 0.05 - (DECK.thick - 0.05) / 2
+      );
       for (const v of [-DECK.wide / 2 + 0.5, 0, DECK.wide / 2 - 0.5])
         piece(new THREE.BoxGeometry(DECK.long + 1, 0.45, 0.3), dark, DECK.long / 2 - 0.5, v, y - DECK.thick - 0.22);
       for (const u of DECK.posts)
@@ -240,6 +289,15 @@
   const CLOUD_BASE = 3900, // m above sea level: a good summer day in the high Alps. Eiger, Mönch and Jungfrau stand into the clouds; the Jungfraujoch (3,463 m) is open under them
     THERMALS = { x0: -10500, z0: -7300, x1: 8000, z1: 7300 }; // where thermals stand: the flying area, a kilometre in from its edge
 
+  /* The ground tiles (world/terrain-tiles.js): 10 m cells close by on a computer; a phone has no ground finer than 40 m. k: a tile is split
+     while the camera is nearer than k of its sizes. Ultra and Max split further out than the other sites do, because here the far ground
+     is rock faces that stand in full view: 1.8 times the tiles of `plain`, so its cache is larger too. */
+  const TILES = {
+    phone: { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, base: 2, k: 1.4 },
+    plain: { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, k: 3, cache: 900 },
+    fine: { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, k: 4.5, cache: 1800 }
+  };
+
   function world(key, S) {
     let air = null; // this build's air (worlds/jungfrau-air.js)
     const D = deck(S);
@@ -251,7 +309,7 @@
         height,
         sun: () => S.sun,
         // woods warm less than open ground, snow hardly at all, water not
-        cover: (x, z, y) => (isWater(x, y) ? 0 : 1 - 0.3 * woods(x, z) - 0.65 * smooth(SNOW.line - 150, SNOW.line + 150, y))
+        cover: (x, z, y) => (isWater(x, y) ? 0 : 1 - 0.3 * share(KIND.woods, x, z) - 0.65 * share(KIND.snow, x, z))
       });
       api.setLift(P => air.lift(P));
       const therm = SW.jungfrauThermals.make(api, {
@@ -260,7 +318,7 @@
         height,
         warmth: air.heatAt,
         water: (x, z) => isWater(x, height(x, z)),
-        house: S.house
+        house: HOUSE
       });
       api.setLift(P => therm.lift(P));
       W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
@@ -284,11 +342,10 @@
       near: { x0: S.start.x - R, x1: S.start.x + R, z0: S.start.z - R, z1: S.start.z + R, gx: R, gz: R }, // 2 m
       mid: FLY ? { x0: FLY.x0, x1: FLY.x1, z0: FLY.z0, z1: FLY.z1, gx: (FLY.x1 - FLY.x0) / 40, gz: (FLY.z1 - FLY.z0) / 40 } : undefined, // 40 m: the flying area (the mountains' shadows read it)
       far: { x0: BASE.x0, x1: BASE.x1, z0: BASE.z0, z1: BASE.z1, gx: 256, gz: 256 }, // 160 m, all of the map
-      // The ground tiles: 10 m cells close by on a computer (40 m on a phone, which has no finer ground), and finer far off than at the other
-      // sites (k), because here the far ground is rock faces that stand in full view.
-      tiles: SW.PHONE
-        ? { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, base: 2, k: 1.4 }
-        : { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, k: 3, cache: 900 },
+      // The ground tiles, by the device and the graphics level at this build (TILES)
+      get tiles() {
+        return SW.PHONE ? TILES.phone : ['ultra', 'max'].includes(SW.gfx && SW.gfx.level ? SW.gfx.level() : '') ? TILES.fine : TILES.plain;
+      },
       fine: (x, z) => height(x, z), // the ground the engine draws and shades between the points of its 40 m grid
       maxH: 4280, // m: nothing here is higher (Finsteraarhorn, 4,274 m)
       sun: [Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up)],
@@ -300,7 +357,7 @@
       fog: 0.00005, // thin mountain air: the far side of the map still shows
       exposure: 0.6,
       sky: { turbidity: 4, rayleigh: 1.3, mie: 0.005, g: 0.82 },
-      shadowTint: [0.42, 0.48, 0.64],
+      shadowTint: [0.5, 0.54, 0.64],
       snowyTrees: false,
       treeCount: 900,
       farTrees: 0,
@@ -328,7 +385,7 @@
       color,
       land,
       treeDensity,
-      treeScaleAt: (x, y) => lerp(1.1, 0.55, smooth(TREES.line - 500, TREES.line + 60, y)), // smaller toward the tree line
+      treeScaleAt: (x, y) => lerp(1.1, 0.55, smooth(TREE_LINE - 500, TREE_LINE + 60, y)), // smaller toward the tree line
       canopy,
       canopyH: 13,
       build

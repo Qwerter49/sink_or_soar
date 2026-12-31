@@ -44,41 +44,41 @@
       { kind: 'thermal', out: 240 }
     ],
     [
-      { kind: 'rim', len: 550, out: 42, up: 0, weave: 18 },
+      { kind: 'rim', len: 550, out: 42, up: 0, weave: 12 },
       { kind: 'top', len: 380 },
       { kind: 'burst', up: 45 },
       { kind: 'rim', len: 350, out: 60, up: 10, weave: 10 },
       { kind: 'thermal', out: 300 },
-      { kind: 'rim', len: 420, out: 38, up: -8, weave: 16 }
+      { kind: 'rim', len: 420, out: 38, up: -8, weave: 12 }
     ],
     [
-      { kind: 'rim', len: 500, out: 45, up: 0, weave: 20 },
+      { kind: 'rim', len: 500, out: 45, up: 0, weave: 12 },
       { kind: 'thermal', out: 340 },
       { kind: 'dead', len: 900, lift: 0.3 },
-      { kind: 'rim', len: 450, out: 50, up: -15, weave: 14 },
+      { kind: 'rim', len: 450, out: 50, up: -15, weave: 12 },
       { kind: 'burst', up: 45 },
       { kind: 'top', len: 400 },
-      { kind: 'rim', len: 450, out: 36, up: -10, weave: 18 }
+      { kind: 'rim', len: 450, out: 36, up: -10, weave: 12 }
     ],
     [
       { kind: 'top', len: 420 },
-      { kind: 'rim', len: 520, out: 34, up: -15, weave: 20 },
+      { kind: 'rim', len: 520, out: 34, up: -15, weave: 12 },
       { kind: 'dead', len: 800, lift: 0.25 },
       { kind: 'thermal', out: 380 },
-      { kind: 'rim', len: 480, out: 48, up: -20, weave: 14 },
+      { kind: 'rim', len: 480, out: 48, up: -20, weave: 12 },
       { kind: 'burst', up: 50 },
       { kind: 'rim', len: 380, out: 60, up: 10, weave: 10 },
       { kind: 'thermal', out: 360 }
     ],
     [
-      { kind: 'rim', len: 600, out: 36, up: -12, weave: 22 },
+      { kind: 'rim', len: 600, out: 36, up: -12, weave: 12 },
       { kind: 'dead', len: 1000, lift: 0.2 },
       { kind: 'thermal', out: 420 },
       { kind: 'top', len: 450 },
       { kind: 'burst', up: 50 },
-      { kind: 'rim', len: 500, out: 44, up: 5, weave: 16 },
+      { kind: 'rim', len: 500, out: 44, up: 5, weave: 12 },
       { kind: 'thermal', out: 380 },
-      { kind: 'rim', len: 650, out: 40, up: 10, weave: 18 }
+      { kind: 'rim', len: 650, out: 40, up: 10, weave: 12 }
     ]
   ];
   const THERMAL_LEN = 1100, // m of the line a thermal takes: the way out to it, the pass through it and the rings back

@@ -35,10 +35,11 @@ SW.worldFileSizes = {
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/jungfrau-data.js": 671380,
+  "src/world/worlds/jungfrau-cover-data.js": 289330,
   "src/world/worlds/jungfrau-fine-data.js": 1741101,
   "src/world/worlds/jungfrau-air.js": 9080,
   "src/world/worlds/jungfrau-thermals.js": 10528,
-  "src/world/worlds/jungfrau.js": 17832
+  "src/world/worlds/jungfrau.js": 22395
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -109,13 +110,41 @@ Object.assign(SW.worlds, {
   murren: {
     "key": "murren",
     "name": "Mürren",
-    "sub": "off a 2,500 ft wall in the Swiss Alps",
+    "sub": "Swiss Alps · 5,320 ft · 2,520 ft AGL",
     "tag": "JUNGFRAU REGION · SWITZERLAND",
     "blurb": "The Lauterbrunnen valley in the Bernese Oberland: a trench a kilometre wide between walls up to 800 m high, with waterfalls down both. You run off a timber deck on the lip of the wall at Mürren, with the Eiger, Mönch and Jungfrau across the valley, and the air that climbs the sunlit wall carries you up.",
     "only": ["free"],
     "feature": "jungfrau",
     "cloudBase": 3900,
     "start": {"x":-4942,"z":3464},
+    "xcTasks": {
+
+    }
+  },
+  schilthorn: {
+    "key": "schilthorn",
+    "name": "Schilthorn",
+    "sub": "Swiss Alps · 9,730 ft · 6,930 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "The Schilthorn, 2,970 m, above Mürren. You run off a timber deck on the summit with the Eiger, Mönch and Jungfrau in a row across the valley, glide down past the Birg and over the terrace of Mürren, and then the ground drops away: the Lauterbrunnen wall, 800 m of it, with the landing field at its foot, 2,100 m under the launch.",
+    "only": ["free"],
+    "feature": "jungfrau",
+    "cloudBase": 3900,
+    "start": {"x":-9600.5,"z":3707.9},
+    "xcTasks": {
+
+    }
+  },
+  mannlichen: {
+    "key": "mannlichen",
+    "name": "Männlichen",
+    "sub": "Swiss Alps · 7,450 ft · 4,350 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "Männlichen, 2,290 m, the grass ridge between Lauterbrunnen and Grindelwald. You run off a timber deck toward Grindelwald with the Wetterhorn ahead and the north face of the Eiger, 1,800 m of dark rock, to your right. The landing field is at Grund on the floor of the Grindelwald valley, 6 km out and 1,300 m down: into the wind that is a long glide, so use the lift of the slope and the thermals on the way.",
+    "only": ["free"],
+    "feature": "jungfrau",
+    "cloudBase": 3900,
+    "start": {"x":-1556.1,"z":-2899.3},
     "xcTasks": {
 
     }

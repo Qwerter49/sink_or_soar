@@ -1,0 +1,103 @@
+# Scenic Route: the calm mode
+
+A slow day out in the sky. The opposite of Golden Hour: no clock, no crash, nothing to beat. It has the feel that people like in golf
+games (relaxing music, a calm way of playing, no rapid button presses, planning things out, enjoying the view) and nothing of golf itself:
+no holes, strokes, par or scorecards, in rules, words or looks. Jay asked for exactly that on 2026-12-31.
+
+Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.scenic` in code (`N` below). Sound: `SW.calmSound`
+(`src/audio/calm-sound.js`). Things drawn in the world: `SW.scenicFx` (`src/scenic/fx/`).
+
+## The game in one minute
+
+- A **trip** is one day out on a **route** (Lookout Valley), flown in **legs**. Each leg ends on a landing **field** with a windsock.
+- Every leg starts with the glider circling level at the top of a cloud. That is the **look around**: the camera stands behind the circle,
+  and a mark over every other cloud of the leg and over the field says how far it is and whether the glider in hand reaches it. There is
+  no hurry. Left and right look from place to place; one tap or Space sets off to the place looked at.
+- The glider **follows the line** to that place by itself. A hand on the bar has the glider at once, to fly anywhere; let go and it goes
+  back to the line. Under the cloud that was picked it starts to circle up by itself. In any other cloud a tap does that.
+- At the top (or at a tap: "high enough") it is the look around again, from there.
+- Picked the field: the glider stays high over the hills, comes down late, and flies the last 350 m down a steady slope to the windsock,
+  where it goes upright, flares and sets down slowly. Too high for that, it circles down over the field first. A hand on the bar may land
+  it anywhere on the field instead.
+- Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
+- The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
+  by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
+- The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
+
+## The day at Lookout
+
+Six legs round the valley and home again, about 13.5 km, 15 to 25 minutes hands off. Fields and sights stand on open, level ground.
+
+| Leg | From the cloud by | To | Hour | Way | Sight near the line |
+| --- | --- | --- | --- | --- | --- |
+| 1 Down from the mountain | the cliff | the landing field | 9:15 AM | 1.1 km, one glide | |
+| 2 Along the valley | the landing field | the east meadow | 10:45 AM | 2.3 km, one cloud for the Falcon | the red barn |
+| 3 Over to the creek fields | the east meadow | the creek fields | 12:30 PM | 2.3 km, the woods or the pond | the pond |
+| 4 Up to the far pasture | the creek fields | the far pasture | 3:00 PM | 1.6 km, one glide | the balloon (a detour east) |
+| 5 The long way west | the far pasture | the town meadow | 5:45 PM | 3.2 km, the wind behind | the camp (a detour) |
+| 6 Home before dark | the town meadow | the landing field | 7:25 PM | 2.1 km, one glide over the hill | the chapel, the old tower (detours) |
+
+A sight is seen from within 330 m. Each has a cloud of its own close by, since only clouds and the field can be picked.
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `src/scenic/core.js` | `SW.scenic`: every number (`cfg`), the gliders to pick from, the save, the events, the phases |
+| `src/scenic/routes/lookout.js` | the route at Lookout: its legs (clouds, field, hour) and its sights |
+| `src/scenic/air.js` | the mode's own sky: the hour's light, a low cloud base, one cumulus over every thermal, the lift under it |
+| `src/scenic/flight.js` | the calm flight: soft hands, the line, the circle under a cloud, the landing, where the glide reaches |
+| `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
+| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown) and plain stand-in shapes |
+| `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
+| `src/scenic/boot.js` | the tile on the home page, the way in and out |
+| `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
+| `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
+
+## Hooks in the simulator
+
+Four lines, each a no-op unless the mode is on:
+
+- `src/app/main-loop.js`: `SW.scenic.touch()` before the game's own landing and crash; `SW.scenic.frame(dt, gdt, t)` once a picture.
+- `src/sim/launch.js`: `SW.scenic.tapped()` first in `launchTap()` (the controller's A).
+- `src/audio/music.js`: the recorded music rests while `SW.calmSound.on`.
+
+`flight.js` also puts two modes in front of `SW.autopilot.modes` (the circle and the glide) and wraps `SW.autopilot.tapped`, so that a
+tap is the mode's own while it is on. `air.js` wraps `SW.engine.liftAt` and sets `SW.day.now` while a trip runs, and puts both back.
+`rules.js` borrows a free flight at the route's site and puts back the mode, site, wind, glider and day the menu had picked.
+
+## State and events
+
+`N.active`, `N.phase`: `off`, `title`, `flyover`, `plan`, `fly`, `climb`, `down`, `lift`, `arrive`, `journal`.
+
+`N.leg`: `field {name, x, y, z}`, `thermal` (the cloud being circled under), `target` (what was picked: a thermal or the field), `aim`
+(the place looked at while planning: one of `targets`), `targets` (each `{t, kind, name, x, y, z, d, over, ok}`), `reach {x, y, z}` and
+`reaches`, `dist`, `clouds`, `sights`, `note`. `N.air.thermals`: each `{kind: 'cloud', x, z, r, top, ground, name}`.
+`N.route.sights`: each `{key, kind, name, x, y, z, r}`. `N.trip`: `{route, i, notes, glider}`.
+
+Events (`N.on(name, fn)`): `phase {from, to}`, `dayStart`, `legStart {leg, n}`, `setOff`, `aim {target}`, `go {target}`, `thermalIn`,
+`thermalOut`, `climbStart {thermal}`, `top {thermal}`, `climbEnd`, `sight {sight, n, fresh}`, `reach {on}`,
+`touch {onField, dist, soft}`, `lift`, `arrive {leg, n, dist, spot, clouds, sights}`, `dayEnd {notes}`, `frame {dt, gdt, t}`, `toast`.
+`legStart` fires after `N.leg`, `N.air.thermals` and `N.route.sights` are filled.
+
+## Trying it
+
+The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open()`, then `SW.scenic.boot.play(false)`.
+`SW.scenic.rules.startLeg(i)` jumps to a leg. Every number of the balance is in `SW.scenic.cfg`.
+
+## Decisions (Claude's, Jay asleep)
+
+- The glider flies itself along the line and the player may take it at any time, so the mode is as hands-off or as hands-on as the player
+  likes. Planning is where the choices are.
+- Nothing is counted against the player. The journal only keeps what was found, and how close to the windsock each landing was.
+- Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
+- Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
+- What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
+  screen keeps 8% of the height back and 45 m of air over the ground on the way.
+- The landing is the mode's own. On the last slope and through the flare the air itself carries the glider (an unseen hand, `cfg.follow`
+  and `cfg.land`), so that a hands-off landing ends by the windsock and never hard. A test pilot flew every leg with every glider.
+- A touchdown is a stand-up landing when the flare has slowed the wing, else a few strides of run-out. Never a crash.
+
+## Not checked
+
+No real graphics card, phone or controller here: frame rates, touch feel and the look on Max need Jay. The sound was measured, not heard.

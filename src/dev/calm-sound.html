@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- Calm mode (Cloud Nine) sound: a page to hear its place, music and effects without the game (src/audio/calm-sound.js).
-     Open it from the dev site: .../src/dev/calm-sound.html. PLAY A HOLE flies a pretend two minute hole; the buttons fire one sound each;
-     the sliders are what the mode sends each frame. tests/calm-sound.cjs uses renderRun() here to record the same hole to a file. -->
+<!-- Calm mode sound: a page to hear its place, music and effects without the game (src/audio/calm-sound.js).
+     Open it from the dev site: .../src/dev/calm-sound.html. PLAY A FLIGHT flies a pretend three minute flight; the buttons fire one sound each;
+     the sliders are what the mode sends each frame. tests/calm-sound.cjs uses renderRun() here to record the same flight to a file. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cloud Nine sound</title>
+<title>Calm mode sound</title>
 <style>
   body { font: 16px/1.4 system-ui, sans-serif; background: #14301f; color: #eef7e4; margin: 0; padding: 20px; max-width: 760px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
@@ -18,10 +18,10 @@
 </style>
 </head>
 <body>
-<h1>Cloud Nine sound</h1>
+<h1>Calm mode sound</h1>
 <p>Everything here is made in code. Click a button first: browsers only start sound after a click.</p>
 <div>
-  <button class="big" id="run">PLAY A HOLE (2 min)</button>
+  <button class="big" id="run">PLAY A FLIGHT (3 min)</button>
   <button class="big" id="begin">Start music</button>
   <button class="big" id="end">Stop</button>
 </div>
@@ -39,7 +39,7 @@
 <script>
 'use strict';
 const G = SW.calmSound;
-const frameValues = { height: 60, lift: 0, trees: 0.6, water: 0, hour: 10, climb: 0, green: 0 };
+const frameValues = { height: 60, lift: 0, trees: 0.6, water: 0, hour: 10, climb: 0, home: 0 };
 let count = 0, script = null, recording = false;
 function unlock() {
   if (!SW.audio.ac) {
@@ -50,9 +50,9 @@ function unlock() {
   }
   SW.audio.ac.resume();
 }
-/* The pretend hole, the same for the page and the recording: what frame() gets at t seconds, and the one-shots as [second, call].
-   A morning hole: flyover, tee off at 6 s, a climb from 22 to 47 s, past a stream, the green reached at 70 s, down at 85 s, a birdie.
-   Then, from 95 s, the flyover of an evening hole (crickets) and the end of the round. */
+/* The pretend flight, the same for the page and the recording: what frame() gets at t seconds, and the one-shots as [second, call].
+   A morning leg: flyover, the player takes over at 6 s, a climb from 22 to 47 s, a look around and a choice, past a stream, the landing place within reach at 70 s,
+   down at 85 s. Then, from 95 s, an evening leg (crickets) that just glides, so the background music can be heard, and the end at 165 s. */
 function runFrame(t) {
   const evening = t > 95;
   return {
@@ -63,17 +63,17 @@ function runFrame(t) {
     water: t > 55 && t < 66 ? 0.8 : 0,
     hour: evening ? 19.6 : 9,
     climb: t > 22 && t < 47 ? (t - 22) / 25 : 0,
-    green: Math.max(0, Math.min(1, (t - 55) / 30))
+    home: Math.max(0, Math.min(1, (t - 55) / 30))
   };
 }
 function runShots() {
   return [
-    [0.2, () => G.holeIntro(1)], [6, () => G.teeOff()], [20, () => G.thermal()], [22, () => G.climbStart()], [47, () => G.climbEnd(true)],
-    [52, () => G.collect(0)], [53, () => G.collect(1)], [54, () => G.collect(2)], [70, () => G.reach()], [85, () => G.land(0.9)],
-    [88.5, () => G.score(-1)], [95, () => G.holeIntro(9)], [108, () => G.roundDone(-4)]
+    [0.2, () => G.legIntro(1)], [6, () => G.setOff()], [20, () => G.thermal()], [22, () => G.climbStart()], [47, () => G.climbEnd(true)], [48, () => G.plan()], [50, () => G.aim()], [51.5, () => G.aim()], [54, () => G.go()],
+    [62, () => G.sight(0)], [70, () => G.reach()], [85, () => G.land(0.9)],
+    [87, () => G.page()], [88.5, () => G.arrive(0.7)], [95, () => G.legIntro(2)], [165, () => G.dayDone()]
   ];
 }
-// Record the pretend hole without a sound card: seconds long, returns { rate, left, right } as sample arrays, and the state along the way.
+// Record the pretend flight without a sound card: seconds long, returns { rate, left, right } as sample arrays, and the state along the way.
 async function renderRun(seconds, rate = 44100) {
   const off = new OfflineAudioContext(2, rate * seconds, rate),
     shots = runShots(),
@@ -108,9 +108,10 @@ document.getElementById('end').onclick = () => { script = null; G.end(); };
 const shotButtons = {
   'Collect (climbs)': () => G.collect(count++), Goal: () => G.goal(), Thermal: () => G.thermal(),
   'Climb start': () => G.climbStart(), 'Climb end (topped)': () => G.climbEnd(true), 'Climb end (left)': () => G.climbEnd(false),
-  'Reach the green': () => G.reach(), 'Land (good)': () => G.land(0.9), 'Land (plain)': () => G.land(0.3),
-  Ace: () => G.score(-3), Eagle: () => G.score(-2), Birdie: () => G.score(-1), Par: () => G.score(0), Bogey: () => G.score(1), 'Double bogey': () => G.score(2),
-  Drop: () => G.drop(), 'Hole intro': () => G.holeIntro(1 + (count++ % 9)), 'Tee off': () => G.teeOff(), 'Round done': () => G.roundDone(-4),
+  'Within reach': () => G.reach(), 'Land (good)': () => G.land(0.9), 'Land (plain)': () => G.land(0.3),
+  'Arrive (far)': () => G.arrive(0), 'Arrive (near)': () => G.arrive(0.4), 'Arrive (close)': () => G.arrive(0.7), 'Arrive (on the spot)': () => G.arrive(1),
+  Breeze: () => G.breeze(), 'Leg intro': () => G.legIntro(1 + (count++ % 5)), 'Set off': () => G.setOff(), 'Day done': () => G.dayDone(),
+  'Plan (look around)': () => G.plan(), Aim: () => G.aim(), Go: () => G.go(), Sight: () => G.sight(count++), 'Journal page': () => G.page(),
   Done: () => G.done(), Unlock: () => G.unlock(), Tap: () => G.tap()
 };
 for (const [name, fire] of Object.entries(shotButtons)) {
@@ -132,10 +133,10 @@ for (const key of Object.keys(frameValues)) {
   if (script) {
     const t = (performance.now() - script.from) / 1000;
     while (script.shots.length && script.shots[0][0] <= t) script.shots.shift()[1]();
-    if (t < 125) G.frame(runFrame(t));
+    if (t < 185) G.frame(runFrame(t));
   } else G.frame(frameValues);
   const s = G.state();
-  document.getElementById('meter').textContent = `${s.mode} · chord ${s.chord} · hour ${s.hour.toFixed(1)}${s.closing ? ' · closing' : ''}`;
+  document.getElementById('meter').textContent = `${s.mode} · chord ${s.chord} · ${s.section} · hour ${s.hour.toFixed(1)}${s.closing ? ' · closing' : ''}`;
 })();
 </script>
 </body>

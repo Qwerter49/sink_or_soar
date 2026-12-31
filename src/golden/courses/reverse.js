@@ -28,11 +28,11 @@
     ],
     [
       { kind: 'dead', len: 500, lift: 0.3 },
-      { kind: 'rim', len: 380, out: 38, up: -18, weave: 18 },
+      { kind: 'rim', len: 380, out: 38, up: -18, weave: 12 },
       { kind: 'thermal', out: 380 }
     ],
     [
-      { kind: 'rim', len: 340, out: 40, up: -10, weave: 20 },
+      { kind: 'rim', len: 340, out: 40, up: -10, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'dead', len: 700, lift: 0.2 },
       { kind: 'thermal', out: 440 }
@@ -41,7 +41,7 @@
       { kind: 'dead', len: 700, lift: 0.15 },
       { kind: 'thermal', out: 460 },
       { kind: 'top', len: 300 },
-      { kind: 'rim', len: 480, out: 45, up: 15, weave: 14 }
+      { kind: 'rim', len: 480, out: 45, up: 15, weave: 12 }
     ]
   ];
   GH.addCourse({
@@ -59,6 +59,6 @@
     start: { out: 70, up: 60 },
     finishName: 'The Ramp',
     // Later in the evening than the main course: weaker ridge, less daylight, the sun nearly down from the first second.
-    cfg: { day: { start: 48, camp: 13, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
+    cfg: { day: { start: 55, camp: 17, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
   });
 })();

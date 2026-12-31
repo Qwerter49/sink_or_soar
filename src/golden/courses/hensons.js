@@ -20,28 +20,28 @@
       { kind: 'rim', len: 260, out: 60, up: 15, weave: 8 }
     ],
     [
-      { kind: 'rim', len: 320, out: 34, up: -20, weave: 16 },
+      { kind: 'rim', len: 320, out: 34, up: -20, weave: 12 },
       { kind: 'top', len: 260 },
       { kind: 'thermal', out: 240 }
     ],
     [
-      { kind: 'rim', len: 380, out: 30, up: -30, weave: 18 },
+      { kind: 'rim', len: 380, out: 30, up: -30, weave: 12 },
       { kind: 'burst', up: 40 },
       { kind: 'top', len: 300 },
       { kind: 'dead', len: 350, lift: 0.3 },
-      { kind: 'rim', len: 360, out: 40, up: -10, weave: 14 }
+      { kind: 'rim', len: 360, out: 40, up: -10, weave: 12 }
     ],
     [
       { kind: 'top', len: 280 },
       { kind: 'thermal', out: 300 },
-      { kind: 'rim', len: 420, out: 28, up: -35, weave: 18 },
+      { kind: 'rim', len: 420, out: 28, up: -35, weave: 12 },
       { kind: 'burst', up: 40 }
     ],
     [
-      { kind: 'rim', len: 360, out: 30, up: -25, weave: 20 },
+      { kind: 'rim', len: 360, out: 30, up: -25, weave: 12 },
       { kind: 'dead', len: 400, lift: 0.25 },
       { kind: 'thermal', out: 280 },
-      { kind: 'rim', len: 480, out: 40, up: 10, weave: 14 }
+      { kind: 'rim', len: 480, out: 40, up: 10, weave: 12 }
     ]
   ];
   GH.addCourse({
@@ -60,6 +60,6 @@
     start: { out: 60, up: 40 },
     finishName: 'South Brow',
     // Short daylight and small gifts at the camps, a strong ridge and a valley that sinks: speed along the rock is what wins here.
-    cfg: { day: { start: 45, camp: 15, hourFull: 18.2, hourSet: 20.3 }, ridge: { lift: 3.2 }, sink: 1.4 }
+    cfg: { day: { start: 45, camp: 20, hourFull: 18.2, hourSet: 20.3 }, ridge: { lift: 3.2 }, sink: 1.4 }
   });
 })();

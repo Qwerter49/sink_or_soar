@@ -12,6 +12,7 @@ const fs = require('fs'),
 
 // name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground.
 const VIEWS = {
+  launch: [-4952, 1626, 3462, -1500, 2200, 4400, 70], // what the pilot sees from the deck at Mürren
   valley: [-4000, 1700, -3200, -4300, 900, 4500, 55], // up the Lauterbrunnen valley from over the village
   wall: [-3700, 1150, 2700, -4900, 1350, 3700, 60], // the wall under Mürren from over the valley floor
   jungfrau: [-5200, 1750, 3300, 200, 3300, 5900, 50], // the Jungfrau from Mürren
@@ -19,7 +20,9 @@ const VIEWS = {
   trio: [-1600, 2500, -3000, 2000, 3200, 3500, 60], // Eiger, Mönch and Jungfrau from Männlichen
   grindelwald: [6500, 1900, -6500, 5000, 2600, 1500, 60], // over Grindelwald toward the Eiger and the Fiescherhorn wall
   high: [-9000, 4300, -9000, 1000, 2000, 4000, 60], // from high over Interlaken's side
-  lakes: [-4000, 2600, -6000, -7000, 560, -13000, 60] // back north, to Interlaken and its lakes
+  lakes: [-4000, 2600, -6000, -7000, 560, -13000, 60], // back north, to Interlaken and its lakes
+  edge: [-2000, 3600, -9000, -2000, 1500, -22000, 60], // north past the edge of the map, from near cloud base
+  west: [-6000, 3400, 3000, -22000, 2000, 5000, 60] // west past the edge, from over Mürren
 };
 
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
@@ -31,8 +34,26 @@ function view(v, width, height) {
   const [x, y, z, tx, ty, tz, fov] = v,
     eye = { position: new THREE.Vector3(x, Math.max(y, E.groundAt(x, z) + 3), z), quaternion: new THREE.Quaternion() };
   E.camera.position.copy(eye.position);
+  const before = E.tiles.stats(),
+    t0 = performance.now();
   E.tiles.settle(1e9); // the ground for this place, all of it
-  return P.shot({ view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov }, width, height, quality: 0.9 });
+  const after = E.tiles.stats(),
+    picture = P.shot({
+      view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov },
+      width,
+      height,
+      quality: 0.9
+    }),
+    drawn = E.tiles.stats();
+  return {
+    picture,
+    cost: `${after.built - before.built} tiles built in ${((performance.now() - t0) / 1000).toFixed(1)} s; drawn: ${drawn.drawn} tiles, ${Math.round(drawn.verts / 1000)}k vertices, ${Math.round(E.renderer.info.render.triangles / 1000)}k triangles in the picture`
+  };
+}
+// In the page: the ground tiles' split distance (world.tiles.k), for trying one out: builds the world again.
+function splitAt(k) {
+  E.world.tiles.k = k;
+  E.loadWorld(E.world.key);
 }
 // In the page: a flight off the launch. Returns [{ name, picture }] and what happened.
 async function fly(width, height) {
@@ -119,7 +140,16 @@ async function fly(width, height) {
   shot('fly-4-prone');
   shot('fly-5-from-ahead', { at: [14, 5, 22], look: [0, -1, 0] });
   where('6 s');
-  // South along the wall, back north along it past the Staubbach, then out over the valley
+  // At the other sites: straight on for two minutes
+  if (E.world.key !== 'murren') {
+    for (let t = 20; t <= 120 && P.run('state') === 'flying'; t += 20) {
+      P.tick(20);
+      shot(`fly-6-after-${t}-s`);
+      where(`${t + 6} s`);
+    }
+    return land();
+  }
+  // At Mürren: south along the wall, back north along it past the Staubbach, then out over the valley
   alongWall(4100, 110);
   shot('fly-6-south-along-the-wall');
   where('south along the wall');
@@ -128,7 +158,9 @@ async function fly(width, height) {
   where('north, back at the launch');
   log.push(`sim speed ${P.run('simSpeed')}`);
   // Up the nearest thermal toward cloud base
-  const up = thermals().filter(f => f.young > 0.6 && f.w > 2.2)[0] || thermals()[0]; // (one that is still building, so it lasts)
+  // (one that is still building, so it lasts, over ground that the glider can clear: the plateau behind the launch is as high as it flies)
+  const below = thermals().filter(f => f.g0 < S.pos.y - 250),
+    up = below.filter(f => f.young > 0.6 && f.w > 2.2)[0] || below[0];
   if (up) {
     log.push(
       `thermal at ${up.x.toFixed(0)}, ${up.z.toFixed(0)}: ${up.w.toFixed(1)} m/s, from ${up.g0.toFixed(0)} m to ${up.top.toFixed(0)} m, ${Math.hypot(up.x - S.pos.x, up.z - S.pos.z).toFixed(0)} m away`
@@ -142,16 +174,19 @@ async function fly(width, height) {
     }
     shot('fly-9-near-cloud-base');
   }
+  return land();
   // The landing: the DEV screen's skip to final, then straight in with a flare
-  P.run('skipToFinal()');
-  P.tick(0.5);
-  shot('fly-10-final');
-  where('on final');
-  log.push('landing: ' + FLYING.land(P));
-  P.tick(2);
-  shot('fly-11-landed');
-  where('landed');
-  return { shots, log };
+  function land() {
+    P.run('skipToFinal()');
+    P.tick(0.5);
+    shot('fly-10-final');
+    where('on final');
+    log.push('landing: ' + FLYING.land(P));
+    P.tick(2);
+    shot('fly-11-landed');
+    where('landed');
+    return { shots, log };
+  }
 }
 
 // In the page: how fast the air rises (m/s) on a section across the map at z, for each height in ys and each x in xs; and the ground there.
@@ -169,6 +204,7 @@ async function main() {
   const level = option('level', 'ultra'),
     site = option('site', 'murren'),
     sectionZ = +option('z', 3464),
+    k = +option('k', 0),
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
   if (!out) throw new Error('Say where the pictures go: node jungfrau.cjs <picture folder> [view ...]');
@@ -186,15 +222,18 @@ async function main() {
     console.log(`page loaded and ${site} built in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     await page.evaluate(PAGE_SCRIPTS + '\n;1');
     console.log('built: ' + (await page.evaluate(`E.world ? E.world.key + ', ' + JSON.stringify(E.tiles.stats()) : 'no world'`)));
+    if (k) await page.call(splitAt, k);
     for (const name of names.filter(n => n !== 'fly' && n !== 'air')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);
       const t = Date.now();
-      save(name, await page.call(view, VIEWS[name], width, height));
+      const { picture, cost } = await page.call(view, VIEWS[name], width, height);
+      save(name, picture);
+      console.log('  ' + cost);
       console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`);
     }
     if (names.includes('fly')) {
       const { shots, log } = await page.call(fly, width, height);
-      for (const s of shots) save(s.name, s.picture);
+      for (const s of shots) save(site === 'murren' ? s.name : s.name.replace('fly', site), s.picture);
       console.log(log.join('\n'));
     }
     if (names.includes('air')) {

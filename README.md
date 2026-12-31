@@ -81,6 +81,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Land cover (forest, open, built, water) | ESA WorldCover 2021 | CC BY 4.0 | the `lc` grids in the data files |
 | Buildings | Overture Maps (includes OpenStreetMap) | ODbL 1.0 | the `bld` lists in `open-data/*-detail.js` |
 | Ground height of the Jungfrau map, from 2 m lidar | swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-data.js`, `jungfrau-fine-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU.md) |
+| Land cover of the Jungfrau map | ESA WorldCover 2021 | CC BY 4.0 | `jungfrau-cover-data.js`; made by `tools/jungfrau/cover.mjs` |
 
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).
 

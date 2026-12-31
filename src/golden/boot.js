@@ -7,7 +7,7 @@
    While the mode is open the classic game's saved picks are not written (the mode picks its own site and glider), the classic result screen
    is not shown, and the classic buttons of the pause menu restart or leave the mode.
    Uses: golden/core.js, rules.js, flight.js, ui/menus.js (switchWorld, ensureWorld), ui/scoreboard-ui.js (toMenu), config/gliders.js
-   (applyGlider), dev/dev-tools.js (freshRun), app/shared.js (store), audio/golden-sound.js when it is loaded.
+   (applyGlider), dev/dev-tools.js (freshRun), app/shared.js (store, $), audio/golden-sound.js when it is loaded.
    Used by: golden/hud.js, app/main-loop.js. Load order: last of the src/golden/ files, after app/main-loop.js. */
 'use strict';
 (() => {
@@ -165,6 +165,23 @@
     on('unlock', () => snd.unlock());
     on('runEnd', e => snd.result(e.reason));
   }
+
+  /* ---------- The tile on the classic home page ---------- */
+  // The way back to the mode for a player who went to the classic game.
+  function tile() {
+    const rack = $('cardSim');
+    if (!rack || !rack.append || $('btnGolden')) return;
+    const b = document.createElement('button');
+    b.id = 'btnGolden';
+    b.className = 'rackTile';
+    b.innerHTML = '<span class="rackPrint"></span><span class="flyT">GOLDEN HOUR</span><span class="opt-s">Race the sunset</span>';
+    b.addEventListener('click', () => {
+      store.set('goldenDoor', 'golden');
+      open();
+    });
+    rack.append(b);
+  }
+  tile();
 
   /* ---------- The front door ---------- */
   // The classic menu opened a moment ago (app/main-loop.js). The mode's start screen goes over it, unless the player went to the classic game

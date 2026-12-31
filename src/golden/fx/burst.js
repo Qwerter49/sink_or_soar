@@ -13,12 +13,13 @@
      gust.update(dt, { pos: S.pos });       // it follows the glider while it lasts (about 2 s)
 
    A streak is a narrow upright sheet that turns to face the camera. Numbers: WIDE (m across a fountain), TALL (m it rises), PER (streaks
-   in each). */
+   in each), FAINT (how bright). From far away the streaks merge, so they dim with distance: a fountain must never read as a solid column. */
 (function () {
   'use strict';
   const FX = SW.goldenFx;
   const WIDE = 30,
-    TALL = 60;
+    TALL = 60,
+    FAINT = '0.38'; // brightness of a fresh fountain (a kick adds to it)
 
   /* The shape of n streaks: four corners each, with a shared seed. Returns the attributes to fill a geometry with. */
   function streakShape(n, rnd) {
@@ -36,13 +37,13 @@
     return { seed, corner, index };
   }
   const FRAG = `
-    uniform vec3 uGold, uWhite;
+    uniform vec3 uGold, uAmber;
     varying vec2 vUv;
     varying float vB;
     void main() {
       float across = 1.0 - abs(vUv.x);
       float tail = sin(vUv.y * 3.1416);
-      gl_FragColor = vec4(mix(uGold, uWhite, across * across * 0.6) * across * tail * vB, 1.0);
+      gl_FragColor = vec4(mix(uAmber, uGold, across * across) * across * tail * vB, 1.0);   // warm all the way: amber edges, gold middle
       #include <encodings_fragment>
     }`;
 
@@ -57,7 +58,7 @@
       kicks = []; // [{ i, t }]
 
     const mat = FX.glowMaterial({
-      uniforms: { uTime: FX.u.time, uGold: { value: FX.COLORS.gold }, uWhite: { value: FX.COLORS.white } },
+      uniforms: { uTime: FX.u.time, uGold: { value: FX.COLORS.gold }, uAmber: { value: FX.COLORS.amber } },
       vertexShader: `
         attribute vec4 seed;     // angle, distance from the middle, height at time 0, speed
         attribute vec2 corner;
@@ -76,10 +77,13 @@
           vec3 toEye = cameraPosition - base;
           vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
           float dist = length(toEye);
-          width = max(width, dist * 0.0016);                                          // never thinner than about a pixel
+          float thin = dist * 0.0011;                                                 // never thinner than about a pixel
+          float spread = min(1.0, width / thin);                                      // a widened streak is dimmer: the same light, spread
+          width = max(width, thin);
           vec3 p = base + vec3(0.0, corner.y * len, 0.0) + across * (corner.x * width);
           vUv = corner;
-          vB = (live.x + live.y * 1.6) * smoothstep(0.0, 0.15, h) * (1.0 - h) * smoothstep(6.0, 30.0, dist) * 0.8;
+          vB = (live.x + live.y * 1.6) * smoothstep(0.0, 0.15, h) * (1.0 - h) * smoothstep(6.0, 30.0, dist) * spread * ${FAINT};
+          vB *= 1.0 - 0.6 * smoothstep(250.0, 900.0, dist);                           // from far away a hint, not a column
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: FRAG
