@@ -12,7 +12,10 @@ function check(what, ok, got) {
 }
 
 async function main() {
-  const P = require('./page.cjs').open({ saved: { flights: 3, world: 'hensons', mode: 'comp', glider: 'falcon', windLevel: 3 } });
+  const P = require('./page.cjs').open({
+    saved: { flights: 3, world: 'hensons', mode: 'comp', glider: 'falcon', windLevel: 3 },
+    van: true
+  });
   const wind = P.run('wind.level');
   P.run("$('btnGreatDay').click()");
   await P.wait(60, "state === 'show'");
@@ -193,6 +196,9 @@ async function main() {
     ),
     P.run("[state, $('showWords').textContent]")
   );
+  const van =
+    '[E.world.setup.van.body.visible, Math.hypot(camera.position.x - E.world.setup.van.x, camera.position.z - E.world.setup.van.z) < 3]';
+  check('you wake up in your van, and so does he', P.run(van).join() === 'false,true', P.run(van));
   P.run("$('btnShowAgain').click()");
   await P.wait(0.5);
   check(
@@ -202,6 +208,7 @@ async function main() {
 
   P.run('SW.greatDay.close()');
   await P.wait(0.5);
+  check('and the van stands there again', P.run('E.world.setup.van.body.visible') === true);
   check('BACK leads to the main menu', P.run("state === 'menu' && $('show').hidden && !$('menu').hidden"));
   check(
     'your glider and flight type are as before the dream',

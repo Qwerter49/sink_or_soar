@@ -1,30 +1,26 @@
-/* Lookout career training, the first flights (GUIDE_FLIGHTS in modes/career.js). The pilot runs the launch and, on a prone flight,
-   gets into the harness; the instructor flies the rest of the way down and hands the bar back. Where, by the flight:
-     shown  the first one, upright on the Alpha: round downwind and base onto final, fast, and the bar back for the flare
-     sit    the prone one on the Alpha: the same, faster, and the bar back above FINAL to sit up and flare
-     roof   every other: to the red farmhouse beside the landing field, so the approach is the pilot's own
-   What Dusty says on the way: ui/flight-talk.js. Tests: tests/easy-soaring/ferry.cjs, tests/flight-talk.cjs. */
+/* Lookout career training, the first flights (GUIDE_FLIGHTS in modes/career.js). The pilot flies the launch and, on a prone flight,
+   gets into the harness; TAKES seconds after take-off the instructor has the bar, and hands it back further on. Where, by the flight:
+     shown  the first one, upright on the Alpha: after downwind and base, on final. The pilot lands
+     roof   every other: at the red farmhouse beside the landing field, so the approach is the pilot's own
+   It is fast on the way out and at normal speed from the edge of the landing field on.
+   What Dusty says on the way: ui/flight-talk.js. The arrows on the ground: ui/approach-marks.js. Tests: tests/easy-soaring/ferry.cjs,
+   tests/flight-talk.cjs. */
 (() => {
   'use strict';
   const FT = 0.3048,
     ARRIVE = 400 * FT, // m above the field: the height you are handed over at, by the farmhouse
-    SLOW_AT = [45, 20], // m from the farmhouse: 20x beyond the first, 5x beyond the second, then 2x
-    FAST_TO = -40, // round the pattern, 20x lasts downwind to here: m along the way you land, well past the farmhouse
+    TAKES = 5, // s after take-off that the pilot still has the bar
+    SLOW_AT = [260, 130], // m from the farmhouse or the start of downwind: 20x beyond the first, 5x beyond the second, then 1x
     // The pattern that is flown for you: [m along the way you land, from the middle of the field; m to the farmhouse's side of it; ft up]
-    PATTERN = {
-      shown: [[60, 90, 300], [-170, 90, 200], [-170, 0, 140], [-90, 0, 70]], // prettier-ignore
-      sit: [[20, 90, 270], [-170, 90, 190], [-170, 0, 130], [-100, 0, 65]] // prettier-ignore
-    },
-    PACE = { shown: 5, sit: 10 }, // sim speed round the pattern
+    PATTERN = [[60, 90, 300], [-170, 90, 200], [-170, 0, 140], [-90, 0, 70]], // prettier-ignore
     on = () => SW.autopilot.is(ferry);
 
   const kind = () => {
     const f = SW.career.current();
-    return f && !f.daily && likeAlpha(f) ? (f.upright ? 'shown' : 'sit') : 'roof';
+    return f && !f.daily && f.glider === 'alpha' && f.upright ? 'shown' : 'roof';
   };
-  const likeAlpha = f => f.glider === 'alpha';
 
-  // Like the other pilots (rivals.js), land along the long axis, into the wind. Keep the choice through final.
+  // Like the other pilots (rivals.js), land along the long axis, into the wind. Keep the choice through final. down: the way downwind goes
   function approach() {
     if (!S.schoolApproach) {
       const { x, z, hx, hz } = E.world.lz,
@@ -37,22 +33,28 @@
 
   function start() {
     if (S.schoolApproach?.released || !SW.career.guided() || (S.upright && !SW.career.upright()) || S.missing) return 0;
+    if (S.ldT > 0 || S.airT < TAKES) return 0;
     approach();
     S.schoolApproach.kind = kind();
     return 20;
   }
 
+  function axis() {
+    const { lz, places } = E.world,
+      down = approach(),
+      dx = -down.x,
+      dz = -down.z,
+      side = (places.redHouse.x - lz.x) * -dz + (places.redHouse.z - lz.z) * dx < 0 ? -1 : 1;
+    return { lz, dx, dz, side };
+  }
   // Where a spot lies from the field: u m along the way you land, v m to the farmhouse's side
   function field(x, z) {
-    const { lz, places } = E.world,
-      { x: dx, z: dz } = approach(),
-      side = (places.redHouse.x - lz.x) * -dz + (places.redHouse.z - lz.z) * dx < 0 ? -1 : 1;
+    const { lz, dx, dz, side } = axis();
     return { u: (x - lz.x) * dx + (z - lz.z) * dz, v: ((x - lz.x) * -dz + (z - lz.z) * dx) * side };
   }
+  // ...and the spot that lies there
   const spot = (u, v) => {
-    const { lz, places } = E.world,
-      { x: dx, z: dz } = approach(),
-      side = (places.redHouse.x - lz.x) * -dz + (places.redHouse.z - lz.z) * dx < 0 ? -1 : 1;
+    const { lz, dx, dz, side } = axis();
     return new THREE.Vector2(lz.x + dx * u - dz * v * side, lz.z + dz * u + dx * v * side);
   };
 
@@ -60,13 +62,12 @@
     const house = E.world.places.redHouse,
       ground = E.groundAt(E.world.lz.x, E.world.lz.z),
       from = new THREE.Vector2(S.pos.x, S.pos.z);
-    a.points = PATTERN[a.kind]
-      ? PATTERN[a.kind].map(([u, v, ft]) => ({ at: spot(u, v), y: ground + ft * FT, u }))
-      : [{ at: new THREE.Vector2(house.x, house.z), y: ground + ARRIVE }];
+    a.points =
+      a.kind === 'shown'
+        ? PATTERN.map(([u, v, ft]) => ({ at: spot(u, v), y: ground + ft * FT }))
+        : [{ at: new THREE.Vector2(house.x, house.z), y: ground + ARRIVE }];
     a.points.unshift({ at: from, y: S.pos.y });
     a.leg = 1; // the point flown to
-    a.roof = a.points[1].at;
-    a.far = from.distanceTo(a.roof);
   }
   const length = (a, i) => a.points[i].at.distanceTo(a.points[i - 1].at);
 
@@ -83,21 +84,15 @@
   }
   function frame() {
     const a = S.schoolApproach;
-    if (!a.points) {
-      if (S.ldT > 0 || S.airT < LAUNCH_SETTLE_S) return 1;
-      plan(a);
-    }
+    if (!a.points) plan(a);
     pos.set(S.pos.x, S.pos.z);
     const last = a.points.length - 1,
       over = past(a);
     if (a.leg < last && (over >= 0 || pos.distanceTo(a.points[a.leg].at) < 30)) a.leg++;
     else if (over >= 0) a.passed = true;
     if (a.passed) return 0;
-    const d = pos.distanceTo(a.points[a.leg].at),
-      fast = PACE[a.kind];
-    if (!fast) return d < SLOW_AT[1] ? 2 : d < SLOW_AT[0] ? 5 : 20;
-    if (a.leg === 1 || (a.leg === 2 && field(pos.x, pos.y).u > FAST_TO)) return 20;
-    return a.leg < last || d > 70 ? fast : d > 30 ? 2 : 1;
+    const d = pos.distanceTo(a.points[a.leg].at);
+    return a.leg > 1 || d < SLOW_AT[1] ? 1 : d < SLOW_AT[0] ? 5 : 20;
   }
 
   const aim = new THREE.Vector2();
@@ -161,15 +156,10 @@
     approach,
     descent,
     field,
+    spot,
     released: () => !!S.schoolApproach?.released,
     kind: () => S.schoolApproach?.kind || kind(),
-    leg: () => S.schoolApproach?.leg || 0, // the point of the pattern flown to, from 1
-    // How much of the way from the launch to the first point is flown, 0..1
-    gone() {
-      const a = S.schoolApproach;
-      if (!a?.points) return 0;
-      return a.leg > 1 || a.released ? 1 : clamp(1 - Math.hypot(S.pos.x - a.roof.x, S.pos.z - a.roof.y) / a.far, 0, 1);
-    }
+    leg: () => S.schoolApproach?.leg || 0 // the point of the pattern flown to, from 1; 0 before he has the bar
   };
   SW.autopilot.modes.unshift(ferry);
 })();

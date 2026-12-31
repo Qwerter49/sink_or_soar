@@ -379,8 +379,8 @@ SW.careerUi = (() => {
     return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.mountain(C.current().site) && !C.event(); // (or at Henson's Gap)
-  /* Below LOW_FT over the landing field the box pattern's corners give way to the DOWNWIND, BASE and FINAL markers (ui/hud.js): while a
-     task asks for the box, and after the instructor has handed you the glider. */
+  /* Below LOW_FT over the landing field the box pattern's corners give way to the DOWNWIND, BASE and FINAL markers
+     (ui/approach-marks.js), while a task asks for the box. On the instructor's flights they are there from the start. */
   const LOW_FT = 300,
     FIELD_M = 600; // ...this near the target
   const overField = () => {
@@ -396,7 +396,7 @@ SW.careerUi = (() => {
     const hills = C.tasks().some(t => t.key === 'hills') && E.world && E.world.places && E.world.places.hills;
     return hills ? { name: 'TRAINING HILLS', mark: hills } : null;
   }
-  const pattern = () => (boxAsked() || (SW.ferry.released() && C.guided())) && overField();
+  const pattern = () => boxAsked() && overField();
   // What the cold does to you, before anything else the line in the air could say
   function coldWords() {
     const { level } = SW.cold;

@@ -1868,6 +1868,80 @@ body.noVario #vario {
   opacity: 1;
   transition: opacity 1.3s ease;
 }
+/* Dusty's small card while you fly (src/ui/flight-talk.js), and the names over the legs of the landing pattern (src/ui/approach-marks.js) */
+#flightTip {
+  position: absolute;
+  left: 50%;
+  top: calc(40px + var(--sat)); /* (under the line that says what the flight is) */
+  z-index: 3;
+  width: min(380px, calc(100vw - 32px));
+  padding: 8px 14px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  font-size: 14px;
+  line-height: 1.3;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#flightTip[hidden],
+#flightTip ol[hidden],
+#legTags span[hidden] {
+  display: none;
+}
+#flightTip p {
+  margin: 0;
+}
+#flightTip b {
+  color: var(--rust);
+  letter-spacing: 0.06em;
+}
+#flightTip ol {
+  display: flex;
+  gap: 16px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: var(--j-soft);
+  font-size: 12px;
+  list-style: none;
+}
+#flightTip li.now {
+  color: var(--rust);
+  font-weight: 700;
+}
+#legTags span {
+  position: fixed;
+  left: -50px;
+  top: -10px;
+  width: 100px;
+  color: #fff;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  opacity: 0.85;
+  pointer-events: none;
+}
+/* (a narrow screen: under the speed and the vario) */
+@media (max-width: 700px) {
+  #flightTip {
+    top: calc(96px + var(--sat));
+    font-size: 13px;
+  }
+}
+/* (a phone held sideways: smaller) */
+@media (max-height: 480px) {
+  #flightTip {
+    top: calc(8px + var(--sat));
+    width: 320px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
 /* The dream that you fly (src/scenes/dream-flight.js): SKIP in the corner and a small card with the tricks. No score, no other buttons */
 #dream {
   position: fixed;

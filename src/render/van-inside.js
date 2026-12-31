@@ -9,6 +9,7 @@
      light(hour, sun) sets the light: hour of the day, the direction to the sun in this frame
      live({ t, brew, eggs, lit })   once a picture: t s; is something on the stove, are there eggs in the pan, the name of the spot that lights up
      pick(ray)        the name of the spot the ray hits, 'door' where it goes out through the doorway, or null
+     guest(mesh)      somebody who is in here with you (null: nobody), standing in this frame, in a light of his own
      draw(camera)     draws it over what is on the screen; camera is in this frame
    To change: the parts are listed below in groups, m; LIGHT is the light by the hour.
    Uses: util/util.js, world/engine-world.js (the renderer), THREE (three.js r128, loaded from index.html). Used by: ui/van-home.js. */
@@ -669,6 +670,18 @@ SW.vanInside = (() => {
     for (let g = hit.object; g; g = g.parent) if (g.userData.spot) return g.userData.spot;
     return null;
   }
+  // (the van's own parts work out their light themselves: these lamps are only for him)
+  let visitor = null;
+  function guest(mesh) {
+    if (visitor) scene.remove(...visitor);
+    visitor = null;
+    if (!mesh) return;
+    build();
+    const day = new THREE.DirectionalLight(0xffd9ae, 0.9);
+    day.position.set(-1.6, 1.8, 0.9); // from the door
+    visitor = [mesh, day, day.target, new THREE.HemisphereLight(0xfff1dc, 0x8a6a4a, 0.75)];
+    scene.add(...visitor);
+  }
   function draw(camera) {
     const r = SW.engine.renderer,
       auto = r.autoClear;
@@ -678,5 +691,5 @@ SW.vanInside = (() => {
     r.render(scene, camera);
     r.autoClear = auto;
   }
-  return { build, spots, light, live, pick, draw };
+  return { build, spots, light, live, pick, guest, draw };
 })();

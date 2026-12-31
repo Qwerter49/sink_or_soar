@@ -1,7 +1,8 @@
 /* The scene of a great flying day at Lookout, some 30 s of film and then a dream you fly: you come to the set-up area, and Dusty (scenes/dusty.js) sees you, jumps, and says hello on a card. You close it, stand
    there by two gliders that are ready to go, and look up at three pilots who hang in the ridge lift over the launch. A fourth on a Litespeed glides in beside them, banks into a dive down the ramp, loops and flies straight out
    into the evening; you follow him out over the valley, the game's name comes up in the sky over him, and then you are him: you fly the Litespeed and try some tricks
-   (scenes/dream-flight.js). Then Dusty pops up in front of you and wakes you: on to the training hills, or, for a pilot who already has a rating, to the
+   (scenes/dream-flight.js). Then you wake up in your van
+   at sunrise, and Dusty stands there (without SW_FEATURES.vanHome he pops up in front of you in the air): on to the training hills, or, for a pilot who already has a rating, to the
    mountain. It shows a new pilot what a good day looks like. Nothing of it is scored or saved. SKIP during the film goes to the last picture and its card,
    with nothing flown.
 
@@ -25,7 +26,7 @@
    Pictures of it: tests/playtest/great-day.cjs. Test: tests/great-day.cjs.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html. Before input/devices.js, because its keys go first.
    Uses: scenes/show-flights.js, scenes/dusty.js, app/run-state.js, app/still-menu.js, ui/menus.js (ensureWorld, switchWorld, SW.lessons.start), ui/scoreboard-ui.js (toMenu, SW.pilot),
-     scenes/dream-flight.js, modes/rivals.js, modes/lessons.js, render/glider-model.js, render/parked-gliders.js, render/ground-shadow.js, render/streamer.js, render/camera.js,
+     scenes/dream-flight.js, ui/van-home.js, modes/rivals.js, modes/lessons.js, render/glider-model.js, render/parked-gliders.js, render/ground-shadow.js, render/streamer.js, render/camera.js,
      render/day-light.js, sim/launch.js (the wind at the windsock), sim/wind.js, sim/day.js, audio/audio.js, input/devices.js (enableSensors), app/shared.js,
      util/util.js, THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js, ui/career-ui.js, input/devices.js, audio/music.js, dev/dev-tools.js. */
@@ -55,7 +56,8 @@ SW.greatDay = (() => {
     ASK =
       'Welcome! Lessons are in the morning, down on the training hills. But do you already have a rating? If so, we can start on the mountain.';
   // ...and after the dream, when he wakes you
-  const WAKE = 'Hey! HEY! Are you dreaming? You have not had one lesson, and you are throwing a topless wing around. Wake up, it is time for the training hills!',
+  const WAKE =
+      'Hey! HEY! Are you dreaming? You have not had one lesson, and you are throwing a topless wing around. Wake up, it is time for the training hills!',
     WAKE_ASK = `${WAKE} Got a rating already? Then we skip the hills and your first 4 mountain flights.`;
   const SLEEP = 'SLEEP TILL THE TRAINING HILLS',
     GET_UP = 'WAKE UP: TO THE TRAINING HILLS';
@@ -73,6 +75,7 @@ SW.greatDay = (() => {
   const WORDS = { name: 10, card: 23.5 }; // s of his. (card: the last picture's, when the film was skipped)
   const FLY = 15; // s of his: you take over from him
   const POP = { ahead: 3.4, aside: 1.1, down: 1.25, card: 1.3 }; // m from your eyes, to where Dusty pops up after the dream, and s until his card
+  const VAN = { at: [0.02, 0.2, -1.35], turn: 0.05, hour: 7.4 }; // ...or in your van: where he floats (x, y, z in render/van-inside.js; over the card), the way he looks, rad, and the hour
   const RUSH = { far: [55, 16], until: [4, 2.5] }; // the sound of his swoop: from how far away to where it is full (m), and when it is gone (s of his)
   const SPAN = 10; // m: a glider
 
@@ -89,6 +92,7 @@ SW.greatDay = (() => {
     meeting = false, // until you close his card
     air = 0, // s: the clock of the three in the lift, which never waits
     asleep = false, // the picture is fading to black
+    inVan = false, // ...and are in your van
     woke = -1, // s since Dusty woke you from the dream; -1: you have not flown it
     before = null, // what to put back
     shadow = null; // the stunt pilot's, soft, on the ground
@@ -176,6 +180,7 @@ SW.greatDay = (() => {
   function again() {
     if (woke < 0) return restart();
     SW.dream.end();
+    leaveVan();
     dusty.mesh.children[1].visible = true;
     begin();
   }
@@ -191,6 +196,7 @@ SW.greatDay = (() => {
   function putAway() {
     still();
     SW.dream.end();
+    leaveVan();
     for (const { mesh } of fliers) {
       mesh.visible = false;
       tagOf(mesh).visible = true;
@@ -201,6 +207,12 @@ SW.greatDay = (() => {
     STANDING.forEach((_, i) => SW.parked.hide(i));
     glider.visible = true;
     restore();
+  }
+  function leaveVan() {
+    if (!inVan) return;
+    inVan = false;
+    SW.vanHome.unlodge();
+    scene.add(dusty.mesh); // (back from the van's own scene)
   }
   const NIGHT = 1.4; // s of fading to black (#showNight in ui/styles.css)
   // SKIP: straight to the last picture and its card, which the next picture puts up
@@ -253,7 +265,7 @@ SW.greatDay = (() => {
     state = 'flying';
     SW.dream.start({ x: lip.x + x, y: lip.y + y, z: lip.z + z, q: new THREE.Quaternion(...pose.q).normalize(), v: pose.v }, dreamOver);
   }
-  // ...and Dusty pops up in front of you
+  // ...and wake up in your van, with Dusty in it
   const popAt = new V3(),
     fwd = new V3();
   function dreamOver() {
@@ -265,22 +277,32 @@ SW.greatDay = (() => {
     $('showWho').hidden = false;
     $('showWords').textContent = rating ? WAKE_ASK : WAKE;
     $('btnShowSleep').textContent = GET_UP;
+    dusty.mesh.visible = true;
+    inVan = SW.vanHome.lodge(dusty.mesh);
+    if (inVan) {
+      dusty.mesh.position.set(...VAN.at);
+      STANDING.forEach((_, i) => SW.parked.hide(i)); // (they would stand right before its door)
+      SW.day.start(VAN.hour);
+      return;
+    }
+    // (no van here: he pops up in front of you)
     camera.getWorldDirection(fwd);
     popAt.copy(camera.position).addScaledVector(fwd, POP.ahead);
     popAt.x -= fwd.z * POP.aside * (tall() ? 0 : 1);
     popAt.z += fwd.x * POP.aside * (tall() ? 0 : 1);
     popAt.y -= window.innerHeight < 500 ? POP.down / 2 : POP.down; // (higher on a phone held sideways, over the card)
     dusty.mesh.position.copy(popAt);
-    dusty.mesh.visible = true;
     dusty.mesh.children[1].visible = false; // (no ground under him up here)
   }
   function wokeFrame(t, dt) {
     woke += dt;
     wind.t += dt;
     E.update(dt, dt);
-    const toYou = Math.atan2(camera.position.x - popAt.x, camera.position.z - popAt.z),
+    const toYou = inVan ? VAN.turn : Math.atan2(camera.position.x - popAt.x, camera.position.z - popAt.z),
       talks = woke > POP.card && woke < POP.card + 3;
-    dusty.pose({ t: woke, saw: woke, from: toYou + 2.6, to: toYou, talks });
+    // (no jump in the van: its roof is low)
+    dusty.pose({ t: woke, saw: inVan ? SW.dusty.HELLO : woke, from: toYou + 2.6, to: toYou, talks });
+    if (inVan) SW.vanHome.look(dt);
     SW.dayLight.frame();
     updateSun();
     SW.music.sync();
@@ -292,6 +314,7 @@ SW.greatDay = (() => {
       SW.audio.beep(PITCH, 0.12, 0.08, 'square');
     }
     SW.gfx.render();
+    if (inVan) SW.vanHome.draw(); // (over the world outside)
   }
 
   /* ---------- Those who fly ---------- */

@@ -12,7 +12,7 @@
      SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours
      SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
      SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
-   Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js (the box pattern), app/shared.js.
+   Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js, app/shared.js.
    Used by: ui/career-ui.js, ui/menus.js. */
 'use strict';
 SW.talkWords = (() => {
@@ -73,7 +73,9 @@ SW.talkWords = (() => {
     return dusty(
       (f.upright
         ? `This one’s on the ${wing}, upright, in the apron. `
-        : `This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks. `) + `Here’s the job: ${f.task}`
+        : `This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks. ` +
+          (f.glider === 'alpha' ? 'I take you to the red house, and this time the approach is yours too. ' : '')) +
+        `Here’s the job: ${f.task}`
     );
   }
   /* ---------- What he says as you fly your first mountain flights (ui/flight-talk.js picks the moment) ---------- */
@@ -84,41 +86,27 @@ SW.talkWords = (() => {
     C.readCard('tour');
     if (f.site === 'lookout' && !f.daily && f.upright) once(`school ${f.glider} upright`);
   }
+  // One small card in the air: { text, leg: 0 downwind, 1 base, 2 final, none: not about the landing pattern }
   function flight(id) {
-    const C = SW.career,
-      way = SW.controlsCard.way(), // 'touch', 'tilt', 'keys', 'pad' or 'twin'
-      tap = way === 'keys' ? 'press Space' : way === 'pad' ? 'press A' : 'tap the screen',
-      page = (text, html) => [{ who: 'dusty', text, html }],
-      { PATTERN, CIRCUIT, ANGLES } = SW.careerCards,
-      words = {
-        launch: () =>
-          page(
-            'Okay. Mountain. Deep breath. Wings level, nose a little down, then tap and run till she takes you. I’ll take the bar after launch.'
-          ),
-        downwind: () => page('Now the landing. Downwind: fly with the wind, past your spot. The windsock tells you which way.', CIRCUIT),
-        base: () => page('Base: turn across.', CIRCUIT),
-        final: () =>
-          page(
-            'Final: into the wind, straight at it. You’ve got the glider! Fly it fast and level, level off just over the grass, and push all the way out.',
-            CIRCUIT
-          ),
-        sitUp: () =>
-          page(`You’ve got the glider! Under 50 ft, ${tap} to sit up. Then level off just over the grass and push all the way out.`),
-        box: () =>
-          page(
-            'Too high? Box it: windsock, houseline, New England Road, creek, windsock. When you’re down about level with the red hill’s top, leave the box and head in.',
-            PATTERN
-          ),
-        yours: () =>
-          page('That’s the red house. You’ve got the glider! Downwind: fly with the wind, past your spot. Watch the windsock.', CIRCUIT),
-        yourBase: () => page('Base: turn across. Next time, start it when your spot is about 45 degrees behind you.', ANGLES),
-        yourFinal: () =>
-          page(
-            `Final: into the wind, straight at your spot. Fly fast and level, ${tap} to sit up under 50 ft, level off just over the grass, and push all the way out.`,
-            CIRCUIT
-          )
-      };
-    return words[id]();
+    const way = SW.controlsCard.way(), // 'touch', 'tilt', 'keys', 'pad' or 'twin'
+      tap = way === 'keys' ? 'press Space' : way === 'pad' ? 'press A' : 'tap the screen';
+    return {
+      launch: {
+        text: `The launch is yours. Wings level, nose a little down, ${tap}, and run till she takes you. Then I’ll fly us to the field.`
+      },
+      mine: { text: 'Nice launch! I’ve got the bar now. Enjoy the view. You get it back for the landing.' },
+      downwind: { leg: 0, text: 'Downwind: we fly with the wind, past the target. The arrows on the ground show the way.' },
+      base: { leg: 1, text: 'Base: we turn across, behind the target.' },
+      final: { leg: 2, text: 'Final: into the wind, straight at the target. Hands ready, the landing is yours.' },
+      land: { leg: 2, text: 'You’ve got the glider! Wings level. Just over the grass, push all the way out.' },
+      yours: { leg: 0, text: 'The approach is yours this time! Downwind first: with the wind, past the target. Follow the arrows.' },
+      yourBase: { leg: 1, text: 'Base: turn across, behind the target. Too low? Cut the corner.' },
+      yourFinal: {
+        leg: 2,
+        text: `Final: into the wind, straight at the target. Under 50 ft, ${tap} to sit up. Just over the grass, push all the way out.`
+      },
+      box: { text: 'Too high for downwind? Circle the field in a box first: windsock, houses, road, creek. Then follow the arrows.' }
+    }[id];
   }
   // After one of the first mountain flights, if the landing went wrong (on your feet, the results say it all)
   const DOWN_WORDS = {

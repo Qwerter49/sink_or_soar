@@ -962,14 +962,13 @@
       id: 'dream-fly',
       group: 'must',
       order: 40,
-      mins: 3,
+      mins: 2,
       phone: true,
-      chose:
-        "You take over 15 s into the stunt pilot's flight, three tricks to try, the air lifts you near the ground, and Dusty comes after 150 s at the latest.",
-      builds: 'Build 695, Build 728',
-      title: 'You fly the great flying day',
-      do: 'GO jumps to just before the stunt pilot hands over. Fly two wingovers and a loop, or try SKIP. Then wake up.',
-      look: 'The hand-over is smooth, the card of things to try is clear, nothing can go wrong. At the end your eyes close, the sound fades, and then Dusty pops up.',
+      chose: 'It is 7:24 AM as you wake, with the first sun in the van. Without a van on the map Dusty still pops up in the air.',
+      builds: 'Builds 695, 728, 761',
+      title: 'The great flying day: you wake up in your van',
+      do: 'GO jumps to just before the stunt pilot hands over. Fly a bit, then press SKIP and wake up.',
+      look: 'Your eyes open in your van, and Dusty stands in there with you. Can you see his face over the card? Then press a button: does the way on work?',
       run: () => greatDayAt(() => SW.greatDay.FLY - 1)
     },
     {
@@ -1072,13 +1071,14 @@
       id: 'dusty-in-flight',
       group: 'must',
       order: 30,
-      mins: 4,
+      mins: 6,
+      phone: true,
       chose:
-        'The first Falcon flight is prone. Flight 1 is flown for you to final; flight 2 to final with you sitting up; on later ones 20x runs right up to the red house.',
-      builds: 'Builds 733, 736',
-      title: 'First mountain flight: Dusty talks as you fly',
-      do: 'Tap to run. He flies you round downwind, base and final, a card at each. Close it and flare yourself. LAUNCH AGAIN goes on to flight 2.',
-      look: 'No briefing before. Are the cards at the right moments, and the hand-over calm? Flight 2 you sit up, flight 3 is prone and yours from the red house.',
+        'Dusty takes the bar 5 s after take-off and gives it back on final at about 65 ft. From flight 2 he takes you to the red house. The box pattern is first named on flight 3.',
+      builds: 'Builds 733, 736, 761',
+      title: 'First mountain flights: you launch and land, then the approach is yours',
+      do: 'Fly the launch yourself. Dusty flies the rest; you land. LAUNCH AGAIN goes on to flight 2: the approach from the red house is yours, along the arrows.',
+      look: 'Normal speed as soon as you are over the field? Small cards that never stop the flight and never cover what you need? Are DOWNWIND, BASE and FINAL easy to find and follow?',
       run() {
         SW.career.dev.jump('h2');
         SW.career.readCard('h2');

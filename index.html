@@ -57,6 +57,8 @@
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
   <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><span id="capBtns"><button id="btnPhoto" type="button" aria-label="Take a photo" title="Photo without the display (K). See it in MY CLIPS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="3.5"/></svg></button><button id="btnRec" type="button" aria-label="Record video" aria-pressed="false" title="Record a video without the display, until you tap again (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="dot" cx="12" cy="12" r="5"/><rect class="halt" x="8.5" y="8.5" width="7" height="7"/></svg><span id="recTime"></span></button></span><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
   <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
+  <div id="legTags" aria-hidden="true"></div>
+  <div id="flightTip" role="status" hidden><p><b>DUSTY</b> <span id="flightTipSaid"></span></p><ol id="flightTipLegs"></ol></div>
   <div id="pip" hidden><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
   <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
   <div id="flash"></div>
@@ -714,6 +716,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/talk.js"></script>
 <script src="src/ui/chalk-talk.js"></script>
 <script src="src/ui/talk-words.js"></script>
+<script src="src/ui/approach-marks.js"></script>
 <script src="src/ui/flight-talk.js"></script>
 <script src="src/ui/rival-words.js"></script>
 <script src="src/ui/tour-ui.js"></script>

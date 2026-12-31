@@ -23,11 +23,11 @@ module.exports = (H, check) => {
     readInput = readOwn;
     const o = { wing: GL.key, upright: f.upright, first: -1, roof: Infinity, speeds: [], jump: 0, low: Infinity };
     let pace = 1, last = 1;
-    seconds(60, t => {
+    seconds(110, t => {
       if (!f.upright && S.upright && t > 1) goProne();
       if (stage === 'daily') gamePace = 1.75;
       if (SW.ferry.on()) {
-        if (o.first < 0) o.first = t;
+        if (o.first < 0) o.first = S.airT;
         press('ArrowLeft', 'ArrowDown');
         SW.setSimSpeed(10);
         SW.autopilot.tapped();
@@ -46,7 +46,7 @@ module.exports = (H, check) => {
     });
     const down = SW.ferry.approach(), dx = S.pos.x - lz.x, dz = S.pos.z - lz.z;
     Object.assign(o, {
-      state, simSpeed, along: dx * down.x + dz * down.z, offset: dz * lz.hx - dx * lz.hz,
+      state, simSpeed, along: dx * down.x + dz * down.z, offset: dz * lz.hx - dx * lz.hz, over: SW.ferry.field(S.pos.x, S.pos.z),
       agl: S.agl / 0.3048, dir: S.vdir.x * down.x + S.vdir.z * down.z, bank: bankNow(), released: SW.ferry.released()
     });
     press('ArrowRight');
@@ -73,9 +73,9 @@ module.exports = (H, check) => {
     const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
       speeds = r.speeds.map(s => s.to).join(),
       roof = r.kind === 'roof',
-      round = { shown: '20,5,2,1', sit: '20,10,2,1' }[r.kind] || '20,5,2,1';
+      round = '20,5,1';
     check(
-      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === round && r.jump < 0.16,
+      r.first > 4.9 && r.first < 8 && speeds === round && r.jump < 0.16,
       `${name} smooth ${round.split(',').join('×, ')}× ${roof ? 'to the farmhouse' : 'round the pattern'} (${speeds}, largest step ${r.jump.toFixed(2)})`
     );
     check(
@@ -85,7 +85,7 @@ module.exports = (H, check) => {
         r.simSpeed === 1 &&
         r.manual &&
         Math.abs(r.bank) < 8 &&
-        (roof ? r.roof < 90 && r.agl > 250 : r.agl > 40 && r.agl < 110 && r.dir > 0.95 && Math.abs(r.offset) < 20),
+        (roof ? r.roof < 90 && r.agl > 250 : r.agl > 40 && r.agl < 110 && r.dir < -0.95 && Math.abs(r.offset) < 20),
       `${name} handed over ${roof ? `by the farmhouse (${r.roof.toFixed(0)} m from it)` : `on final (${r.offset.toFixed(0)} m off the line)`} at ${r.agl.toFixed(0)} ft, level, with full control`
     );
   }

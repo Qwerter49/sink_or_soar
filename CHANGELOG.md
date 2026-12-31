@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 761: career mode, the first mountain flights again. On flight 1 the launch and the landing are yours, and Dusty flies everything between. From flight 2 on the approach is yours too. The speed-up ends before you are over the landing field. Dusty now talks on a small card at the top that never stops the flight and goes by itself. Arrows on the ground show downwind, base and final, with a name on each. Dusty also used to fly the first landings with the wind behind him; he lands into it now. And after the great flying day you wake up in your van, with Dusty in it.
 - DEV Build 760 (DEV only): the playtest step “Sign with a sponsor” comes back to try again and says how to make time go by.
 - DEV Build 759 (DEV only): SPEED UP THE DAY is back at the set-up area in career mode. Hold it, or F on a keyboard, and an hour goes by in 2.5 seconds; resting in the van is still there too. On a controller hold X to speed up, and press B to go into the van.
 - DEV Build 758 (DEV only): the playtest run leads you back to what was fixed. A step you marked is to do again once a newer build has changed it: those come first, under Fixed since you tried it, with your earlier mark and note on the step. COPY RESULTS puts what is new since your last copy first.

@@ -189,7 +189,7 @@ function frame(t) {
   undrawn = due ? 0 : since;
   if (state === 'show') return void (due && (SW.alpsArrival.on() ? SW.alpsArrival : SW.greatDay).frame(t, since)); // a scene to watch (src/scenes/): nobody flies
   flyStep(dt, due ? since : 0);
-  SW.flightTalk.step(); // (Dusty's cards in the air: src/ui/flight-talk.js)
+  SW.flightTalk.step(dt); // (Dusty's cards in the air: src/ui/flight-talk.js)
   if (due) drawPicture(t, since);
 }
 // How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x, 10x or 20x, each at the normal step.
@@ -335,6 +335,7 @@ function drawPicture(t, dt) {
   }
   SW.golden.frame(dt, gdt, t / 1000); // Golden Hour: its clock, its sky and all it draws (src/golden/rules.js)
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
+  SW.approachMarks.frame(); // the arrows of the landing pattern on the ground (src/ui/approach-marks.js)
   SW.race.frame(); // the ghost of your best run (src/modes/race.js)
   updateStreaks();
   SW.dayLight.frame(); // a Full day: the sun moves on, and the colours of the day with it (src/render/day-light.js)

@@ -10,6 +10,7 @@
      keeps(key)  does this career card wait in here?
      enter(), leave()   in and out, through a short fade
      stay()      the career is about to be set up anew, at another site: you are still in the van after that
+     lodge(guest), unlodge()   for a scene (scenes/great-day.js): you stand in it with somebody, outside career mode too. false: there is no van here
      look(dt), frame(dt), draw()   the camera; the texts and tags; the picture. Once a frame each, in that order
      tap(x, y)   a tap on that place of the page
    To change: SPOTS says what each thing is called and which page it opens (ui/career-ui.js PAGES), HOME where you stand and look. What it looks like is
@@ -17,7 +18,7 @@
    Behind SW_FEATURES.vanHome (docs/DEV-ONLY.md); without it career mode has its buttons at the set-up area.
    Uses: render/van-inside.js, ui/setup-area.js, ui/setup-walk.js, ui/career-ui.js, ui/weather-report.js, modes/career.js, modes/full-day.js, sim/day.js, render/camera.js (updateLook),
      input/input-state.js (camLook), app/run-state.js, app/shared.js, world/engine-world.js, THREE.
-   Used by: ui/setup-area.js, ui/glider-boxes.js, ui/career-ui.js, ui/weather-report.js, modes/career.js, input/devices.js, app/main-loop.js. */
+   Used by: scenes/great-day.js, ui/setup-area.js, ui/glider-boxes.js, ui/career-ui.js, ui/weather-report.js, modes/career.js, input/devices.js, app/main-loop.js. */
 'use strict';
 SW.vanHome = (() => {
   const C = SW.career,
@@ -106,6 +107,7 @@ SW.vanHome = (() => {
     MIDDLE = 1, // m: how far the origin of its inside is in front of its middle
     OUT = 2.1, // m from its middle to where you stand when you step out
     TURN = 0.75, // rad: how far you look to either side
+    RISE = 0.5, // m: how far you get up as a scene wakes you in it
     EASE = 6; // 1/s: how fast you turn to what you use
   const wing = () => C.look().wings[C.look().fly] || {};
   const isTall = () => window.innerWidth < window.innerHeight,
@@ -154,6 +156,22 @@ SW.vanHome = (() => {
     if (!inside() || state !== 'setup' || SW.careerUi.open()) return;
     setupArea.fadeTo(stepOut);
   };
+  // For a scene: you get up in it, and `guest` (a mesh) is in there with you. The scene calls look() and draw()
+  let lodged = false;
+  function lodge(guest) {
+    const v = place();
+    if (!SW.FEAT.vanHome || !v || !v.body) return false;
+    be(true);
+    eye.position.y -= RISE;
+    I.guest(guest);
+    return (lodged = true);
+  }
+  function unlodge() {
+    if (!lodged) return;
+    lodged = false;
+    I.guest(null);
+    be(false);
+  }
   // You stand before its door, looking at your glider
   function stepOut() {
     const v = place(),
@@ -300,7 +318,7 @@ SW.vanHome = (() => {
     box.hidden = !show;
     document.body.classList.toggle('inVan', here);
     if (!here) {
-      if (within && !atSetup) be(false); // (the career was left)
+      if (within && !atSetup && !lodged) be(false); // (the career was left)
       return;
     }
     if (!SW.careerUi.open()) using = null;
@@ -325,11 +343,16 @@ SW.vanHome = (() => {
     }
   }
   function draw() {
-    if (!inside() || ['menu', 'loading'].includes(state)) return;
+    if (!lodged && (!inside() || ['menu', 'loading'].includes(state))) return;
     const h = SW.day.hour;
     turn.setFromAxisAngle(AY, Math.PI / 2 + place().yaw);
     I.light(h, _sun.copy(E.SUN_DIR).applyQuaternion(turn.invert()));
-    I.live({ t: performance.now() / 1000, brew: h < 11 && !C.eaten('coffee'), eggs: C.eaten('eggs') && h < 11, lit: using || under });
+    I.live({
+      t: performance.now() / 1000,
+      brew: !lodged && h < 11 && !C.eaten('coffee'),
+      eggs: !lodged && C.eaten('eggs') && h < 11,
+      lit: using || under
+    });
     I.draw(eye);
   }
   // Is this card one that waits in here (or at the tug), and not in the way of the day? 'site': where to fly, which is on the map
@@ -344,6 +367,8 @@ SW.vanHome = (() => {
     enter,
     leave,
     stepOut,
+    lodge,
+    unlodge,
     stay: () => (staying = inside()),
     look,
     frame,

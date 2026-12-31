@@ -1,46 +1,53 @@
-/* Dusty on your first mountain flights: each thing he has to say comes up as a card at the moment it is about, and the flight stands still
-   until it is closed. It flies on as it was. From his mountain card on (SW.talkWords.startTour), each card once; none close to the ground
-   where the hands are busy, except the last word before the flare, given on final. On the first Falcon flight the approach is the pilot's
-   own: it goes at 2x from the red house to final.
-     SW.flightTalk.step()     once a picture, after the flight's steps
-     SW.flightTalk.holding()  a card holds the flight
-   What he says: ui/talk-words.js flight(). Where the instructor flies: sim/school-ferry.js.
-   Uses: ui/talk.js, ui/talk-words.js, sim/school-ferry.js, modes/career.js. Used by: app/main-loop.js, ui/scoreboard-ui.js,
-     input/devices.js. Test: tests/flight-talk.cjs. */
+/* Dusty on your first mountain flights: each thing he has to say comes up on a small card at the top of the screen, at the moment it is about.
+   You fly on: nothing stops, and there is nothing to tap. A card goes by itself once there was time to read it, or when the next one comes.
+   Each card comes once in a career. On flight 1 he flies all but the launch and the landing; from flight 2 on the approach is yours.
+     SW.flightTalk.step(dt)   once a picture, after the flight's steps. dt: s of real time
+     SW.flightTalk.up()       the card that is up, or null
+   What he says: ui/talk-words.js flight(). Where the instructor flies: sim/school-ferry.js. The legs: ui/approach-marks.js.
+   The card is #flightTip in index.html and styles.css.
+   Uses: ui/talk-words.js, ui/approach-marks.js, sim/school-ferry.js, modes/career.js, audio/sound-engine.js. Used by: app/main-loop.js.
+   Test: tests/flight-talk.cjs. */
 'use strict';
 SW.flightTalk = (() => {
-  const FT = 0.3048,
-    BASE_U = -110, // m short of the middle of the field on downwind: turn base
-    BASE_AGL = 220 * FT, // ...or this low
-    FINAL_AGL_ON = 130 * FT,
-    LOW = 70 * FT, // below this no more cards of the pilot's own approach
-    FAST = 2; // sim speed of the pilot's own approach
-  let back = null; // the state to go back to from the card
+  const LOW = 70 * 0.3048, // m: below this none of the cards that are not about the leg you fly
+    READ = { least: 5, start: 1.5, word: 0.36 }, // s a card stays: at least, and by its words
+    PITCH = 210; // Hz, his voice
+  const box = $('flightTip'),
+    legs = SW.approachMarks.LEGS.map(name => {
+      const li = document.createElement('li');
+      li.textContent = name;
+      $('flightTipLegs').append(li);
+      return li;
+    });
+  let up = null, // the card that is up
+    left = 0, // s until it goes
+    boxNow = false; // on this flight he has talked you through your first approach: not the box pattern as well
 
-  const flying = () => state === 'flying';
-  const released = () => flying() && SW.ferry.released();
-  const seen = id => !!SW.career.look().seen[`tour:${id}`];
-  const here = () => SW.ferry.field(S.pos.x, S.pos.z);
-  // [card, when it comes up, the sim speed to go on at]
+  const flying = () => state === 'flying',
+    seen = id => !!SW.career.look().seen[`tour:${id}`],
+    his = () => flying() && SW.ferry.on() && SW.ferry.leg() > 0,
+    mine = () => flying() && SW.ferry.released(),
+    leg = n => SW.approachMarks.leg() === n;
+  // [card, when it comes up], by SW.ferry.kind()
   const LAUNCH = ['launch', () => state === 'ready'];
   const CUES = {
     shown: [
       LAUNCH,
-      ['downwind', () => flying() && SW.ferry.leg() >= 2],
-      ['base', () => flying() && SW.ferry.leg() >= 3],
-      ['final', released]
+      ['mine', () => his() && SW.ferry.leg() === 1],
+      ['downwind', () => his() && SW.ferry.leg() === 2],
+      ['base', () => his() && SW.ferry.leg() === 3],
+      ['final', () => his() && SW.ferry.leg() === 4],
+      ['land', mine]
     ],
-    sit: [['sitUp', released]],
     roof: [
       LAUNCH,
+      ['yours', () => mine() && leg(0) && S.agl > LOW],
+      ['yourBase', () => mine() && leg(1)],
+      ['yourFinal', () => mine() && leg(2)],
       // (once you have flown an approach of your own: what to do with height to spare)
-      ['box', () => flying() && !released() && seen('yourFinal') && !boxNow && (SW.ferry.gone() >= 0.5 || S.airT > 30)],
-      ['yours', () => released() && S.agl > LOW, FAST],
-      ['yourBase', () => released() && seen('yours') && S.agl > LOW && (here().u < BASE_U || S.agl < BASE_AGL)],
-      ['yourFinal', () => released() && seen('yourBase') && (S.agl < FINAL_AGL_ON || (here().v < 35 && here().u < -40)), 1]
+      ['box', () => mine() && leg(0) && seen('yourFinal') && !boxNow && S.agl > LOW]
     ]
   };
-  let boxNow = false; // (not on the flight whose approach he has just talked you through)
 
   // The flights he talks on: school and daily flights at Lookout, while he still takes you to the field
   function on() {
@@ -50,24 +57,32 @@ SW.flightTalk = (() => {
       s = C.look();
     return !!f && f.site === 'lookout' && !f.event && !f.towed && !!s.seen.tour && s.flights < C.GUIDE_FLIGHTS;
   }
-  function step() {
-    if (back !== null && state !== 'paused') back = null; // (left for the menu)
-    if (state === 'ready') boxNow = false;
-    if (back !== null || (state !== 'ready' && state !== 'flying') || SW.careerUi.open() || !on()) return;
-    const kind = SW.ferry.kind(),
-      cue = CUES[kind].find(([id, when]) => !seen(id) && when());
-    if (!cue) return;
-    const [id, , speed] = cue;
-    SW.career.readCard(`tour:${id}`);
-    if (id === 'yourFinal') boxNow = true;
-    back = state;
-    state = 'paused';
-    SW.talk.show(SW.talkWords.flight(id), () => {
-      if (back === null) return;
-      state = back;
-      back = null;
-      if (speed) SW.setSimSpeed(speed);
-    });
+  function show(id) {
+    const { text, leg: n } = SW.talkWords.flight(id);
+    up = id;
+    left = Math.max(READ.least, READ.start + READ.word * text.split(' ').length);
+    $('flightTipSaid').textContent = text;
+    $('flightTipLegs').hidden = n === undefined;
+    legs.forEach((li, i) => (li.className = i === n ? 'now' : ''));
+    SW.audio.beep(PITCH, 0.06, 0.05, 'square');
   }
-  return { step, holding: () => back !== null && state === 'paused' };
+  function step(dt = 0) {
+    if (state === 'ready') boxNow = false;
+    if (up && state !== 'paused') {
+      // (the one about the launch stays until you run)
+      if (state !== 'ready') left -= dt;
+      if (left <= 0 || (up === 'launch' ? state !== 'ready' : !flying())) up = null;
+    }
+    if ((state === 'ready' || flying()) && !SW.careerUi.open() && on()) {
+      const cue = CUES[SW.ferry.kind()].find(([id, when]) => !seen(id) && when());
+      if (cue) {
+        const [id] = cue;
+        SW.career.readCard(`tour:${id}`);
+        if (id === 'yourFinal') boxNow = true;
+        show(id);
+      }
+    }
+    box.hidden = !up || state === 'paused';
+  }
+  return { step, up: () => up };
 })();
