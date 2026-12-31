@@ -1059,10 +1059,10 @@
       id: 'tow-save',
       order: 10,
       mins: 4,
-      builds: 'Build 755',
+      builds: 'Builds 755, 764',
       title: 'Aerotow: drift off and come back',
       do: 'Tap when ready, wings level, bar alone on the roll. In the air let it drift to a side until the warning, then lean fully to the other side. Then do it from farther out. At the end do nothing at all.',
-      look: 'Does a prompt lean back always save it? Does the warning come at the right moment? Doing nothing should still lock you out. Too easy now?',
+      look: 'Does a prompt lean back always save it? Does the warning come at the right moment? Doing nothing should still lock you out. Too easy now? The tow line runs over the base tube, in both cameras, also pushed out.',
       chose: 'The tug pilot waits until you are 30 m off to a side, 26 before, and the warning comes at about 6 m, 14 before.',
       saved: { glider: 'falcon', launchKind: 'field' },
       run: () => ramp()

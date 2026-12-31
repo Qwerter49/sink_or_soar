@@ -79,7 +79,9 @@ the outside of the tug's turn):
 the blades, the engine and a throb. Idle while it waits, full power on the roll and the climb, throttled back after the release, louder the closer
 it is. Checked in a real browser that it plays and how loud it is at each power; nobody has listened to it yet.
 
-The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the wing. The rope is tied to the pilot's chest. The bar counts as in free flight: `input.pitch` above 0 is pulled in.
+The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the wing. The tow line is tied to both of the pilot's shoulders; the two legs meet in a ring just ahead of the base tube
+(`drawLine`), and it always runs over the tube (Build 764; the owner: "it should never do that", of a line below it). For that the nose points only partly
+along the climb (`NOSE`): as high as the climb is steep, about 22 degrees, it dipped the tube through a line that runs level to the tug. Now it is about 10. The bar counts as in free flight: `input.pitch` above 0 is pulled in.
 
 ## Checked, and not
 

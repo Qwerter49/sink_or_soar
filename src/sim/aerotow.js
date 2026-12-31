@@ -25,7 +25,7 @@
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
    To change: every number is in the constants below, with its unit.
-   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, rig, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
      (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
    Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
@@ -84,6 +84,9 @@
        `pull` times by `deep` m inside, it takes off the bank that goes further into the turn than the tug's own (`level`, 1/s), and it does not roll
        the wing into a lockout there. So a pilot who over-rolls into the turn is held, and has to work at it to be let go. */
     INSIDE = { deep: 8, pull: 6, level: 5 },
+    /* How the glider points: `trim` up from level, `bar` more or less with the bar fully out or in, and `path` of the way it climbs. The tug is on the
+       horizon, so a nose as high as the climb is steep would dip the base tube's front down through the tow line. */
+    NOSE = { trim: 4 * DEG, bar: 6 * DEG, path: 0.3 },
     HOLD_UP = 0.06, // 1/s: the rope's pull back to the tug's height
     CAM_UP = -0.4, // m: the chase camera's height on tow, from where it is in free flight. Lower shows better where you are behind the tug; too low and the wing hides it
     FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
@@ -153,11 +156,12 @@
   function build() {
     plane = SW.towPlane.make();
     cart = SW.towCart.make();
-    rope = new THREE.Line(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
+    rope = new THREE.LineSegments(
+      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)),
       new THREE.LineBasicMaterial({ color: 0xf2f2ea })
     );
     rope.frustumCulled = false;
+    rope.name = 'tow line';
     scene.add(plane, cart, rope);
   }
   // The field's two ends (its pavilions) and where the tug circles: a third of the way from the field to the launch, CIRCLE_R at the least from the field
@@ -403,7 +407,7 @@
     S.heading.set(hx, 0, hz);
     const up = T.air ? T.vy : 0,
       yaw = Math.atan2(-hx, -hz) - clamp(A.vx / vTow, -0.5, 0.5) + clamp(A.x / ROPE, -0.4, 0.4) * 0.5; // (the rope turns the nose toward the tug)
-    S.q.setFromEuler(_e.set(Math.atan2(up + A.vy * 0.5, vTow) + 4 * DEG + 6 * DEG * p, yaw, -A.bank, 'YXZ'));
+    S.q.setFromEuler(_e.set(Math.atan2(up + A.vy * 0.5, vTow) * NOSE.path + NOSE.trim + NOSE.bar * p, yaw, -A.bank, 'YXZ'));
     S.v = S.prevV = T.v;
     S.vel.set(hx * T.v - hz * A.vx, up + A.vy, hz * T.v + hx * A.vx);
     S.vdir.set(S.vel.x, 0, S.vel.z).normalize(); // (level: the chase camera stays behind and above, with the tug in view over the wing)
@@ -513,11 +517,33 @@
   }
 
   /* ---------- The picture ---------- */
-  // Where the rope is tied on: the pilot's chest, a hand's width under and behind the helmet as they lie in the harness
-  function chest(out) {
-    if (!PILOT_HELMET) return out.set(0, -1.1, -0.55).applyQuaternion(S.q).add(S.pos);
-    PILOT_HELMET.getWorldPosition(out);
-    return out.add(_q.set(0, -0.2, 0.34).applyQuaternion(glider.quaternion));
+  /* The tow line on the glider's side: a leg from each of the pilot's shoulders, past the head, to a ring just ahead of the base tube, and from there
+     the rope to the tug. The line always runs over the base tube: where it would pass lower than CLEAR over it, it rests on the tube.
+     tie: where the rope is tied to the tug. Writes the three pieces into `at`. */
+  const SHOULDER = { x: 0.2, y: -0.06, z: 0.2 }, // m from the middle of the helmet, as the glider lies: to a side, up, back
+    RING = { ahead: 0.12, leg: 0.5 }, // m: the ring ahead of the base tube, and at least that far ahead of the shoulders
+    CLEAR = 0.07; // m over the middle of the base tube
+  const _s = [new V3(), new V3()],
+    _ring = new V3();
+  function drawLine(tie, at) {
+    rig.updateWorldMatrix(true, false);
+    PILOT_HELMET.getWorldPosition(_q);
+    _s.forEach((s, i) =>
+      s
+        .set(i ? SHOULDER.x : -SHOULDER.x, SHOULDER.y, SHOULDER.z)
+        .applyQuaternion(glider.quaternion)
+        .add(_q)
+    );
+    // in the rig, where the base tube lies still: straight from between the shoulders toward the tug, but never under the tube
+    const mid = rig.worldToLocal(_q.addVectors(_s[0], _s[1]).multiplyScalar(0.5)),
+      to = rig.worldToLocal(_ring.copy(tie)),
+      bar = CORNERS.BL,
+      z = Math.min(bar.z - RING.ahead / rig.scale.z, mid.z - RING.leg / rig.scale.z),
+      k = (z - mid.z) / (to.z - mid.z);
+    to.set(lerp(mid.x, to.x, k), Math.max(lerp(mid.y, to.y, k), bar.y + CLEAR / rig.scale.y), z);
+    rig.localToWorld(to);
+    [tie, _ring, _ring, _s[0], _ring, _s[1]].forEach((v, i) => at.setXYZ(i, v.x, v.y, v.z));
+    at.needsUpdate = true;
   }
   function draw(dt) {
     if (!plane) return;
@@ -564,12 +590,7 @@
     rope.visible = on();
     if (rope.visible) {
       plane.updateMatrixWorld(true);
-      const at = rope.geometry.attributes.position;
-      _p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld);
-      at.setXYZ(0, _p.x, _p.y, _p.z);
-      chest(_p);
-      at.setXYZ(1, _p.x, _p.y, _p.z);
-      at.needsUpdate = true;
+      drawLine(_p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld), rope.geometry.attributes.position);
     }
   }
 

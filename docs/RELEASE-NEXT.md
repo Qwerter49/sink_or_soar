@@ -12,6 +12,8 @@ Build 761, too: after the great flying day you wake up in your van with Dusty in
 
 Build 759: SPEED UP THE DAY is back at the set-up area in career mode (it was hidden with the van since 717). Try: go outside the van and hold it, on the phone too. Controller: hold X, B goes into the van.
 
+Build 764: the tow line over the base tube (`drawLine`, `SHOULDER`, `NOSE` in `src/sim/aerotow.js`; test: `npm run aerotow`). DEV only with the aerotow. The owner asked for it. To try with the lockouts below, in both cameras.
+
 Build 755: lockouts on aerotow can be saved (`SAVE`, `DRIFT`, `LOCK_FULL`, `SIDE_OUT` at the top of `src/sim/aerotow.js`; the numbers before and after: docs/AEROTOW.md; test: `npm run aerotow`). DEV only with the aerotow. The owner asked for it. Flown by simulated pilots only, on keys, touch, tilt and a controller. To try: TEST CHANGES, "Aerotow: drift off and come back".
 
 **Held back from `main` at the owner's word (2026-12-31). Do not add their switches to `main`'s `SW_FEATURES` line:**

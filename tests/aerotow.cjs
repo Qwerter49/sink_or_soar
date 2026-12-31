@@ -181,6 +181,26 @@ check(
 check('...in rough air too', gusty.phase === 'free' && /2,500/.test(gusty.flash), `${gusty.side.toFixed(1)} m, "${gusty.flash}"`);
 check('...held hard out of the turn it is a lockout', /LOCKOUT/.test(rolledOut.flash), `"${rolledOut.flash}"`);
 
+// The tow line as it is drawn, on its way from the pilot's shoulders to the tug: how far over the middle of the base tube it passes, m (the least of a tow)
+const line = (key, pitch) =>
+  H.run(`(() => { applyGlider('${key}'); let least = 9;
+    tow(a => { steady(a); if (a.phase === 'tow') input.pitch = ${pitch}; if (a.phase === 'tow' && a.t > 25) return launchTap();
+      glider.position.copy(S.pos); glider.quaternion.copy(S.q); poseOwnPilot(1 / 60, 0);
+      updatePilot(0); SW.aerotow.draw(1 / 60);
+      const at = scene.children.find(o => o.name === 'tow line').geometry.attributes.position, z = CORNERS.BL.z,
+        p = [...Array(at.count).keys()].map(i => rig.worldToLocal(new V3(at.getX(i), at.getY(i), at.getZ(i))));
+      for (let i = 0; i < p.length; i += 2) { const k = (z - p[i].z) / (p[i + 1].z - p[i].z);
+        if (k >= 0 && k <= 1) least = Math.min(least, (lerp(p[i].y, p[i + 1].y, k) - CORNERS.BL.y) * rig.scale.y); } });
+    applyGlider('sport'); return least; })()`);
+for (const key of ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3', 'alpha']) {
+  const [level, high] = [line(key, 'input.pitch'), line(key, 'clamp((a.y - 8) * 0.4, -1, 1)')];
+  check(
+    `${key}: the tow line runs over the base tube, also high over the tug and pushed out`,
+    level > 0.15 && level < 1 && high > 0.08 && high < 1,
+    `${level.toFixed(2)} m and ${high.toFixed(2)} m over it at the least`
+  );
+}
+
 check('the tug waved at lift on the way up', good.waves >= 1, good.waves);
 check('no script errors', H.errors.length === 0, H.errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'aerotow: all passed');
