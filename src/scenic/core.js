@@ -77,40 +77,64 @@
     hands: {
       roll: 0.55, // the share of the bar's roll that the hands may use: banks up to some 40 degrees, no steep spirals
       push: 0.3, // the furthest push out: slower, and never a stall
-      pull: 0.5, // the furthest pull in: faster and steeper, but never a dive
-      brake: 2.4, // m/s more sink with the bar pulled all the way in, as a drogue chute gives: the way down to a field
+      pull: 0.18, // how much further than at rest the bar comes in at the most: a little faster, never a dive
+      brake: 2.6, // m/s more sink with the bar pulled all the way in, as a drogue chute gives: the way down to a field
       idle: 1.3, // s without a hand on the bar before the glider follows the line again
       felt: 0.06 // the least bar that counts as a hand on it
     },
     follow: {
       gain: 0.9, // bar per rad off the line
-      far: 0.012, // the share of the distance to the field kept as spare height on the way in
-      keep: 5, // m of spare height kept at the least
-      full: 28, // m of spare height over that at which the bar is pulled in all the way
-      circle: 110, // m from the windsock: this close and still too high, it circles down
-      high: 38 // m over the ground: what "too high" is there
+      keep: 8, // m of height kept in hand over what the glide to the field needs, close to it
+      near: 300, // m from the field: further out than this, more is kept in hand
+      far: 0.06, // m more kept in hand for each m further out than that: it stays high, and comes down late
+      full: 30, // m in hand over that at which the bar is pulled in all the way
+      clear: 45, // m over the ground on the way that are not given away (trees, and some air over them)
+      high: 38, // m over the field: lower than this and past the windsock, it does not turn back
+      // Too high for the last slope, it circles down first: whole circles, so that it comes out of each one facing the windsock again.
+      steep: 0.42, // m down for each m forward: the most the last slope can take off...
+      over: 15, // ...and m more than that over the field before it circles
+      // The last stretch to the windsock is flown down a steady slope. The air itself carries the glider on to it: an unseen hand.
+      final: 350, // m from the windsock: where the slope begins
+      slope: 0.22, // m down for each m forward
+      end: 1, // m over the field where the slope ends...
+      short: 14, // ...this many m before the windsock: the flare takes it from there
+      hold: 0.6, // m/s of air for each m off the slope
+      down: 4.5, // m/s: the most the air sinks for it
+      up: 1.5 // m/s: the most it rises for it
     },
     land: {
       spot: 8, // m from the windsock: on the spot
       field: 60, // m from the windsock: on the field, and the leg is flown
       upright: 30, // m over the ground: the pilot goes upright by himself
-      flare: 2.4, // m over the ground: the wing flares by itself
+      flare: 3, // m over the ground: the wing flares by itself
+      settle: 0.8, // m/s: how fast it comes down through the flare; the air under the wing holds it to that...
+      cushion: 4, // ...by this many m/s of rising air for each m/s too fast, each s...
+      most: 5, // ...and no more than this, m/s
       slope: 0.35 // the steepest ground that counts as a field
     },
     plan: {
       spare: 0.08, // the share of the height a glide needs that is kept back when the screen says "reaches"
       cloud: 80, // m over the ground under a cloud that the glide must still have there
       field: 30, // m over the field that it must still have there
-      clear: 20, // m over the ground that the straight line must keep all the way
+      clear: 45, // m over the ground that the straight line must keep all the way (trees, and some air over them)
       turn: 1.4 // 1/s: how fast the eye turns to the target looked at
     },
     sight: { r: 330 }, // m: flown by this close, a sight is seen
     lift: { secs: 2.2 }, // s the screen takes to carry you back up
     down: { secs: 2.6 }, // s after a touchdown before the note or the breeze: the wing settles
     flyover: { secs: 11, hold: 2.5, skip: 1.2 }, // s the camera takes from the start to the field; s it stays there; s before a tap may end it
-    // What each glider really flies in this mode, hands off, measured in the simulator (tests/scenic.cjs prints them): rest: the bar's pull
-    // at its best glide, ld: m forward for each m down there, v: its speed, m/s. A glider not listed gets them from its polar.
-    gliders: {}
+    /* What each glider flies in this mode with no hand on the bar: rest: where the bar rests (0 the glider's own trim, above it pulled in),
+       ld: m forward for each m down there in still air, v: its speed, m/s. ld and v were measured in the simulator at that rest; the rests
+       are picked so that the gliders make a ladder, from the gentle Falcon that needs every cloud to the T3 that crosses the valley.
+       A glider not listed flies at its trim, with numbers from its polar. */
+    gliders: {
+      falcon: { rest: 0.1, ld: 6.4, v: 9.6 },
+      malibu: { rest: 0.25, ld: 7.6, v: 11 },
+      sport: { rest: 0.1, ld: 8.4, v: 16 },
+      gecko: { rest: 0, ld: 8.5, v: 15.7 },
+      rx: { rest: 0, ld: 11, v: 16.1 },
+      t3: { rest: -0.15, ld: 11.6, v: 14.5 }
+    }
   };
 
   /* ---------- The gliders to pick from ----------

@@ -62,7 +62,11 @@
       lx = start.x + dx * ahead,
       lz = start.z + dz * ahead,
       sock = smooth(0.35, 0.8, u);
-    look.set(lerp(lx, field.x, sock), lerp(lerp(start.y - BACK * DOWN, over(lx, lz, 20), ahead), field.y + 6, sock), lerp(lz, field.z, sock));
+    look.set(
+      lerp(lx, field.x, sock),
+      lerp(lerp(start.y - BACK * DOWN, over(lx, lz, 20), ahead), field.y + 6, sock),
+      lerp(lz, field.z, sock)
+    );
   }
   // The look around: behind the glider's circle, level with it, looking toward `to` ({ x, z }) and a little down. dt: real s.
   function plan(leg, to, dt) {
@@ -225,7 +229,10 @@
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
     pole.position.set(field.x, field.y + 3.5, field.z);
     g.add(pole);
-    const sock = (props.sock = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 10, 1, true), new THREE.MeshLambertMaterial({ color: 0xe8642a, side: THREE.DoubleSide })));
+    const sock = (props.sock = new THREE.Mesh(
+      new THREE.ConeGeometry(0.55, 3.2, 10, 1, true),
+      new THREE.MeshLambertMaterial({ color: 0xe8642a, side: THREE.DoubleSide })
+    ));
     sock.geometry.rotateX(-Math.PI / 2).translate(0, 0, 1.6); // (it points along +z from the pole)
     sock.position.set(field.x, field.y + 6.7, field.z);
     g.add(sock);

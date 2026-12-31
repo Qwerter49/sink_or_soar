@@ -164,9 +164,9 @@
     }
     return lift;
   }
-  // The sink that a bar pulled in adds, m/s: the mode's way down (cfg.hands.brake, all of it with the bar all the way in). Only for the glider
-  // itself, while the player flies it.
-  const brake = p => (p === S.pos ? cfg.hands.brake * smooth(0.3, 0.9, N.flight.bar()) : 0);
+  // The sink that a bar pulled in adds, m/s: the mode's way down (cfg.hands.brake, all of it with the bar all the way in), less what the air
+  // does on the last slope to the windsock (scenic/flight.js follow). Only for the glider itself, while the player flies it.
+  const brake = p => (p === S.pos ? cfg.hands.brake * smooth(0.3, 0.9, N.flight.bar()) - N.flight.slopeAir() : 0);
 
   /* ---------- On and off ---------- */
   function begin() {
@@ -191,5 +191,20 @@
     }
   }
 
-  N.air = { thermals, base, setDay, setThermals, clearThermals, thermalAt, thermalLift, share, begin, end, frame, makeCloud, showCloud, removeCloud };
+  N.air = {
+    thermals,
+    base,
+    setDay,
+    setThermals,
+    clearThermals,
+    thermalAt,
+    thermalLift,
+    share,
+    begin,
+    end,
+    frame,
+    makeCloud,
+    showCloud,
+    removeCloud
+  };
 })();

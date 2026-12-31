@@ -43,43 +43,107 @@
   let bar = 0,
     idle = 99, // s of real time since a hand was on the bar
     following = false,
-    round = 1; // which way it circles down over a field, 1 right
+    air = 0, // m/s: what the air does to hold the slope down to the windsock (follow())
+    round = 1, // which way it circles down over a field, 1 right
+    turned = -1, // rad turned so far in a circle down; -1: none under way
+    hdgWas = 0;
   function hands(h) {
     const H = cfg.hands,
       leg = N.leg;
+    clock += h;
     idle = Math.abs(input.roll) > H.felt || Math.abs(input.pitch) > H.felt ? 0 : idle + h / gamePace;
     following = !!(leg && leg.target) && idle >= H.idle;
     let roll = input.roll;
     bar = clamp(input.pitch, -1, 1);
+    air = 0;
     if (following) roll = follow(leg.target);
+    else turned = -1;
     const rest = S.upright ? 0 : bestGlide().rest;
     input.roll = clamp(roll, -H.roll, H.roll);
-    input.pitch = bar < 0 ? lerp(rest, -H.push, -bar) : lerp(rest, H.pull, bar);
+    input.pitch = bar < 0 ? lerp(rest, Math.min(rest, -H.push), -bar) : rest + H.pull * bar;
     if (S.v < V_STALL * 1.14) input.pitch = Math.max(input.pitch, 0.12); // (slow already: no further)
-    landing();
+    landing(h);
   }
-  // The line to the target t: returns the roll that holds it, and sets the bar for the way down to a field.
+  /* The line to the target t: returns the roll that holds it, and sets the bar for the way down to a field. On the way to a field it stays
+     high and comes down late: the bar is pulled in only for height that the glide does not need, hills and trees on the way counted in.
+     The last stretch (F.final) goes down a steady slope that ends at the windsock; `air` is what the air does for that. */
   function follow(t) {
     const F = cfg.follow,
       // off the line, rad: by the way the glider goes over the ground, so that a wind from the side does not bend the line
       over = Math.hypot(S.vel.x, S.vel.z) > 3 ? Math.atan2(S.vel.x, -S.vel.z) : heading(),
-      off = wrap(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - over);
+      off = wrap(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - over),
+      roll = clamp(off * F.gain, -1, 1);
     bar = 0;
-    if (t.kind !== 'field') return clamp(off * F.gain, -1, 1);
+    if (t.kind !== 'field') return roll;
     const d = Math.hypot(t.x - S.pos.x, t.z - S.pos.z),
-      spare = spareTo(t.x, t.y, t.z, 0);
-    if (d < F.circle && S.agl > F.high) return round; // still too high over the field: a circle down
-    round = off >= 0 ? 1 : -1;
-    if (Math.abs(off) < 0.6 && S.agl > 40 && !S.upright) bar = clamp((spare - Math.max(F.keep, d * F.far)) / F.full, 0, 1);
-    return clamp(off * F.gain, -1, 1);
+      high = S.pos.y - 1.9 - t.y, // m over the field
+      hdg = heading();
+    if (turned >= 0) {
+      // a circle down: all the way round
+      turned += Math.abs(wrap(hdg - hdgWas));
+      hdgWas = hdg;
+      air = -F.down;
+      if (turned < 2 * Math.PI - 0.3 && high > F.high * 0.6) return round;
+      turned = -1;
+    }
+    if (S.upright && high < F.high * 0.6 && Math.abs(off) > 0.9) {
+      air = -F.down / 3; // low and past the windsock: no turn back, it settles where it is
+      return 0;
+    }
+    if (d < F.final && !S.upright && high > F.end + F.steep * d + F.over) {
+      turned = 0; // too high for the last slope: a circle down first
+      hdgWas = hdg;
+      round = off >= 0 ? 1 : -1;
+      air = -F.down;
+      return round;
+    }
+    if (d < F.final && Math.abs(off) < 0.9) {
+      // the last slope, measured from the ground under the glider: a field that is not quite level is met where the windsock stands
+      if (S.agl > cfg.land.flare) air = clamp((F.end + F.slope * Math.max(0, d - F.short) - S.agl) * F.hold, -F.down, F.up);
+    } else if (Math.abs(off) < 0.6 && S.agl > 40 && !S.upright)
+      bar = clamp((inHand(t, d) - F.keep - F.far * Math.max(0, d - F.near)) / F.full, 0, 1);
+    return roll;
   }
-  // Low over the ground: upright by itself, and a flare where the player has not made one.
-  function landing() {
-    const L = cfg.land;
+  /* m of height in hand over what the straight glide to the field t, d m away, needs: over the field itself, and over the ground on the way
+     with F.clear m of air above it. The ground on the way is looked at anew every LOOK s of the game. */
+  const LOOK = 0.3;
+  let clock = 0, // game s of glide flown (hands() counts it)
+    lookAt = -1,
+    lookFor = null,
+    lowest = 0; // m in hand over the ground on the way, as it was at the last look
+  function inHand(t, d) {
+    const F = cfg.follow,
+      dx = (t.x - S.pos.x) / (d || 1),
+      dz = (t.z - S.pos.z) / (d || 1),
+      slope = 1 / glideAlong(dx, dz);
+    if (lookFor !== t || Math.abs(clock - lookAt) > LOOK) {
+      lookFor = t;
+      lookAt = clock;
+      lowest = 1e9;
+      for (let s = WAY; s < d - 150; s += WAY)
+        lowest = Math.min(lowest, S.pos.y - s * slope - E.groundAt(S.pos.x + dx * s, S.pos.z + dz * s) - F.clear);
+    }
+    return Math.min(S.pos.y - 2 - t.y - d * slope, lowest);
+  }
+  /* Low over the ground: upright by itself, and the flare, which is the mode's own. Through the flare the air under the wing holds the glider
+     up (the cushion), so that it settles on to the ground at L.settle m/s while the flare slows it, on a field that slopes too. h: game s in
+     the step. */
+  let cushion = 0, // m/s of rising air under the wing
+    aglWas = 0;
+  function landing(h) {
+    const L = cfg.land,
+      closing = h > 0 ? (S.agl - aglWas) / h : 0; // m/s towards the ground under it (below 0), which may itself fall away or rise
+    aglWas = S.agl;
     if (!S.upright && S.airT > 8 && S.agl < L.upright && S.vel.y < 0.5) S.upright = true;
     if (S.upright && S.agl > L.upright * 1.6) S.upright = false; // (climbed away again)
-    if (S.upright && S.agl < L.flare) input.pitch = -1;
-    else if (S.upright) input.pitch = Math.max(input.pitch, -0.2); // (no flare high up: it would balloon)
+    if (S.upright && S.agl < L.flare) {
+      input.pitch = lerp(0.12, -1, smooth(V_STALL * 1.06, V_STALL * 1.22, S.v)); // a flare that slows the wing, and stops short of a stall
+      cushion = clamp(cushion + (-L.settle - clamp(closing, -6, 6)) * L.cushion * h, -L.most / 2, L.most);
+      air = cushion;
+      return;
+    }
+    cushion = 0;
+    if (S.upright) input.pitch = Math.max(input.pitch, -0.2); // (no flare high up: it would balloon)
   }
 
   /* ---------- The circle under a cloud ---------- */
@@ -269,19 +333,20 @@
     idle = 99;
   }
   /* Whatever the glider touched: it is set down there, softly. Returns the place and what it was: { x, y, z, kind: 'ground' | 'tree' | ...,
-     soft: 0..1 how gentle the touchdown was, slope }. */
+     soft: 0..1 how gentle the touchdown was, slope }. Slow enough, the pilot stands; faster, he runs it out in a few strides. */
   function setDown(kind) {
     const g = E.groundAt(S.pos.x, S.pos.z),
       yaw = Math.atan2(-S.vdir.x, -S.vdir.z),
       hl = Math.hypot(S.vdir.x, S.vdir.z) || 1,
       slope = (Math.abs(E.groundAt(S.pos.x + 4, S.pos.z) - g) + Math.abs(E.groundAt(S.pos.x, S.pos.z + 4) - g)) / 4,
-      soft = smooth(V_STALL * 1.5, V_STALL * 0.8, S.v) * smooth(-4.5, -1.5, S.vel.y) * (S.upright ? 1 : 0.4);
+      soft = smooth(V_STALL * 1.7, V_STALL * 1.1, S.v) * smooth(-4.5, -1.5, S.vel.y) * (S.upright ? 1 : 0.4),
+      stands = kind !== 'ground' || S.v < V_STALL * 1.05;
     if (SW.autopilot.on()) SW.autopilot.stop();
     state = 'landed';
     landed = true;
     S.upright = true;
-    S.landKind = soft > 0.5 ? 'perfect' : 'firm';
-    S.landAnim = { kind: S.landKind, t: 0, v: 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl };
+    S.landKind = stands ? 'perfect' : 'runout';
+    S.landAnim = { kind: S.landKind, t: 0, v: stands ? 0 : Math.min(S.v, V_STALL * 1.4) * 0.55, dx: S.vdir.x / hl, dz: S.vdir.z / hl }; // (sim/landing.js)
     S.pos.y = Math.max(S.pos.y, g + 2.7);
     if (kind === 'ground') S.pos.y = g + 2.7;
     S.v = 0;
@@ -293,6 +358,7 @@
   N.flight = {
     ring,
     bar: () => (N.phase === 'fly' && state === 'flying' ? bar : 0),
+    slopeAir: () => (N.phase === 'fly' && state === 'flying' ? air : 0), // m/s: the air that carries the glider down the last slope (scenic/air.js)
     following: () => N.phase === 'fly' && following,
     circling: () => SW.autopilot.is(circle),
     waiting: () => SW.autopilot.is(circle) && hold !== null,

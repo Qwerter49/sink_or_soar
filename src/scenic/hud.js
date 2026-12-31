@@ -24,12 +24,19 @@
   /* ---------- Words and numbers ---------- */
   // A long way: miles or kilometres, and feet or metres when it is short.
   const far = m =>
-    imperial ? (m < 300 ? `${Math.round((m * 3.28084) / 10) * 10} ft` : `${(m / 1609.34).toFixed(1)} mi`) : m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+    imperial
+      ? m < 300
+        ? `${Math.round((m * 3.28084) / 10) * 10} ft`
+        : `${(m / 1609.34).toFixed(1)} mi`
+      : m < 950
+        ? `${Math.round(m / 10) * 10} m`
+        : `${(m / 1000).toFixed(1)} km`;
   // A short way, to the windsock: feet or metres.
   const near = m => (imperial ? `${Math.round(m * 3.28084)} ft` : m < 10 ? `${m.toFixed(1)} m` : `${Math.round(m)} m`);
   // A height: feet or metres, rounded.
   const high = m => (imperial ? `${Math.round((m * 3.28084) / 10) * 10} ft` : `${Math.round(m / 5) * 5} m`);
   const mins = s => (s < 90 ? 'a minute' : `${Math.round(s / 60)} minutes`);
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const count = (n, one, many) => (n === 1 ? `one ${one}` : `${n} ${many}`);
   const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const tapWord = () => (coarse() ? 'TAP' : 'SPACE');
@@ -166,7 +173,7 @@
     return b;
   }
   // What a place is called on its mark and in the panel.
-  const nameOf = o => o.name || (o.kind === 'field' ? 'The field' : 'A cloud');
+  const nameOf = o => cap(o.name || (o.kind === 'field' ? 'the field' : 'a cloud'));
   function drawMarks(leg) {
     const W = window.innerWidth || 1,
       H = window.innerHeight || 1,
@@ -237,16 +244,26 @@
       found = all.filter(s => seen[s.key]).length,
       today = T.notes.reduce((a, n) => a + n.sights.length, 0);
     set('journalTop', `${T.route.name.toUpperCase()} · ${T.route.place.toUpperCase()}`);
-    set('journalName', today ? `${count(T.notes.length, 'field', 'fields')}, ${count(today, 'sight', 'sights')}` : `A day out: ${count(T.notes.length, 'field', 'fields')}`);
+    set(
+      'journalName',
+      today
+        ? `${count(T.notes.length, 'field', 'fields')}, ${count(today, 'sight', 'sights')}`
+        : `A day out: ${count(T.notes.length, 'field', 'fields')}`
+    );
     el.notes.innerHTML = T.notes
       .map(
         (n, i) =>
-          `<div class="sNote"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${n.field}</b><span>${near(n.dist)} from the windsock${n.spot ? ' ★' : ''}${
+          `<div class="sNote"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${cap(n.field)}</b><span>${near(n.dist)} from the windsock${n.spot ? ' ★' : ''}${
             n.sights.length ? ' · ' + n.sights.join(', ') : ''
           }</span></div>`
       )
       .join('');
-    set('journalSaw', all.length ? `Sights in your journal: ${found} of ${all.length}${found < all.length ? '. The rest are still out there.' : '. You have seen them all.'}` : '');
+    set(
+      'journalSaw',
+      all.length
+        ? `Sights in your journal: ${found} of ${all.length}${found < all.length ? '. The rest are still out there.' : '. You have seen them all.'}`
+        : ''
+    );
   }
   function drawTitle() {
     const route = N.routeOf(N.save.route),
@@ -254,7 +271,10 @@
       seen = N.seenOf(route.key),
       found = all.filter(s => seen[s.key]).length,
       under = N.save.under && N.save.under.route === route.key ? N.save.under : null;
-    set('route', `${route.name} · ${route.place} · ${count(route.legs.length, 'leg', 'legs')}${all.length ? ` · sights found ${found} of ${all.length}` : ''}`);
+    set(
+      'route',
+      `${route.name} · ${route.place} · ${count(route.legs.length, 'leg', 'legs')}${all.length ? ` · sights found ${found} of ${all.length}` : ''}`
+    );
     show('goOn', !!under);
     if (under) set('goOn', `GO ON FROM LEG ${under.i + 1}`);
     set('play', under ? 'A NEW DAY' : 'SET OUT');
@@ -289,7 +309,7 @@
       set('downS', 'Back to your cloud for another look');
     }
     if (leg && (to === 'flyover' || to === 'plan' || to === 'fly')) {
-      set('no', `LEG ${leg.n} OF ${leg.of}`);
+      set('no', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}`);
       set('name', leg.def.name);
     }
   }
@@ -301,10 +321,10 @@
     if (N.phase !== 'fly' && N.phase !== 'climb' && N.phase !== 'plan') return;
     const t = leg.target;
     if (t && t.kind === 'cloud') {
-      set('dist', `${t.name || 'Your cloud'} · ${far(Math.hypot(t.x - S.pos.x, t.z - S.pos.z))}`);
+      set('dist', `${cap(t.name || 'your cloud')} · ${far(Math.hypot(t.x - S.pos.x, t.z - S.pos.z))}`);
       set('reach', 'the glider is on its way');
     } else {
-      set('dist', `${leg.field.name} · ${far(leg.dist)}`);
+      set('dist', `${cap(leg.field.name)} · ${far(leg.dist)}`);
       set('reach', leg.reaches ? 'your glide reaches it' : 'not in reach yet');
     }
     el.reach.classList.toggle('sOk', !!t || leg.reaches);

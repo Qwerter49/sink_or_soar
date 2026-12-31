@@ -16,11 +16,28 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
 - The glider **follows the line** to that place by itself. A hand on the bar has the glider at once, to fly anywhere; let go and it goes
   back to the line. Under the cloud that was picked it starts to circle up by itself. In any other cloud a tap does that.
 - At the top (or at a tap: "high enough") it is the look around again, from there.
-- Picked the field: the glider comes down on it by itself, goes upright and flares. A careful hand sets it down right by the windsock.
+- Picked the field: the glider stays high over the hills, comes down late, and flies the last 350 m down a steady slope to the windsock,
+  where it goes upright, flares and sets down slowly. Too high for that, it circles down over the field first. A hand on the bar may land
+  it anywhere on the field instead.
 - Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
 - The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
   by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
 - The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
+
+## The day at Lookout
+
+Six legs round the valley and home again, about 13.5 km, 15 to 25 minutes hands off. Fields and sights stand on open, level ground.
+
+| Leg | From the cloud by | To | Hour | Way | Sight near the line |
+| --- | --- | --- | --- | --- | --- |
+| 1 Down from the mountain | the cliff | the landing field | 9:15 AM | 1.1 km, one glide | |
+| 2 Along the valley | the landing field | the east meadow | 10:45 AM | 2.3 km, one cloud for the Falcon | the red barn |
+| 3 Over to the creek fields | the east meadow | the creek fields | 12:30 PM | 2.3 km, the woods or the pond | the pond |
+| 4 Up to the far pasture | the creek fields | the far pasture | 3:00 PM | 1.6 km, one glide | the balloon (a detour east) |
+| 5 The long way west | the far pasture | the town meadow | 5:45 PM | 3.2 km, the wind behind | the camp (a detour) |
+| 6 Home before dark | the town meadow | the landing field | 7:25 PM | 2.1 km, one glide over the hill | the chapel, the old tower (detours) |
+
+A sight is seen from within 330 m. Each has a cloud of its own close by, since only clouds and the field can be picked.
 
 ## Files
 
@@ -75,6 +92,11 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 - Nothing is counted against the player. The journal only keeps what was found, and how close to the windsock each landing was.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
 - Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
+- What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
+  screen keeps 8% of the height back and 45 m of air over the ground on the way.
+- The landing is the mode's own. On the last slope and through the flare the air itself carries the glider (an unseen hand, `cfg.follow`
+  and `cfg.land`), so that a hands-off landing ends by the windsock and never hard. A test pilot flew every leg with every glider.
+- A touchdown is a stand-up landing when the flare has slowed the wing, else a few strides of run-out. Never a crash.
 
 ## Not checked
 

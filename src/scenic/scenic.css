@@ -58,7 +58,9 @@ body.scenic #pauseMenu #btnEnd {
   background: rgba(239, 230, 207, 0.9);
   border-radius: 3px;
   padding: 7px 13px 8px;
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 6px 18px rgba(20, 30, 24, 0.18);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.35),
+    0 6px 18px rgba(20, 30, 24, 0.18);
   line-height: 1.1;
   display: flex;
   flex-direction: column;
@@ -104,7 +106,9 @@ body.scenic #pauseMenu #btnEnd {
   height: 38px;
   font-weight: 800;
   letter-spacing: 0.1em;
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 6px 18px rgba(20, 30, 24, 0.18);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.35),
+    0 6px 18px rgba(20, 30, 24, 0.18);
 }
 
 /* ---------- The look around: a mark over every place, and the panel at the foot ---------- */
@@ -124,7 +128,9 @@ body.scenic #pauseMenu #btnEnd {
   border: 0;
   border-radius: 3px;
   padding: 5px 11px 6px;
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.3), 0 5px 14px rgba(20, 30, 24, 0.2);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.3),
+    0 5px 14px rgba(20, 30, 24, 0.2);
   line-height: 1.05;
   white-space: nowrap;
   opacity: 0.72;
@@ -162,7 +168,9 @@ body.scenic #pauseMenu #btnEnd {
 #scenic .sMark.sAim {
   opacity: 1;
   background: var(--n-paper);
-  box-shadow: 0 0 0 2px var(--n-ink), 0 8px 22px rgba(20, 30, 24, 0.3);
+  box-shadow:
+    0 0 0 2px var(--n-ink),
+    0 8px 22px rgba(20, 30, 24, 0.3);
   z-index: 2;
 }
 #scenic .sMark.sOff::after {
@@ -178,7 +186,9 @@ body.scenic #pauseMenu #btnEnd {
   background: var(--n-paper);
   border-radius: 3px;
   padding: 10px 18px 10px;
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.4), 0 14px 40px rgba(15, 25, 20, 0.3);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.4),
+    0 14px 40px rgba(15, 25, 20, 0.3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -244,7 +254,9 @@ body.scenic #pauseMenu #btnEnd {
   background: rgba(239, 230, 207, 0.93);
   border-radius: 3px;
   padding: 9px 22px 10px;
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.35), 0 8px 24px rgba(20, 30, 24, 0.22);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.35),
+    0 8px 24px rgba(20, 30, 24, 0.22);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -303,7 +315,9 @@ body.scenic #pauseMenu #btnEnd {
   background: var(--n-paper);
   border-radius: 3px;
   padding: clamp(14px, 2vw, 24px) clamp(16px, 2.2vw, 28px) clamp(14px, 2vw, 22px);
-  box-shadow: 0 1px 0 rgba(24, 22, 19, 0.4), 0 18px 50px rgba(15, 25, 20, 0.35);
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.4),
+    0 18px 50px rgba(15, 25, 20, 0.35);
   display: flex;
   flex-direction: column;
   gap: 6px;

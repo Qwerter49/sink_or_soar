@@ -97,7 +97,14 @@
     N.trip.i = i;
     dayOf(def, hour);
     N.air.setThermals(def.clouds, 17 + i * 31);
-    const field = { kind: 'field', name: def.field.name, x: def.field.x, z: def.field.z, y: E.groundAt(def.field.x, def.field.z) },
+    const field = {
+        kind: 'field',
+        name: def.field.name,
+        own: !!def.field.own,
+        x: def.field.x,
+        z: def.field.z,
+        y: E.groundAt(def.field.x, def.field.z)
+      },
       from = N.air.thermals[def.start || 0], // every leg starts in the circle at the top of one of its clouds
       start = { cloud: from, x: from.x, z: from.z, y: from.top };
     N.leg = {
@@ -184,7 +191,10 @@
       got.d = _line.d;
       got.over = _line.over;
       got.ok = _line.ok;
-      got.side = Math.atan2(Math.sin(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField), Math.cos(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField));
+      got.side = Math.atan2(
+        Math.sin(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField),
+        Math.cos(Math.atan2(t.x - S.pos.x, -(t.z - S.pos.z)) - toField)
+      );
       list.push(got);
     }
     leg.targets = list.sort((a, b) => a.side - b.side);
@@ -242,7 +252,8 @@
   // The left and right keys, or the stick, step from place to place while planning: one step for each push.
   let pushed = 0;
   function planKeys() {
-    const by = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0) || (Math.abs(input.roll) > 0.5 ? Math.sign(input.roll) : 0);
+    const stick = SW.autopilot.on() ? SW.autopilot.hands.roll : input.roll, // (the player's own bar: `input` holds what the circle makes of it)
+      by = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0) || (Math.abs(stick) > 0.5 ? Math.sign(stick) : 0);
     if (by && by !== pushed) aimStep(by);
     pushed = by;
   }
@@ -301,7 +312,14 @@
     leg.canCircle = canCircle();
     // the cloud that was picked takes the glider by itself
     const t = leg.target;
-    if (N.phase === 'fly' && t && t.kind === 'cloud' && leg.inside === t && Math.hypot(t.x - S.pos.x, t.z - S.pos.z) < t.r * cfg.ride.take && !S.upright)
+    if (
+      N.phase === 'fly' &&
+      t &&
+      t.kind === 'cloud' &&
+      leg.inside === t &&
+      Math.hypot(t.x - S.pos.x, t.z - S.pos.z) < t.r * cfg.ride.take &&
+      !S.upright
+    )
       N.flight.askCircle(t);
     N.flight.reach(leg.reach);
     leg.spare = N.flight.spareTo(leg.field.x, leg.field.y, leg.field.z);
