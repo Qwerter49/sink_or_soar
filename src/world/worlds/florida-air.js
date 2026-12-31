@@ -89,7 +89,17 @@
       if (f.gen !== gen && f.i !== undefined) place(f, gen);
       return cycle(f, t, f.on0);
     }
-    const houses = house.map((h, n) => ({ key: -1 - n, x: h.x, z: h.z, g0: height(h.x, h.z), S: h.S, R: 260, T: 1500, ph: 300 + 400 * n, on0: 0.92 }));
+    const houses = house.map((h, n) => ({
+      key: -1 - n,
+      x: h.x,
+      z: h.z,
+      g0: height(h.x, h.z),
+      S: h.S,
+      R: 260,
+      T: 1500,
+      ph: 300 + 400 * n,
+      on0: 0.92
+    }));
     // Calls fn(f) for the thermals that start within `reach` m of (x, z)
     function around(x, z, reach, t, fn) {
       const u = x * ux + z * uz,

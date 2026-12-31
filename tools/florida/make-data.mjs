@@ -66,10 +66,7 @@ function utm(lon, lat) {
   const a = 6378137, e2 = 0.00669438, k0 = 0.9996, ep = e2 / (1 - e2), f = (lat * Math.PI) / 180, A = (Math.cos(f) * (lon + 81) * Math.PI) / 180,
     N = a / Math.sqrt(1 - e2 * Math.sin(f) ** 2), T = Math.tan(f) ** 2, C = ep * Math.cos(f) ** 2,
     M = a * ((1 - e2 / 4 - (3 * e2 * e2) / 64) * f - ((3 * e2) / 8 + (3 * e2 * e2) / 32) * Math.sin(2 * f) + ((15 * e2 * e2) / 256) * Math.sin(4 * f)); // prettier-ignore
-  return [
-    500000 + k0 * N * (A + ((1 - T + C) * A ** 3) / 6),
-    k0 * (M + N * Math.tan(f) * ((A * A) / 2 + ((5 - T + 9 * C) * A ** 4) / 24))
-  ];
+  return [500000 + k0 * N * (A + ((1 - T + C) * A ** 3) / 6), k0 * (M + N * Math.tan(f) * ((A * A) / 2 + ((5 - T + 9 * C) * A ** 4) / 24))];
 }
 function fine(x, z) {
   const [e, n] = utm(...lonLat(x, z));
@@ -139,7 +136,12 @@ for (let j = 0; j < COVER.n; j++)
     cover[j * COVER.n + i] = k;
     share[k] = (share[k] || 0) + 1;
   }
-console.log('cover, % of the map by kind:', Object.entries(share).map(([k, n]) => `${k}: ${((100 * n) / cover.length).toFixed(1)}`).join(', '));
+console.log(
+  'cover, % of the map by kind:',
+  Object.entries(share)
+    .map(([k, n]) => `${k}: ${((100 * n) / cover.length).toFixed(1)}`)
+    .join(', ')
+);
 
 /* ---------- Highways ---------- */
 // A line without the points that lie within STRAIGHT m of the line through the others (Douglas and Peucker)
@@ -150,7 +152,10 @@ function thin(P) {
   let far = 0,
     at = 0;
   for (let i = 1; i < P.length - 1; i++) {
-    const d = L < 2 ? Math.hypot(P[i][0] - a[0], P[i][1] - a[1]) : Math.abs((P[i][0] - a[0]) * (b[1] - a[1]) - (P[i][1] - a[1]) * (b[0] - a[0])) / L;
+    const d =
+      L < 2
+        ? Math.hypot(P[i][0] - a[0], P[i][1] - a[1])
+        : Math.abs((P[i][0] - a[0]) * (b[1] - a[1]) - (P[i][1] - a[1]) * (b[0] - a[0])) / L;
     if (d > far) [far, at] = [d, i];
   }
   return far <= STRAIGHT ? [a, b] : [...thin(P.slice(0, at + 1)), ...thin(P.slice(at)).slice(1)];
@@ -199,7 +204,14 @@ console.log(`highways: ${roads.length} lines, ${roads.reduce((n, l) => n + (l.le
 const data = {
   base: heights('base', coarse),
   field: heights('field', fine),
-  cover: { x0: BOX.x0, z0: BOX.z0, nx: COVER.n, nz: COVER.n, step: COVER.step, cells: { raw: Buffer.from(cover).toString('base64'), w: COVER.n, bytes: 1 } }
+  cover: {
+    x0: BOX.x0,
+    z0: BOX.z0,
+    nx: COVER.n,
+    nz: COVER.n,
+    step: COVER.step,
+    cells: { raw: Buffer.from(cover).toString('base64'), w: COVER.n, bytes: 1 }
+  }
 };
 const out = path.join(root, 'src/world/worlds/florida-data.js');
 fs.writeFileSync(
@@ -239,14 +251,22 @@ if (process.argv.includes('--pictures')) {
   }
   const o = -BOX.z0 / 40,
     p = -BOX.x0 / 40;
-  for (let i = -12; i <= 12; i++) for (const [a, b] of [[i, 0], [0, i]]) rgb.set([255, 0, 255], ((o + b) * n + p + a) * 3);
+  for (let i = -12; i <= 12; i++)
+    for (const [a, b] of [
+      [i, 0],
+      [0, i]
+    ])
+      rgb.set([255, 0, 255], ((o + b) * n + p + a) * 3);
   writePng(path.join(RAW, 'cover.png'), n, n, rgb);
   const F = data.field, m = F.nx, v = new Uint16Array(Uint8Array.from(Buffer.from(F.cells.raw, 'base64')).buffer), r2 = new Uint8Array(m * m * 3); // prettier-ignore
   for (let j = 1; j < m - 1; j++)
     for (let i = 1; i < m - 1; i++) {
       const s = 128 + 6 * (v[j * m + i - 1] - v[j * m + i + 1] + v[(j - 1) * m + i] - v[(j + 1) * m + i]),
         h = (v[j * m + i] * F.unit - 25) * 6;
-      r2.set([s, s, (s + h) / 2].map(q => Math.max(0, Math.min(255, q))), (j * m + i) * 3);
+      r2.set(
+        [s, s, (s + h) / 2].map(q => Math.max(0, Math.min(255, q))),
+        (j * m + i) * 3
+      );
     }
   writePng(path.join(RAW, 'relief.png'), m, m, r2);
 }

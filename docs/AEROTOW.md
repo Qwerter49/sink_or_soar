@@ -9,6 +9,9 @@ mountain can't be launched, so the wind gets north and south days.
 
 The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/dev-tools.js`) stays until this is finished, then this replaces it (the owner, 2026-12-30).
 
+Sites with runways of their own (Florida, docs/FLORIDA.md): a world with `towField.strips` gets the same tow from the runway, and the way along it, that points best
+into the wind (`findStrip`), and with `towOnly` every flight there starts on the cart, tasks too. Lookout's field works as before.
+
 ## Steps
 
 1. **Built, DEV Build 682.** The models (`src/render/tow-plane.js`, `src/render/tow-cart.js`) and the whole tow (`src/sim/aerotow.js`), as a third LAUNCH choice in

@@ -5,7 +5,8 @@
    there clear of the ground. Else it goes to the working thermal that is the smallest detour and can be reached (low down the nearest), circles in it to TOP m
    under cloud base, and looks again. The flight ends in goal, on the ground, or at the time limit.
    It is no test of how the game feels, and a player flies a task faster: the pilot climbs to the top of every thermal it takes.
-   Run: node tests/florida-tasks.cjs                        every task, each in a process of its own (at most three at a time)
+   Run: node tests/florida-tasks.cjs                        every task (sport class on the Falcon and the Sport 3, open class on the
+                                                            Litespeed RX), each in a process of its own, at most three at a time
         node tests/florida-tasks.cjs xco rx                 one task, one glider (- for all)
         ... --wind 2                                        the wind level, 0 none .. 4 very strong (1 unless given)
         ... --trace                                         every decision the pilot takes
@@ -217,7 +218,7 @@ if (!taskArg) {
   const { spawn } = require('child_process'),
     SPORT = JSON.parse(H.run('JSON.stringify(SW.SPORT)')),
     keys = JSON.parse(H.run(`JSON.stringify(Object.keys(SW.worlds.paradise.xcTasks || SW.florida.TASKS))`)),
-    jobs = keys.flatMap(k => (gliderArg ? [gliderArg] : SPORT.includes(k) ? ['falcon', 'sport'] : ['sport', 'rx']).map(g => [k, g]));
+    jobs = keys.flatMap(k => (gliderArg ? [gliderArg] : SPORT.includes(k) ? ['falcon', 'sport'] : ['rx']).map(g => [k, g]));
   let bad = 0,
     busy = 0;
   const more = () => {
@@ -236,7 +237,9 @@ if (!taskArg) {
     wind = flag('--wind') || '1';
   H.run(`readInput = () => {}; worldKey = 'paradise'; E.loadWorld('paradise');`);
   try {
-    r = JSON.parse(H.run(`(${flyTask})('paradise', '${taskArg}', '${glider}', ${wind}, ${JSON.stringify(PLAN)}, ${args.includes('--trace')})`));
+    r = JSON.parse(
+      H.run(`(${flyTask})('paradise', '${taskArg}', '${glider}', ${wind}, ${JSON.stringify(PLAN)}, ${args.includes('--trace')})`)
+    );
   } catch (e) {
     r = { ok: false, why: 'exception: ' + e.stack.slice(0, 600), tags: [], notes: [] };
   }

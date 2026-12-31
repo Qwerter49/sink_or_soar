@@ -155,6 +155,15 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'florida',
+      builds: 'try-out',
+      title: 'Florida: Paradise Airsports and the Green Swamp',
+      do: 'Tow up, find a thermal, climb to 7,500 ft and run under the clouds to the south. Then pick Round the Green Swamp on the menu.',
+      look: 'Are the thermals strong and close enough? Does it look like Florida from up there? Can you find your way by the roads and lakes?',
+      saved: { world: 'paradise', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'weather-ridge',
       builds: 'Build 704',
       title: 'Career weather: ridge lift on flight 6',

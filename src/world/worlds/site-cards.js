@@ -36,8 +36,8 @@ SW.worldFileSizes = {
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/florida-data.js": 1480389,
-  "src/world/worlds/florida-air.js": 12753,
-  "src/world/worlds/florida.js": 23026
+  "src/world/worlds/florida-air.js": 12916,
+  "src/world/worlds/florida.js": 21954
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -117,11 +117,11 @@ Object.assign(SW.worlds, {
     "cloudBase": 2286,
     "start": {"x":-33,"z":-470},
     "xcTasks": {
-      "xc": {"name":"Florida: Down 33 and back","short":"Down 33 and back","sub":"Seminole-Lake Gliderport, 29 km","solo":true,"ref":2700,"tps":[{"x":885,"z":14195,"r":1000,"name":"SEMINOLE-LAKE"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
-      "xs2": {"name":"Florida: Clermont and 474","short":"Clermont and 474","sub":"Clermont, Highways 33 and 474, 46 km","solo":true,"ref":4200,"tps":[{"x":7812,"z":-2326,"r":1000,"name":"CLERMONT"},{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
-      "xco": {"name":"Florida: Round the Green Swamp","short":"Round the Green Swamp","sub":"Highways 33 and 474, Dean Still Road, Highways 98 and 471, Lacoochee, Tarrytown, 117 km","solo":true,"ref":7800,"tps":[{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"},{"x":2404,"z":31431,"r":1500,"name":"DEAN STILL"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"},{"x":-31846,"z":7588,"r":1500,"name":"LACOOCHEE"},{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
-      "xcp": {"name":"Florida: The east side","short":"The east side","sub":"Highway 27, Polk City, 94 km","solo":true,"ref":6000,"tps":[{"x":18429,"z":31050,"r":1500,"name":"HWY 27 AND DEAN STILL"},{"x":2220,"z":38976,"r":1500,"name":"POLK CITY"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
-      "xcs": {"name":"Florida: Across the swamp","short":"Across the swamp","sub":"Tarrytown, Highways 98 and 471, 92 km","solo":true,"ref":6600,"tps":[{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}}
+      "xc": {"name":"Florida: Down 33 and back","short":"Down 33 and back","sub":"Seminole-Lake Gliderport, 29 km","solo":true,"ref":3000,"tps":[{"x":885,"z":14195,"r":1000,"name":"SEMINOLE-LAKE"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xs2": {"name":"Florida: Clermont and 474","short":"Clermont and 474","sub":"Clermont, Highways 33 and 474, 46 km","solo":true,"ref":4500,"tps":[{"x":7812,"z":-2326,"r":1000,"name":"CLERMONT"},{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xco": {"name":"Florida: Round the Green Swamp","short":"Round the Green Swamp","sub":"Highways 33 and 474, Dean Still Road, Highways 98 and 471, Lacoochee, Tarrytown, 117 km","solo":true,"ref":9000,"tps":[{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"},{"x":2404,"z":31431,"r":1500,"name":"DEAN STILL"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"},{"x":-31846,"z":7588,"r":1500,"name":"LACOOCHEE"},{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xcp": {"name":"Florida: The east side","short":"The east side","sub":"Highway 27, Polk City, 94 km","solo":true,"ref":7500,"tps":[{"x":18429,"z":31050,"r":1500,"name":"HWY 27 AND DEAN STILL"},{"x":2220,"z":38976,"r":1500,"name":"POLK CITY"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xcs": {"name":"Florida: Across the swamp","short":"Across the swamp","sub":"Tarrytown, Highways 98 and 471, 92 km","solo":true,"ref":7200,"tps":[{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}}
     }
   }
 });

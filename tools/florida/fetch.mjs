@@ -48,7 +48,12 @@ async function heights(url, name, [w, s, e, n], step) {
 }
 async function file(name, url, body) {
   if (have(name)) return;
-  const answer = await fetch(url, body ? { method: 'POST', body, headers: { 'User-Agent': 'map-tool/1.0' }, signal: AbortSignal.timeout(50000) } : { signal: AbortSignal.timeout(50000) });
+  const answer = await fetch(
+    url,
+    body
+      ? { method: 'POST', body, headers: { 'User-Agent': 'map-tool/1.0' }, signal: AbortSignal.timeout(50000) }
+      : { signal: AbortSignal.timeout(50000) }
+  );
   if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
   fs.writeFileSync(at(name), Buffer.from(await answer.arrayBuffer()));
   console.log(name, fs.statSync(at(name)).size, answer.headers.get('content-type'));
@@ -63,7 +68,12 @@ for (const lat of [29, 28])
     );
 // UTM zone 17 north, m: 1.4 km to each side of the airfield
 jobs.push(
-  heights(`${S3}/1m/Projects/FL_Peninsular_2018_D18/TIFF/USGS_1M_17_x41y316_FL_Peninsular_2018_D18.tif`, 'field', [415750, 3155100, 418750, 3158100], 1)
+  heights(
+    `${S3}/1m/Projects/FL_Peninsular_2018_D18/TIFF/USGS_1M_17_x41y316_FL_Peninsular_2018_D18.tif`,
+    'field',
+    [415750, 3155100, 418750, 3158100],
+    1
+  )
 );
 // The land cover in 4 x 4 pieces of 700 x 700 points: the server drops one large picture
 for (let j = 0; j < 4; j++)

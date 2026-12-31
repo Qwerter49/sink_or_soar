@@ -52,7 +52,8 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
 
   // The tow, in a light and a strong wind
   for (const wl of [0, 1, 3]) {
-    const r = get(`(() => { const A = SW.aerotow.state, T = SW.aerotow.tug; applyGlider('sport'); store.set('windLevel', '${wl}'); beginCountdown();
+    const r =
+      get(`(() => { const A = SW.aerotow.state, T = SW.aerotow.tug; applyGlider('sport'); store.set('windLevel', '${wl}'); beginCountdown();
       const from = [Math.round(S.pos.x), Math.round(S.pos.z)], phase = A.phase; let t = 0, side = 0, low = 1e9; launchTap();
       for (; t < 260 && state === 'flying' && SW.aerotow.on(); t += 1 / 60) {
         input.roll = clamp(-A.bank * 3 - A.x * 0.08, -1, 1); input.pitch = A.phase === 'roll' ? 0 : clamp(A.y * 0.3, -1, 1); flyStep(1 / 60, 0);

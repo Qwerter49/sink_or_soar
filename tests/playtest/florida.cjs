@@ -36,9 +36,17 @@ function view(v, width, height) {
   for (let i = 0; i < 4; i++) E.update(0.5, 0); // (the clouds are dealt round the camera)
   const t0 = performance.now();
   E.tiles.settle(1e9);
-  const picture = P.shot({ view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov }, width, height, quality: 0.9 }),
+  const picture = P.shot({
+      view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov },
+      width,
+      height,
+      quality: 0.9
+    }),
     drawn = E.tiles.stats();
-  return { picture, cost: `${drawn.drawn} tiles, ${Math.round(E.renderer.info.render.triangles / 1000)}k triangles, ${E.renderer.info.render.calls} draw calls` };
+  return {
+    picture,
+    cost: `${drawn.drawn} tiles, ${Math.round(E.renderer.info.render.triangles / 1000)}k triangles, ${E.renderer.info.render.calls} draw calls`
+  };
 }
 // In the page: a tow, then up the nearest thermals to cloud base. The controls are set as tests/florida-tasks.cjs does.
 async function fly(width, height) {
@@ -47,19 +55,21 @@ async function fly(width, height) {
     log = [],
     A = SW.aerotow.state,
     dt = 1 / 60;
-  P.run(`readInput = () => {}; store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '1'); applyGlider('rx'); beginCountdown();`);
+  P.run(
+    `readInput = () => {}; store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '1'); applyGlider('rx'); beginCountdown();`
+  );
   P.tick(2);
   shot('fly-1-on-the-cart');
   P.run('launchTap()');
   const settle = () => P.tick(1.5), // (the camera catches up with the glider: flyStep does not move it)
     follow = most => {
-    for (let t = 0; t < most && SW.aerotow.on() && P.run('state') === 'flying'; t += dt) {
-      P.run('input').roll = Math.max(-1, Math.min(1, -A.bank * 3 - A.x * 0.08));
-      P.run('input').pitch = A.phase === 'roll' ? 0 : Math.max(-1, Math.min(1, A.y * 0.3));
-      P.run('flyStep(1 / 60, 0)');
-    }
-    settle();
-  };
+      for (let t = 0; t < most && SW.aerotow.on() && P.run('state') === 'flying'; t += dt) {
+        P.run('input').roll = Math.max(-1, Math.min(1, -A.bank * 3 - A.x * 0.08));
+        P.run('input').pitch = A.phase === 'roll' ? 0 : Math.max(-1, Math.min(1, A.y * 0.3));
+        P.run('flyStep(1 / 60, 0)');
+      }
+      settle();
+    };
   follow(14);
   shot('fly-2-off-the-ground');
   follow(60);
@@ -70,7 +80,10 @@ async function fly(width, height) {
   let half = false;
   for (let t = 0, f = null; t < 2400 && S.pos.y < 2130 && P.run('state') === 'flying'; t += dt) {
     if (((t * 60) | 0) % 60 === 0) {
-      const near = E.world.rivalThermals(SW.wind.t).filter(q => q.w > 2.5).sort((a, b) => Math.hypot(a.x - S.pos.x, a.z - S.pos.z) - Math.hypot(b.x - S.pos.x, b.z - S.pos.z));
+      const near = E.world
+        .rivalThermals(SW.wind.t)
+        .filter(q => q.w > 2.5)
+        .sort((a, b) => Math.hypot(a.x - S.pos.x, a.z - S.pos.z) - Math.hypot(b.x - S.pos.x, b.z - S.pos.z));
       f = near[0] || f;
     }
     if (f) {
@@ -120,7 +133,9 @@ async function main() {
         seed: 1,
         saved: { ...(phone ? { profile: 'phone' } : { gfx: level, gfxUltra: 1 }), world: 'paradise', windLevel: 1, mode: 'free' }
       });
-    console.log(`page loaded in ${((Date.now() - t0) / 1000).toFixed(1)} s: ` + (await page.evaluate(`E.world ? E.world.key : 'no world'`)));
+    console.log(
+      `page loaded in ${((Date.now() - t0) / 1000).toFixed(1)} s: ` + (await page.evaluate(`E.world ? E.world.key : 'no world'`))
+    );
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);
       const t = Date.now(),

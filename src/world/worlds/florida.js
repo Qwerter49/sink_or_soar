@@ -94,9 +94,7 @@
       i = iz * COVER.nx + ix,
       tx = fx - ix,
       tz = fz - iz;
-    return (
-      (set[c[i]] * (1 - tx) + set[c[i + 1]] * tx) * (1 - tz) + (set[c[i + COVER.nx]] * (1 - tx) + set[c[i + COVER.nx + 1]] * tx) * tz
-    );
+    return (set[c[i]] * (1 - tx) + set[c[i + 1]] * tx) * (1 - tz) + (set[c[i + COVER.nx]] * (1 - tx) + set[c[i + COVER.nx + 1]] * tx) * tz;
   }
   const table = o => Array.from({ length: 11 }, (_, k) => o[Object.keys(KIND)[k]] || 0),
     WOODS = table({ pines: 1, cypress: 1 }),
@@ -104,7 +102,18 @@
     BUILT = table({ houses: 0.6, town: 1 }),
     WET = table({ water: 1, marsh: 0.6 }),
     // How well each kind of ground makes thermals. Water none; the swamp stays cool and wet; dry pasture, sand and roofs bake
-    HEAT = table({ pasture: 1, pines: 0.8, cypress: 0.3, marsh: 0.25, crops: 1, parks: 0.95, houses: 1.05, town: 1.1, scrub: 1, sand: 1.1 });
+    HEAT = table({
+      pasture: 1,
+      pines: 0.8,
+      cypress: 0.3,
+      marsh: 0.25,
+      crops: 1,
+      parks: 0.95,
+      houses: 1.05,
+      town: 1.1,
+      scrub: 1,
+      sand: 1.1
+    });
   const woods = (x, z) => smooth(0.35, 0.65, share(WOODS, x, z)) * (1 - onField(x, z));
   // For the engine's sheet of treetops, which goes from nothing at 0.3 to all at 0.62
   const canopy = (x, z) => {
@@ -254,11 +263,11 @@
   };
   // By mode key: the task's name, a good time (s, for the speed points: sim/free-score.js) and its turnpoints in order. The goal is the field.
   const TASKS = {
-    xc: ['Down 33 and back', 2700, 'gliderport'],
-    xs2: ['Clermont and 474', 4200, 'clermont', 'r474'],
-    xco: ['Round the Green Swamp', 7800, 'r474', 'deanStill', 'r98', 'lacoochee', 'tarrytown'],
-    xcp: ['The east side', 6000, 'i4', 'polkCity'],
-    xcs: ['Across the swamp', 6600, 'tarrytown', 'r98']
+    xc: ['Down 33 and back', 3000, 'gliderport'],
+    xs2: ['Clermont and 474', 4500, 'clermont', 'r474'],
+    xco: ['Round the Green Swamp', 9000, 'r474', 'deanStill', 'r98', 'lacoochee', 'tarrytown'],
+    xcp: ['The east side', 7500, 'i4', 'polkCity'],
+    xcs: ['Across the swamp', 7200, 'tarrytown', 'r98']
   };
   const START = { x: -33, z: -470, dx: 0, dz: 1 }; // the north end of 18/36, looking down it to the south, to the swamp
   function tasks() {
@@ -327,7 +336,13 @@
       if (!P.length) return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // (flat land: up)
+      g.setAttribute(
+        'normal',
+        new THREE.Float32BufferAttribute(
+          P.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+          3
+        )
+      ); // (flat land: up)
       g.setIndex(I);
       const m = new THREE.MeshLambertMaterial({ color: U.lin(hex), side: THREE.DoubleSide });
       // Lifted the more the further away it is: the ground there is drawn from fewer points and can lie metres higher than the road
@@ -370,7 +385,12 @@
     /* No launch on foot: every flight starts on the cart behind the tug (sim/aerotow.js). strips: the runways, each from one end to the
        other; the tug takes the one, and the way along it, that points best into the wind. */
     towOnly: true,
-    towField: { strips: STRIPS.map(({ a, b }) => [{ x: a[0], z: a[1] }, { x: b[0], z: b[1] }]) },
+    towField: {
+      strips: STRIPS.map(({ a, b }) => [
+        { x: a[0], z: a[1] },
+        { x: b[0], z: b[1] }
+      ])
+    },
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 28,
     near: { x0: -340, x1: 340, z0: -560, z1: 400, gx: 340, gz: 480 }, // 2 m

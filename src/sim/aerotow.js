@@ -120,11 +120,11 @@
   const picked = () =>
     towSite() ||
     (feat() &&
-    (mode === 'free' || mode === 'trick') &&
-    worldKey === 'lookout' &&
-    store.get('launchKind') === 'field' &&
-    !SW.fullDay.picked() &&
-    !SW.career.on());
+      (mode === 'free' || mode === 'trick') &&
+      worldKey === 'lookout' &&
+      store.get('launchKind') === 'field' &&
+      !SW.fullDay.picked() &&
+      !SW.career.on());
   const on = () => A.phase === 'wait' || A.phase === 'roll' || A.phase === 'tow';
   const pushOut = () => clamp(-input.pitch, -1, 1); // the bar: 1 pushed out fully, -1 pulled in fully (input.pitch counts a pull in as +)
   const noise = (now, sd, dt) =>

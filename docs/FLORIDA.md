@@ -1,0 +1,51 @@
+# Florida: Paradise Airsports and the Green Swamp
+
+The owner's brief (2026-12-31): flatland flying in Florida that highlights cloudbase; the map made with lidar round Paradise Airsports at
+Clermont; the whole Green Swamp on it; not much detail on the ground, since this is a high map; cloudbase generally 7,500 ft; big, strong
+thermals in many places; at least one open class task round the Green Swamp and back to the landing field.
+
+World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md).
+
+## The map
+
+- Frame: metres, x east, z south, 0,0 in the middle of the airfield (28.5342 N, 81.8466 W: Wilotree Park, Groveland). 82 km square; the
+  field lies in the north, the swamp south-west of it. Past the edge the land goes on as its mirror image.
+- Data: `tools/florida/fetch.mjs` downloads (into `tmp/fl`, not in git), `tools/florida/make-data.mjs` makes `florida-data.js`, then
+  `node tools/pack-map-data.cjs src/world/worlds/florida-data.js`. Heights every 80 m, every 4 m from the 1 m lidar round the field, the
+  kind of ground every 40 m (NLCD 2021), the highways (OpenStreetMap).
+- `florida.js`: ground, colours, places, tasks. `florida-air.js`: thermals, streets and clouds. Both headers say how they work.
+
+## The air
+
+Every plot of 1.7 x 3.4 km has a thermal of its own, on for three quarters of its cycle: 3.5 to 6.2 m/s in the core over dry ground, up to
+7,500 ft. Lakes have none, swamp few and weaker ones (`HEAT`). In wind the plots line up into streets, with gentle lift along them and sink
+between. Two house thermals stand by the field. To change the day: the numbers at the top of `florida-air.js`.
+
+## The start
+
+By aerotow only (`towOnly`, `towField`): the tug takes the runway end that points best into the wind, to 2,500 ft (docs/AEROTOW.md).
+
+## The tasks
+
+`TASKS` and `TURNS` in `florida.js`, plain data (also `SW.florida`), after turnpoints that real competitions here have used. Flown by the
+simple pilot of `tests/florida-tasks.cjs` in a light wind; it climbs to the top of every thermal, so a player can be faster:
+
+| Task | Class | km | Test pilot |
+|---|---|---|---|
+| Down 33 and back | sport | 29 | 71 min Sport 3, 88 min Falcon |
+| Clermont and 474 | sport | 46 | 101 min both |
+| Round the Green Swamp | open | 117 | 208 min Litespeed RX |
+| The east side | open | 94 | 183 min Litespeed RX |
+| Across the swamp | open | 92 | 161 min Litespeed RX |
+
+On the Sport 3 the same pilot does not finish the open class tasks within 4 hours.
+
+## Tests
+
+- `node tests/florida.cjs`: builds, places, thermals, tows; computer and phone builds.
+- `node tests/florida-tasks.cjs`: the tasks (some minutes).
+- `node tests/playtest/florida.cjs <folder>`: pictures.
+
+## Ideas for later
+
+Sea breeze front, afternoon storms, other pilots on the tasks, whole days, career mode.

@@ -80,6 +80,9 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Ground height and tree heights, 1 m lidar | USGS 3D Elevation Program | Public domain | `open-data/*-detail.js`, `hensons-lz-data.js` |
 | Tree heights outside the lidar | Meta and WRI global canopy height v2 | CC BY 4.0 | some `open-data/*-detail.js` (see `open-data/LICENSE-DATA.md`) |
 | Land cover (forest, open, built, water) | ESA WorldCover 2021 | CC BY 4.0 | the `lc` grids in the data files |
+| Florida: ground height, 1 m lidar and 10 m | USGS 3D Elevation Program | Public domain | `florida-data.js` (made by `tools/florida/`) |
+| Florida: land cover | USGS National Land Cover Database 2021 | Public domain | `florida-data.js` |
+| Florida: highways | OpenStreetMap contributors | ODbL 1.0 | `SW.floridaRoads` in `florida-data.js` |
 | Buildings | Overture Maps (includes OpenStreetMap) | ODbL 1.0 | the `bld` lists in `open-data/*-detail.js` |
 
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).
