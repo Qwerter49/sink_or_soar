@@ -1879,16 +1879,7 @@ body.noVario #vario {
     width: min(680px, calc(100vw - 32px));
     text-align: center;
   }
-  #showCard:has(#btnShowRated:not([hidden])) :is(p, #btnShowH3, #btnShowAgain) {
-    grid-column: 1 / -1;
-  }
-  #showCard.wings {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 12px;
-    width: min(680px, calc(100vw - 32px));
-    text-align: center;
-  }
-  #showCard.wings :is(p, #btnShowNo) {
+  #showCard:has(#btnShowRated:not([hidden])) :is(p, #btnShowSoaring, #btnShowAgain) {
     grid-column: 1 / -1;
   }
 }

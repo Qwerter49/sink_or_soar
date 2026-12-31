@@ -8,8 +8,8 @@
 
      SW.greatDay.open({ skip, sleep, rated })   shows it, once the map is there. sleep: what comes after the night, once the scene is put away; none: the next
                                   lesson at the training hills. rated: what comes after the night for a pilot with a rating; with it, Dusty's last card asks
-                                  and has a button for each, and one for an H3 rating,
-                                  which asks which glider: rated(wing), wing: 'usedSport' or 'usedGecko' for an H3, none otherwise. skip: true: the button in the corner is SKIP and goes on to that card; none: it is BACK, to the main menu
+                                  and has a button for each, and one for a soaring rated
+                                  pilot: rated(soaring), true from that one. skip: true: the button in the corner is SKIP and goes on to that card; none: it is BACK, to the main menu
      SW.greatDay.close()          the button in the corner, as Esc and the controller's B
      SW.greatDay.sleep()          the last card's first button: a fade to black, and on
      SW.greatDay.frame(t, dt)     one picture (app/main-loop.js), while state is 'show'
@@ -60,7 +60,6 @@ SW.greatDay = (() => {
   const WAKE =
       'Hey! HEY! Are you dreaming? You have not had one lesson, and you are throwing a topless wing around. Wake up, it is time for the training hills!',
     WAKE_ASK = `${WAKE} Got a rating already? Then we skip the hills and your first 4 mountain flights.`;
-  const H3_ASK = 'An H3! Then you fly your own wing, with all your gear. I have a used one for you, free. Which will it be?';
   const SLEEP = 'SLEEP TILL THE TRAINING HILLS',
     GET_UP = 'WAKE UP: TO THE TRAINING HILLS';
   const HELLO = name =>
@@ -107,6 +106,7 @@ SW.greatDay = (() => {
     $('btnShowBack').textContent = skip ? 'SKIP' : 'BACK';
     next = after || (() => SW.lessons.start());
     rating = rated;
+    $('btnShowRated').hidden = $('btnShowSoaring').hidden = !rated;
     if (worldKey !== 'lookout') switchWorld('lookout');
     ensureWorld(begin, () => {
       restore();
@@ -168,7 +168,7 @@ SW.greatDay = (() => {
     asleep = false;
     woke = -1;
     $('showWho').hidden = !rating;
-    askWing(false);
+    $('showWords').textContent = rating ? ASK : SEE_YOU;
     $('btnShowSleep').textContent = SLEEP;
     $('btnShowBack').hidden = false;
     page.classList.remove('named', 'asleep');
@@ -276,7 +276,7 @@ SW.greatDay = (() => {
     $('showTalk').hidden = $('showCard').hidden = true;
     $('btnShowBack').hidden = true;
     $('showWho').hidden = false;
-    askWing(false);
+    $('showWords').textContent = rating ? WAKE_ASK : WAKE;
     $('btnShowSleep').textContent = GET_UP;
     dusty.mesh.visible = true;
     inVan = SW.vanHome.lodge(dusty.mesh);
@@ -556,18 +556,7 @@ SW.greatDay = (() => {
   $('btnShowAgain').addEventListener('click', again);
   $('btnShowSleep').addEventListener('click', () => sleep());
   $('btnShowRated').addEventListener('click', () => sleep(() => rating()));
-  /* The last card asks which glider (on: true), or what it asked before. An H3 is given the one picked (modes/career.js H3) */
-  function askWing(on) {
-    $('showCard').classList.toggle('wings', on);
-    for (const id of ['btnShowSleep', 'btnShowAgain']) $(id).hidden = on;
-    for (const id of ['btnShowRated', 'btnShowH3']) $(id).hidden = on || !rating;
-    for (const id of ['btnShowSport', 'btnShowGecko', 'btnShowNo']) $(id).hidden = !on;
-    $('showWords').textContent = on ? H3_ASK : woke < 0 ? (rating ? ASK : SEE_YOU) : rating ? WAKE_ASK : WAKE;
-  }
-  $('btnShowH3').addEventListener('click', () => askWing(true));
-  $('btnShowNo').addEventListener('click', () => askWing(false));
-  $('btnShowSport').addEventListener('click', () => sleep(() => rating('usedSport')));
-  $('btnShowGecko').addEventListener('click', () => sleep(() => rating('usedGecko')));
+  $('btnShowSoaring').addEventListener('click', () => sleep(() => rating(true)));
   $('btnShowLook').addEventListener('click', begins);
   // The game's keys mean nothing here; Tab and Enter still move to the buttons and press them
   window.addEventListener(

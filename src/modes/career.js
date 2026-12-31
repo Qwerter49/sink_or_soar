@@ -317,9 +317,16 @@
     KIT = ['pod', 'helmet', 'chute'], // what midday and events ask for
     CLOTHES = ['gloves', 'pants', 'jacket'], // against the cold (src/sim/cold.js)
     WORN = [...KIT, ...CLOTHES, 'tenax', 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
-  /* What a pilot with an H3 rating starts with (skipSchool): a log of `flights` mountain flights and `air` hours, past the beginner's limits and enough to
-     be sold the gliders in `wings`, of which they pick one, free, used, with a sail drawn by chance and no parts; and the gear in `gear` */
-  const H3 = { flights: SPORT_CLASS.flights, air: SPORT_CLASS.air, wings: ['usedSport', 'usedGecko'], gear: [...KIT, ...CLOTHES, 'vario'] };
+  /* What a soaring rated pilot starts with (skipSchool): a log of `flights` mountain flights and `air` hours, past the beginner's limits and enough to be
+     sold a Sport 3 or a Gecko; the glider `wing`, used, with `h` hours on a sail drawn by chance (half its efficiency is left) and no parts; and no gear
+     but `gear` */
+  const SOARING = {
+    flights: SPORT_CLASS.flights,
+    air: SPORT_CLASS.air,
+    wing: 'usedFalcon',
+    h: 40,
+    gear: ['pod', 'helmet', 'chute', 'vario']
+  };
   const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
     WIRE_PTS = { thin: 1, heavy: -1 },
@@ -662,8 +669,8 @@
   }
   /* A pilot who has a rating skips all the training (src/scenes/great-day.js asks): the hills and the school's flights at Lookout, two on the Alpha and
      two on the Falcon. The save is as if each had been passed, a day for each of the three steps, so daily flying is next. seen.rated: how you got there.
-     h3: the glider an H3 pilot picked (one of H3.wings), none: a rating with nothing more */
-  function skipSchool(h3) {
+     soaring: a soaring rated pilot (SOARING), else a rating with nothing more */
+  function skipSchool(soaring) {
     change(s => {
       if (STEPS[s.step].site !== 'hills') return;
       const school = STEPS.filter(step => step.tasks);
@@ -682,19 +689,20 @@
       }
       for (const key of ['welcome', 'h1', 'h2', 'rated']) s.seen[key] = 1; // (cards about the hills)
       store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
-      if (H3.wings.includes(h3)) rateH3(s, h3);
+      if (soaring === true) rateSoaring(s);
     });
   }
-  // The H3's log, gear and glider, on a save that is past the school
-  function rateH3(s, k) {
-    s.flights = H3.flights;
-    s.air = H3.air * 3600;
-    for (const id of H3.gear) s.kit[id] = 1;
-    s.wings = { ...s.wings, [k]: { ...newWing(k), paint: SW.gliderSetup.randomSail(WINGS[k].GL, U.makeRand(Date.now() % 1e9)) } };
+  // The soaring rated pilot's log, gear and glider, on a save that is past the school
+  function rateSoaring(s) {
+    const { wing: k, h } = SOARING;
+    s.flights = SOARING.flights;
+    s.air = SOARING.air * 3600;
+    for (const id of SOARING.gear) s.kit[id] = 1;
+    s.wings = { ...s.wings, [k]: { ...newWing(k), h, paint: SW.gliderSetup.randomSail(WINGS[k].GL, U.makeRand(Date.now() % 1e9)) } };
     take(s, k);
     s.gift = 1; // (no free Falcon: you have a glider)
     // (cards about what this pilot knows or already has, and those that would stack before the first flight: how days work is the one that stays)
-    for (const key of ['tow', 'ten', 'thermals', 'aero', 'vario', 'free', 'sport3']) s.seen[key] = 1;
+    for (const key of ['tow', 'ten', 'thermals', 'aero', 'vario', 'free']) s.seen[key] = 1;
     for (const key of ['xLog10', 'xHour1']) s.done[key] = 1; // (side jobs about a log this one has: not paid)
   }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */

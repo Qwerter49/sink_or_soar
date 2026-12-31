@@ -1096,11 +1096,11 @@
       order: 11,
       mins: 3,
       chose:
-        'An H3 starts with 25 flights and 3 hours in the log, so no beginner limits and no guided flights. The gear is pod, helmet, parachute, vario and warm clothes, not the thermal assistant.',
-      builds: 'Build 769',
-      title: 'My rating is H3: pick your wing',
-      do: 'GO jumps to Dusty’s question at the end of the night. Press MY RATING IS H3, then pick a glider.',
-      look: 'You wake at Lookout on your used Sport 3 or Gecko with a sail drawn by chance, all your gear, and any hour and wind.',
+        'The log starts at 25 flights and 3 hours. Medium condition is 40 hours on the sail, half its efficiency. No warm clothes and no thermal assistant.',
+      builds: 'Builds 769, 772',
+      title: 'I’m soaring rated: a used Falcon',
+      do: 'GO jumps to Dusty’s question at the end of the night. Press I’M SOARING RATED.',
+      look: 'You wake at Lookout on a used Falcon with no upgrades, with a pod harness, full face helmet, parachute and vario.',
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {
@@ -1317,7 +1317,8 @@
       order: 5,
       mins: 1,
       phone: true,
-      chose: 'The six highlights and their words; it shows once, only to somebody who has played before, and WHAT’S NEW on the menu opens it again.',
+      chose:
+        'The six highlights and their words; it shows once, only to somebody who has played before, and WHAT’S NEW on the menu opens it again.',
       builds: 'Build 771',
       title: 'The WHAT’S NEW card',
       do: 'Read the card, tap LET’S FLY, then tap What’s new at the top of the menu.',

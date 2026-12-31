@@ -263,35 +263,24 @@ const PARTS = {
     check('first Falcon flight', A.save().falconFlights === 0 && P.run('SW.career.guided()'));
   },
 
-  // An H3 rating: the gear, the log and a used glider of your choice
-  async h3() {
+  // Soaring rated: the log, a used Falcon, a vario and a parachute
+  async soaring() {
     const P = open({}),
       A = act(P);
     await A.jump('start');
-    const start = P.run("store.get('career')");
-    for (const wing of ['usedSport', 'usedGecko']) {
-      P.run(`store.set('career', ${JSON.stringify(start)})`);
-      P.run(`SW.careerUi.close(); SW.talk.close && SW.talk.close(); SW.career.skipSchool('${wing}')`);
-      const s = P.run('SW.career.progress()'),
-        w = s.wings[wing];
-      check(`${wing}: you fly it`, s.fly === wing && s.boxes[0] === wing && !s.wings.usedFalcon, s.wings);
-      check('...used, bare, with a sail of its own', w.h === 60 && !w.speed && !w.down && !w.king && !!w.paint, w);
-      check(
-        '...with all the gear, and no thermal assistant',
-        ['pod', 'helmet', 'chute', 'vario', 'gloves', 'pants', 'jacket'].every(k => s.kit[k]) && !s.kit.nav,
-        s.kit
-      );
-      check('...past the beginner limits', s.flights === 25 && s.air === 3 * 3600 && !P.run('SW.career.guided()'), s);
-      check(
-        '...the Swiss count starts here, and no cards on what you have',
-        s.alps.from === 25 && P.run('SW.career.cards()').every(k => ['mountain', 'daily'].includes(k)),
-        P.run('SW.career.cards()')
-      );
-      check(
-        '...and the other may be bought',
-        !P.run(`SW.career.shop().find(i => i.id === '${wing === 'usedSport' ? 'gecko' : 'sport'}')`).sub.includes('You need')
-      );
-    }
+    P.run('SW.careerUi.close(); SW.talk.close && SW.talk.close(); SW.career.skipSchool(true)');
+    const s = P.run('SW.career.progress()'),
+      w = s.wings.usedFalcon;
+    check('you fly a used Falcon', s.fly === 'usedFalcon' && s.boxes[0] === 'usedFalcon' && !w.gift, s.wings);
+    check('...bare, its sail half worn, with colors of its own', w.h === 40 && !w.speed && !w.down && !w.king && !!w.paint, w);
+    check('...efficiency 6: the sail, pod and helmet', P.run('SW.career.efficiency()') === 6, P.run('SW.career.efficiency()'));
+    check('...with a pod, helmet, parachute and vario', Object.keys(s.kit).sort().join() === 'chute,helmet,pod,vario', s.kit);
+    check('...past the beginner limits', s.flights === 25 && s.air === 3 * 3600 && !P.run('SW.career.guided()'), s);
+    check(
+      '...and no cards stacked',
+      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'sport3'].includes(k)),
+      P.run('SW.career.cards()')
+    );
   },
 
   // The Falcon you are given once the school's flights are behind you

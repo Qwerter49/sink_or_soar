@@ -83,9 +83,9 @@ SW.careerUi = (() => {
           C.readCard('greatDay');
           fly();
         },
-        rated(h3) {
+        rated(soaring) {
           C.readCard('greatDay');
-          C.skipSchool(h3);
+          C.skipSchool(soaring);
           fly();
         }
       });
