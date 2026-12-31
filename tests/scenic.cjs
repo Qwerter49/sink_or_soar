@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
 
 /* Runs in the page: steps the flight by hand. step(): one picture's worth of flight and of the mode. run(secs, until): many.
    playLeg(max, sights): the leg under way, hands off, by the place the game looks at first, or (sights) by way of a cloud over a sight
-   that has not been seen yet where one is in reach; returns what happened. */
+   that has not been seen yet where one is in reach (sights a sight's key: by that sight's cloud first); returns what happened. */
 function bot() {
   const N = SW.scenic;
   let T = 100;
@@ -64,7 +64,8 @@ function bot() {
           out.looks.push({ sight: looked.sight.key, over: Math.round(S.pos.y - looked.place.y), camera: N.view.looking() });
         }
         if (N.phase === 'plan' && leg.t > 1) {
-          const sight = sights && leg.targets.find(o => o.ok && o.sight && o.sight.seen !== N.trip);
+          const fresh = o => o.ok && o.sight && o.sight.seen !== N.trip,
+            sight = sights && (leg.targets.find(o => fresh(o) && o.sight.key === sights) || leg.targets.find(fresh));
           if (sight) N.rules.aimAt(sight);
           out.picks.push(leg.aim ? leg.aim.name : 'nothing');
           if (!N.rules.go()) break;
@@ -174,8 +175,8 @@ const ok = (name, good, more = '') => {
     // The whole day, hands off
     let onFields = 0;
     for (let i = 0; i < legs; i++) {
-      // (the second and the last leg by way of their sights, the others the plain way)
-      const o = JSON.parse(await ev(`JSON.stringify(__bot.playLeg(700, ${i === 1 || i === legs - 1}))`));
+      // (the second and the last leg by way of their sights, the last by the chapel's cloud first; the others the plain way)
+      const o = JSON.parse(await ev(`JSON.stringify(__bot.playLeg(700, ${i === 1 ? 'true' : i === legs - 1 ? "'chapel'" : 'false'}))`));
       const good = !!o.note && !o.lifts;
       if (i === 1) {
         const look = o.looks[0];
@@ -185,6 +186,12 @@ const ok = (name, good, more = '') => {
           look ? `${look.sight}, ${look.over} m over it` : 'no close look'
         );
       }
+      if (i === legs - 1)
+        ok(
+          'a glide too short to come down on still gets its close look (the chapel, on the last leg)',
+          o.looks.some(l => l.sight === 'chapel'),
+          o.looks.map(l => `${l.sight}, ${l.over} m over it`).join('; ') || 'no close look'
+        );
       if (good) onFields++;
       ok(
         `leg ${o.n} ends on its field, hands off`,
