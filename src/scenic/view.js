@@ -30,8 +30,9 @@
     yaw = 0; // rad, + to the right of -z: where the look around looks
   const CLEAR = 30; // m: the camera stays this high over the ground
   const NEAR = 74, // m from the middle of the circle: where the camera stands while the glider circles up
-    LOOK_R = 46, // m from a sight: where it stands for a close look...
-    LOOK_BY = { camp: 30, chapel: 38, tower: 40 }; // ...and from the smaller kinds
+    LOOK_AT = [54, 17], // [m from a sight, m over the ground]: where it is for a close look: a low look from the air. (The ground is
+    // drawn in rings of detail round the glider, which is far off then; from down on the ground their seams would show from the side.)
+    LOOK_BY = { camp: [25, 10], chapel: [40, 14], tower: [46, 16] }; // ...and nearer for the smaller kinds
   const BACK = 92, // m behind the middle of the circle: where the look around stands, near enough for the glider to pass close by...
     UP = 14, // ...and this many m above it, so that the wing is seen from above against the land
     DOWN = 0.2; // how far below level it looks (the tangent of the angle)
@@ -100,13 +101,13 @@
     yaw = bearing(leg.field.x, leg.field.z, t.x, t.z); // (the look around at the top goes on from this view)
     return true;
   }
-  /* A close look at a sight (rules.js: leg.look = { sight, t, place, air }): the camera stands near it, low, on the side away from the
-     glider, and drifts round it slowly; the glider comes over in the sky behind. A sight in the air (the balloon) is looked at from beside
+  /* A close look at a sight (rules.js: leg.look = { sight, t, place, air }): the camera is near it, some m over the ground (LOOK_AT), on the side away from
+     the glider, and drifts round it slowly; the glider comes over in the sky behind. A sight in the air (the balloon) is looked at from beside
      it. Where trees stand in the way the camera goes round to a clear side. */
   function closeLook(leg) {
     const L = leg.look,
       p = L.place,
-      r = L.air ? 58 : LOOK_BY[L.sight.kind] || LOOK_R;
+      [r, up] = L.air ? [58, 14] : LOOK_BY[L.sight.kind] || LOOK_AT;
     if (L.a === undefined) {
       const away = Math.atan2(p.x - S.pos.x, p.z - S.pos.z);
       L.a = away;
@@ -114,15 +115,15 @@
         for (const by of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) {
           const x = p.x + Math.sin(away + by) * r,
             z = p.z + Math.cos(away + by) * r;
-          if (E.treeClear(a.set(x, E.groundAt(x, z) + 6, z)) < 6) continue;
+          if (E.treeClear(a.set(x, E.groundAt(x, z) + up, z)) < 6) continue;
           L.a = away + by;
           break;
         }
     }
     const turn = L.a + 0.05 * L.t;
     at.set(p.x + Math.sin(turn) * r, 0, p.z + Math.cos(turn) * r);
-    at.y = L.air ? p.y + 14 : Math.max(p.y + 6, over(at.x, at.z, 3));
-    look.set(p.x, p.y + (L.air ? 12 : L.sight.kind === 'tower' ? 11 : 7), p.z);
+    at.y = L.air ? p.y + up : Math.max(p.y + up, over(at.x, at.z, up - 3));
+    look.set(p.x, p.y + (L.air ? 12 : L.sight.kind === 'tower' ? 10 : 4), p.z);
   }
   // After the touchdown: beside and behind the pilot, looking toward the spot; it drifts round slowly.
   function down(leg) {

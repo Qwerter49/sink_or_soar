@@ -23,6 +23,11 @@ body.scenic #pauseMenu #btnEnd {
   display: none;
 }
 
+/* While the game's own pause menu is open, the mode's layer is put away: its marks and panels would lie over the menu. */
+body:has(#pauseMenu:not([hidden])) #scenic {
+  visibility: hidden;
+}
+
 #scenic {
   position: fixed;
   inset: 0;
@@ -691,6 +696,17 @@ body.scenic #pauseMenu #btnEnd {
 #scenic .sShots img:hover {
   transform: scale(1.12);
 }
+/* the leg's prints on its landing card */
+#scenicArrive .sShots {
+  margin: 6px 0 2px;
+  gap: 9px;
+}
+#scenicArrive .sShots img {
+  height: clamp(46px, 8.5vh, 76px);
+}
+#scenicArrive .sShots[hidden] {
+  display: none;
+}
 /* a print held up large over the journal; a tap anywhere puts it back */
 #scenicBig {
   position: absolute;
@@ -907,6 +923,9 @@ body.scenic #pauseMenu #btnEnd {
   #scenic .sShots img {
     height: 25px;
     border-width: 2px;
+  }
+  #scenicArrive .sShots img {
+    height: 34px;
   }
   #scenicJournal .sStamps {
     display: none;
