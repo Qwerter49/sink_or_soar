@@ -160,6 +160,7 @@
     <section class="mpage" id="rackHome" data-page="home">
       <div class="rackView">
         <div class="rackTop">
+          <button id="btnWhatsNew" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg><span>What’s new</span></button>
           <button id="btnSound" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Sound</button>
           <button id="btnSettings" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4v4h4V4zM6 10v4h4v-4zm8 6v4h4v-4z"/></svg><span>SETTINGS</span></button>
         </div>
@@ -333,6 +334,16 @@
     <span class="eyebrow">HOW TO FLY</span>
     <div id="howtoBody"></div>
     <div class="row"><button class="btn" id="btnHowtoBack">BACK</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="whatsNew" hidden>
+  <div class="card" role="dialog" aria-labelledby="whatsNewTitle">
+    <span class="eyebrow">THE NEW UPDATE</span>
+    <h2 id="whatsNewTitle">What’s new</h2>
+    <ul id="whatsNewList"></ul>
+    <div class="row"><button class="btn" id="btnWhatsNewOk">LET’S FLY</button></div>
+    <a id="whatsNewAll" href="https://github.com/Qwerter49/sink_or_soar/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Every change</a>
   </div>
 </div>
 
@@ -729,6 +740,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/weather-report.js"></script>
 <script src="src/ui/howto.js"></script>
 <script src="src/ui/controls-card.js"></script>
+<script src="src/ui/whats-new.js"></script>
 <script src="src/ui/graphics-settings.js"></script>
 <script src="src/dev/dev-tools.js"></script>
 <script src="src/dev/dev-screen.js"></script>

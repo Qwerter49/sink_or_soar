@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 771: after an update, a WHAT’S NEW card shows the highlights on one page: the Swiss Alps, Golden Hour, the van, the Tour, aerotow, new wings and the real cliffs. It comes once, only if you have played before, and What’s new at the top of the menu opens it again.
 - DEV Build 770 (DEV only): your first flight in the Swiss Alps is guided. Off each of the four launches, the first time, what Lena drew on her board stands in the air as task points, one after another: a post with its name, the pointer on your screen, and a line that says what to do. Land in one of the fields and they are done. Your van now stands by the set-up area at all four launches, and you set up your glider before you fly: TO THE RAMP with it still in the bag says so (that goes for Lookout and Henson’s Gap too; SKIP SET-UP is still there). (SOS-217)
 - DEV Build 769: career mode, a third answer when Dusty asks about your rating: MY RATING IS H3. Pick a Sport 3 or a Gecko, and you get a used one free, with a sail drawn by chance and no upgrades, along with all your gear (pod, full face helmet, parachute, vario and warm clothes). You start with 25 flights and 3 hours in your log, so there are no limits on wind or hour and nobody flies for you.
 - DEV Build 768: the credits on the main menu name all the map data: ESA WorldCover for the woods and fields, and swisstopo for the Swiss Alps.

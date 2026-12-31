@@ -68,6 +68,8 @@ jobs:
         run: node tests/daily.cjs
       - name: Wingman Weekend (what a flight is worth, three days against ten pilots who launch with you, the tasks, the trophies)
         run: node tests/wingman.cjs
+      - name: What's new (the release card, once, for players who have played before)
+        run: node tests/whats-new.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
       - name: Music transitions, pause and sound mix

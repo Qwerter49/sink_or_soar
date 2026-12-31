@@ -1312,6 +1312,19 @@
       run: () => SW.careerUi.page('name', SW.careerUi.close, true)
     },
     {
+      id: 'whats-new',
+      group: 'must',
+      order: 5,
+      mins: 1,
+      phone: true,
+      chose: 'The six highlights and their words; it shows once, only to somebody who has played before, and WHAT’S NEW on the menu opens it again.',
+      builds: 'Build 771',
+      title: 'The WHAT’S NEW card',
+      do: 'Read the card, tap LET’S FLY, then tap What’s new at the top of the menu.',
+      look: 'Six short highlights on one page, nothing to scroll, on the phone and the computer. This is what returning players get with the release.',
+      run: () => SW.whatsNew.show()
+    },
+    {
       id: 'modes-recorded',
       group: 'world',
       order: 80,

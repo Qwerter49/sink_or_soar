@@ -48,6 +48,7 @@
     "lessons": "node tests/lessons.cjs && node tests/lessons.cjs falcon",
     "tilt-lessons": "node tests/tilt-lessons.cjs",
     "controls-card": "node tests/controls-card.cjs",
+    "whats-new": "node tests/whats-new.cjs",
     "barrels": "node tests/barrels.cjs",
     "mountain-guide": "node tests/mountain-guide.cjs",
     "sound-mix": "node tests/sound-mix.cjs",
