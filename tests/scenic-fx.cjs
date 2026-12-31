@@ -108,6 +108,18 @@ N.phase = 'fly';
 emit('phase', { from: 'plan', to: 'fly' });
 emit('go', { target: N.leg.target });
 frames(30);
+// the long middle of a glide: hawks come up beside the glider, and fall away again near the place it flies to
+N.leg.t = 30;
+frames(900);
+check('hawks come up beside the glider on the long middle of a glide', P.lift.company().length > 0 && P.lift.company().every(n => n > 0.9));
+sandbox.S.pos.set(1300, 400, -200);
+frames(900);
+check(
+  'and they fall away again near the place it flies to',
+  P.lift.company().every(n => n < 0.05)
+);
+sandbox.S.pos.set(0, 400, 0);
+N.leg.t = 0;
 N.phase = 'climb';
 emit('climbStart', { thermal: N.air.thermals[0] });
 frames(30);

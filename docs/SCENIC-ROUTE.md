@@ -141,6 +141,11 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   The way from the town cloud to the chapel's cloud on the last leg is too short to come down on: the Falcon is still 258 m over the
   ground there, over the 210 m under which a sight is seen, so until this rule the chapel was promised on the plan and never found
   hands off. Found by a test flight of leg 6 by way of the chapel; the earlier flights had all taken the tower's cloud.
+- The long middle of a glide has company (after the third round of simulated players: the glides still felt long and empty): a hawk
+  comes up beside the glider and holds a place ahead of the wingtip and 12 m below it, a second one joins later, and both fall away
+  380 m before the place flown to. Below, because the camera behind the glider then looks down on the bird's back; level with the eye
+  a flat bird is a thin line. A line of text names the first one once a day. Nothing to press. `src/scenic/fx/birds.js` (COMPANY),
+  `fx/stage.js` (tune.company). Phones and low graphics get one hawk.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
 - Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
 - What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
