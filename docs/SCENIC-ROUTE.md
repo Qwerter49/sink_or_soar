@@ -129,6 +129,8 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   day under way, GO ON FROM LEG n is the first screen's main button. The mode's layer is put away while the game's pause menu is open.
 - A field's windsock stands beyond the spot and to the right of the way in from the leg's first cloud, on a 14 m pole: ahead of the
   pilot all the way down.
+- The glider is set down level: the game's landing animation (sim/landing.js) holds the nose some 13 degrees up over that, and its
+  clock is kept up with the mode's own (rules.js, phase `down`), because it goes by the pictures drawn.
 - The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
   put where the way in passes clear of it.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
@@ -149,12 +151,17 @@ No real graphics card, phone or controller here: frame rates, touch feel and the
 On Jay's card the lead flew leg 1 to the landing on Ultra (at 0e1cfef). Not seen on a real card: the later legs, the close looks, the
 faster time on long glides. The faster time is the autopilot's sim speed (`glide.start()` in flight.js returns the most it may ask
 for; it returned 1 until 863d3cd, so nothing sped up): it was measured by stepping the game's own `flyStep`, which the frame loop
-calls; the frame loop itself draws about one picture a second here, too slow to time a glide.
+calls (the glide to the barn's cloud: 67 s of real time instead of 117 s). With the frame loop itself, which draws about one picture a
+second here, leg 1 showed the speed ramp from 1.00 up to 2.00 on the glide and back to 1.00 about 500 m before the field.
+
+The pond: the map's pond at Lookout is paint on the ground, and Ultra draws that ground as mud within the detail rings round the
+glider, so from close the dock stands on a bank of mud by blue paint. The effects' own water (`water: false` taken off the sight) was
+tried there and looks like a pale plastic disc on Ultra, so it stayed off. A good pond needs real water in the map.
 
 ## What the simulated players said
 
 Six personas played by Claude (the playtest thread), no sound. Round 1 (1f0d667): relaxing 8 of 10, choosing 3 to 5, play again 3 to 5;
 everyone stopped after 2 or 3 legs. After the trade-offs and close looks (d123d76; golf fan, pilot, non-gamer): choosing 7, 7, 5,
 relaxing 9, 9, 8, play again 6, 6, 6; the close look at the red barn was the best moment for all three. Still open from them: the
-sights are plain from close (boxes, a flat pond), the pretty way costs little, heights in feet mean nothing to a non-gamer, and the
+the pond is plain from close (the barn got boards, a cupola, hay bales and a tractor in 0126fba), the pretty way costs little, heights in feet mean nothing to a non-gamer, and the
 whole journal is only shown at the end of the day.
