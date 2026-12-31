@@ -97,6 +97,7 @@
   <h2 id="scenicArriveName"></h2>
   <p class="sMeta" id="scenicArriveHow"></p>
   <p class="sLine" id="scenicArriveSaw"></p>
+  <div class="sShots" id="scenicArriveShots" hidden></div>
   <button class="sGo" id="scenicOn">THE NEXT LEG</button>
 </div>
 <div class="sCard sWide" id="scenicJournal" hidden>
@@ -157,13 +158,17 @@
       if (typeof typing === 'function' && typing(e)) return;
       N.album.snap();
     });
-    // a tap on a picture in the journal holds it up large, with what it shows written under it; a tap anywhere puts it back
-    el.notes.addEventListener('click', e => {
+    // a tap on a picture in the journal or on a landing's card holds it up large, with what it shows written under it; a tap anywhere
+    // puts it back
+    const hold = e => {
       if (e.target.tagName !== 'IMG') return;
+      e.stopPropagation();
       el.bigImg.src = e.target.src;
       el.bigText.textContent = cap(e.target.alt);
       show('big', true);
-    });
+    };
+    el.notes.addEventListener('click', hold);
+    el.arriveShots.addEventListener('click', hold);
     el.big.addEventListener('click', e => {
       e.stopPropagation();
       show('big', false);
@@ -425,6 +430,13 @@
     set('arriveHow', parts.join(' · '));
     set('arriveSaw', n.sights.length ? `On the way: ${n.sights.join(', ')}.` : '');
     set('on', leg.n < leg.of ? 'THE NEXT LEG' : 'THE JOURNAL');
+    drawArriveShots();
+  }
+  // The leg's pictures on its landing card, as they will lie in the journal (the landing's own picture comes a moment after the card)
+  function drawArriveShots() {
+    const shots = N.album && N.trip ? N.album.of(N.trip.i) : [];
+    el.arriveShots.innerHTML = shots.map(p => `<img src="${p.url}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');
+    show('arriveShots', shots.length > 0);
   }
   function drawJournal() {
     const T = N.trip,
@@ -481,6 +493,10 @@
     show('goOn', !!under);
     if (under) set('goOn', `GO ON FROM LEG ${under.i + 1}`);
     set('play', under ? 'A NEW DAY' : 'SET OUT');
+    // with a day under way, going on with it is the main button and comes first; a new day is the quiet one
+    el.goOn.classList.toggle('sGhost', !under);
+    el.goOn.style.order = under ? '-1' : '';
+    el.play.classList.toggle('sGhost', !!under);
   }
   function onPhase({ to }) {
     if (!build()) return;
@@ -608,7 +624,9 @@
   }
   // A picture was taken (scenic/album.js): the player's own gets a blink of the screen and a word.
   function onPhoto({ own }) {
-    if (!own || !build()) return;
+    if (!build()) return;
+    if (N.phase === 'arrive') drawArriveShots();
+    if (!own) return;
     el.flash.classList.remove('sOn');
     void el.flash.offsetWidth; // (so that the blink starts anew)
     el.flash.classList.add('sOn');

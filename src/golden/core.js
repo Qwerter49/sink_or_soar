@@ -91,7 +91,7 @@
     // The gliders fly faster here than they really do. top: m/s; trim: the share of it flown hands off; sink: x the real sink at the matching
     // speed; turn: x the real rate of turn; roll: x the real roll rate; bank: the most degrees of bank the bar gives.
     tune: {
-      top: { falcon: 36, malibu: 36, sport: 40, gecko: 44, rx: 48, t3: 52, alpha: 32 },
+      top: { falcon: 36, malibu: 36, sport: 42, gecko: 45, rx: 48, t3: 52, alpha: 32 },
       trim: 0.62,
       sink: 0.85,
       turn: 0.55,
@@ -318,6 +318,7 @@
     stageGot: 0, // lights taken since the last camp, a ring as three: what the next camp's pay goes by
     bestS: 0, // m: how far the best run on this course came before this one (the mark to beat), and whether this run is past it
     beat: false,
+    bestSaid: false, // the mark to beat was pointed out
     bumpT: -99, // the run's time at the last bump, and how many there were in a row
     bumps: 0,
     crashes: 0, // hits that cost daylight: each costs more than the last

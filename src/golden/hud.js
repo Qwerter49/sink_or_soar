@@ -192,6 +192,9 @@
       later.push(['← → STEER · ↑ CLIMB · ↓ DIVE FOR SPEED', 'info', 3.4]);
       seen.keys = (seen.keys || 0) + 1;
     }
+    // the course's next star, as the run's goal
+    const star = GH.starsOf(C.key).find(s => !s.got);
+    if (star) later.push(['★ NEXT STAR: ' + star.name.toUpperCase(), 'good', 3]);
   });
   GH.on('frame', e => {
     if (GH.phase === 'run' || GH.phase === 'ending') drawHud(e.dt);

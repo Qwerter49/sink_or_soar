@@ -209,6 +209,12 @@
       if (run.s < dive.s + 60) GH.toast('DIVE LINE · ' + (SW.PHONE ? 'NOSE DOWN' : '↓') + ' FOR SPEED', 'info', 2.6);
     }
 
+    // the mark of the best run so far comes up
+    if (!run.bestSaid && !run.beat && run.bestS > 900 && run.s > run.bestS - 520 && run.s < run.bestS - 150) {
+      run.bestSaid = true;
+      GH.toast('YOUR BEST: THE ROSE LIGHT AHEAD', 'info', 2.8);
+    }
+
     // past the mark of the best run so far
     if (!run.beat && run.bestS > 400 && run.s > run.bestS && run.bestS < C.len - 60) {
       run.beat = true;

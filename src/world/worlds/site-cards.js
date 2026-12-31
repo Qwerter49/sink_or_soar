@@ -39,8 +39,8 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-fine-data.js": 1741101,
   "src/world/worlds/jungfrau-air.js": 9080,
   "src/world/worlds/jungfrau-thermals.js": 10528,
-  "src/world/worlds/jungfrau-rock.js": 19925,
-  "src/world/worlds/jungfrau.js": 25555
+  "src/world/worlds/jungfrau-rock.js": 20158,
+  "src/world/worlds/jungfrau.js": 26311
 };
 Object.assign(SW.worlds, {
   lookout: {

@@ -18,6 +18,8 @@ const VIEWS = {
   monk: [-3960, 1215, 4900, -3760, 1300, 5300, 75], // the other side: along the wall under the Black Monk, from 100 m out
   deck: [-4700, 1700, 3300, -4930, 1622, 3464, 50], // the launch deck from the air
   ramp: [-4850, 1640, 3400, -4930, 1618, 3464, 60], // and from 100 m off, a little above it
+  lip: [-4800, 1660, 3560, -4960, 1600, 3440, 60], // the wall's lip at the launch from ahead: where the rock meets the meadow
+  crags: [-4740, 1893, 3300, -5100, 1500, 2700, 65], // from over the launch, north-west onto the woods and crags above the wall
   valley: [-4000, 1700, -3200, -4300, 900, 4500, 55], // up the Lauterbrunnen valley from over the village
   wall: [-3700, 1150, 2700, -4900, 1350, 3700, 60], // the wall under Mürren from over the valley floor
   jungfrau: [-5200, 1750, 3300, 200, 3300, 5900, 50], // the Jungfrau from Mürren

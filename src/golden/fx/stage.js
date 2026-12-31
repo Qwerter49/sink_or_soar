@@ -59,7 +59,7 @@
       motes: FX.motes(o),
       fireworks: FX.fireworks(o),
       next: FX.pillar({ radius: 1.1, height: 46, color: FX.COLORS.gold, minPx: 2.5, nearFade: false }), // the beam through the next light
-      best: FX.pillar({ radius: 2.6, height: 170, color: new THREE.Color(1.0, 0.36, 0.55), minPx: 3 }), // the mark to beat (below)
+      best: FX.pillar({ radius: 5, height: 260, color: new THREE.Color(1.0, 0.36, 0.55), minPx: 6 }), // the mark to beat (below)
       beacon: null
     };
     for (const m of [P.next, P.best]) {
@@ -318,7 +318,7 @@
     if (P.best.visible) {
       C.at(s, _at);
       P.best.position.set(_at.x + _at.nx * 45, _at.y - 50, _at.z + _at.nz * 45);
-      P.best.power = 3.2;
+      P.best.power = 4;
     }
   });
   GH.on(

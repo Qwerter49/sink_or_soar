@@ -100,8 +100,18 @@
     );
   /* The woods at (x, z), 0 none .. 1 solid, with an edge some 30 m wide that wanders: the grid's share from five points SOFT m apart
      and a noise on it. (The grid's own edges are steps of 20 m, and the engine paints the ground with a colour every 10 m or coarser:
-     with a sharp edge the woods are jagged dark patches on the meadows.) No woods on the walls. */
-  const SOFT = 16;
+     with a sharp edge the woods are jagged dark patches on the meadows.) No woods on the walls, and none within RIM.d m of a wall's rim
+     or foot: the engine's sheet of treetops (world/canopy.js) has cells of up to 25 m, and one with a corner in the woods and the next
+     down the wall hangs over the rock as a green curtain. */
+  const SOFT = 16,
+    RIM = { d: 40, keeps: 34, none: 48 }, // m: woods as they are while the ground d m away is no more than `keeps` higher or lower; none from `none`
+    AROUND = [1, 0, 0.7, 0.7, 0, 1, -0.7, 0.7, -1, 0, -0.7, -0.7, 0, -1, 0.7, -0.7];
+  const step = (x, z) => {
+    const y = height(x, z);
+    let most = 0;
+    for (let i = 0; i < 16; i += 2) most = Math.max(most, Math.abs(height(x + AROUND[i] * RIM.d, z + AROUND[i + 1] * RIM.d) - y));
+    return most;
+  };
   const woods = (x, z) => {
     const s =
       0.36 * share(KIND.woods, x, z) +
@@ -109,7 +119,10 @@
         (share(KIND.woods, x + SOFT, z) + share(KIND.woods, x - SOFT, z) + share(KIND.woods, x, z + SOFT) + share(KIND.woods, x, z - SOFT));
     if (s <= 0.03) return 0;
     return (
-      clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) * cleared(x, z) * smooth(0.5, 0.7, flatness(x, z, 15))
+      clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) *
+      cleared(x, z) *
+      smooth(0.5, 0.7, flatness(x, z, 15)) *
+      smooth(RIM.none, RIM.keeps, step(x, z))
     );
   };
   // For the engine's sheet of treetops and the dark it paints under it (world/canopy.js, engine-world.js): both go from nothing at 0.3 to

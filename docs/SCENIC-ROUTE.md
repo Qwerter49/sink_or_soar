@@ -29,7 +29,7 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
 - Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
 - The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a balloon, a camp, a chapel, a tower) are
   found only from close and low (`cfg.sight`), which is what the small clouds over them are for. When the glider that flies itself comes
-  to one, the camera leaves it for a **close look** at the sight (6.5 s; a hand on the bar ends it), and the sight goes in the
+  to one, the camera leaves it for a **close look** at the sight, a low look from the air (6.5 s; a hand on the bar ends it), and the sight goes in the
   **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found, and show as a row of
   stamps on the first screen and in the journal; the ones still out there are empty rings. The leg's line at the top counts them.
 - The journal keeps **pictures** of the day beside each leg's note: the mode takes one by itself at each close look and after each
@@ -122,6 +122,10 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   forest"): the clouds were made to differ, sights are found only from close with the camera going to them, the long middle of a glide
   runs at twice the speed, and the way that needs no thought (the field, or the cloud that reaches it) is the one looked at first. The
   trade is about what one would like to see, never a punishment or a clock.
+- The close look is from 10 to 17 m up, not from the ground: the ground is drawn in rings of detail round the glider, which is some
+  hundred m away then, and from down on the ground by the sight the rings' seams showed on Ultra as dark flat patches and a striped strip.
+- A landing's card shows the leg's pictures as they will lie in the journal (the second round of testers could not find theirs). With a
+  day under way, GO ON FROM LEG n is the first screen's main button. The mode's layer is put away while the game's pause menu is open.
 - The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
   put where the way in passes clear of it.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.

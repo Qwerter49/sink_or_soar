@@ -3,9 +3,9 @@
    colour at each corner and a grain that is laid on from above and so runs down the wall in streaks: close up a wall is a smooth slab.
    This lays a second skin on the steep rock round the camera: every steep cell of the ground's grid again, with the ground's own colours,
    and on it a picture of limestone that is laid on the face itself: beds lying level with a ledge's shadow under each, cracks, the
-   streaks of running water (rockPicture()). Where the ground is not rock or not steep (grass, snow, ledges) the picture fades out, so
-   the skin has no edge to see. That is for the plain graphics levels, Low and High. Ultra and Max paint the ground their own way
-   (render/ultra/ground.js), close up too, and the skin would stand out on it: there it is not made.
+   streaks of running water (rockPicture()). Where the ground is not rock or not steep (grass, snow, ledges) the skin fades to clear
+   and the ground itself shows, so the skin has no edge to see. That is for the plain graphics levels, Low and High. Ultra and Max paint
+   the ground their own way (render/ultra/ground.js), close up too, and the skin would stand out on it: there it is not made.
 
    The skin is the engine's own triangles, each corner OUT m in front of the ground, so the ground never shows through it. That holds where the
    ground is drawn at its finest, which is why the skin reaches only REACH m from the camera (the tiles of world/terrain-tiles.js are at
@@ -161,6 +161,8 @@
     const m = new THREE.MeshLambertMaterial({
       vertexColors: true,
       map: look.tex,
+      transparent: true, // (clear where no rock shows: `rock` below)
+      depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -2
@@ -179,7 +181,8 @@
           `float rockEast = vRockUp.x * vRockUp.x, rockSouth = vRockUp.z * vRockUp.z;
   vec2 rockSize = vec2(${LOOK.wide.toFixed(1)}, ${LOOK.tall.toFixed(1)});
   vec3 rockLook = (texture2D(map, vRockAt.zy / rockSize).rgb * rockEast + texture2D(map, vRockAt.xy / rockSize).rgb * rockSouth) / (rockEast + rockSouth + 1e-5);
-  diffuseColor.rgb *= mix(vec3(${look.plain.toFixed(4)}), rockLook, vRock);`
+  diffuseColor.rgb *= rockLook;
+  diffuseColor.a *= vRock;`
         );
     };
     m.customProgramCacheKey = () => 'jungfrau-rock';
@@ -320,6 +323,7 @@
       geo.setAttribute('rock', new THREE.Float32BufferAttribute(to.rock, 1));
       const mesh = new THREE.Mesh(geo, material);
       mesh.matrixAutoUpdate = false;
+      mesh.renderOrder = -1; // before the clouds and all else that is see-through: the skin lies on the ground, behind them
       stats.triangles += to.rock.length / 3;
       return { mesh: api.add(mesh, false, true), yMin, yMax };
     }

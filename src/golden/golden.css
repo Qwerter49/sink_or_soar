@@ -713,7 +713,7 @@ body.golden-busy .gh-t-busy {
   justify-content: center;
   gap: 6px 22px;
   margin-bottom: 16px;
-  font: 700 17px/1.2 var(--gh-font);
+  font: 700 21px/1.2 var(--gh-font);
   letter-spacing: 0.04em;
 }
 .gh-r-goals span {
