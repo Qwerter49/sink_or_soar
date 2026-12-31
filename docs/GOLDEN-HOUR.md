@@ -2,7 +2,7 @@
 
 A new game mode, built on the night of 31 December 2026. It is an arcade game of its own inside the simulator: **you start in the air late
 in the afternoon and race the sunset along the whole mountain.** This file is the design and the contract between the files of the mode.
-On `dev` it is the GOLDEN HOUR tile on the home page, behind `SW_FEATURES.golden` (docs/DEV-ONLY.md). Its try-out builds 690.1 to 690.94
+On `dev` it is on the GOLDEN HOUR tab of the home page, behind `SW_FEATURES.golden` (docs/DEV-ONLY.md). Its try-out builds 690.1 to 690.94
 were on the try-out page, where its start screen came before the menu; that front door is a switch of its own now,
 `SW_FEATURES.goldenFront` (`boot.js`), which `dev` does not set.
 
@@ -59,7 +59,7 @@ A whole run is 6 to 8 minutes. The first camp is under a minute away.
 - **Courses** in the order of the start screen: The Long Ridge (Lookout), The Lauterbrunnen Wall (`courses/murren.js`, on the Jungfrau
   map, needs `SW_FEATURES.jungfrau`), then the courses thread's five. `tests/golden-courses.cjs` flies them all with the bot.
 - **Ways between the modes**: the Golden Hour start screen has "Classic Sink or Soar" and "Scenic Route"; the home page of the classic
-  game has a GOLDEN HOUR tile and a SCENIC ROUTE tile (slim on a phone, so the page does not scroll).
+  game has a GOLDEN HOUR tab. Scenic Route is on the DEV screen.
 
 ## Files
 
@@ -75,7 +75,7 @@ no modules, no build step. Everything hangs on **`SW.golden`** (short `GH` insid
 | `rules.js` | lead | Daylight, collecting, flow, camps, the finish, the result |
 | `sky.js` | lead | The sun follows the daylight left; the mode's clouds over the thermals; the sunset |
 | `hud.js`, `golden.css` | lead | HUD, title, results, glider and course pick, phone layout |
-| `boot.js` | lead | The tile on the home page and, with `SW_FEATURES.goldenFront`, the front door; start, restart, back to the classic game |
+| `boot.js` | lead | The tab on the home page and, with `SW_FEATURES.goldenFront`, the front door; start, restart, back to the classic game |
 | `fx/*.js` | effects thread | Everything drawn in the 3D world for the mode (see below) |
 | `courses/*.js` | courses thread | More courses: each file calls `SW.golden.addCourse({...})` |
 | `src/audio/golden-sound.js` | sound thread | `SW.goldenSound`: the mode's sounds and music |

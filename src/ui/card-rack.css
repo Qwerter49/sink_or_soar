@@ -209,6 +209,9 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   gap: 1.85vw;
   padding: clamp(18px, 5vh, 50px) 3.6vw 0.5em;
 }
+#rackHome .rackModes[hidden] {
+  display: none;
+}
 #rackHome .rackTile {
   width: 100%;
   height: 100%;
@@ -344,7 +347,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  #rackHome #cardSim .rackTile:hover {
+  #rackHome .rackModes .rackTile:hover {
     transform: translateY(-5%) rotate(-1deg);
     background: #fff6df;
   }
@@ -359,7 +362,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
     background: #ae382c;
   }
 }
-#rackHome #cardSim .rackTile:active,
+#rackHome .rackModes .rackTile:active,
 #rackHome button:active {
   transform: translate(2px, 2px);
   box-shadow: none;

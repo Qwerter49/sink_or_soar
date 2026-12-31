@@ -23,16 +23,17 @@
   // days, price ($ to enter), prize ($ for the first three), weight (of its Tour points)
   // sites: the first of them that there is (the DEV switch of its map is on). The big ones are away: their price has the trip in it
   const stop = (name, sites, days, price, prize, weight) => ({ name, sites, days, price, prize, weight });
+  const SWAMP = SW.FEAT.florida ? 'Green Swamp Open' : 'Three Day Open'; // (no Florida names where its map is off: it is flown at Henson's)
   // Short seasons (the owner's wish): an average player finishes the sport one before moving up, in about 6 hours of play, and the open one in about 8
   const STOPS = {
     sport: [
       stop('Season Opener', ['lookout'], 1, 50, [300, 150, 75], 1), // (cheap and short: a way in for everybody)
       stop('Two Day Sprint', ['hensons'], 2, 150, [500, 250, 125], 1.25),
-      stop('Green Swamp Open', ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2)
+      stop(SWAMP, ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2)
     ],
     open: [
       stop('One Day Shootout', ['hensons'], 1, 100, [300, 150, 75], 1),
-      stop('Green Swamp Open', ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2),
+      stop(SWAMP, ['paradise', 'hensons'], 3, 350, [1400, 700, 350], 2),
       stop('Tour Final', ['lookout'], 7, 600, [2500, 1250, 600], 3)
     ]
   };

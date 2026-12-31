@@ -277,13 +277,23 @@
         )
     },
     {
+      id: 'menu-tabs',
+      builds: 'Build 754',
+      title: 'Main menu: Golden Hour on its own tab',
+      do: 'GO shows the main menu. Look at the first tab, press GOLDEN HOUR, then FLY again. Scenic Route is now only on the DEV screen (SETTINGS, DEV). Try the phone too, upright and sideways.',
+      look: 'Do the cards leave enough of the picture free? Is Golden Hour easy to find?',
+      chose: 'The two tabs are called FLY and GOLDEN HOUR, and the menu always opens on FLY after a reload.',
+      phone: true,
+      run: () => {}
+    },
+    {
       id: 'golden',
       group: 'world',
       order: 20,
       mins: 10,
       builds: 'Build 725',
       title: 'Golden Hour',
-      do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is the GOLDEN HOUR tile on the home page. What you win here is not kept.',
+      do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is on the home page’s GOLDEN HOUR tab. What you win here is not kept.',
       look: 'Is a run fun, is it clear what to do, and do you want another go?',
       run: () => later(() => SW.golden.open())
     },
@@ -294,7 +304,7 @@
       mins: 10,
       builds: 'Build 725',
       title: 'Scenic Route',
-      do: 'GO opens its first screen. Press SET OUT. Outside this test it is the SCENIC ROUTE tile on the home page. What you find here is not kept.',
+      do: 'GO opens its first screen. Press SET OUT. Outside this test it is the SCENIC ROUTE button on the DEV screen. What you find here is not kept.',
       look: 'Is it calm and relaxing: time to plan, a view worth looking at, no rushed button presses?',
       run: () => later(() => SW.scenic.boot.open())
     },
@@ -1296,7 +1306,7 @@
       mins: 5,
       builds: 'Build 727',
       title: 'Golden Hour and Scenic Route are recorded',
-      do: 'Press STOP to leave the run. On the menu, fly one GOLDEN HOUR run and one leg of SCENIC ROUTE from their tiles. Then open the players page and press "Show them too".',
+      do: 'Press STOP to leave the run. On the menu, fly one GOLDEN HOUR run (its tab) and one leg of SCENIC ROUTE (the DEV screen). Then open the players page and press "Show them too".',
       look: 'Both show under your name with the course, the time in the air and how it ended. Flights started from this test list are not sent.',
       run: () => {}
     }

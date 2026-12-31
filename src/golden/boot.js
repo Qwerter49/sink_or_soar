@@ -1,5 +1,5 @@
 /* Golden Hour: the door. Opens the mode, starts and restarts runs, and hands the game back to the classic simulator.
-     SW.golden.open()                  the mode's start screen (from its tile on the home page; the page's front door with SW.FEAT.goldenFront)
+     SW.golden.open()                  the mode's start screen (from its tile on the home page's second tab; the page's front door with SW.FEAT.goldenFront)
      SW.golden.start(course, glider)   fly: builds the world if it is not built, then starts a run in the air
      SW.golden.restart()               the same course and glider again
      SW.golden.close()                 back to the classic menu, with the classic picks (site, glider, mode, wind) as they were
@@ -166,26 +166,53 @@
     on('runEnd', e => snd.result(e.reason));
   }
 
-  /* ---------- The tile on the classic home page ---------- */
-  // The way back to the mode for a player who went to the classic game.
-  function tile() {
-    const rack = $('cardSim');
-    if (!rack || !rack.append || $('btnGolden')) return;
-    const b = document.createElement('button');
-    b.id = 'btnGolden';
-    b.className = 'rackTile';
-    b.innerHTML = '<span class="rackPrint"></span><span class="flyT">GOLDEN HOUR</span><span class="opt-s">Race the sunset</span>';
-    b.addEventListener('click', () => {
+  /* ---------- The tab on the classic home page ---------- */
+  // The way back to the mode for a player who went to the classic game. The mode's tile is on a second tab of the home page, so that the
+  // first tab's tiles cover no more of the picture than they need. Without the mode there are no tabs.
+  function tab() {
+    const flying = $('cardSim');
+    if (!flying || !flying.before || $('btnGolden')) return;
+    const bar = document.createElement('div');
+    bar.className = 'rackTabs';
+    bar.setAttribute('role', 'tablist');
+    const panel = document.createElement('div');
+    panel.id = 'cardGolden';
+    panel.className = 'rackModes';
+    panel.hidden = true;
+    panel.innerHTML =
+      '<button id="btnGolden" class="rackTile"><span class="rackPrint"></span><span class="flyT">GOLDEN HOUR</span><span class="opt-s">Race the sunset</span></button>';
+    const tabs = [
+      ['tabFly', 'FLY', flying],
+      ['tabGolden', 'GOLDEN HOUR', panel]
+    ].map(([id, words, shows]) => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.id = id;
+      t.textContent = words;
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-controls', shows.id);
+      t.addEventListener('click', () => pick(t));
+      bar.append(t);
+      return { t, shows };
+    });
+    const pick = chosen =>
+      tabs.forEach(({ t, shows }) => {
+        t.setAttribute('aria-selected', String(t === chosen));
+        shows.hidden = t !== chosen;
+      });
+    flying.before(bar);
+    flying.after(panel);
+    pick(tabs[0].t);
+    $('btnGolden').addEventListener('click', () => {
       store.set('goldenDoor', 'golden');
       open();
     });
-    rack.append(b);
   }
-  tile();
+  tab();
 
   /* ---------- The front door ---------- */
   // Only on a page that makes the mode its front door (SW_FEATURES.goldenFront; docs/DEV-ONLY.md). The classic menu opened a moment ago
   // (app/main-loop.js). The mode's start screen goes over it, unless the player went to the classic game last time (hud.js keeps that as
-  // `door`). On any other page the way in is the tile above.
+  // `door`). On any other page the way in is the tab above.
   if (SW.FEAT.goldenFront && store.get('goldenDoor') !== 'classic') open();
 })();

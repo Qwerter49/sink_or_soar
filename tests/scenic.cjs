@@ -106,9 +106,9 @@ const ok = (name, good, more = '') => {
       liftBefore = await ev(`(window.__lift = SW.engine.liftAt, window.__launch = SW.fullDay.launch, window.__frame = SW.clips.frame, 1)`);
 
     // The way in
-    await page.click('#btnScenic');
+    for (const id of ['#btnSettings', '#btnDev', '#btnScenic']) await page.click(id);
     await page.waitForTimeout(600);
-    ok('the tile on the home page opens the title', (await phase()) === 'title' && !!liftBefore);
+    ok('the DEV screen button opens the title', (await phase()) === 'title' && !!liftBefore);
     await page.click('#scenicPlay');
     await page.waitForFunction(`SW.scenic.phase === 'flyover'`, null, { timeout: 120000 });
     await ev(`(${bot.toString()})(); __bot.freeze()`);

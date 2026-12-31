@@ -315,7 +315,6 @@
       <div class="gh-t-keys"></div>
     </div>
     <button class="gh-t-classic" type="button">Classic Sink or Soar ›</button>
-    <button class="gh-t-scenic" type="button"><b>SCENIC ROUTE</b><span>The calm one: a slow day in the sky ›</span></button>
     <div class="gh-t-busy">BUILDING THE MOUNTAIN…</div>`;
   document.body.appendChild(title);
   const T = {
@@ -436,30 +435,6 @@
   q(title, '.gh-t-classic').addEventListener('click', () => {
     store.set('goldenDoor', 'classic');
     GH.close();
-  });
-  // The other new mode, Scenic Route (src/scenic/, which loads after this file): its first screen opens over the home page, and when it
-  // is left again this start screen comes back.
-  const scenic = q(title, '.gh-t-scenic');
-  let viaScenic = false; // Scenic Route was opened from here
-  scenic.hidden = true;
-  function scenicWay() {
-    const N = SW.scenic;
-    scenic.hidden = !(N && N.boot);
-    if (!N || !N.on || N.goldenBack) return;
-    N.goldenBack = true;
-    N.on('phase', p => {
-      if (p.to === 'off' && viaScenic && !GH.active) {
-        viaScenic = false;
-        GH.open();
-      }
-    });
-  }
-  GH.on('phase', e => e.to === 'title' && scenicWay());
-  window.addEventListener('load', scenicWay); // (the start screen may be up before that mode's files have run)
-  scenic.addEventListener('click', () => {
-    viaScenic = true;
-    GH.close();
-    SW.scenic.boot.open();
   });
 
   /* ---------- The result ---------- */

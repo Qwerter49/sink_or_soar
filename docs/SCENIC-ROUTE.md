@@ -4,7 +4,7 @@ A slow day out in the sky. The opposite of Golden Hour: no clock, no crash, noth
 games (relaxing music, a calm way of playing, no rapid button presses, planning things out, enjoying the view) and nothing of golf itself:
 no holes, strokes, par or scorecards, in rules, words or looks. Jay asked for exactly that on 2026-12-31.
 
-Branch `claude/project-thread-l03en4`. On `dev` it is the SCENIC ROUTE tile on the home page, behind `SW_FEATURES.scenic` (docs/DEV-ONLY.md;
+Branch `claude/project-thread-l03en4`. On `dev` it is the SCENIC ROUTE button on the DEV screen, behind `SW_FEATURES.scenic` (docs/DEV-ONLY.md;
 `src/scenic/boot.js`: without the switch there is no tile and no way in). Everything is in `src/scenic/`, `SW.scenic` in code (`N` below). Sound: `SW.calmSound`
 (`src/audio/calm-sound.js`). Things drawn in the world: `SW.scenicFx` (`src/scenic/fx/`).
 
@@ -67,7 +67,7 @@ A sight is seen from within 330 m. Each has a cloud of its own close by, since o
 | `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) and plain stand-in shapes |
 | `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
 | `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, and by the player with the camera button or F; shown in the journal, kept only in memory |
-| `src/scenic/boot.js` | the tile on the home page, the way in and out |
+| `src/scenic/boot.js` | the button on the DEV screen, the way in and out |
 | `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
 | `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
 
@@ -103,7 +103,7 @@ Events (`N.on(name, fn)`): `phase {from, to}`, `dayStart`, `legStart {leg, n}`, 
 
 ## Trying it
 
-The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open()`, then `SW.scenic.boot.play(false)`.
+SETTINGS, DEV, SCENIC ROUTE, or in the console: `SW.scenic.boot.open()`, then `SW.scenic.boot.play(false)`.
 `SW.scenic.rules.startLeg(i)` jumps to a leg. Every number of the balance is in `SW.scenic.cfg`.
 
 ## Tests

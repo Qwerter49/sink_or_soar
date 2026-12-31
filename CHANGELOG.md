@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 754: the main menu is less crowded. Golden Hour has its own tab, so the cards cover less of the picture. Scenic Route is reached from the DEV screen for now.
 - DEV Build 753 (DEV only): at Henson’s Gap you can walk to Burnside. A worn trail leads east from the set-up area through the trees to the clearing, where two gliders are tied down. You can look around there, but there is no launching from it.
 - DEV Build 752 (DEV only): every playtest step starts with the gliders in their boxes. A Full day you had under way left its gliders out, so the set-up steps could show you nothing by the ramp.
 - DEV Build 751 (DEV only): three steps of the playtest run now say what you really see: the Swiss ticket waits at the van's phone, the Jungfrau Cup asks for a launch first, and the clearer-air step opens on Max by itself.

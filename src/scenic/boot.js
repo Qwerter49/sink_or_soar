@@ -1,12 +1,13 @@
-/* Scenic Route: the way in and out. Puts the mode's tile on the home page, opens its first screen, starts a trip, and hands the page back
+/* Scenic Route: the way in and out. Puts the mode's button on the DEV screen, opens its first screen, starts a trip, and hands the page back
    to the simulator when the player leaves, from the first screen, from the journal after the last leg, or from the pause menu's QUIT.
-   Only on a page with SW_FEATURES.scenic (SW.FEAT.scenic): without it nothing here runs, and the mode has no tile and no way in.
+   Only on a page with SW_FEATURES.scenic (SW.FEAT.scenic): without it nothing here runs, and the mode has no button and no way in.
    Uses: scenic/core.js, scenic/rules.js, scenic/hud.js; ui/menus.js (menuPage), audio/audio.js (initAudio), ui/scoreboard-ui.js
-     (tryFullscreen, requestWake), app/shared.js ($). Load it last of the src/scenic/ files. */
+     (tryFullscreen, requestWake), app/shared.js ($),
+     app/run-state.js (state). Load it last of the src/scenic/ files. */
 'use strict';
 (() => {
   const N = SW.scenic;
-  if (!SW.FEAT.scenic) return; // (the mode is not offered on this page: no tile and no way in; docs/DEV-ONLY.md)
+  if (!SW.FEAT.scenic) return; // (the mode is not offered on this page: no button and no way in; docs/DEV-ONLY.md)
   // The mode's first screen, over the home page's picture.
   function open() {
     if (N.active || !N.hud.build()) return;
@@ -30,18 +31,24 @@
     $('menu').hidden = false;
     menuPage('home');
   }
-  // The tile on the home page, after the simulator's own.
-  function tile() {
-    const rack = $('cardSim');
-    if (!rack || !rack.append || $('btnScenic')) return;
-    const b = document.createElement('button');
-    b.id = 'btnScenic';
-    b.className = 'rackTile';
-    b.innerHTML = '<span class="rackPrint"></span><span class="flyT">SCENIC ROUTE</span><span class="opt-s">A slow day in the sky</span>';
-    b.addEventListener('click', open);
-    rack.append(b);
+  // The way in, on the DEV screen: the mode is not offered on the home page (docs/DEV-ONLY.md).
+  function devButton() {
+    const near = $('btnGreatDay'),
+      row = near && near.closest && near.closest('.row');
+    if (!row || !row.after || $('btnScenic')) return;
+    const own = document.createElement('div');
+    own.className = 'row';
+    own.innerHTML =
+      '<span class="eyebrow">MODES</span><button class="btn ghost" id="btnScenic" title="The calm mode: a slow day in the sky">SCENIC ROUTE</button>';
+    row.after(own);
+    $('btnScenic').addEventListener('click', () => {
+      if (state === 'loading') return;
+      $('devScreen').hidden = true;
+      toMenu(); // (from the pause menu too: the flight is put away, and leaving the mode comes back to the home page)
+      open();
+    });
   }
-  tile();
+  devButton();
   // The pause menu's QUIT, and the result screen's MENU, lead out of the simulator's flight: the mode goes with it.
   for (const id of ['btnQuit', 'btnMenu']) {
     const b = $(id);

@@ -617,31 +617,6 @@ body[data-golden-phase='result'] #ghResult {
   border-radius: 999px;
   cursor: pointer;
 }
-/* The way to the other new mode, the calm one (src/scenic/): under the corner button; hidden when that mode is not on the page. */
-.gh-t-scenic {
-  position: absolute;
-  top: calc(58px + var(--sat));
-  right: max(16px, calc(var(--sar) + 12px));
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px;
-  color: #fff;
-  text-align: left;
-  font: 600 14px/1.1 var(--gh-font);
-  letter-spacing: 0.04em;
-  background: linear-gradient(160deg, rgba(64, 120, 150, 0.6), rgba(30, 60, 90, 0.6));
-  border: 1px solid rgba(190, 230, 255, 0.45);
-  border-radius: 12px;
-  cursor: pointer;
-}
-.gh-t-scenic b {
-  font: italic 800 20px/1 var(--gh-font);
-  letter-spacing: 0.06em;
-}
-.gh-t-scenic[hidden] {
-  display: none;
-}
 .gh-t-busy {
   position: absolute;
   inset: 0;
@@ -970,30 +945,6 @@ body.golden[data-golden-phase='result'] #tdChip.tdIn {
   .gh-r-stat b {
     font-size: 28px;
   }
-  /* (the way to Scenic Route is a pill beside the one to the classic game, with its name alone) */
-  .gh-t-scenic {
-    top: calc(14px + var(--sat));
-    right: calc(max(16px, calc(var(--sar) + 12px)) + 196px);
-    padding: 8px 14px;
-    border-radius: 999px;
-  }
-  .gh-t-scenic b {
-    font: 700 16px/1 var(--gh-font);
-    letter-spacing: 0.05em;
-  }
-  .gh-t-scenic b::after {
-    content: ' ›';
-  }
-  .gh-t-scenic span {
-    display: none;
-  }
-}
-/* A narrow phone held upright: the two pills under each other. */
-@media (max-width: 520px) {
-  .gh-t-scenic {
-    top: calc(52px + var(--sat));
-    right: max(16px, calc(var(--sar) + 12px));
-  }
 }
 
 /* The pause menu during a run: only what the mode uses (resume, again, the start screen, graphics, sound), in the mode's colours. */
@@ -1021,36 +972,35 @@ body.golden #pauseMenu .steerNote {
     linear-gradient(180deg, #33204f 0%, #7a2f5e 45%, #d9623a 76%, #f2a13c 100%);
 }
 
-/* The classic home page on a phone: the tiles of the two new modes (this one's and Scenic Route's, src/scenic/boot.js) are slim, with a
-   stripe of colour for their pictures, so that the page still fits the screen with its footer. Held sideways they share a row. */
-@media (max-height: 525px) and (orientation: landscape), (max-aspect-ratio: 1/1), (max-width: 610px) and (min-height: 500px) {
-  #rackHome :is(#btnGolden, #btnScenic) {
-    height: auto;
-    border-left: 7px solid #e8823a;
-  }
-  #rackHome #btnScenic {
-    border-left-color: #5b9bb5;
-  }
-  #rackHome :is(#btnGolden, #btnScenic) .rackPrint {
-    display: none;
-  }
-  #rackHome :is(#btnGolden, #btnScenic) .flyT {
-    padding-top: 0;
-  }
+/* The tabs over the home page's tiles (boot.js), like the flaps of a card file. The page under the chosen one is the row of tiles. */
+#rackHome .rackTabs {
+  display: flex;
+  gap: 0.4em;
+  padding: 0.55em 3.6vw 0;
 }
-@media (max-height: 525px) and (orientation: landscape) {
-  #rackHome :is(#btnGolden, #btnScenic) {
-    grid-column: span 2;
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.9em;
-    padding: 0.5em 0.7em;
-  }
-  #rackHome :is(#btnGolden, #btnScenic) .flyT {
-    flex: none;
-  }
-  #rackHome :is(#btnGolden, #btnScenic) .opt-s {
-    flex: 1;
-    min-width: 0;
-  }
+#rackHome .rackTabs button {
+  border: none;
+  border-radius: 0;
+  padding: 0.4em 0.9em;
+  font: 400 0.85em/1.1 var(--display);
+  color: var(--paper);
+  background: #efe6cf2e;
+}
+#rackHome .rackTabs button[aria-selected='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+#rackHome .rackTabs + .rackModes,
+#rackHome #cardGolden {
+  padding-top: 0.9em;
+}
+html:not(.sw-still) #rackHome .rackTabs {
+  background: var(--dots), var(--j-ink);
+}
+/* (its picture is two gradients, one layer more than the other tiles': each is stretched over the whole print at every size of screen) */
+#rackHome #btnGolden .rackPrint {
+  background-size:
+    100% 100%,
+    100% 100%,
+    4px 4px;
 }
