@@ -1,140 +1,81 @@
-# Cloud Nine
+# Scenic Route: the calm mode
 
-A calm game mode, built on the night of 31 December 2026 as the opposite of Golden Hour: **golf with a hang glider.** Nine short holes
-round Lookout's valley. No clock, no crash, nothing to fear. This file is the design and the contract between the files of the mode. It
-changes through the night; the newest push of `claude/project-thread-l03en4` is the truth.
+A slow day out in the sky. The opposite of Golden Hour: no clock, no crash, nothing to beat. It has the feel that people like in golf
+games (relaxing music, a calm way of playing, no rapid button presses, planning things out, enjoying the view) and nothing of golf itself:
+no holes, strokes, par or scorecards, in rules, words or looks. Jay asked for exactly that on 2026-12-31.
+
+Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.scenic` in code (`N` below). Sound: `SW.calmSound`
+(`src/audio/calm-sound.js`). Things drawn in the world: `SW.scenicFx` (`src/scenic/fx/`).
 
 ## The game in one minute
 
-- **A round is nine holes**, 2 to 3 minutes each, and moves through one summer day: hole 1 in the morning, hole 9 in the evening light.
-- **A hole** opens with a slow flyover from the tee to the green. Then you glide. The green is a real field with a windsock for a pin.
-- **Clouds mark the thermals.** Flying through one holds you up. A tap inside one rides it up to its cloud, and **that is a stroke**.
-- **The landing is a stroke too**: on the cup (8 m from the pin) the landing costs 1, on the green (32 m) 2, on the apron (85 m) 3. Anywhere
-  else a breeze carries you back up short of the green (a drop, one stroke more) and you try the landing again.
-- **Par** = the climbs a hole is laid out for + 2. Birdie, eagle, hole in one: a golfer's words.
-- **A ring on the ground shows where your glide ends**, like a golf game's aim line. Steer to move it sideways, pull in to bring it closer.
-  Put the ring on the pin.
-- **The glider is your club**: the Falcon comes down steep and lands on a dime, the racing wings carry further and float past the pin.
-- **It can't go wrong.** No stall, no spin, no crash: whatever the glider touches, it is set down softly. A hole is picked up at 4 over par.
+- A **trip** is one day out on a **route** (Lookout Valley), flown in **legs**. Each leg ends on a landing **field** with a windsock.
+- Every leg starts with the glider circling level at the top of a cloud. That is the **look around**: the camera stands behind the circle,
+  and a mark over every other cloud of the leg and over the field says how far it is and whether the glider in hand reaches it. There is
+  no hurry. Left and right look from place to place; one tap or Space sets off to the place looked at.
+- The glider **follows the line** to that place by itself. A hand on the bar has the glider at once, to fly anywhere; let go and it goes
+  back to the line. Under the cloud that was picked it starts to circle up by itself. In any other cloud a tap does that.
+- At the top (or at a tap: "high enough") it is the look around again, from there.
+- Picked the field: the glider comes down on it by itself, goes upright and flares. A careful hand sets it down right by the windsock.
+- Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
+- The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
+  by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
+- The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
 
 ## Files
 
-All of the mode lives in `src/nine/` (plus the sound file). Classic scripts, each one function `(() => { ... })()`, three.js r128, no modules,
-no build step. Everything hangs on **`SW.nine`** (short `N` inside the files).
+| File | What it holds |
+| --- | --- |
+| `src/scenic/core.js` | `SW.scenic`: every number (`cfg`), the gliders to pick from, the save, the events, the phases |
+| `src/scenic/routes/lookout.js` | the route at Lookout: its legs (clouds, field, hour) and its sights |
+| `src/scenic/air.js` | the mode's own sky: the hour's light, a low cloud base, one cumulus over every thermal, the lift under it |
+| `src/scenic/flight.js` | the calm flight: soft hands, the line, the circle under a cloud, the landing, where the glide reaches |
+| `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
+| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown) and plain stand-in shapes |
+| `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
+| `src/scenic/boot.js` | the tile on the home page, the way in and out |
+| `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
+| `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
 
-| File | Owner | What it does |
-| --- | --- | --- |
-| `core.js` | lead | The balance (`N.cfg`), the bag of gliders, the save, the events (`N.on`, `N.emit`), the phases |
-| `courses/*.js` | lead | A course: `SW.nine.addCourse({...})`. `courses/lookout.js` is Lookout Links |
-| `air.js` | lead | The mode's own sky: the hour's light, a low cloud base, a cloud over every thermal, the lift under it |
-| `flight.js` | lead | Soft hands (no stall), the ride up a thermal on rails, the landing, the set-down instead of a crash, where the glide reaches |
-| `rules.js` | lead | The round, hole by hole: flyover, tee off, strokes, landing zones, drops, the card |
-| `view.js` | lead | The cameras: the flyover, the ride seen from outside, the look at the pin after a landing |
-| `hud.js`, `nine.css` | lead | The screens: title, hole card, HUD, result, scorecard |
-| `boot.js` | lead | The tile on the home page; in and out of the mode |
-| `fx/*.js` | effects thread | Everything drawn in the 3D world for the mode, under `SW.nineFx` (see below) |
-| `src/audio/calm-sound.js` | sound thread | `SW.calmSound`: the mode's music, birdsong and chimes |
+## Hooks in the simulator
 
-Hooks in the game's own files, one line each: `app/main-loop.js` (`SW.nine.touch()` before the game's landing and crash checks,
-`SW.nine.frame()` before the picture is drawn), `sim/launch.js` (`SW.nine.tapped()` first in `launchTap`), `audio/music.js` (the recorded
-music rests while `SW.calmSound.on`).
+Four lines, each a no-op unless the mode is on:
 
-Rules for every helper file: new files only (tell the lead which `<script>` tags to add, in order); the header and comment style of
-`docs/CODE-STANDARD.md`; Prettier 3 with the repo's `.prettierrc.json`; one name on `SW`, no other globals; nothing fetched from the
-internet at run time; any asset file goes under `src/`; never touch the Arcade's shared files (`arcade/index.html` lists them). A file must
-load without error when the mode has never been opened, and under the Node test harness (`tests/harness.cjs` runs every script with
-stand-ins for the browser).
+- `src/app/main-loop.js`: `SW.scenic.touch()` before the game's own landing and crash; `SW.scenic.frame(dt, gdt, t)` once a picture.
+- `src/sim/launch.js`: `SW.scenic.tapped()` first in `launchTap()` (the controller's A).
+- `src/audio/music.js`: the recorded music rests while `SW.calmSound.on`.
 
-## What the game gives you
+`flight.js` also puts two modes in front of `SW.autopilot.modes` (the circle and the glide) and wraps `SW.autopilot.tapped`, so that a
+tap is the mode's own while it is on. `air.js` wraps `SW.engine.liftAt` and sets `SW.day.now` while a trip runs, and puts both back.
+`rules.js` borrows a free flight at the route's site and puts back the mode, site, wind, glider and day the menu had picked.
 
-Units: metres, seconds, m/s, radians. `y` is up, heights are above sea level. Lookout's frame: the ramp is at (0, 617, −83) and looks along
-**−z** over the valley; **+x** runs along the ridge; the landing field is at about (8, 207, −1545). The breeze is light and blows up the
-ridge (toward +z). Cloud base is `SW.nine.air.base()`, about 707 m: the clouds are low, close over the mountain top.
+## State and events
 
-- `SW.engine.scene`, `SW.engine.camera` (three.js r128), `SW.engine.groundAt(x, z)`, `SW.engine.treeClear(vec3)`.
-- The glider: global `S` (`S.pos` Vector3, `S.q` Quaternion, `S.vdir` unit Vector3, `S.v` airspeed m/s, `S.agl` m over the ground) and the
-  model `glider` (a `THREE.Group`, +x right, +y up, −z forward; half span in the global `SPAN`, about 5 m).
-- The wind at a place: `windHere(vec3, out)` writes `out.x`, `out.z` (m/s, where the air goes) and `out.speed`.
-- The hour: `SW.nine.hole.hour` (24 h). The game's own sun and light follow it.
-- Graphics level: `SW.gfx.level()` is `'max' | 'ultra' | 'high' | 'low'` (`low` is the phone). PC high end comes first. Ultra and Max draw
-  in high dynamic range with a glow pass, and any `ShaderMaterial` needs three.js's logdepthbuf chunks there.
+`N.active`, `N.phase`: `off`, `title`, `flyover`, `plan`, `fly`, `climb`, `down`, `lift`, `arrive`, `journal`.
 
-### The mode's state
+`N.leg`: `field {name, x, y, z}`, `thermal` (the cloud being circled under), `target` (what was picked: a thermal or the field), `aim`
+(the place looked at while planning: one of `targets`), `targets` (each `{t, kind, name, x, y, z, d, over, ok}`), `reach {x, y, z}` and
+`reaches`, `dist`, `clouds`, `sights`, `note`. `N.air.thermals`: each `{kind: 'cloud', x, z, r, top, ground, name}`.
+`N.route.sights`: each `{key, kind, name, x, y, z, r}`. `N.trip`: `{route, i, notes, glider}`.
 
-```
-SW.nine.phase     'off' | 'title' | 'flyover' | 'fly' | 'climb' | 'down' | 'drop' | 'score' | 'card'      SW.nine.active = not 'off'
-SW.nine.cfg.land  { cup: 8, green: 32, apron: 85 }  m from the pin
-SW.nine.round     { course, i (hole index), strokes: [], pins: [], glider }
-SW.nine.hole      {
-  n (1..9), par, hour, def (the course's entry: name, line, ...),
-  tee   { x, y, z }          where the glider starts, in the air
-  green { x, y, z }          the pin; y is the ground there
-  len                        m, tee to pin
-  climbs, drops              strokes so far = climbs + drops
-  inside                     the thermal whose air the glider is in, or null
-  thermal                    the thermal being ridden, or null
-  canRide                    a tap would start a ride now
-  reach { x, y, z, d, far }  where the glide ends on the ground; far: it never came down
-  reaches                    the glide gets to the green
-  spare                      m of height over what the glide to the pin needs
-  dist                       m to the pin
-  touch { zone, dist, soft, at: { x, y, z } }    after touchdown. zone: 'cup' | 'green' | 'apron' | 'rough' | 'trees'
-  result { strokes, par, rel, name, dist, pickedUp, bestHole, bestPin }   after the hole
-  t                          s of real time in this phase
-}
-SW.nine.air.thermals   [{ x, z, r, climb, y0 (the ground under it), top (m above sea level), k (0..1, grown in) }]
-```
+Events (`N.on(name, fn)`): `phase {from, to}`, `dayStart`, `legStart {leg, n}`, `setOff`, `aim {target}`, `go {target}`, `thermalIn`,
+`thermalOut`, `climbStart {thermal}`, `top {thermal}`, `climbEnd`, `sight {sight, n, fresh}`, `reach {on}`,
+`touch {onField, dist, soft}`, `lift`, `arrive {leg, n, dist, spot, clouds, sights}`, `dayEnd {notes}`, `frame {dt, gdt, t}`, `toast`.
+`legStart` fires after `N.leg`, `N.air.thermals` and `N.route.sights` are filled.
 
-### The events (`SW.nine.on(name, fn)`)
+## Trying it
 
-| Event | Carries | When |
-| --- | --- | --- |
-| `phase` | `{ from, to }` | the mode's phase changed |
-| `roundStart` | `{ course }` | a round begins |
-| `holeStart` | `{ hole, n }` | the flyover of a hole begins: the green, the tee and the thermals are set |
-| `teeOff` | `{ hole, n }` | the player has the wing |
-| `thermalIn`, `thermalOut` | `{ thermal }` | flew into, out of, the air of a thermal |
-| `climbStart` | `{ thermal, strokes }` | a ride begins: that is a stroke |
-| `climbEnd` | `{ thermal, topped }` | topped: it went all the way up to its cloud |
-| `reach` | `{ on }` | the glide now reaches the green, or no longer does |
-| `touch` | `{ zone, dist, soft }` | touched down; `soft` 0..1 |
-| `drop` | `{ strokes }` | came down off the green: carried back up |
-| `holeEnd` | `{ hole, n, strokes, par, rel, name, dist }` | the hole is over |
-| `roundEnd` | `{ total, par, rel, best }` | the card |
-| `frame` | `{ dt, gdt, t }` | every picture: real s, game s, s since the page opened |
-| `toast` | `{ text }` | a line for the HUD |
+The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open()`, then `SW.scenic.boot.play(false)`.
+`SW.scenic.rules.startLeg(i)` jumps to a leg. Every number of the balance is in `SW.scenic.cfg`.
 
-Listeners must not throw (one that does is reported once in `SW.nine.errors`).
+## Decisions (Claude's, Jay asleep)
 
-To try it: `SW.nine.rules.startRound('lookout')` in the console starts a round; `SW.nine.rules.startHole(i)` jumps to a hole.
+- The glider flies itself along the line and the player may take it at any time, so the mode is as hands-off or as hands-on as the player
+  likes. Planning is where the choices are.
+- Nothing is counted against the player. The journal only keeps what was found, and how close to the windsock each landing was.
+- Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
+- Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
 
-## For the effects thread (`src/nine/fx/`, `SW.nineFx`)
+## Not checked
 
-You own everything under `src/nine/fx/`, including the wiring: a last file, `fx/stage.js`, that listens to the events above, builds your
-pieces on `holeStart`, updates them on `frame`, and clears them when the phase goes to `'off'`. The look is the opposite of Golden Hour:
-**quiet, natural, a real place on a nice day.** Nothing glows like a video game; a golfer should feel at home. Wanted, most needed first:
-
-1. **The green.** Round the pin, on the real ground: the cup (a small white ring, r 8), the green (mown turf a shade lighter, a clean edge,
-   r 32) and the apron (a soft outer ring, r 85). It must follow the ground's height, read from 2 km away at a low angle, and look mown,
-   not painted. **The pin**: a pole about 9 m high with a real windsock, orange and white, that swings with `windHere` at the pin. And one
-   quiet way to find the green from 3 km: a tall thin shaft of soft light, or a high pennant; your call, as long as it stays calm.
-2. **The reach ring** at `hole.reach`: a soft ring on the ground, about 14 m across the hole, where the glide ends. Warm gold while
-   `hole.reaches`, pale otherwise; hidden while `hole.reach.far` or the phase is not `fly` or `climb`. It moves every frame, so ease it. A
-   faint dotted line from under the glider to it helps at height.
-3. **The thermals** (`SW.nine.air.thermals`): make the lift visible without hiding the view. A soft column of slowly rising motes or
-   seeds from `y0 + 40` to `top`, radius `r`, that reads from 2 km; a few hawks circling in it. Livelier while `hole.inside === t`, and a
-   clear, lovely rising while `hole.thermal === t` (the ride lasts some 10 to 15 s and is the mode's "watch the ball fly" moment).
-4. **Touchdown** (`touch`): a soft puff at the feet. On the cup, green or apron: a thin tape on the ground from the landing spot to the
-   pin while the phase is `down` and `score`, as a golf broadcast measures a shot.
-5. **The result** (`holeEnd`): by `rel`. Par: nothing. Birdie or better: something small and alive (birds lifting off the trees by the
-   green, seeds drifting up). A hole in one (`strokes === 1`): the biggest, still gentle.
-6. **The drop** (`drop`): a visible breath of wind, leaves in it, that lifts the glider. The lead moves the glider after 1.6 s.
-7. **Life in the valley**: chimney smoke, birds, mist wisps on the morning holes (`hole.hour < 10`), fireflies and a few lit windows or
-   lanterns near the green on the evening holes (`hole.hour > 18.5`).
-
-Everything must look right from 9 AM to 7:30 PM on Ultra and Max, and stay cheap on `low`. Budget: under 1 ms of script a frame and about
-40 draw calls.
-
-## Status
-
-- 05:45 UTC: the files of the lead are written and are being run for the first time. The first two holes exist.
+No real graphics card, phone or controller here: frame rates, touch feel and the look on Max need Jay. The sound was measured, not heard.
