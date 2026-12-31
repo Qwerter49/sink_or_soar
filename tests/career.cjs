@@ -198,7 +198,12 @@ const PARTS = {
     await A.end('firm');
     check('four mountain flights, two on each wing', A.save().flights === 4 && A.save().falconFlights === 2, A.save());
     const daily = await A.fly('#btnAgain');
-    check('full day at four flights', daily.join() === 'daily' && A.now().state === 'setup' && P.run('SW.day.on'), [daily, A.now()]);
+    check('full day at four flights', daily.join() === 'gift,daily' && A.now().state === 'setup' && P.run('SW.day.on'), [daily, A.now()]);
+    check(
+      '...with a first Falcon of your own, the one you fly',
+      A.save().fly === 'usedFalcon' && A.save().wings.usedFalcon.gift === 1,
+      A.save().wings
+    );
     check('Daily flying has a record of its own', !P.run(`store.get('fullDay')`));
     P.run('toMenu()');
     await P.wait(1);
@@ -254,6 +259,47 @@ const PARTS = {
     check('first Falcon flight', A.save().falconFlights === 0 && P.run('SW.career.guided()'));
   },
 
+  // The Falcon you are given once the school's flights are behind you
+  async gift() {
+    const P = open({}),
+      A = act(P),
+      save = more =>
+        P.run(`{ const s = SW.career.progress(); Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); }`);
+    const cards = await A.jump('start');
+    check('nothing before the school’s flights', cards.join() === 'welcome' && !A.save().wings.usedFalcon, A.save().wings);
+    P.run('SW.careerUi.close(); SW.talk.close && SW.talk.close(); SW.career.skipSchool()');
+    const s = P.run('SW.career.progress()');
+    check(
+      'skipping the school gives it too',
+      s.fly === 'usedFalcon' && s.boxes[0] === 'usedFalcon' && s.wings.usedFalcon.h === 80,
+      s.wings
+    );
+    check('...bagged out and bare: a 0, like the rental', P.run('SW.career.efficiency()') === 0 && !s.wings.usedFalcon.speed);
+    check('...and it sells for $50', P.run(`SW.career.sellPrice('usedFalcon')`) === 50);
+    check('...you keep it, so no other Falcon until you sell', !P.run(`SW.career.buy('falcon')`));
+    save({ money: 0 });
+    P.run(`SW.career.dev.total()`);
+    check(
+      'totaled: the rental is there for you',
+      /rental Falcon/.test(P.run('SW.career.stop()') || '') || P.run(`SW.career.flyWith('school')`),
+      A.save().wings
+    );
+    P.run(`SW.career.flyWith('school')`);
+    check(
+      '...and it is not given twice',
+      P.run('SW.career.progress().fly') === 'school' && !P.run(`SW.career.progress().wings.usedFalcon`)
+    );
+    save({ wings: { school: { h: 0, broken: 0 }, usedFalcon: { h: 80, broken: 0, gift: 1 } } });
+    check('sold: $50, and you are on the rental', P.run(`SW.career.sell('usedFalcon')`) === 50 && A.save().money === 50);
+    check('...with no second one', !P.run(`SW.career.progress().wings.usedFalcon`));
+    // A career of before: with a glider of its own it gets none, without one it does
+    const older = { gift: 0, wings: { school: { h: 0, broken: 0 }, usedMalibu: { h: 60, broken: 0 } }, fly: 'usedMalibu' };
+    save(older);
+    check('an older career with a glider gets none', !P.run(`SW.career.progress().wings.usedFalcon`));
+    save({ gift: 0, wings: { school: { h: 0, broken: 0 } }, fly: 'school' });
+    check('an older career without one gets it', P.run(`SW.career.progress().fly`) === 'usedFalcon');
+  },
+
   // Daily flying: when you may launch, tasks, a crash and the shop, work
   async daily() {
     const P = open({}),
@@ -265,6 +311,7 @@ const PARTS = {
       };
     const cards = await A.jump('daily');
     check('daily flying is explained', cards.join() === 'daily', cards);
+    P.run(`SW.career.flyWith('school')`); // (not the Falcon you were given: the school mends its own for nothing)
     check('on the school’s Falcon, at dawn', A.now().glider === 'falcon' && A.now().state === 'setup' && A.now().hour < 8, A.now());
     check('flight 5: 3 mph at 9', stop(9, 3) === '', stop(9, 3));
     check('...up to 6 mph', stop(9, 6) === '' && /6 mph/.test(stop(9, 7)));
@@ -644,7 +691,7 @@ const PARTS = {
       [0.99, 2, 20] // (the school's is never totaled)
     ]) {
       await A.jump('six');
-      set({ money: 200, xc: 50 });
+      set({ money: 200, xc: 50, fly: 'school' });
       await down(...field, 'tree', luck);
       check(
         `a tree, damage ${tier}: ${loss} recognition, no ride`,
@@ -694,7 +741,7 @@ const PARTS = {
     }
     check('...and a new sail is new', wing().h === 0);
     await A.jump('six');
-    set({ money: 200 });
+    set({ money: 200, fly: 'school' });
     await down(...field, 'tree', 0.65);
     check('a tree can tear it', A.save().wings.school.torn > 0 && /sail/.test(P.text('#resSub')), [A.save().wings, P.text('#resSub')]);
     await A.fly('#btnAgain');
@@ -852,6 +899,8 @@ const PARTS = {
         P.run(
           `{ const s = SW.career.progress(); s.wings.${k} = { h: ${used ? 60 : 0}, broken: 0 }; s.money -= SW.career.WINGS.${k}.price; store.set('career', JSON.stringify(s)); SW.career.flyWith('${k}'); }`
         );
+    P.run(`SW.career.flyWith('school')`);
+    P.run(`applyGlider('falcon')`);
     check('the school’s Falcon is a 0', eff() === 0);
     const school = sink(),
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');

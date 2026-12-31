@@ -155,6 +155,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'first-falcon',
+      builds: 'Build 712',
+      title: 'Your first Falcon, free',
+      do: 'Your school flights are just behind you. Hear Dusty out, then open SHOP: your Falcon is there with SELL $50, and the school’s with FLY IT.',
+      look: 'Is it worn enough, and is $50 right for it? Break it: the rental is still yours to fly.',
+      run: () => career('daily', s => delete s.seen.gift)
+    },
+    {
       id: 'florida',
       builds: 'Build 711',
       title: 'Florida: Paradise Airsports and the Green Swamp',

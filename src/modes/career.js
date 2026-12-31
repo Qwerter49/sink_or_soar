@@ -6,6 +6,7 @@
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good (never the school's: worst), and
                             all three cost recognition (LOSS). After Greg's talk on cross-country (card 'xc') landing out costs none
+     Your first glider      a bagged out used Falcon is given to you once the school's flights are behind you (firstGlider)
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
                             storage box at the set-up area (boxesOf, src/ui/glider-boxes.js). A used one comes with its sail as it is (sailSet): the workshop paints
                             it only once you have put a new sail on
@@ -361,6 +362,7 @@
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
     ads: { seed: 0, set: -1, taken: 0, list: [] }, // the used gliders for sale on the office wall (ads)
+    gift: 0, // 1 once the school's flights are behind you: then you got your first Falcon, if you had no glider (firstGlider)
     weekendEnd: 0, // the career day your last Wingman Weekend ended on; 0: none yet
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
@@ -402,6 +404,7 @@
     return s;
   }
   function read() {
+    let found = null;
     try {
       const s = JSON.parse(store.get('career'));
       if (s && s.step >= 0 && s.step < STEPS.length) {
@@ -411,12 +414,23 @@
         const save = { ...fresh(), ...upToDate({ ...fresh(), rules: 0, ...s }) },
           rental = save.wings.school;
         if (rental && rental.broken >= TOTAL) rental.broken = 0; // (totaled in an older build: the school has it in one piece again)
-        return save;
+        found = save;
       }
     } catch (e) {
       /* a broken save starts over */
     }
-    return fresh();
+    return found ? firstGlider(found) : fresh();
+  }
+  /* With the school's flights behind you, you are given your first Falcon: a used one with a bagged out sail (GIFT_H) and no parts, yours to fly, break
+     or sell. Once in a career, and not to who already has a glider. During an event it waits for the end. */
+  const GIFT_H = 80; // hours on its sail: no efficiency left in it
+  function firstGlider(s) {
+    if (s.gift || !daily(s) || (s.event && !s.event.over)) return s;
+    s.gift = 1;
+    if (Object.keys(s.wings).some(k => k !== 'school')) return s;
+    s.wings = { ...s.wings, usedFalcon: { h: GIFT_H, broken: 0, gift: 1 } };
+    take(s, 'usedFalcon');
+    return s;
   }
   // The same for looking only, for what is asked every frame
   let seenAs = null,
@@ -812,9 +826,9 @@
   const newOne = s =>
     onWeekend(s) && s.fly !== 'school'
       ? 'Take the school’s rental Falcon in the SHOP.'
-      : Object.keys(s.wings).some(k => owns(s, k))
+      : yours(s).length
         ? 'Take another one in the shop, or buy one.'
-        : 'You need to buy a new one.';
+        : 'Take the school’s rental Falcon in the SHOP, or buy a new one.';
 
   /* ---------- May you launch? ---------- */
   const lent = () => !!(SW.careerWeather.today() || {}).reserve; // the school's parachute, on some weather days
@@ -865,7 +879,7 @@
       head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
-    const rental = rentalDue(s) ? ' Or take the school’s Falcon there.' : '';
+    const rental = s.fly !== 'school' && mayFly(s, 'school') ? ' Or take the school’s Falcon there.' : '';
     if (wing.broken) return `Broken: fix the glider in the shop first (${costs(fixPrice(s, s.fly))}).${rental}`;
     if (wing.torn)
       return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first (${costs(tearPrice(s, s.fly))}).${rental}`;
@@ -1549,6 +1563,7 @@
     ['h1', s => s.step > 0 || s.lesson >= SMALL_HILL.length],
     ['h2', s => s.step > 0],
     ['mountain', s => s.step > 0],
+    ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
