@@ -3,7 +3,7 @@
    An entry: id (its marks are kept under it), builds, title, do and look (a line or two each), saved (game settings for it, without
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
-   Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
+   Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, skipToFinal, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
      (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
@@ -165,6 +165,15 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'flare-pose',
+      builds: 'Build 723',
+      title: 'Coming upright, the flare and the steps after it',
+      do: 'You are on final, lying down. Tap to go upright, once also with the bar pulled in. Flare at 1 to 2 m, and try one late. Watch from the side: drag or Q / E. Then FLY AGAIN, and tap to lie down after the launch.',
+      look: 'Legs, body and hands move together. In the flare the hands hold one place on the uprights and the body comes along. The feet touch the ground and take real steps until you stand.',
+      saved: { glider: 'falcon', windLevel: '1' },
+      run: () => world(skipToFinal)
+    },
     {
       id: 'max-ghosts',
       builds: 'Build 720',

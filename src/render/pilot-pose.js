@@ -132,17 +132,31 @@ SW.pilotPose = (() => {
     flare: {
       hip: 0.9, // m: the hips over the ground, at least
       lean: 10 * DEG, // the torso
-      under: 0.5 // m: how far ahead the pilot comes, at most, so that the arms reach
+      push: 0.22, // m: the hands ahead of the shoulders, the arms nearly straight...
+      straight: 0.96, // ...this much of their whole length
+      lower: 0.35 // m: in the air the glider is drawn no more than this lower: the arms pull the pilot up instead
     },
     // Skimming, before the flare has slowed the glider:
     skim: {
       from: [6.2, 8], // m/s over the ground: slower than this a pilot runs, faster the feet stay up...
       flare: [15 * DEG, 42 * DEG], // ...until the flare has the nose this high: then they come down and ahead
       hip: 0.62, // m: the hips over the ground then, at least
-      clear: 0.17, // m: the ankles that much higher than when standing...
+      clear: 0.09, // m: the ankles that much higher than when standing, so that the toes brush the grass...
       back: 0.18, // m: ...and the feet that much further behind than when hanging free
       toe: 28 * DEG // the toes down
     }
+  };
+  /* After a landing: a foot stays where it came down until the body has gone on from it, then it steps ahead of the hips, one foot at a time. So the
+     pilot runs out what speed is left and then stands. Each pair: standing still .. at a run (`run` m/s over the ground). */
+  const STEPS = {
+    run: 4.5,
+    feet: [0.05, -0.07], // m: each foot's place when standing, ahead of the hips
+    ahead: 0.1, // s: a foot comes down this much of the way ahead that the body covers per second
+    far: [0.07, 0.4], // m: farther behind its place than this, it steps
+    reach: 0.62, // m behind the hips: no leg is left there longer
+    takes: [0.38, 0.22], // s
+    lift: [0.09, 0.12], // m
+    heel: [0.2, 0.7] // m behind the hips: the heel begins to come up .. is all the way up
   };
   /* Prone: the pilot hangs from the strap like a pendulum, and the hands on the bar say where. Pull the bar in and you swing forward, until it is under
      your chest; push it out and you swing back, until your arms are straight. Shift your weight and you swing sideways, the hips ahead of the shoulders.
@@ -172,23 +186,136 @@ SW.pilotPose = (() => {
     foot: [-0.03, 0.1], // m: the ankle from the bar, ahead and up...
     toe: -18 * DEG // ...and the toes up
   };
-  /* Coming upright and going prone, each from 0 (its start) to 1 (done), and which part of it each thing takes. Both ways the feet go first, and the
-     hands follow one at a time, the second when the first has hold. The time all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S. */
+  /* Coming upright and going prone, as key poses: [how far the change has got, 0 its start .. 1 done; the value there]. In between a line without a kink goes
+     through them, so nothing stops at a key. Both ways the feet go first, and the hands follow one at a time, the second when the first has hold. The time
+     all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S.
+       legs, torso, hands   how much of the way that part has done
+       dip                  deg: the torso leans this much farther ahead than on the straight way
+       rise                 m: the shoulders that much higher than on the straight way: the arms take the weight
+       knees                0..1: how far the thighs are drawn up and the knees bent (KICK) */
   const PARTS = {
     upright: {
-      legs: [0.01, 0.4], // the legs kick out of the harness
-      torso: [0.3, 0.98],
+      legs: [
+        // the first leg leaves the harness...
+        [
+          [0, 0],
+          [0.1, 0.05],
+          [0.24, 0.42],
+          [0.4, 0.8],
+          [0.54, 0.97],
+          [0.64, 1]
+        ],
+        // ...the other a moment later
+        [
+          [0.03, 0],
+          [0.15, 0.05],
+          [0.3, 0.42],
+          [0.47, 0.8],
+          [0.61, 0.97],
+          [0.72, 1]
+        ]
+      ],
+      knees: [
+        [0, 0],
+        [0.12, 0.3],
+        [0.26, 0.95],
+        [0.38, 0.9],
+        [0.55, 0.35],
+        [0.7, 0.06],
+        [0.8, 0]
+      ],
+      torso: [
+        [0.08, 0],
+        [0.24, 0.06],
+        [0.42, 0.24],
+        [0.6, 0.52],
+        [0.78, 0.82],
+        [0.9, 0.96],
+        [1, 1]
+      ],
+      dip: [
+        [0, 0],
+        [0.14, 3],
+        [0.36, -4],
+        [0.56, 2],
+        [0.86, -5],
+        [1, 0]
+      ],
+      rise: [
+        [0.1, 0],
+        [0.34, 0.03],
+        [0.58, 0.05],
+        [0.8, 0.03],
+        [1, 0]
+      ],
       hands: [
-        [0.42, 0.66], // the first hand goes from the base tube to the upright...
-        [0.7, 0.94] // ...then the other
+        [
+          [0.42, 0],
+          [0.66, 1]
+        ], // the first hand goes from the base tube to the upright...
+        [
+          [0.7, 0],
+          [0.94, 1]
+        ] // ...then the other
       ]
     },
     prone: {
-      legs: [0.01, 0.38], // the feet go into the harness
-      torso: [0.34, 0.98],
+      legs: [
+        [
+          [0, 0],
+          [0.09, 0.06],
+          [0.22, 0.42],
+          [0.35, 0.86],
+          [0.44, 1]
+        ], // the feet go into the harness
+        [
+          [0.02, 0],
+          [0.12, 0.06],
+          [0.25, 0.42],
+          [0.37, 0.86],
+          [0.45, 1]
+        ]
+      ],
+      knees: [
+        [0, 0],
+        [0.1, 0.45],
+        [0.2, 1],
+        [0.32, 0.55],
+        [0.45, 0]
+      ],
+      torso: [
+        [0.05, 0],
+        [0.2, 0.06],
+        [0.38, 0.24],
+        [0.56, 0.52],
+        [0.74, 0.8],
+        [0.9, 0.97],
+        [1, 1]
+      ],
+      dip: [
+        [0, 0],
+        [0.16, -5],
+        [0.4, 3],
+        [0.7, -2],
+        [0.88, 2],
+        [1, 0]
+      ],
+      rise: [
+        [0.1, 0],
+        [0.35, 0.03],
+        [0.6, 0.05],
+        [0.8, 0.03],
+        [1, 0]
+      ],
       hands: [
-        [0.74, 0.98], // (the hand that came up last goes down first)
-        [0.46, 0.7]
+        [
+          [0.73, 0],
+          [0.97, 1]
+        ], // (the hand that came up last goes down first)
+        [
+          [0.46, 0],
+          [0.7, 1]
+        ]
       ]
     },
     turn: 0.35 // s: changing your mind half way, how long the pilot takes to go over from the one to the other
@@ -196,15 +323,39 @@ SW.pilotPose = (() => {
   /* The hands on the uprights: `below` m under the shoulders, at the chest (on the run lower, RUN.hands; just off the ramp level with the shoulders), so
      that the elbows have room to go down and back. As the shoulders go down
      into the run, or up again, the hands slide along the uprights with them, between `highest` and `lowest` of the way down (0 the top .. 1 the bar).
-     When the nose goes up in a flare they go up to `flare` of the way, to push from the shoulders, and farther if the arms don't reach: these are as long as
-     they are, and the shoulder joints come along by `give` m. What is still missing the glider is drawn lower, `lower` m at most. */
-  const HANDS = { below: 0.08, lowest: 0.88, flare: 0.65, highest: 0.25, give: 0.05, lower: 0.85 },
+     In a flare they go up to `flare` of the way, a hand's breadth or so, and hold on there while the nose goes up and comes down again: the body comes along
+     under them, and the glider is drawn as much lower as the arms are too short (`lower` m at most in the air, `down` m on the ground). Then they go to `rest`.
+     The arms are as long as they are; the shoulder joints come along by `give` m. */
+  const HANDS = { below: 0.08, lowest: 0.88, flare: 0.55, rest: 0.68, highest: 0.25, give: 0.05, lower: 0.85, down: 1.25 },
     ARM = BODY.upper + BODY.fore + BODY.palm; // m: shoulder to hand, straight
+  const SAG = 24 * DEG; // how far the empty harness bends down from the line of the torso, at most, while the pilot still lies
   const KICK = [38 * DEG, 78 * DEG]; // how far the thighs swing ahead, and the knees bend, half way out of the harness
 
+  /* The value at k of a row of keys: level before the first and after the last, and never past a key's own value. */
+  const slope = (K, i) => (K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]);
+  function keyed(K, k) {
+    const n = K.length - 1;
+    if (k <= K[0][0]) return K[0][1];
+    if (k >= K[n][0]) return K[n][1];
+    let i = 0;
+    while (k > K[i + 1][0]) i++;
+    // how steep the line is at key j: between the slopes on its two sides (their harmonic mean), level at a turn and at both ends
+    const steep = j => {
+        if (j === 0 || j === n) return 0;
+        const a = slope(K, j - 1),
+          b = slope(K, j);
+        return a * b > 0 ? (2 * a * b) / (a + b) : 0;
+      },
+      long = K[i + 1][0] - K[i][0],
+      t = (k - K[i][0]) / long,
+      e = t * t * (3 - 2 * t);
+    return lerp(K[i][1], K[i + 1][1], e) + long * t * (1 - t) * ((1 - t) * steep(i) - t * steep(i + 1));
+  }
   /* How far out (legs) or up (torso, a hand) one thing is, 0 prone .. 1 upright. of: picks it from PARTS.upright or PARTS.prone; up: how far coming
      upright has got; rising: 1 on the way up .. 0 on the way down. */
-  const part = (of, up, rising) => lerp(1 - smooth(...of(PARTS.prone), 1 - up), smooth(...of(PARTS.upright), up), rising);
+  const part = (of, up, rising) => lerp(1 - keyed(of(PARTS.prone), 1 - up), keyed(of(PARTS.upright), up), rising);
+  // The same for what is 0 at both ends (dip, rise, knees).
+  const onTheWay = (of, up, rising) => lerp(keyed(of(PARTS.prone), 1 - up), keyed(of(PARTS.upright), up), rising);
 
   /* How a prone pilot hangs, in the glider's own frame. I: {
        pull, shift   the bar: -1 pushed out .. 1 pulled in, and the weight: -1 left .. 1 right
@@ -269,7 +420,10 @@ SW.pilotPose = (() => {
     f: 0.975, // the middle between the shoulders
     y: -1.505,
     legsOut: 0, // 0 in the harness .. 1 out
-    legs: [0, 1].map(() => ({ phi: -LYING, kap: 0, toe: 0, vPhi: 0, vKap: 0 })), // toe: the foot, toes down from level
+    // toe: the foot, toes down from level; at, from, t, up: where it stands on the ground, and its step (STEPS)
+    legs: [0, 1].map(() => ({ phi: -LYING, kap: 0, toe: 0, vPhi: 0, vKap: 0, at: 0, from: 0, t: 1, up: 0, falls: false })),
+    landed: false, // on the ground after a flight...
+    under: 0, // ...and how high that was a step ago
     hands: [0, 0], // 0 on the base tube .. 1 on the upright
     grip: 0.8, // where on the upright: 0 its top .. 1 the bar
     lower: 0, // m: how much lower than it is the glider is to be drawn (render/glider-model.js): the most of...
@@ -282,7 +436,8 @@ SW.pilotPose = (() => {
     footing: 1, // 0 hanging .. 1 the feet carry
     off: 9, // s since the feet left the ramp (HANG.trail)
     last: 0, // the leg that pushed off
-    skim: 0, // 0 .. 1: over the ground too fast to run (FINAL.skim)
+    skim: 0, // 0 .. 1: over the ground too fast to run (FINAL.skim)...
+    trails: 0, // ...and how far the feet trail on the grass for it
     upFor: 0, // s: upright in the air so far
     cross: 0, // 0 .. 1: the ankles crossed (CROSS)
     tuck: 0, // 0 .. 1: the knees up over close ground (TUCK)
@@ -349,6 +504,47 @@ SW.pilotPose = (() => {
     foot.y = -hip + BODY.ankle + slopeAt(foot.x) + up * moving;
     foot.toe = toe * moving;
   }
+  // A foot that stands behind the hips by x m: how far it has rolled onto its toes (rad), and how high (m) that lifts its ankle.
+  const rolled = x => smooth(...STEPS.heel, x) * 50 * DEG,
+    heelUp = x => 0.19 * Math.sin(rolled(x));
+  /* Where the foot of leg i is after a landing (STEPS). hF, hY: the hips; moved: m that the glider went ahead since the last step. */
+  function stepOn(P, i, hF, hY, { moved, ground, speed }, dt) {
+    const l = P.legs[i],
+      other = P.legs[1 - i],
+      run = smooth(0.3, STEPS.run, speed),
+      of = pair => lerp(pair[0], pair[1], run),
+      goal = hF + STEPS.feet[i] * (1 - run) + STEPS.ahead * speed;
+    const behind = rolled(hF - l.at);
+    if (!P.landed) {
+      // out of the air, or out of the run before it: from where the foot is just now
+      l.at = l.from = hF + ankleX(l);
+      l.up = Math.max(0, hY + ankleY(l) - BODY.ankle - ground(l.at));
+      l.t = 0;
+      l.falls = i === 1; // the one foot goes straight down, the other steps
+    } else {
+      l.at -= moved;
+      l.from -= moved;
+      const far = goal - l.at;
+      if (
+        l.t >= 1 &&
+        (hF - l.at > STEPS.reach ||
+          (other.t >= lerp(1, 0.9, run) && Math.abs(far) > of(STEPS.far) && (l.at <= other.at || far < 0 || other.t < 1)))
+      )
+        Object.assign(l, { from: l.at, t: 0, up: heelUp(hF - l.at), falls: false });
+    }
+    let up = heelUp(hF - l.at);
+    foot.toe = behind;
+    if (l.t < 1) {
+      const hurry = 1 + 2 * smooth(0.3, STEPS.reach, hF - other.at); // (the other foot is about to have to leave the ground)
+      l.t = Math.min(1, l.t + (dt * hurry) / (l.falls ? 0.12 : of(STEPS.takes)));
+      const e = smooth(0, 1, l.t);
+      l.at = l.falls ? l.from : lerp(l.from, goal, e);
+      up = l.up * (1 - e) + (l.falls ? 0 : of(STEPS.lift) * Math.sin(Math.PI * l.t) * Math.min(1, Math.abs(goal - l.from) / 0.3));
+      foot.toe = Math.max(Math.min(0.9, 2 * up) * (1 - e), l.falls ? behind : 0);
+    }
+    foot.x = l.at - hF;
+    foot.y = ground(l.at) - hY + BODY.ankle + up;
+  }
   const bend = { phi: 0, kap: 0 };
   // The thigh's swing and the knee's bend that put the ankle at (x, y) from the hip. Out of reach: a straight leg toward it.
   function reachFor(x, y) {
@@ -368,11 +564,13 @@ SW.pilotPose = (() => {
        sx, sz   how much its control frame is stretched sideways and front to back (rig.scale)
        ground   f => the drawn ground's height f metres ahead (m, against the glider's middle)
        speed    m/s over the ground
+       moved    m: how far ahead the glider has gone since the last step, if that is not speed * dt
        air      m/s: the wind over the wing, the pilot's own speed and the headwind
        push     0..1: the pilot has started the launch run (leans in before there is any speed)
        final    0 just launched .. 1 on final: which way the pilot hangs
        rests    true on the ramp, just after it and after a landing: while the feet carry, the glider rests on the shoulders
        flying   false: the glider is down
+       down     true: it has landed, and the pilot stands or runs it out
        runLean  rad: the lean of a run at this moment (RUN.lean on launch, less when running out a landing)
        thrown   0..1: the nose has hit the ground and the pilot is thrown forward
        dragged  0..1: the glider is on its wheels, or nearly, and the ground pushes the pilot flat behind the bar, the legs trailing (sim/hill-flight.js)
@@ -389,7 +587,8 @@ SW.pilotPose = (() => {
       H = hangPoint(I.pitch, I.sz),
       Hf = H.f,
       top = H.y;
-    const steep = smooth(25 * DEG, 50 * DEG, Math.abs(I.pitch)); // (the nose high in a flare: the uprights are no guide then)
+    const down = !!I.down,
+      steep = smooth(25 * DEG, 50 * DEG, Math.abs(I.pitch)); // (the nose high in a flare: the uprights are no guide then)
 
     /* The glider on the shoulders. As the wind over the wing builds up on the run it lifts off them, until the strap is taut. */
     const holdF = () => A.f - STRAP.down * Math.sin(A.lean) - STRAP.back * Math.cos(A.lean), // where the strap holds the harness
@@ -399,7 +598,8 @@ SW.pilotPose = (() => {
       rest = I.rests ? lerp(STAND.rest, taut, lifted) * (I.flying ? P.footing * (1 - steep) : 1) * (1 - I.thrown) : 0;
     P.rest = first ? rest : lerp(P.rest, rest, Math.min(1, dt * (rest < P.rest ? 4 : 6)));
     if (I.at) P.rest = 0; // (in the highlight reel the glider is where it was drawn)
-    const Hy = top - P.rest;
+    const Hy = top - P.rest,
+      Sy = top - Math.max(P.rest, down ? P.reach : 0); // where the strap is drawn from: on the ground the glider comes down to the hands
 
     /* Hanging from the strap: plumb under the hang point, the shoulders a little ahead of where it holds the back. */
     P.off = P.footing > 0.5 && !first ? 0 : P.off + dt;
@@ -414,7 +614,7 @@ SW.pilotPose = (() => {
     const hipF = () => A.f - BODY.torso * Math.sin(A.lean),
       under = I.ground(first ? hangF : hipF()),
       soles = hangY - BODY.torso * Math.cos(airLean) - LEG - BODY.ankle, // of straight legs, hanging
-      footing = smooth(-0.1, 0.02, under - soles) * smooth(0.6, 1, I.up),
+      footing = down ? 1 : smooth(-0.1, 0.02, under - soles) * smooth(0.6, 1, I.up),
       skim = I.flying ? I.final * smooth(...FINAL.skim.from, I.speed) * (1 - smooth(...FINAL.skim.flare, I.pitch)) : 0;
     P.skim = first ? skim : lerp(P.skim, skim, Math.min(1, dt * 10));
 
@@ -434,8 +634,10 @@ SW.pilotPose = (() => {
       leaning = Math.max(smooth(RUN.from, RUN.full, I.speed), RUN.first * I.push),
       stepLong = clamp(0.5 + 0.17 * I.speed, 0.5, 2.1);
     G_.lean = lerp(STAND.lean, I.runLean, leaning);
-    const upright = I.ground(hipF() + STAND.feet) - under + Math.sqrt(LEG * LEG - STAND.feet * STAND.feet) + BODY.ankle, // on straight legs
-      hip = lerp(upright, RUN.hip + RUN.bob * Math.cos(P.gait * 4 * Math.PI), running);
+    // the hips over the ground on a straight leg whose foot is x ahead of them
+    const onLeg = x => I.ground(hipF() + x) - under + Math.sqrt(LEG * LEG - x * x) + BODY.ankle,
+      upright = P.landed ? Math.min(...P.legs.map(l => onLeg(clamp(l.at - hipF(), -0.3, 0.3)))) : onLeg(STAND.feet),
+      hip = lerp(upright, RUN.hip + (down ? 0 : RUN.bob * Math.cos(P.gait * 4 * Math.PI)), running);
     G_.y = under + hip + BODY.torso * Math.cos(G_.lean);
     G_.f = uprightAt(G_.y + P.rest, I.pitch, I.sz) - lerp(STAND.gap, RUN.gap, running);
 
@@ -454,19 +656,22 @@ SW.pilotPose = (() => {
 
     /* Where the pilot is drawn to, and how: stiffly on the feet, swinging on the strap. */
     const carried = footing * (1 - steep),
-      flaring = steep * I.final,
-      hips = lerp(lerp(FINAL.hip, FINAL.skim.hip, P.skim), FINAL.flare.hip, flaring), // over the ground, at least
+      flaring = I.final * smooth(6 * DEG, 40 * DEG, I.pitch),
+      hips = down ? lerp(upright, RUN.hip, running) : lerp(lerp(FINAL.hip, FINAL.skim.hip, P.skim), FINAL.flare.hip, flaring), // over the ground, at least
       ownLean = lerp(lerp(airLean, G_.lean, footing), FINAL.flare.lean, flaring),
       drag = I.dragged || 0,
       toLean = lerp(lerp(ownLean, 62 * DEG, I.thrown), DRAG.lean, drag),
       lowest = under + hips + BODY.torso * Math.cos(ownLean),
-      toY = lerp(Math.max(lerp(hangY, G_.y, carried), footing * lowest + (1 - footing) * -99), under + DRAG.high, drag);
-    let toF = lerp(lerp(hangF, G_.f, carried), DRAG.ahead, drag);
+      standsAt = lerp(Math.max(lerp(hangY, G_.y, carried), footing * lowest + (1 - footing) * -99), under + DRAG.high, drag);
+    let toY = standsAt,
+      toF = lerp(lerp(hangF, G_.f, carried), DRAG.ahead, drag);
     if (flaring > 0) {
-      // forward under the wing, until the arms reach the highest place for the hands
-      const at = onUpright(HANDS.highest, I.pitch, I.sz),
-        reach = Math.sqrt(Math.max(0, arm ** 2 - (at.y - toY) ** 2 - aside(HANDS.highest) ** 2));
-      toF += flaring * clamp(at.f - reach - toF, 0, FINAL.flare.under);
+      // under the hands, which hold on where they are: as low as the arms reach in the air, on straight legs on the ground
+      const { push, straight, lower } = FINAL.flare,
+        at = onUpright(P.grip, I.pitch, I.sz),
+        reach = Math.sqrt(Math.max(0, (straight * arm) ** 2 - push ** 2 - aside(P.grip) ** 2));
+      toF = lerp(toF, at.f - push, flaring);
+      toY = lerp(toY, down ? lowest : Math.max(toY, at.y - lower - reach), flaring);
     }
     if (P.footing > 0.5 && footing <= 0.5 && I.push + I.speed > 1.5 && I.final < 0.5) {
       P.last = P.legs[0].phi < P.legs[1].phi ? 0 : 1;
@@ -475,11 +680,15 @@ SW.pilotPose = (() => {
       A.vLean += HANG.drop[2];
     }
     P.footing = footing;
+    // Down, the glider is still drawn rising or turning over the pilot (glider-model.js touchdownEase): the ground, and who stands on it, goes with it
+    const stepping = down && I.final > 0.5;
+    if (stepping && P.landed) A.y += under - P.under;
+    P.under = under;
     if (first) Object.assign(A, { f: toF, y: toY, lean: toLean, vf: 0, vy: 0, vLean: 0 });
     for (let left = dt; left > 1e-6;) {
       const h = Math.min(1 / 120, left);
       left -= h;
-      const on = Math.max(footing, 1 - smooth(0.8, 1, I.up)),
+      const on = Math.max(footing, flaring, 1 - smooth(0.8, 1, I.up)),
         w = lerp(HANG.swing.w, 17, on),
         z = lerp(HANG.swing.z, 1, on);
       spring(A, 'f', 'vf', toF, w, z, h);
@@ -488,12 +697,12 @@ SW.pilotPose = (() => {
     }
     // The strap is no longer than it is: it holds the pilot up.
     function strapHolds() {
-      const tight = Math.hypot(holdF() - Hf, holdY() - Hy),
+      const tight = Math.hypot(holdF() - Hf, holdY() - Sy),
         most = STRAP.long + 0.05; // (webbing gives a little)
       if (tight <= most) return;
       const k = (tight - most) / tight;
       A.f += (Hf - holdF()) * k;
-      A.y += (Hy - holdY()) * k;
+      A.y += (Sy - holdY()) * k;
       if (A.vy < 0) A.vy *= 0.5;
     }
     strapHolds();
@@ -517,8 +726,8 @@ SW.pilotPose = (() => {
       up = (P.up = part(w => w.torso, I.up, rising)),
       lying = onGlider(I.prone.f, I.prone.y, I.pitch);
     P.f = lerp(lying.f, A.f, up);
-    P.y = lerp(lying.y, A.y, up);
-    P.lean = lerp(LYING - I.pitch - I.prone.turn, A.lean, up);
+    P.y = lerp(lying.y, A.y, up) + onTheWay(w => w.rise, I.up, rising);
+    P.lean = lerp(LYING - I.pitch - I.prone.turn, A.lean, up) + onTheWay(w => w.dip, I.up, rising) * DEG;
     const onBar = I.monkey,
       mk = (P.monkey = onBar ? smooth(0, 1, onBar.k) : 0);
     P.aside = mk ? mk * MONKEY.side * onBar.shift : 0;
@@ -530,33 +739,52 @@ SW.pilotPose = (() => {
       P.footX = onBar.bar.x;
     }
     if (I.at) Object.assign(P, I.at);
+    else if (stepping && P.landed) {
+      // no higher over a foot that stands behind than its leg is long
+      const hF = P.f - BODY.torso * Math.sin(P.lean),
+        most = P.legs.reduce((high, l) => {
+          if (l.t < 1 && !l.falls) return high;
+          const at = l.at - (I.moved ?? I.speed * dt),
+            x = Math.min(0.5, hF - at); // (farther back than this the foot is about to leave the ground)
+          return Math.max(high, I.ground(at) + BODY.ankle + heelUp(hF - at) + Math.sqrt(0.99 * LEG * LEG - x * x));
+        }, -99),
+        over = P.y - BODY.torso * Math.cos(P.lean) - most;
+      if (most > -99 && over > 0) {
+        P.y -= over;
+        A.y -= over;
+        A.vy = Math.min(A.vy, 0);
+      }
+    }
     P.neck = clamp(P.lean + I.pitch * (1 - up), MONKEY.neck * mk, 1.75); // (upright they look at the horizon, prone along the wing)
     for (const k of [0, 1]) P.hands[k] = part(w => w.hands[k], I.up, rising);
-    const out = part(w => w.legs, I.up, rising);
+    const outs = [0, 1].map(i => part(w => w.legs[i], I.up, rising)),
+      out = Math.max(...outs),
+      knees = onTheWay(w => w.knees, I.up, rising);
     P.legsOut = smooth(0, 0.35, out);
-    P.slack = Math.max(0, STRAP.long - Math.hypot(holdF() - Hf, holdY() - Hy)) * up;
+    P.slack = Math.max(0, STRAP.long - Math.hypot(holdF() - Hf, holdY() - Sy)) * up;
 
     /* The legs. */
+    P.trails = first ? 0 : lerp(P.trails, P.skim * footing, Math.min(1, dt * 9));
     P.gait += (I.speed * dt) / (2 * stepLong);
     const hF = P.f - BODY.torso * Math.sin(P.lean),
       hY = P.y - BODY.torso * Math.cos(P.lean),
       gHip = I.ground(hF),
       slopeAt = x => I.ground(hF + x) - gHip,
       moving = Math.max(smooth(0.15, 1.2, I.speed), 0),
-      low = I.final * (1 - smooth(FINAL.low * 0.4, FINAL.low, soles - under)), // the ground is coming up
-      swingPart = Math.sin(Math.PI * out);
+      low = I.final * (1 - smooth(FINAL.low * 0.4, FINAL.low, soles - under)); // the ground is coming up
     P.legs.forEach((l, i) => {
       const hang = HANG.legs[i],
         behind = HANG.trail.legs[i === P.last ? 0 : 1],
         final = FINAL.legs[i],
+        out = outs[i],
         lead = i === 0 ? low * (1 - P.skim) * (1 - P.tuck) : 0,
         over = smooth(0, 0.6, P.cross); // (one foot goes ahead of the other first, then they pass: legJoints in glider-model.js)
       let phi = lerp(lerp(lerp(hang[0], behind[0], trail), final[0], I.final), FINAL.reach[0], lead),
         kap = lerp(lerp(lerp(hang[1], behind[1], trail), final[1], I.final), FINAL.reach[1], lead);
       phi = lerp(phi, CROSS.legs[i][0], over) + TUCK.thigh * P.tuck;
       kap = lerp(kap, CROSS.legs[i][1], over) + TUCK.knee * P.tuck;
-      phi = lerp(-P.lean, phi, out) + KICK[0] * swingPart * swingPart * (i ? 0.8 : 1);
-      kap = kap * out + KICK[1] * swingPart * (i ? 0.85 : 1);
+      phi = lerp(-P.lean, phi, out) + KICK[0] * knees * (i ? 0.8 : 1);
+      kap = kap * out + KICK[1] * knees * (i ? 0.85 : 1);
       const before = [l.phi, l.kap];
       phi = lerp(phi, DRAG.legs[0] - (i ? 0.06 : 0), drag);
       kap = lerp(kap, DRAG.legs[1] + (i ? 0.12 : 0), drag);
@@ -572,7 +800,8 @@ SW.pilotPose = (() => {
       let toe = 20 * DEG + l.kap - l.phi; // (a hanging foot: toes a little down from square to the shin)
       const steps = footing * (1 - P.skim) * (1 - drag); // how far the feet run on the ground
       if (steps > 0.01) {
-        stride((P.gait + i / 2) % 1, running, stepLong, moving, hY - gHip, slopeAt);
+        if (stepping) stepOn(P, i, hF, hY, { moved: I.moved ?? I.speed * dt, ground: I.ground, speed: I.speed }, dt);
+        else stride((P.gait + i / 2) % 1, running, stepLong, moving, hY - gHip, slopeAt);
         reachFor(foot.x, foot.y);
         const k = first ? 1 : steps;
         l.phi = lerp(l.phi, bend.phi, k);
@@ -586,7 +815,7 @@ SW.pilotPose = (() => {
       }
       // Never through the ground: the foot stays where it is, seen from above, and the knee bends. Skimming, it trails, clear of the grass.
       if (P.legsOut > 0) {
-        const trails = P.skim * footing,
+        const trails = P.trails,
           x = lerp(ankleX(l), ankleX({ phi, kap }) - FINAL.skim.back * (i ? 1 : 0.7), trails),
           floor = I.ground(hF + x) - hY + BODY.ankle + FINAL.skim.clear * trails;
         if (ankleY(l) < floor) {
@@ -607,22 +836,26 @@ SW.pilotPose = (() => {
       }
       l.toe = dt > 0 ? lerp(l.toe, toe, Math.min(1, dt * 25)) : toe;
     });
+    P.landed = stepping;
 
     /* The hands: on the uprights at the chest, or as near to that as the arms reach. */
     const flare = Math.max(steep, (I.flying ? I.final : 0) * smooth(2 * DEG, 14 * DEG, I.pitch)),
       below = lerp(HANDS.below, RUN.hands, leaning * footing) * (1 - trail);
-    let grip = lerp(clamp(alongUpright(P.y + P.lower - below, I.pitch, I.sz), HANDS.highest, HANDS.lowest), HANDS.flare, flare);
+    const chest = clamp(alongUpright(P.y + P.lower - below, I.pitch, I.sz), HANDS.highest, HANDS.lowest),
+      holds = I.final > 0.5 && I.pitch > 0 && I.up === 1; // (the hands stay, and the body goes where the arms reach)
+    const own = I.final > 0.5 && I.up === 1 ? Math.max(chest, HANDS.flare - 0.03) : chest;
+    let grip = lerp(down && I.final > 0.5 ? Math.min(own, HANDS.rest) : own, HANDS.flare, flare);
     grip = lerp(grip, MONKEY.grip, mk);
-    while (grip > HANDS.highest && away(grip, P) > arm && away(grip - 0.02, P) < away(grip, P)) grip -= 0.02;
-    P.grip = dt > 0 ? lerp(P.grip, grip, Math.min(1, dt * (away(P.grip, P) > arm ? 30 : 12))) : grip; // (at once where the arms don't reach)
-    const reach = up * clamp(howLow(P.grip, P), 0, HANDS.lower);
+    while (!holds && grip > HANDS.highest && away(grip, P) > arm && away(grip - 0.02, P) < away(grip, P)) grip -= 0.02;
+    P.grip = dt > 0 ? lerp(P.grip, grip, Math.min(1, dt * (holds ? 4 : away(P.grip, P) > arm ? 30 : 12))) : grip; // (at once where the arms don't reach)
+    const reach = up * clamp(howLow(P.grip, P), 0, down ? HANDS.down : HANDS.lower);
     P.reach = dt > 0 ? lerp(P.reach, reach, Math.min(1, dt * (reach > P.reach ? 30 : 8))) : reach; // (down at once, back slowly)
     P.lower = Math.max(P.rest * up, P.reach);
 
     /* The empty harness hangs back from the hips and drags behind; prone it is in line with the torso. */
     const height = clamp((hY - I.ground(hF - 0.75 * BODY.boot) - 0.14) / BODY.boot, 0, 0.87), // (over the ground: it does not hang into it)
       droop = Math.min(Math.asin(height), lerp(60, 56, I.final) * DEG),
-      boot = Math.max(0, LYING - P.lean - droop) * out;
+      boot = Math.max(-SAG, LYING - P.lean - droop) * out;
     P.boot = dt > 0 ? lerp(P.boot, boot, Math.min(1, dt * 9)) : boot;
     return P;
   }

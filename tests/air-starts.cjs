@@ -30,7 +30,7 @@ const STARTS = {
   'a place in the air (test list, sights)': 'freshRun(); placeFlying(new V3(0, 0, -1), S.pos.x, S.pos.y + 300, S.pos.z - 400)',
   'on the cart of an aerotow': "store.set('launchKind', 'field'); beginCountdown(); store.set('launchKind', 'foot')",
   'the flight of the dream':
-    "freshRun(); SW.dream.start({ x: S.pos.x, y: S.pos.y + 300, z: S.pos.z - 400, q: new THREE.Quaternion(), v: 14 }, () => {})"
+    'freshRun(); SW.dream.start({ x: S.pos.x, y: S.pos.y + 300, z: S.pos.z - 400, q: new THREE.Quaternion(), v: 14 }, () => {})'
 };
 for (const [name, go] of Object.entries(STARTS))
   for (const was of ['launch', 'landing']) {
@@ -42,7 +42,9 @@ for (const [name, go] of Object.entries(STARTS))
     );
   }
 // where nobody flies prone
-const hill = H.run('E.world.uprightOnly = true; before.landing(); picture(); var onHill = first(skipToFinal); E.world.uprightOnly = false; onHill');
+const hill = H.run(
+  'E.world.uprightOnly = true; before.landing(); picture(); var onHill = first(skipToFinal); E.world.uprightOnly = false; onHill'
+);
 check('a start in the air at the training hills: upright in the first picture', hill.up === 1 && hill.hands.every(h => h === 1), hill);
 console.log(failed ? `${failed} FAILED` : 'air starts OK');
 process.exit(failed ? 1 : 0);

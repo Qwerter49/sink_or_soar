@@ -5,7 +5,7 @@
      prone     the feet go into the harness before a hand leaves the uprights, then one hand after the other goes to the bar
      final     the change from prone takes its time: the legs first, then one hand after the other, and it ends leaning forward
      crossed   upright for 2 s the ankles cross; 10 ft over the ground they come apart; low and fast the knees come up
-     landing   the hands stay on the uprights, the knees never fold right up, the pilot ends standing
+     landing   the hands stay on the uprights and hardly slide along them, the feet are on the ground from the touchdown on, the pilot ends standing
    and always: no part of the pose jumps from one frame to the next, the bones of the arms keep their length, and in the helmet cam the eyes are the drawn
    pilot's own.
    Run: node tests/pilot-pose.cjs      (-v prints what was measured) */
@@ -39,7 +39,12 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
     glider.updateMatrixWorld(true);
     const soles = LEGS.l.map(l => {
       const at = l.so.getWorldPosition(new V3());
-      return { x: at.x, z: at.z, over: at.y - 0.04 - drawnGround(at.x, at.z) }; // (the shoe is 0.08 m high)
+      // over: of the middle of the sole (the shoe is 0.08 m high); lowest: of the shoe's lowest corner, the toes when the heel is up
+      const g = l.so.geometry,
+        lowest = v => l.so.localToWorld(v).y - drawnGround(v.x, v.z);
+      if (!g.boundingBox) g.computeBoundingBox();
+      const { min, max } = g.boundingBox;
+      return { x: at.x, z: at.z, over: at.y - 0.04 - drawnGround(at.x, at.z), lowest: Math.min(...[min.z, max.z].map(z => lowest(new V3(0, min.y, z)))) };
     });
     const arm = arms.map(a => {
       const { shoulder, elbow, hand } = a.arm.userData.at;
@@ -63,6 +68,8 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       });
     return {
       elbows,
+      grip: P.grip,
+      bent: arms.map(a => a.arm.userData.at.elbow.clone()),
       state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], out: P.legsOut, lower: P.lower,
       footing: P.footing, up: P.up, agl: S.agl, speed: OWN.speed, soles, arm: Math.max(...arm),
       eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3(), glider.quaternion.clone().conjugate().multiply(camera.quaternion))))
@@ -176,7 +183,31 @@ for (const glider of ['falcon', 'sport', 'rx']) {
   check(glider, 'landing: on the feet (1)', H.run("state === 'landed'") ? 1 : 0, 1, 1);
   const down = [];
   for (let i = 0; i < 240; i++) down.push(tick());
-  check(glider, 'landed: the knees at the end, deg', Math.max(...down[239].knees), 0, 10);
+  check(glider, 'landed: the knees at the end, deg', Math.max(...down[239].knees), 0, 25); // (one foot a little ahead of the other)
+  // From the start of the flare to the end: the hands go up a little, hold on, and come down once. The feet carry: one of them is always on the ground.
+  const flared = [...final.filter(p => p.agl < 2.6), ...down],
+    along = 1.85; // m: an upright
+  check(
+    glider,
+    'flare and landing: a hand slides, m in all',
+    flared.slice(1).reduce((a, p, i) => a + Math.abs(p.grip - flared[i].grip), 0) * along,
+    0,
+    0.7
+  );
+  check(
+    glider,
+    'flare and landing: a hand moves in a frame, m',
+    most(flared.slice(1), p => Math.abs(p.grip - flared[flared.indexOf(p) - 1].grip)) * along,
+    0,
+    0.02
+  );
+  check(
+    glider,
+    'landed: the lower shoe over the ground, m',
+    most(down.slice(4), p => Math.min(...p.soles.map(s => s.lowest))),
+    -0.05,
+    0.04
+  );
   check(
     glider,
     'landed: a sole over the ground at the end, m',
@@ -189,7 +220,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     'landing: how much lower the glider is drawn, m',
     most([...final, ...down], p => p.lower),
     0,
-    0.86
+    1.1
   );
 
   // always
@@ -247,6 +278,21 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     }
   check(glider, 'always: the torso turns in a frame, deg', jump, 0, 7);
   check(glider, 'always: the shoulders move in the frame in one picture, m', drop, 0, 0.16);
+}
+// Coming upright with the bar pulled in, as on a fast final: no elbow flips over
+{
+  H.run(
+    `applyGlider('falcon'); resetRun(); skipToFinal(); S.upright = false; S.pose = 1; for (let i = 0; i < 90; i++) tick('ArrowDown'); S.upright = true;`
+  );
+  let far = 0,
+    was = null;
+  for (let i = 0; i < 100 && H.run("state === 'flying'"); i++) {
+    H.run("tick('ArrowDown')");
+    const now = H.run('see().bent');
+    if (was) now.forEach((e, k) => (far = Math.max(far, e.distanceTo(was[k]))));
+    was = now;
+  }
+  check('falcon', 'upright with the bar pulled in: an elbow moves in a frame, m', far, 0.001, 0.07);
 }
 // The legs of a pilot who hangs upright, level, at a height and a speed of our own (the pose alone, without a flight)
 {

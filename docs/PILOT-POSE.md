@@ -12,14 +12,14 @@ How the pilot stands, runs, hangs, lies and lands, where that comes from, and wh
 | Hanging | Dangles from the strap, about 30 cm lower in the control frame than standing, and swings until it dies down. The hands stay on the uprights. |
 | Ankles | After 2 s upright in the air the ankles cross. They come apart again when the soles are 10 ft over the ground. |
 | Low and fast | With the soles less than about 5 ft over the ground and still too fast to run, the knees come up, so that the feet stay clear. |
-| Going prone | The feet go into the harness first, the hands still on the uprights. Then one hand goes to the base tube, then the other, as the body lies down. 1.8 s in all. |
+| Going prone | The knees come up and the feet go into the harness first, one after the other, the hands still on the uprights, while the body starts to lie down. Then one hand goes to the base tube, then the other, as the body lies down. 1.8 s in all. |
 | Flying | Lies level in the harness under the strap, the head over the bar. Pulling in brings the body forward past the bar, pushing out leaves it behind until the arms are nearly straight. Shifting weight moves the hips farther than the shoulders. The body swings a little behind every move, as a weight on a strap does. |
-| Coming upright | The legs kick out first, the hands still on the base tube. Then one hand goes up to its upright, then the other, as the torso comes up. 2.3 s in all. |
+| Coming upright | The knees come up and the legs swing out one after the other, the empty harness bends down behind them, and the torso already begins to rise, the hands still on the base tube. Then one hand goes up to its upright, then the other, as the torso comes up. 2.3 s in all. |
 | Final | Upright, but leaning forward (27 degrees): head and shoulders ahead of the hips, the feet trailing. |
 | Over the grass | While the glider is still too fast to run, the knees bend and the feet trail just above the grass. |
-| The flare | The body stretches up under the wing with the arms pushed out straight, and one foot reaches ahead. |
+| The flare | The hands go up a hand's breadth or so on the uprights and hold on there. The nose goes up over them, and the body comes ahead and stretches up under the hands with nearly straight arms. |
 | The monkey bar | Comes upright (1.3 s), then one foot after the other goes onto the base tube, where the hands were. The seat hangs back, the body leans back 22 degrees, the hands hold the uprights at shoulder height. All of it is fixed to the control frame (`MONKEY`), from a photo the owner sent. |
-| Down | A run-out for as long as there is speed, then standing. |
+| Down | A foot stays where it came down and then steps past the other, for as long as there is speed (a step or two after a perfect flare), then the pilot stands. The wing comes down round the pilot, who stays in place; the hands move down once. |
 
 A person of 1.80 m, on every graphics level (table `BODY`). Before Build 496 only Max had a pilot of that size; the others drew one about 2.4 m long.
 
@@ -81,13 +81,15 @@ Worked out from the joints, so that nothing slides or stretches:
 - **Strap:** never longer than it is (1.28 m upright; 1.46 m prone, with the harness' own lines that run on from it). It holds the harness at the back, just above the hips. It holds the pilot up, and bows out when it is slack. Prone, the body swings on it (`hang`).
 - **Hands and arms:** the hands hold the control frame. The upper arm and the forearm keep their length and the elbow bends to fit. Between a shoulder and a hand the elbow can still swing round in a circle; `ELBOW` in glider-model.js says where on it a person's elbow goes: down and back with the hand at the chest, to the side with the hand over the head, and never more than 48 degrees behind the back. The shoulder gives up to 5 cm. The hands slide along the uprights as the shoulders go down and up. When the bar goes farther away than the arms reach, it pulls the body along.
 - **Head:** one joint at the neck takes half of the head's nod, so the head stays on its neck whichever way the body lies (`headPlace`).
-- **The glider's height:** the flying has the hang point 2.7 m over the ground, on the ramp and after a landing, higher than a person's shoulders carry it. So while the pilot stands the glider is drawn 0.45 m lower (`STAND.rest`), on the shoulders. On the run it comes up to its own height as the wing lifts, until the strap is tight. With the nose high after a flare it comes down as far as the arms need, 0.85 m at most.
+- **The glider's height:** the flying has the hang point 2.7 m over the ground, on the ramp and after a landing, higher than a person's shoulders carry it. So while the pilot stands the glider is drawn 0.45 m lower (`STAND.rest`), on the shoulders. On the run it comes up to its own height as the wing lifts, until the strap is tight. After a flare it comes down to the hands of the standing pilot, about 1 m with the nose straight up (`HANDS.down` at most). In the air the arms pull the pilot up instead (`FINAL.flare.lower`).
 
 Set as numbers, in the tables at the top of pilot-pose.js:
 
 - `CROSS` and `TUCK`: when the ankles cross and come apart, and how far the knees come up low over the ground.
 - `STAND`, `RUN`, `HANG`, `FINAL`: the lean of the torso, the height of the hips, the length of a stride, how the legs hang, the flare, skimming the grass.
-- `PARTS` and `KICK`: which part moves when, coming upright and going prone, each with its own table. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
+- `PARTS` and `KICK`: the key poses of coming upright and going prone, a row of keys for each part of the body. Add a key to a row to shape a movement; a smooth line goes through all of them. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
+- `STEPS`: the steps after a landing. `touchdownEase` in glider-model.js: how the glider runs on and turns level after the touchdown, instead of in one frame (`STOP_S`).
+- `ELBOW_TURN` in glider-model.js: how quickly an elbow may swing over to its other side.
 - `STAND.rest` and `STRAP.long`: how high the pilot is in the control frame, standing and hanging.
 - `HANDS`: how far under the shoulders the hands hold the uprights (`RUN.hands` on the run), and where they go in the flare. `HANG.trail`: the second after the push off.
 - In glider-model.js: `ELBOW`, which way the elbows point and how far they go, and `EYE`, the eyes in the head.
