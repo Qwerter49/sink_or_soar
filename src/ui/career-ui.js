@@ -136,12 +136,19 @@ SW.careerUi = (() => {
     }
     if (!C.daily()) return;
     if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
-    SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
+    SW.talk.queue(SW.talkWords.today(skipTo)); // (a weather day, the ridge, a glass-off)
     if (C.soloChoice() && !C.look().seen.solo) SW.talk.queue(SW.talkWords.solo(soloPicked), () => C.readCard('solo'));
     setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
+  }
+  // Dusty moves the clock on to the hour of a weather day; the other pilots fly on meanwhile
+  function skipTo(hour) {
+    const hours = hour - SW.day.hour;
+    if (!(hours > 0)) return;
+    if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(hour, () => {});
+    SW.fullDay.pass(hours);
   }
   // Who flies you to the field from now on. The flight that is set up is set up anew
   function soloPicked(on) {

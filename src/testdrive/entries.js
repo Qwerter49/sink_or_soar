@@ -146,6 +146,7 @@
       s.kit = { vario: 1 };
       s.wings = { school: { h: 0, broken: 0 } };
       s.fly = 'school';
+      s.gift = 1; // (no first-glider card over Dusty)
       for (const l of SW.careerWeather.LESSONS) {
         if (l.key === key) break;
         s.wxDone[l.key] = 1;
@@ -154,6 +155,46 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'weather2-cross',
+      builds: 'Build 715',
+      title: 'Career weather 1. a light crosswind, flight 6',
+      do: 'Read Dusty, SKIP TO 5 PM, then launch and land.',
+      look: 'An easy first taste: enough to feel on the ramp and at the field?',
+      run: () => weatherDay('cross', 5)
+    },
+    {
+      id: 'weather2-glass',
+      builds: 'Build 715',
+      title: 'Career weather 2. the glass-off, flight 9',
+      do: 'Read Dusty, SKIP TO 6:30 PM, launch and fly the ridge, then to the field yourself.',
+      look: 'Smooth and lifty, and can you get home? Nobody flies you over.',
+      run: () => weatherDay('glass', 8)
+    },
+    {
+      id: 'weather2-ridge',
+      builds: 'Build 715',
+      title: 'Career weather 3. ridge lift, flight 11',
+      do: 'Read Dusty, SKIP TO 5 PM, fly along the face in front of the mountain.',
+      look: 'Can you stay up and get back? Is Dusty clear?',
+      run: () => weatherDay('ridge', 10)
+    },
+    {
+      id: 'weather2-thermals',
+      builds: 'Build 715',
+      title: 'Career weather 4. gentle thermals, flight 13',
+      do: 'Read Dusty, SKIP TO noon, launch and find a thermal.',
+      look: 'Are the thermals gentle and findable on a baggy Falcon?',
+      run: () => weatherDay('thermals', 12)
+    },
+    {
+      id: 'weather2-bumpy',
+      builds: 'Build 715',
+      title: 'Career weather 5. a bumpier day, flight 17',
+      do: 'Read Dusty, SKIP TO 12:30, launch and fly it to the field.',
+      look: 'Bumpy enough to learn from, and still landable?',
+      run: () => weatherDay('bumpy', 16)
+    },
     {
       id: 'air-start-pose',
       builds: 'Build 714',
@@ -235,46 +276,6 @@
             );
           }
         )
-    },
-    {
-      id: 'weather-ridge',
-      builds: 'Build 704',
-      title: 'Career weather: ridge lift on flight 6',
-      do: 'Read Dusty. Fly after 5 PM (rest at the set-up area), along the face in front of the mountain, then to the field yourself.',
-      look: 'Can a new pilot stay up, and get back? Is Dusty clear? Nobody flies you to the field.',
-      run: () => weatherDay('ridge', 5)
-    },
-    {
-      id: 'weather-cross',
-      builds: 'Build 704',
-      title: 'Career weather: a crosswind on flight 9',
-      do: 'Read Dusty, then launch and land in the crosswind.',
-      look: 'Is it enough to feel on the ramp and at the field, without being a crash?',
-      run: () => weatherDay('cross', 8)
-    },
-    {
-      id: 'weather-thermals',
-      builds: 'Build 704',
-      title: 'Career weather: gentle thermals on flight 11',
-      do: 'Read Dusty. Launch between 11 and 2 and find a thermal.',
-      look: 'Are the thermals gentle and findable on the rental Falcon?',
-      run: () => weatherDay('thermals', 10)
-    },
-    {
-      id: 'weather-glass',
-      builds: 'Build 704',
-      title: 'Career weather: the evening glass-off on flight 13',
-      do: 'Read Dusty. Rest till evening, launch about 6 and fly the ridge.',
-      look: 'Smooth and lifty, and home before dark?',
-      run: () => weatherDay('glass', 12)
-    },
-    {
-      id: 'weather-bumpy',
-      builds: 'Build 704',
-      title: 'Career weather: a bumpier day on flight 17',
-      do: 'Read Dusty. Launch around noon or 1 and fly it to the field.',
-      look: 'Bumpy enough to learn from, and still landable?',
-      run: () => weatherDay('bumpy', 16)
     },
     {
       id: 'hensonsJoin',

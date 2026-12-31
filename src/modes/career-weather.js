@@ -8,6 +8,7 @@
      air      what the day does to the numbers of sim/day.js, x (sim/day-weather.js)
      wind, to what you may launch in that day: up to `wind` mph and until the hour `to`, if LIMITS in modes/career.js allow less
      midday   1: no gear of your own needed from noon until `to`
+     at       the hour Dusty offers to skip the clock to
      reserve  1: the school lends you a parachute
      bar      1: nobody flies you to the field, however few flights you have
      met      did the flight that just ended have it? { speed: mph up the ramp, across: mph, now: SW.day.now }
@@ -23,21 +24,22 @@
     FREE = 20; // flights: from here the days are all by chance
 
   const LESSONS = [
-    { key: 'ridge', flights: 5, mph: 13, wind: 12, to: 11, reserve: 1, bar: 1, met: f => f.speed >= 6 },
-    { key: 'cross', flights: 8, mph: 8, aim: 60, wind: 9, to: 11, met: f => f.across >= 2.5 },
+    { key: 'cross', flights: 5, mph: 7, aim: 50, wind: 9, to: 11, at: 17, met: f => f.across >= 2.5 },
+    { key: 'glass', flights: 8, mph: 9, high: 74, wind: 9, to: 12, at: 18.5, reserve: 1, bar: 1, met: f => f.now.glass > 0.3 },
+    { key: 'ridge', flights: 10, mph: 13, wind: 12, to: 12, at: 17, reserve: 1, met: f => f.speed >= 6 },
     {
       key: 'thermals',
-      flights: 10,
+      flights: 12,
       mph: 6,
       high: 76,
       air: { strength: 0.75, gusts: 0.6, edges: 0.6, field: 0.6 },
       wind: 8,
       to: 14,
+      at: 12,
       midday: 1,
       reserve: 1,
       met: f => f.now.strength > 0.2
     },
-    { key: 'glass', flights: 12, mph: 9, high: 74, wind: 9, to: 12, reserve: 1, met: f => f.now.glass > 0.3 },
     {
       key: 'bumpy',
       flights: 16,
@@ -46,6 +48,7 @@
       air: { gusts: 1.3, edges: 1.2 },
       wind: 11,
       to: 13,
+      at: 12.5,
       midday: 1,
       reserve: 1,
       met: f => f.now.gusts > 0.2

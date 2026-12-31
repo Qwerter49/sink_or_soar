@@ -1567,7 +1567,7 @@
     ['daily', daily],
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
-    ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
+    ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
     ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['monkey', s => daily(s) && !!s.done.wo3],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],

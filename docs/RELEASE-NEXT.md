@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 715: the weather days of 704 in the owner's order (crosswind 6, glass-off 9, ridge 11, thermals 13, then bumpy 17), and Dusty offers to skip the clock to each (`at` in `src/modes/career-weather.js`; `skipTo` in `src/ui/career-ui.js`). Nobody flies you to the field on the glass-off day now, not the ridge day. To try: the "Career weather 1 to 5" entries in TEST CHANGES.
 Build 714: flights that start in the air open prone (`poseAtOnce` in `src/render/glider-model.js`, called by `placeFlying` and the aerotow's start; test: `npm run air-starts`). To try: TEST CHANGES, "Flights in the air start lying down", or any flight with the start set to tow.
 
 Build 712: a free first Falcon in career mode (`firstGlider` in `src/modes/career.js`; test: `node tests/career.cjs gift`). The owner asked for it: fully un-upgraded and bagged out, sellable, with the rental always there. Claude's choices, waiting for the owner: given at the fourth mountain flight (or on skipping school); 80 hours on the sail, so no efficiency; it looks like the used Falcon; it becomes the glider you fly; it sells for $50 ($100 used price, halved); you can't buy another Falcon until you sell it; a career past that point with no glider of its own gets it on loading, one that has a glider gets nothing. To try: TEST CHANGES, "Your first Falcon, free". Not tested on a real phone or controller.

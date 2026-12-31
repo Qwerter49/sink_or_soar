@@ -1497,7 +1497,7 @@ const PARTS = {
           SW.career.card()`);
     const ten = await A.jump('ten');
     check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
-    check('...the flight after: thermals', card(11) === 'thermals', card(11));
+    check('...the flight after: thermals', card(12) === 'thermals', card(12));
     check('...at fifteen: the vario', card(15, { thermals: 1, aero: 1 }) === 'vario', card(15));
     check('...and nothing of it after twenty', card(20, { free: 1 }) === null, card(20));
     card(10);
@@ -1514,7 +1514,7 @@ const PARTS = {
     // Days with a glass-off for sure, whatever was drawn
     let glass = 0;
     for (let i = 0; i < 12; i++) {
-      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = 12; s.glassFlown = 0; s.wxDone = { ridge: 1, cross: 1, thermals: 1 }; s.wxDays = {}; store.set('career', JSON.stringify(s)); }
+      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = 12; s.glassFlown = 0; s.wxDone = { cross: 1 }; s.wxDays = {}; store.set('career', JSON.stringify(s)); }
         SW.fullDay.forgetCareer()`);
       await A.fly();
       if (P.run(`SW.forecast.truth().some(h => h.lift === SW.forecast.GLASS && h.mph <= 8)`)) glass++;
@@ -1529,36 +1529,38 @@ const PARTS = {
       await A.fly();
       return P.run('SW.fullDay.lesson()');
     };
-    const kinds = ['ridge', 'cross', 'thermals', 'glass', 'bumpy'];
+    const kinds = ['cross', 'glass', 'ridge', 'thermals', 'bumpy'];
     check('flight five is an ordinary day', (await newDay(4, [])) === null);
     for (const [i, flights] of [5, 8, 10, 12, 16].entries()) {
       const got = await newDay(flights, kinds.slice(0, i));
       check(`${flights} flights behind you: a ${kinds[i]} day`, got === kinds[i], got);
     }
-    check('...one kind at a time, the first of them first', (await newDay(16, [])) === 'ridge');
+    check('...one kind at a time, the first of them first', (await newDay(16, [])) === 'cross');
     check('none from flight twenty-one', (await newDay(20, [])) === null);
+    const across = hour =>
+      P.run(`SW.forecast.truth().filter(h => h.hour === ${hour}).map(h => h.mph * Math.abs(Math.sin(h.from * Math.PI / 180)))[0]`);
     await newDay(5, []);
+    check('the crosswind day is a light one', across(17) >= 2.5 && across(17) < 6, across(17));
+    // Dusty skips the clock to the hour of it, if you like
+    const skip =
+      P.run(`{ const s = SW.career.progress(); for (const k in s.seen) if (k.startsWith('wx:')) delete s.seen[k]; store.set('career', JSON.stringify(s));
+      SW.day.start(7); const pages = SW.talkWords.today(h => (window.skipped = h)); const last = pages[pages.length - 1]; last.act(); [last.button, window.skipped] }`);
+    check('Dusty offers to skip to 5 PM', skip[0] === 'SKIP TO 5:00 PM' && skip[1] === 17, skip);
+    await newDay(8, ['cross']);
     check(
-      'the ridge day: you keep the bar, with a parachute on loan',
+      'the glass-off day: you keep the bar, with a parachute on loan',
       P.run(`!SW.career.guided() && SW.career.hasChute() && !SW.career.noChute(100)`)
     );
-    check('...and more wind than a new pilot gets', P.run('SW.career.limits().wind') === 12, P.run('SW.career.limits()'));
+    check('...and it glasses off', P.run(`SW.forecast.truth().some(h => h.lift === SW.forecast.GLASS && h.mph <= 9)`));
+    await newDay(10, ['cross', 'glass']);
+    check('the ridge day: more wind than a new pilot gets', P.run('SW.career.limits().wind') === 12, P.run('SW.career.limits()'));
     const ridge = P.run(`SW.forecast.truth().filter(h => h.hour >= 17 && h.hour <= 18).map(h => [h.mph, h.from])`);
     check(
       '...that carries along the face in the evening',
       ridge.every(([mph, from]) => mph >= 7 && mph <= 12 && Math.abs(from) < 30),
       ridge
     );
-    await newDay(8, ['ridge']);
-    const cross = P.run(
-      `SW.forecast.truth().filter(h => h.hour >= 17 && h.hour <= 18).map(h => h.mph * Math.abs(Math.sin(h.from * Math.PI / 180)))`
-    );
-    check(
-      'the crosswind day: across the ramp, and not too strong to launch',
-      cross.every(mph => mph >= 2.5 && mph < 6.7),
-      cross
-    );
-    await newDay(10, ['ridge', 'cross']);
+    await newDay(12, ['cross', 'glass', 'ridge']);
     check(
       'the thermal day: till 2 PM on rental gear',
       P.run(`SW.day.start(13), SW.career.timeShut() === null && SW.career.limits().to === 14`)
@@ -1572,7 +1574,7 @@ const PARTS = {
     check(
       '...and three days flown without it do too',
       P.run(
-        `{ const s = SW.career.progress(); s.wxDays.thermals = [-3, -2, -1]; SW.careerWeather.due({ ...s, flights: 12 }).key === 'glass' && SW.careerWeather.due(s) === null }`
+        `{ const s = SW.career.progress(); s.wxDays.thermals = [-3, -2, -1]; SW.careerWeather.due({ ...s, flights: 16 }).key === 'bumpy' && SW.careerWeather.due(s) === null }`
       )
     );
     await newDay(16, kinds);
