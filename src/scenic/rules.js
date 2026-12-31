@@ -497,8 +497,12 @@
         planKeys();
         track(dt);
       } else if (N.phase === 'fly' || N.phase === 'climb') track(dt);
-      else if (N.phase === 'down' && leg.t >= (leg.touch.onField ? cfg.down.secs : cfg.down.off)) afterDown();
-      else if (N.phase === 'lift' && leg.t >= cfg.lift.secs) afterLift();
+      else if (N.phase === 'down') {
+        // the wing comes down from the flare by the game's landing animation (sim/landing.js), which goes by the pictures drawn: its
+        // clock is kept up with the mode's own, so that the wing is down by the time the card comes, however few pictures were drawn
+        if (S.landAnim && state === 'landed') S.landAnim.t = Math.max(S.landAnim.t, leg.t);
+        if (leg.t >= (leg.touch.onField ? cfg.down.secs : cfg.down.off)) afterDown();
+      } else if (N.phase === 'lift' && leg.t >= cfg.lift.secs) afterLift();
       if (N.phase === 'fly' || N.phase === 'climb' || N.phase === 'plan')
         N.sound('frame', {
           dt,

@@ -424,7 +424,7 @@
     if (kind === 'ground') S.pos.y = g + 2.7;
     S.v = 0;
     S.climb = S.vario = 0;
-    S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
+    S.q.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ')); // (level: the game's landing animation holds the nose up some 13 degrees over this)
     return { x: S.pos.x, y: g, z: S.pos.z, kind, soft, slope };
   }
 
