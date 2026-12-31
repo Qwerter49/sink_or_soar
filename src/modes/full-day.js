@@ -463,6 +463,13 @@
         store.set('dayTracks.' + k, '');
       }
     },
+    // Career mode's saves were changed from outside (services/career-link.js): read them again
+    rereadCareer() {
+      for (const k of ['career', 'careerWing']) {
+        delete recs[k];
+        delete tracks[k];
+      }
+    },
     // The clock jumps ahead while you are away from the hill (work, in career mode)
     pass(hours) {
       day.start(day.hour + hours);

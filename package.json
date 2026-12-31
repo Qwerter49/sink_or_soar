@@ -71,6 +71,7 @@
     "wingman": "node tests/wingman.cjs",
     "dev-switches": "node tests/dev-switches.cjs",
     "scores": "node tests/scores.cjs",
+    "career-link": "node tests/career-link.cjs",
     "editor": "node level-editor/tests/editor.cjs"
   },
   "devDependencies": {

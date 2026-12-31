@@ -272,6 +272,10 @@
     return api;
   }
   SW.compOf = compOf;
+  // Career mode's saves were changed from outside (services/career-link.js): its competitions are read again
+  SW.compReread = () => {
+    for (const KEY of Object.keys(made)) if (KEY.startsWith('career.')) delete made[KEY];
+  };
 
   // comp.last as { kind, site, cls } (older builds saved '<site>:<class>', a 5-day competition), or null.
   SW.compLast = () => {

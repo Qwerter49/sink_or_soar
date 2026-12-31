@@ -125,6 +125,18 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'career-link',
+      builds: 'Build 700',
+      title: 'One career on phone and computer',
+      do: 'Open this test on both. Computer: SHOW A CODE. Phone: TYPE A CODE, then LINK. BACK, and press CAREER on either.',
+      look: 'Both show the computer’s career (day 15). The phone’s (day 9) is under KEPT CAREERS and can be put back. These are test careers: yours are not touched.',
+      run: () => {
+        SW.career.dev.jump(SW.careerLink.kind() === 'phone' ? 'ten' : 'free');
+        SW.careerUi.draw();
+        later(SW.careerLinkUi.show);
+      }
+    },
+    {
       id: 'golden',
       builds: 'Try-out 690.94',
       title: 'Golden Hour (try-out page)',

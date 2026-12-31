@@ -1609,6 +1609,7 @@
       current = null;
       putBack();
     },
+    RULES, // the newest saves this build knows (services/career-link.js)
     started: () => !!store.get('career'),
     restart() {
       store.set('career', '');

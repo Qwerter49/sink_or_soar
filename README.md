@@ -63,6 +63,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
 | Shared scoreboard | A Cloudflare Worker and D1 database (`tools/scores/`) | Longest flights, competition days and aerobatics of all pilots (DEV only so far) | `src/services/online.js` |
+| One career on several devices | A Cloudflare Worker and D1 database (`tools/careers/`) | Career mode on a phone and a computer, linked by a code (DEV only so far) | `src/services/career-link.js`, `src/ui/career-link-ui.js` |
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono, and Bowlby One in the workshop | All text | `<link>` in `index.html` and `arcade/index.html`; `src/workshop/door.js` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
@@ -171,11 +172,12 @@ src/ui/               menus, HUD, the full day's set-up area (setup-area.js), wa
                       simulator's own, flight-hud.css for flight and walking, hud-phone.css for phone menus and analysis); pictures/ holds the phone menu's still picture
 src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/scenes/           scenes to watch, not to fly: the great flying day at Lookout that opens a new career (great-day.js), its scripted flights (show-flights.js), and Dusty in person (dusty.js)
-src/services/         online.js (the shared scoreboard, its server is tools/scores/); scoreboard.js (the older one of the claude.ai artifact viewer); clip-store.js keeps the photos and recordings in the browser
+src/services/         online.js (the shared scoreboard, its server is tools/scores/); career-link.js (one career on several devices, its server is tools/careers/); scoreboard.js (the older one of the claude.ai artifact viewer); clip-store.js keeps the photos and recordings in the browser
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the Arcade: only what differs from the simulator
 tools/scores/         the shared scoreboard's server: a Cloudflare Worker and its database
+tools/careers/        the shared careers' server, the same way
 tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)

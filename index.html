@@ -165,6 +165,7 @@
             <button class="rackTool" id="btnCompEndHome" hidden aria-label="End this competition">END COMP</button>
             <div id="careerTools">
               <button class="rackTool" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
+              <button class="rackTool" id="btnCareerLink" hidden title="One career on your phone and your computer">LINK A DEVICE</button>
               <button class="rackTool devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
               <button class="rackTool devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button>
             </div>
@@ -524,8 +525,8 @@
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* DEV only: the rougher
-   fall out of a thermal, aerotow from the field, the race course and the shared scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, raceCourse: true });</script>
+   fall out of a thermal, aerotow from the field, the race course, one career on several devices and the shared scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, raceCourse: true, careerLink: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -578,6 +579,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career.js"></script>
 <script src="src/modes/discovery.js"></script>
+<script src="src/services/career-link.js"></script>
 <script src="src/sim/cold.js"></script>
 <script src="src/sim/tired.js"></script>
 <script src="src/sim/fast-time.js"></script>
@@ -662,6 +664,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/scoreboard-ui.js"></script>
 <script src="src/ui/career-cards.js"></script>
 <script src="src/ui/career-ui.js"></script>
+<script src="src/ui/career-link-ui.js"></script>
 <script src="src/ui/talk.js"></script>
 <script src="src/ui/talk-words.js"></script>
 <script src="src/ui/weather-report.js"></script>

@@ -126,6 +126,7 @@ SW.careerUi = (() => {
       refreshMenu();
     }
     draw();
+    SW.careerLink.sync();
   }
   function entered() {
     if (C.event() === 'wing') {
@@ -570,7 +571,7 @@ SW.careerUi = (() => {
   const nameShown = () => open() && box.classList.contains('naming');
   // (a phone's keyboard covers the lower half: while it is up only the box and the buttons stand, at the top)
   $('ccBody').addEventListener('focusin', e => {
-    if (e.target.id === 'pilotName' && matchMedia('(pointer: coarse)').matches) box.classList.add('typing');
+    if (e.target.matches('.ccName .field') && matchMedia('(pointer: coarse)').matches) box.classList.add('typing');
   });
   $('ccBody').addEventListener('focusout', () => box.classList.remove('typing'));
   // (a tap on a button must not take the keyboard away first: the button would move from under the finger)
@@ -605,6 +606,7 @@ SW.careerUi = (() => {
           '<p class="fine ccAsk" id="pilotNote">Other pilots will see it. You can change it in SETTINGS or the LOGBOOK.</p>',
         buttons: [
           ['BACK', old ? then : close, true],
+          ...(!old && !C.started() && SW.careerLink.on() ? [['TYPE A CODE', () => SW.careerLinkUi.enter(), true]] : []),
           [old ? 'SAVE' : "THAT'S ME", save]
         ],
         act: {
@@ -923,6 +925,13 @@ SW.careerUi = (() => {
         title: `Day ${s.day}`,
         html:
           line('Pilot', SW.pilot.name() || 'No name yet', button('name:1', 'CHANGE')) +
+          (SW.careerLink.on()
+            ? line(
+                'Phone and computer',
+                SW.careerLink.linked() ? 'Linked: one career on both' : 'One career on both: LINK A DEVICE in the main menu, under More',
+                ''
+              )
+            : '') +
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}${cell('DISCOVERY', s.disc)}</dl>` +
           (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
@@ -1046,13 +1055,15 @@ SW.careerUi = (() => {
     initAudio();
     tryFullscreen();
     requestWake();
-    perm.then(fly);
+    perm.then(() => SW.careerLinkUi.before(fly)); // (first what a linked device flew)
   });
   $('btnCareerRestart').addEventListener('click', () =>
     restart.tap(() => {
+      SW.careerLink.restarting();
       C.restart();
       SW.fullDay.forgetCareer();
       draw();
+      SW.careerLink.sync();
     })
   );
   $('btnCareerSkip').addEventListener('click', () => {
@@ -1081,6 +1092,7 @@ SW.careerUi = (() => {
     pattern,
     open,
     show,
+    letters: () => (pad.on ? letterKeys() : ''),
     close,
     page
   };

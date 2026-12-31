@@ -122,5 +122,7 @@ jobs:
         run: node tests/aerotow.cjs
       - name: The shared scoreboard (the server's checks and lists, what the game sends, the ALL PILOTS page)
         run: node tests/scores.cjs
+      - name: One career on several devices (codes, which career wins, offline, two that flew apart, kept careers)
+        run: node tests/career-link.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs
