@@ -350,6 +350,8 @@
     disc: 0, // discovery points (src/modes/discovery.js)
     sights: {}, // places flown over: { key: 1 }
     shots: {}, // places whose photo has paid: { key: 1 }
+    woke: 0, // the day you last woke up on in the van
+    ate: null, // what you had from its stove: { day, eggs: 1, coffee: 1 }
     course: null, // the course picked among the open tasks
     hensons: 0, // 1: a member at Henson's Gap
     site: 'lookout', // where you fly your days
@@ -760,12 +762,12 @@
       else if (tier) {
         s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
         notes.push(
-          tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: ${costs(fixPrice(s, s.fly))} to fix in the shop.`
+          tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: ${costs(fixPrice(s, s.fly))} to fix in the ${garage()}.`
         );
       }
       if (torn) {
         s.wings[s.fly].torn = Math.max(s.wings[s.fly].torn || 0, torn);
-        notes.push(`${TEARS[torn]}: ${costs(tearPrice(s, s.fly))} for ${torn < 3 ? 'a patch' : 'a new one'} in the shop.`);
+        notes.push(`${TEARS[torn]}: ${costs(tearPrice(s, s.fly))} for ${torn < 3 ? 'a patch' : 'a new one'} in the ${garage()}.`);
       }
       const out = (state === 'landed' || (state === 'crashed' && ON_GROUND.includes(crashCause))) && f.air > 0 && landedOut(),
         tree = state === 'crashed' && S.hitTree,
@@ -825,10 +827,10 @@
   // What to do about a destroyed glider
   const newOne = s =>
     onWeekend(s) && s.fly !== 'school'
-      ? 'Take the school’s rental Falcon in the SHOP.'
+      ? `Take the school’s rental Falcon in the ${garage()}.`
       : yours(s).length
-        ? 'Take another one in the shop, or buy one.'
-        : 'Take the school’s rental Falcon in the SHOP, or buy a new one.';
+        ? `Take another one in the ${garage()}, or buy one.`
+        : `Take the school’s rental Falcon in the ${garage()}, or buy a new one.`;
 
   /* ---------- May you launch? ---------- */
   const lent = () => !!(SW.careerWeather.today() || {}).reserve; // the school's parachute, on some weather days
@@ -865,6 +867,37 @@
     change(s => (s.energy = Math.min(ENERGY.most, s.energy + Math.round(NAP * hours))));
     return hours;
   }
+  // An hour or more of rest in the van. Returns the energy it gave (the caller moves the clock on)
+  const restFor = hours =>
+    change(s => {
+      const had = s.energy;
+      s.energy = Math.min(ENERGY.most, had + Math.round(NAP * hours));
+      return s.energy - had;
+    });
+
+  /* ---------- The van you live in (src/ui/van-home.js) ---------- */
+  // What the stove makes, each once a day: name, price ($), energy, hours it takes
+  const FOOD = {
+    eggs: { name: 'Eggs and potatoes', price: 6, energy: 20, hours: 1 / 3 },
+    coffee: { name: 'Coffee', price: 2, energy: 10, hours: 1 / 6 }
+  };
+  const eaten = (s, key) => !!s.ate && s.ate.day === s.day && !!s.ate[key];
+  // Eat or drink it; false when you had it today or can't pay
+  const eat = key =>
+    change(s => {
+      const { price, energy } = FOOD[key];
+      if (eaten(s, key) || s.money < price) return false;
+      if (!s.ate || s.ate.day !== s.day) s.ate = { day: s.day };
+      s.ate[key] = 1;
+      s.money -= price;
+      s.energy = Math.min(ENERGY.most, s.energy + energy);
+      return true;
+    });
+  // True once a day: you wake up in it
+  const wakes = () => look().woke !== look().day && change(s => ((s.woke = s.day), true));
+  // Where you mend, change and buy things
+  const garage = () => (SW.vanHome && SW.vanHome.on() ? 'van' : 'shop');
+
   /* Why you may not launch right now, in a few words; '' when you may. In an event the air is your own
      call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
   /* tow: the number of the aerotow asked about (TOWS), null for the ramp. A tow leaves the mountain's wind behind, but not a wind that is
@@ -880,9 +913,9 @@
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
     const rental = s.fly !== 'school' && mayFly(s, 'school') ? ' Or take the school’s Falcon there.' : '';
-    if (wing.broken) return `Broken: fix the glider in the shop first (${costs(fixPrice(s, s.fly))}).${rental}`;
+    if (wing.broken) return `Broken: fix the glider in the ${garage()} first (${costs(fixPrice(s, s.fly))}).${rental}`;
     if (wing.torn)
-      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first (${costs(tearPrice(s, s.fly))}).${rental}`;
+      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the ${garage()} first (${costs(tearPrice(s, s.fly))}).${rental}`;
     if (current.event) return '';
     if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
     const shut = hoursShut(s, hour);
@@ -1567,7 +1600,7 @@
     ['daily', daily],
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
-    ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
+    ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
     ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['monkey', s => daily(s) && !!s.done.wo3],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
@@ -1852,6 +1885,12 @@
     buyAd,
     planTerms,
     payOff,
+    FOOD,
+    eat,
+    eaten: key => eaten(look(), key),
+    restFor,
+    wakes,
+    shutAt: hour => !!hoursShut(look(), hour), // do your launch hours keep you down then?
     // What you are paying off, or null
     plan: () => look().plan,
     // What the day that just ended did to the plan: { name, paid, late, left }, or null

@@ -75,8 +75,7 @@ function check(what, ok, got) {
   );
   let last = all,
     jump = 0,
-    far = 0,
-    west = 0;
+    far = 0;
   for (let i = 0; i < 150; i++) {
     await P.wait(0.5);
     all = pilots();
@@ -84,7 +83,6 @@ function check(what, ok, got) {
       if (p.now || last[k].now) return;
       jump = Math.max(jump, Math.hypot(p.x - last[k].x, p.d - last[k].d));
       far = Math.max(far, p.d);
-      west = Math.min(west, p.x);
     });
     last = all;
   }
@@ -95,7 +93,11 @@ function check(what, ok, got) {
     all.every((p, i) => Math.abs(p.s - 6 - 4.6 * all.filter(q => q.line < p.line).length) < 0.1),
     all
   );
-  check('it curves into the set-up area', Math.min(...all.map(p => p.x)) < -20 && all.every(p => p.x < -3), all);
+  check(
+    'it runs to the right of the ramp, away from your glider and the van',
+    Math.max(...all.map(p => p.x)) > 20 && all.every(p => p.x > 3),
+    all
+  );
   check(
     'you can pass between them',
     P.run(`SW.dayRivals.pilots().every(p => setupWalk.free(p.r.pos.x + 2.3, p.r.pos.z, { x: p.r.pos.x + 2.3, z: p.r.pos.z + 0.3 }))`)

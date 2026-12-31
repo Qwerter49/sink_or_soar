@@ -6,6 +6,7 @@
    Walking is a waddle: the view rocks from foot to foot and bounces with each step, in time with the ground you cover.
 
      reset()    back to the place the world gives, facing the valley (each time you arrive at the set-up area)
+     put(x, z, heading)  stand there instead (out of the van: ui/van-home.js)
      refresh()  the gliders there have moved (ui/glider-boxes.js): walk round them where they are now. If one is set up where you stand, you step aside
      update()   once a frame, before the camera is placed
      free(x, z, from)  can you step there from `from`? (for tests)
@@ -168,6 +169,13 @@ const setupWalk = (() => {
     drop();
     phase = swing = sway.side = sway.up = sway.roll = 0;
   }
+  // Stand somewhere else: x, z (m) and the way you face
+  function put(x, z, heading) {
+    Object.assign(at, { x, z, heading });
+    camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+    refresh();
+    drop();
+  }
   function refresh() {
     const yours = gliderBoxes.spot();
     gliders = [{ ...yours, k: rig.scale }, ...gliderBoxes.standing()].map(g => footprint(g.x, g.z, g.yaw, g.k));
@@ -202,5 +210,5 @@ const setupWalk = (() => {
     else step(dt, ahead, across);
     waddle(dt, Math.hypot(at.x - x, at.z - z));
   }
-  return { at, sway, reset, refresh, update, free, footprint, inGlider };
+  return { at, sway, reset, put, refresh, update, free, footprint, inGlider };
 })();

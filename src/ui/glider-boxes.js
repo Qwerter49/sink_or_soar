@@ -241,6 +241,7 @@ const gliderBoxes = (() => {
     };
     const { shop } = E.world.setup;
     if (shop) see('shop', -1, toBox(shop));
+    if (SW.vanHome.on()) see('van', -1, toBox(E.world.setup.van));
     places().forEach((b, i) => {
       see('box', i, toBox(b));
       if (isOut(i) && !(isFlown(i) && setupStages.active())) see('glider', i, toGlider(i, slack));
@@ -271,6 +272,7 @@ const gliderBoxes = (() => {
     if (what === 'stage') return setupStages.offer();
     if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
     if (what === 'pilot') return { words: 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
+    if (what === 'van') return { words: 'GO IN', name: 'Your van', go: SW.vanHome.enter };
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],
       box = `${places()[i].name} box`;
@@ -282,7 +284,8 @@ const gliderBoxes = (() => {
     return mayFly(i) ? { words: 'FLY THIS ONE', name, go: () => fly(i) } : away('not flown in this competition');
   }
   // (a set-up area without boxes, as Henson's Gap, still has pilots to talk to)
-  const here = () => state === 'setup' && !SW.careerUi.open() && (places().length > 0 || SW.setupPilots.spots().length > 0);
+  const here = () =>
+    state === 'setup' && !SW.vanHome.inside() && !SW.careerUi.open() && (places().length > 0 || SW.setupPilots.spots().length > 0);
   function use(target) {
     if (!target || !here() || (target.what !== 'stage' && busy(target.i))) return;
     const { go } = offer(target);

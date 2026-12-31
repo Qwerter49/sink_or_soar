@@ -39,7 +39,7 @@ simple pilot of `tests/florida-tasks.cjs` in a light wind; it climbs to the top 
 | The east side | open | 94 | 183 min Litespeed RX |
 | Across the swamp | open | 92 | 161 min Litespeed RX |
 
-These are times from the first air (Build 711); in the stronger air of Build 713 they are much the same. The Falcon made Clermont and 474 on
+These are times from the first air (Build 711); in the stronger air of Build 718 they are much the same. The Falcon made Clermont and 474 on
 three days of four and landed out on the other.
 On the Sport 3 the same pilot does not finish the open class tasks within 4 hours.
 

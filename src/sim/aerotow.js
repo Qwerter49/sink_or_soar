@@ -24,7 +24,7 @@
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
    To change: every number is in the constants below, with its unit.
-   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
      (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
    Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
@@ -236,7 +236,7 @@
     S.airT = 0;
     steadyFlight();
     S.upright = false;
-    S.pose = 1; // (prone in the harness from the start: render/glider-model.js changePose)
+    poseAtOnce(); // (prone in the harness from the start)
     state = 'flying';
     onCart();
     snapCamera();

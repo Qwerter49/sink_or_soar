@@ -350,6 +350,7 @@ function drawPicture(t, dt) {
   updateLiftViewer(state === 'paused' ? 0 : dt);
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
+  SW.vanHome.draw(); // (the inside of the van round you: src/ui/van-home.js)
   SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
   autoQuality(dt);

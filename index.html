@@ -86,10 +86,17 @@
   <div id="setupBtns">
     <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
     <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
+    <button class="btn ghost" id="btnToVan" hidden><span>TO THE VAN</span><small></small></button>
     <button class="btn" id="btnTow" hidden><span>AEROTOW</span><small></small></button>
     <button class="btn" id="btnToRamp"><span>TO THE RAMP</span><small></small></button>
   </div>
   </div>
+</div>
+<!-- Career mode's home: inside your van (src/ui/van-home.js) -->
+<div id="van" class="overlay" hidden>
+  <div id="vanHud"><b id="vanTime"></b><span><i id="vanEnergy"></i><i id="vanMoney"></i></span><div class="ccBar"><i></i></div></div>
+  <div id="vanTags"></div>
+  <div id="vanFoot"><p id="vanPlan"></p><button class="btn" id="btnVanOut">GO OUTSIDE</button></div>
 </div>
 <div id="dayFade" aria-hidden="true"></div>
 
@@ -530,7 +537,7 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
 <script>/* DEV only: the rougher
    fall out of a thermal, aerotow from the field, Florida, the race course, one career on several devices, Henson's Gap in career mode, setting up your glider,
    payment plans and the shared scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, setupStages: true, payPlans: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, setupStages: true, payPlans: true, vanHome: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -599,6 +606,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/sail-layouts.js"></script>
 <script src="src/config/glider-setup.js"></script>
 <script src="src/render/parked-gliders.js"></script>
+<script src="src/render/van.js"></script>
+<script src="src/render/van-inside.js"></script>
 <script src="src/render/tow-plane.js"></script>
 <script src="src/render/tow-cart.js"></script>
 <script src="src/render/telltale.js"></script>
@@ -700,6 +709,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/glider-boxes.js"></script>
 <script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-stages.js"></script>
+<script src="src/ui/van-home.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <script src="src/app/main-loop.js"></script>
 

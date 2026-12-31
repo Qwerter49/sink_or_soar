@@ -817,6 +817,14 @@ function changePose(prone, dt) {
     by = (dt * hurry) / (prone ? PRONE_S : UPRIGHT_S);
   S.pose = prone ? Math.min(1, S.pose + by) : Math.max(0, S.pose - by);
 }
+// A flight that starts in the air: the pilot is in the pose of that start from the first picture on, prone or (S.upright) hanging upright.
+function poseAtOnce() {
+  S.pose = S.upright ? 0 : 1;
+  S.barK = 0;
+  OWN.pull = OWN.shift = 0;
+  OWN.hangs.w = 2;
+  PILOT.set = false;
+}
 /* Each frame, once the glider is where it is drawn (main-loop.js): moves your pilot on by dt seconds and hangs the body on the glider. The glider
    is then drawn a little lower or higher than it is (PILOT.lower): with the nose high on the ground your hands have to reach it, and on the launch run it
    lifts off your shoulders before your feet leave the ground. thrown: 0..1, a whack throws you forward.

@@ -1,6 +1,6 @@
 /* Dev tools (pause menu): skip to final approach, and show the lift as particles (thermals and ridge lift, separately).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: util/util.js, app/shared.js, world/engine-world.js, sim/wind.js, ui/scoreboard-ui.js, sim/flight-state.js, config/gliders.js,
+   Uses: util/util.js, app/shared.js, world/engine-world.js, sim/wind.js, ui/scoreboard-ui.js, sim/flight-state.js, config/gliders.js, render/glider-model.js (poseAtOnce),
      app/run-state.js, render/camera.js, ui/hud.js, input/input-state.js, modes/xc.js, world/cloud-base.js, sim/free-score.js,
      ui/menus.js, audio/audio.js, THREE (three.js r128, loaded from index.html).
    Used by: world/ridge-lift.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/launch.js, ui/scoreboard-ui.js, app/main-loop.js.
@@ -75,6 +75,7 @@ function placeFlying(h, x, y, z) {
   S.v = S.prevV = GL.vTrim || 15;
   S.airT = 30;
   steadyFlight();
+  poseAtOnce();
   state = 'flying';
   snapCamera();
 }

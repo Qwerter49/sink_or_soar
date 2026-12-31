@@ -27,11 +27,12 @@
   const ramp = () => world(beginCountdown);
   // No morning weather report over what is to be seen (this page load only)
   const noReport = () => (SW.weatherReport.due = () => {});
-  // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area
+  // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
+  // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons'.split(' ');
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van'.split(' ');
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
-  function career(stage, patch, then) {
+  function career(stage, patch, then, inVan) {
     SW.career.dev.jump(stage);
     if (patch) {
       const s = SW.career.progress();
@@ -44,7 +45,14 @@
       SW.talk.queue = () => {}; // (nor anybody talking over the page)
     }
     SW.careerUi.fly();
-    if (then) when(() => state === 'setup', then);
+    if (then)
+      when(
+        () => state === 'setup',
+        () => {
+          if (!inVan) SW.vanHome.arrive(); // (at your glider, not in the van where the day begins)
+          then();
+        }
+      );
   }
   // The shop, with money in the bank and no card in the way
   const shop = (patch, stage = 'free') =>
@@ -146,6 +154,7 @@
       s.kit = { vario: 1 };
       s.wings = { school: { h: 0, broken: 0 } };
       s.fly = 'school';
+      s.gift = 1; // (no first-glider card over Dusty)
       for (const l of SW.careerWeather.LESSONS) {
         if (l.key === key) break;
         s.wxDone[l.key] = 1;
@@ -155,16 +164,94 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'van-home',
+      builds: 'Builds 713, 717',
+      title: 'Live in the van',
+      do: 'Career, 6:40 in the morning. Look round, then use everything once: weather, stove, bed, work, map, tasks, phone, glider. GO OUTSIDE, walk about, and go back in with TO THE VAN or a tap on the van.',
+      look: 'Is anything hard to find or to read? Does the light suit the hour? Is anything missing outside that you want back there?',
+      run: () =>
+        career(
+          'free',
+          s => (read(s, ...ALL_CARDS), delete s.seen.van),
+          () => {},
+          true
+        )
+    },
+    {
+      id: 'van-day',
+      builds: 'Build 717',
+      title: 'A whole day out of the van',
+      do: 'Hear the weather, go when it says to fly, fly, land, go back to the van, then END THE DAY from the bed. You wake up in it the next morning.',
+      look: 'Does the day flow? Do you know when to launch? Is there anything you miss, such as a way to make time go by outside?',
+      run: () => career('free', s => read(s, ...ALL_CARDS))
+    },
+    {
+      id: 'max-sharp-launch',
+      builds: 'Build 716',
+      title: 'Sharp ground at launch on Max',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch, and watch the ramp and the trees below you.',
+      look: 'Do they stay sharp while you move? Any flicker in the leaves when you turn fast?',
+      run: ramp
+    },
+    {
+      id: 'weather2-cross',
+      builds: 'Build 715',
+      title: 'Career weather 1. a light crosswind, flight 6',
+      do: 'Read Dusty, SKIP TO 5 PM, then launch and land.',
+      look: 'An easy first taste: enough to feel on the ramp and at the field?',
+      run: () => weatherDay('cross', 5)
+    },
+    {
+      id: 'weather2-glass',
+      builds: 'Build 715',
+      title: 'Career weather 2. the glass-off, flight 9',
+      do: 'Read Dusty, SKIP TO 6:30 PM, launch and fly the ridge, then to the field yourself.',
+      look: 'Smooth and lifty, and can you get home? Nobody flies you over.',
+      run: () => weatherDay('glass', 8)
+    },
+    {
+      id: 'weather2-ridge',
+      builds: 'Build 715',
+      title: 'Career weather 3. ridge lift, flight 11',
+      do: 'Read Dusty, SKIP TO 5 PM, fly along the face in front of the mountain.',
+      look: 'Can you stay up and get back? Is Dusty clear?',
+      run: () => weatherDay('ridge', 10)
+    },
+    {
+      id: 'weather2-thermals',
+      builds: 'Build 715',
+      title: 'Career weather 4. gentle thermals, flight 13',
+      do: 'Read Dusty, SKIP TO noon, launch and find a thermal.',
+      look: 'Are the thermals gentle and findable on a baggy Falcon?',
+      run: () => weatherDay('thermals', 12)
+    },
+    {
+      id: 'weather2-bumpy',
+      builds: 'Build 715',
+      title: 'Career weather 5. a bumpier day, flight 17',
+      do: 'Read Dusty, SKIP TO 12:30, launch and fly it to the field.',
+      look: 'Bumpy enough to learn from, and still landable?',
+      run: () => weatherDay('bumpy', 16)
+    },
+    {
+      id: 'air-start-pose',
+      builds: 'Build 714',
+      title: 'Flights in the air start lying down',
+      do: 'You start on tow, 2,000 ft over launch. Watch the pilot in the first second. Pause and RESTART to see it again.',
+      look: 'The pilot lies in the harness with both hands on the bar from the first moment, and never hangs upright first.',
+      run: () => world(() => startAirborne('l2000'))
+    },
+    {
       id: 'first-falcon',
       builds: 'Build 712',
       title: 'Your first Falcon, free',
-      do: 'Your school flights are just behind you. Hear Dusty out, then open SHOP: your Falcon is there with SELL $50, and the school’s with FLY IT.',
+      do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there. SELL $50 is in the shop, on the PHONE.',
       look: 'Is it worn enough, and is $50 right for it? Break it: the rental is still yours to fly.',
       run: () => career('daily', s => delete s.seen.gift)
     },
     {
       id: 'florida',
-      builds: 'Build 711, 713',
+      builds: 'Build 711, 718',
       title: 'Florida: Paradise Airsports and the Green Swamp',
       do: 'Tow up, find a thermal, climb to 7,500 ft and run under the clouds to the south. Then pick Round the Green Swamp on the menu.',
       look: 'The best thermals climb at 1,500 ft a minute, most at about 500: is that right? Does it look like Florida from up there? Can you find your way by the roads and lakes?',
@@ -185,10 +272,10 @@
     },
     {
       id: 'launch-line',
-      builds: 'Build 710',
+      builds: 'Builds 710, 713',
       title: 'Other pilots set up and line up',
       do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
-      look: 'Gliders stand in rows by the office. Each pilot walks theirs to a line that curves from the ramp into the set-up area. It moves up as they launch. Nobody stands in the woods.',
+      look: 'Gliders stand in rows right of the ramp. Each pilot walks theirs to a line that runs from the ramp to the right, along the kerb. It moves up as they launch. Your camper van is parked by your glider, clear of all of them.',
       run: () =>
         career(
           'free',
@@ -227,46 +314,6 @@
             );
           }
         )
-    },
-    {
-      id: 'weather-ridge',
-      builds: 'Build 704',
-      title: 'Career weather: ridge lift on flight 6',
-      do: 'Read Dusty. Fly after 5 PM (rest at the set-up area), along the face in front of the mountain, then to the field yourself.',
-      look: 'Can a new pilot stay up, and get back? Is Dusty clear? Nobody flies you to the field.',
-      run: () => weatherDay('ridge', 5)
-    },
-    {
-      id: 'weather-cross',
-      builds: 'Build 704',
-      title: 'Career weather: a crosswind on flight 9',
-      do: 'Read Dusty, then launch and land in the crosswind.',
-      look: 'Is it enough to feel on the ramp and at the field, without being a crash?',
-      run: () => weatherDay('cross', 8)
-    },
-    {
-      id: 'weather-thermals',
-      builds: 'Build 704',
-      title: 'Career weather: gentle thermals on flight 11',
-      do: 'Read Dusty. Launch between 11 and 2 and find a thermal.',
-      look: 'Are the thermals gentle and findable on the rental Falcon?',
-      run: () => weatherDay('thermals', 10)
-    },
-    {
-      id: 'weather-glass',
-      builds: 'Build 704',
-      title: 'Career weather: the evening glass-off on flight 13',
-      do: 'Read Dusty. Rest till evening, launch about 6 and fly the ridge.',
-      look: 'Smooth and lifty, and home before dark?',
-      run: () => weatherDay('glass', 12)
-    },
-    {
-      id: 'weather-bumpy',
-      builds: 'Build 704',
-      title: 'Career weather: a bumpier day on flight 17',
-      do: 'Read Dusty. Launch around noon or 1 and fly it to the field.',
-      look: 'Bumpy enough to learn from, and still landable?',
-      run: () => weatherDay('bumpy', 16)
     },
     {
       id: 'hensonsJoin',

@@ -211,13 +211,13 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 
 **The weather days of a new career** (`src/modes/career-weather.js`). Before flight 21, days of daily flying are set up on purpose instead of by chance, one new kind at a time, and Dusty says what to expect:
 
-| From (flights behind you) | Kind | The day | What opens up |
-| --- | --- | --- | --- |
-| 5 | Ridge lift | 13 mph up the ramp | To 12 mph; you keep the bar; a reserve on loan |
-| 8 | Crosswind | 8 mph, 60 deg off the launch, all day | To 9 mph |
-| 10 | Gentle thermals | 6 mph, thermals at 0.75 of their strength, less rough | Launch till 2 PM on rental gear; a reserve on loan |
-| 12 | Glass-off | 9 mph, warm | To 9 mph; a reserve on loan |
-| 16 | Bumpy | 10 mph, a third gustier | Launch till 1 PM on rental gear, to 11 mph; a reserve on loan |
+| From (flights behind you) | Kind | The day | What opens up | Dusty skips to |
+| --- | --- | --- | --- | --- |
+| 5 | Light crosswind | 7 mph, 50 deg off the launch, all day | To 9 mph | 5 PM |
+| 8 | Glass-off | 9 mph, warm | To 9 mph; you keep the bar; a reserve on loan | 6:30 PM |
+| 10 | Ridge lift | 13 mph up the ramp | To 12 mph; a reserve on loan | 5 PM |
+| 12 | Gentle thermals | 6 mph, thermals at 0.75 of their strength, less rough | Launch till 2 PM on rental gear; a reserve on loan | 12 PM |
+| 16 | Bumpy | 10 mph, a third gustier | Launch till 1 PM on rental gear, to 11 mph; a reserve on loan | 12:30 PM |
 
 A kind is behind you after a flight that met it, or after three days flown on it. All other days come by chance.
 
@@ -320,6 +320,7 @@ Full day begins at 6:40 AM at the set-up area, not on the ramp: 20 minutes befor
 - **The storage boxes** (Build 594, the owner's wish: "If you click on the storage boxes between office and shop it takes your glider out and sets it up in front of the box ... up to 3 gliders, one per box, and they can all be set up at once"): a click, a tap, G or Y on the controller. Outside career mode they hold the Falcon, the Sport 3 and the Litespeed. In career mode they hold your own, three at the most, and the school's Falcon while one is free. Three boxes stand close together between the office and the shop, in faded red, blue and green (Build 641), almost on the edge of the cliff, and the gliders in one row on the grass on the road side of them (Build 597, the owner: "they should be on the grass on the road side of the containers. The containers should go back to being almost on the cliff"). You fly the last one you set up or clicked; until you take it out of its box it stands by the ramp, as before. What you set up stays for the day. The code is `src/ui/glider-boxes.js`.
 - **After a flight:** a landing costs an hour, a broken tube four, and anything worse ends the day. Then you stand at the set-up area again, on the same day.
 - **Leaving a flight** from the pause menu, or starting it over, undoes it: you are back on top at the time you launched.
+- **Career mode lives in the van:** the report, rest, work and the end of the day are in there and not on the set-up area's buttons (docs/VAN-HOME.md).
 - **The end of the day:** press END THE DAY whenever you like, or fly until 8:20 PM, 20 minutes after sunset. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.
 
 In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
