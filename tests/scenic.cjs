@@ -3,6 +3,7 @@
      - a hand on the bar takes the glider and letting go gives it back to the line,
      - a touchdown off the field costs nothing (the breeze carries the glider back to its cloud),
      - every leg, flown hands off by the place the game looks at first, ends on its field, and the day ends in the journal,
+     - a cloud over a sight is come to low, the camera goes to the sight, and the sight is in the journal,
      - the player's own picture and the ones taken at the landings are in the journal, with the sights found as stamps,
      - the game's own clock cannot change the mode's day, and nothing but the mode's own save is written,
      - leaving puts back what the mode borrowed.
@@ -25,7 +26,8 @@ const server = http.createServer((req, res) => {
 });
 
 /* Runs in the page: steps the flight by hand. step(): one picture's worth of flight and of the mode. run(secs, until): many.
-   playLeg(max): the leg under way, hands off, by the place the game looks at first; returns what happened. */
+   playLeg(max, sights): the leg under way, hands off, by the place the game looks at first, or (sights) by way of a cloud over a sight
+   that has not been seen yet where one is in reach; returns what happened. */
 function bot() {
   const N = SW.scenic;
   let T = 100;
@@ -44,11 +46,12 @@ function bot() {
       }
       return false;
     },
-    playLeg(max = 700) {
+    playLeg(max = 700, sights = false) {
       const leg = N.leg,
         t0 = T,
-        out = { n: leg.n, picks: [], lifts: 0 };
-      let last = N.phase;
+        out = { n: leg.n, picks: [], lifts: 0, looks: [] };
+      let last = N.phase,
+        looked = null;
       if (N.phase === 'flyover') N.rules.setOff();
       while (T - t0 < max && N.phase !== 'arrive' && N.phase !== 'journal') {
         B.step();
@@ -56,7 +59,13 @@ function bot() {
           if (N.phase === 'lift') out.lifts++;
           last = N.phase;
         }
+        if (leg.look && leg.look !== looked) {
+          looked = leg.look; // the camera goes to a sight: how high over it the glider is then
+          out.looks.push({ sight: looked.sight.key, over: Math.round(S.pos.y - looked.place.y), camera: N.view.looking() });
+        }
         if (N.phase === 'plan' && leg.t > 1) {
+          const sight = sights && leg.targets.find(o => o.ok && o.sight && o.sight.seen !== N.trip);
+          if (sight) N.rules.aimAt(sight);
           out.picks.push(leg.aim ? leg.aim.name : 'nothing');
           if (!N.rules.go()) break;
         }
@@ -165,13 +174,22 @@ const ok = (name, good, more = '') => {
     // The whole day, hands off
     let onFields = 0;
     for (let i = 0; i < legs; i++) {
-      const o = JSON.parse(await ev(`JSON.stringify(__bot.playLeg())`));
+      // (the second and the last leg by way of their sights, the others the plain way)
+      const o = JSON.parse(await ev(`JSON.stringify(__bot.playLeg(700, ${i === 1 || i === legs - 1}))`));
       const good = !!o.note && !o.lifts;
+      if (i === 1) {
+        const look = o.looks[0];
+        ok(
+          'the glide to a cloud over a sight comes in low, and the camera goes to the sight',
+          !!look && look.over < 210 && o.note && o.note.sights.length === 1,
+          look ? `${look.sight}, ${look.over} m over it` : 'no close look'
+        );
+      }
       if (good) onFields++;
       ok(
         `leg ${o.n} ends on its field, hands off`,
         good,
-        o.note ? `${o.note.dist} m from the windsock, ${o.secs} s, by ${o.picks.join(', ')}` : `not landed in ${o.secs} s`
+        o.note ? `${o.note.dist} m from the spot, ${o.secs} s, by ${o.picks.join(', ')}` : `not landed in ${o.secs} s`
       );
       await ev(`__bot.run(2); ${picture}`);
       await page.keyboard.press('Space');
@@ -181,7 +199,7 @@ const ok = (name, good, more = '') => {
       'the day ends in the journal',
       (await phase()) === 'journal' && (await ev(`document.querySelectorAll('#scenicNotes .sNote').length`)) === legs
     );
-    ok('at least one sight is found on the way', (await ev(`Object.keys(SW.scenic.seenOf('lookout')).length`)) >= 1);
+    ok('the sights flown down to are in the journal', (await ev(`Object.keys(SW.scenic.seenOf('lookout')).length`)) >= 2);
     const prints = await ev(`document.querySelectorAll('#scenicNotes .sShots img').length`),
       stamps = await ev(`document.querySelectorAll('#scenicJournalSights .sStamp.sGot').length`);
     ok(

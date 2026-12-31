@@ -7,14 +7,15 @@
      field.moveTo(x, z, { own: true });                // a field with its own target and windsock: only the ring and the lanterns
      field.update(dt, { wind: { x, z }, dusk: 0 });    // wind in m/s, the way the air moves; dusk 0..1 lights the lanterns
 
-   Sizes: RING (m, radius of the chalk ring), SPOT (m, radius of the spot), the pole is 7 m and stands SOCK_OUT m from the spot, off to
+   Sizes: RING (m, radius of the chalk ring), SPOT (m, radius of the spot), the pole is 7 m times SOCK_SIZE and stands SOCK_OUT m from the spot, off to
    one side so that nobody lands on it. The sock hangs in calm air and stands straight out at FULL m/s. */
 (function () {
   'use strict';
   const FX = SW.scenicFx;
   const RING = 60,
     SPOT = 4,
-    SOCK_OUT = 38,
+    SOCK_OUT = 26,
+    SOCK_SIZE = 1.6, // times the mast as it is built: tall enough to be seen from the way in
     FULL = 8,
     LAMPS = 8,
     LAMP_R = 14; // m from the spot
@@ -54,6 +55,7 @@
     swing.position.y = 6.7;
     swing.add(sock);
     mast.add(pole, swing);
+    mast.scale.setScalar(SOCK_SIZE);
     P.group.add(mast);
 
     // the lanterns: short posts, and one glowing point each

@@ -1,8 +1,9 @@
 /* Scenic Route: the cameras. The simulator's own chase camera films the glide. This file takes the camera for the mode's own moments:
-     flyover   from the glider circling under its cloud, along the leg, down to the field and round the windsock, then back to wait
+     flyover   from the glider circling under its cloud, along the leg, down to the field and round its spot, then back to wait
      plan      the look around: from behind the circle, level with the glider, turning slowly to the place that is looked at
      climb     circling up, seen from outside: the glider goes up toward its cloud with the valley behind it
-     down      after the touchdown: beside the pilot, looking at the windsock
+     look      a close look at a sight that the glider flies down to: from near the sight, the glider in the sky behind it
+     down      after the touchdown: beside the pilot, looking toward the spot
    It runs after the game's own camera (app/main-loop.js calls SW.scenic.frame last), so it only has to say where the camera should be;
    `mix` carries it over from the chase camera and back without a jump.
    It also draws plain stand-ins for the field, the windsock, the line to the place that was picked and the ring where the glide ends, until
@@ -23,10 +24,14 @@
     wasQuat = new THREE.Quaternion(),
     toQuat = new THREE.Quaternion(),
     eye = new THREE.PerspectiveCamera(); // (only for its lookAt: a camera looks down its -z)
-  let mix = 0, // 0 the game's camera .. 1 ours
+  let looking = false, // a close look at a sight is on
+    mix = 0, // 0 the game's camera .. 1 ours
     fresh = true, // the next picture starts a shot: no easing from the last one
     yaw = 0; // rad, + to the right of -z: where the look around looks
   const CLEAR = 30; // m: the camera stays this high over the ground
+  const NEAR = 74, // m from the middle of the circle: where the camera stands while the glider circles up
+    LOOK_R = 46, // m from a sight: where it stands for a close look...
+    LOOK_BY = { camp: 30, chapel: 38, tower: 40 }; // ...and from the smaller kinds
   const BACK = 92, // m behind the middle of the circle: where the look around stands, near enough for the glider to pass close by...
     UP = 14, // ...and this many m above it, so that the wing is seen from above against the land
     DOWN = 0.2; // how far below level it looks (the tangent of the angle)
@@ -43,11 +48,11 @@
       ux = dx / len,
       uz = dz / len,
       go = smooth(0.14, 0.86, u), // along the leg
-      round = smooth(0.8, 1, u) * 0.9, // rad round the windsock at the end
+      round = smooth(0.8, 1, u) * 0.9, // rad round the spot at the end
       far = Math.max(60, len - 150) * go,
       side = Math.min(140, len * 0.09) * Math.sin(Math.PI * go),
       back = BACK * (1 - smooth(0, 0.3, u));
-    // behind the circle at first, then along the line, a little to its right, then swinging round the windsock
+    // behind the circle at first, then along the line, a little to its right, then swinging round the spot
     a.set(start.x + ux * (far - back) - uz * side, 0, start.z + uz * (far - back) + ux * side);
     const high = lerp(start.y + 6, field.y + 55, smooth(0.1, 0.9, u));
     if (round > 0) {
@@ -58,7 +63,7 @@
       a.set(field.x + rx * c - rz * s, 0, field.z + rx * s + rz * c);
     }
     at.set(a.x, Math.max(high, over(a.x, a.z, CLEAR)), a.z);
-    // it looks along the leg, further ahead than it is, and at the windsock from halfway on
+    // it looks along the leg, further ahead than it is, and at the spot from halfway on
     const ahead = clamp(go + 0.35, 0, 1),
       lx = start.x + dx * ahead,
       lz = start.z + dz * ahead,
@@ -81,21 +86,45 @@
     at.y = Math.max(at.y, over(at.x, at.z, CLEAR));
     look.set(t.x + dx * 400, y + UP - (BACK + 400) * DOWN, t.z + dz * 400);
   }
-  // Circling up: from outside the thermal, on the side away from the field, a little above the glider.
+  // Circling up: from outside the thermal, on the side away from the field, a little above the glider. The eye stays with the glider (three
+  // parts the glider, one part the middle of its circle), so that it is never a speck at the far side.
   function climb(leg) {
     const t = leg.thermal;
     if (!t) return false;
     const dx = t.x - leg.field.x,
       dz = t.z - leg.field.z,
-      len = Math.hypot(dx, dz) || 1,
-      out = BACK;
-    at.set(t.x + (dx / len) * out, S.pos.y + UP, t.z + (dz / len) * out);
+      len = Math.hypot(dx, dz) || 1;
+    at.set(t.x + (dx / len) * NEAR, S.pos.y + UP, t.z + (dz / len) * NEAR);
     at.y = Math.max(at.y, over(at.x, at.z, CLEAR));
-    look.set(t.x - (dx / len) * 400, S.pos.y + UP - (BACK + 400) * DOWN, t.z - (dz / len) * 400);
+    look.set(lerp(t.x, S.pos.x, 0.75), S.pos.y - 3, lerp(t.z, S.pos.z, 0.75));
     yaw = bearing(leg.field.x, leg.field.z, t.x, t.z); // (the look around at the top goes on from this view)
     return true;
   }
-  // After the touchdown: beside and behind the pilot, the windsock in the picture; it drifts round slowly.
+  /* A close look at a sight (rules.js: leg.look = { sight, t, place, air }): the camera stands near it, low, on the side away from the
+     glider, and drifts round it slowly; the glider comes over in the sky behind. A sight in the air (the balloon) is looked at from beside
+     it. Where trees stand in the way the camera goes round to a clear side. */
+  function closeLook(leg) {
+    const L = leg.look,
+      p = L.place,
+      r = L.air ? 58 : LOOK_BY[L.sight.kind] || LOOK_R;
+    if (L.a === undefined) {
+      const away = Math.atan2(p.x - S.pos.x, p.z - S.pos.z);
+      L.a = away;
+      if (!L.air)
+        for (const by of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) {
+          const x = p.x + Math.sin(away + by) * r,
+            z = p.z + Math.cos(away + by) * r;
+          if (E.treeClear(a.set(x, E.groundAt(x, z) + 6, z)) < 6) continue;
+          L.a = away + by;
+          break;
+        }
+    }
+    const turn = L.a + 0.05 * L.t;
+    at.set(p.x + Math.sin(turn) * r, 0, p.z + Math.cos(turn) * r);
+    at.y = L.air ? p.y + 14 : Math.max(p.y + 6, over(at.x, at.z, 3));
+    look.set(p.x, p.y + (L.air ? 12 : L.sight.kind === 'tower' ? 11 : 7), p.z);
+  }
+  // After the touchdown: beside and behind the pilot, looking toward the spot; it drifts round slowly.
   function down(leg) {
     const p = leg.touch.at,
       dx = leg.field.x - p.x,
@@ -126,7 +155,21 @@
     let want = 0,
       rate = 1.6, // 1/s: how fast the camera goes over to ours and back
       follow = 4; // 1/s: how fast the eye goes to what it should look at
-    if (N.phase === 'flyover') {
+    if (leg.look) {
+      closeLook(leg);
+      if (!looking) fresh = true; // (a cut, as on television)
+      looking = true;
+      want = 1;
+      rate = 99;
+      follow = 6;
+    } else if (looking) {
+      looking = false; // and a cut back to the glider
+      fresh = true;
+      mix = 0;
+    }
+    if (looking) {
+      // (nothing else has the camera)
+    } else if (N.phase === 'flyover') {
       const F = cfg.flyover,
         was = leg.t - dt < F.secs + F.hold;
       if (leg.t < F.secs + F.hold) flyover(leg, clamp(leg.t / F.secs, 0, 1));
@@ -144,7 +187,7 @@
     } else if (N.phase === 'climb' && climb(leg)) {
       want = 1;
       rate = 0.9;
-      follow = 2;
+      follow = 5;
     } else if ((N.phase === 'down' || N.phase === 'arrive' || N.phase === 'lift') && leg.touch) {
       down(leg);
       want = 1;
@@ -182,9 +225,11 @@
   });
 
   /* ---------- Stand-ins for the field, the windsock, the line and the ring where the glide ends ----------
-     Plain shapes, so that the mode can be flown before the effects are in. SW.scenicFx switches them off (N.view.plain = false). */
+     Plain shapes, so that the mode can be flown before the effects are in. SW.scenicFx switches them off (N.view.plain = false) when it
+     builds its own, which is after the first leg has started: so they are also taken away while a leg is on. */
   const props = { group: null, sock: null, reach: null, line: null };
-  const SEG = 72;
+  const SEG = 72,
+    SOCK = { x: 21, z: 16 }; // m from the spot: where the windsock stands, off to one side so that nobody lands on it
   // A flat band round (x, z), from radius r - w to r + w, laid on the ground. Returns the mesh; ringAt() moves it.
   function band(color, opacity) {
     const geo = new THREE.BufferGeometry();
@@ -241,14 +286,14 @@
       g.add(m);
     }
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
-    pole.position.set(field.x, field.y + 3.5, field.z);
+    pole.position.set(field.x + SOCK.x, field.y + 3.5, field.z + SOCK.z);
     g.add(pole);
     const sock = (props.sock = new THREE.Mesh(
       new THREE.ConeGeometry(0.55, 3.2, 10, 1, true),
       new THREE.MeshLambertMaterial({ color: 0xe8642a, side: THREE.DoubleSide })
     ));
     sock.geometry.rotateX(-Math.PI / 2).translate(0, 0, 1.6); // (it points along +z from the pole)
-    sock.position.set(field.x, field.y + 6.7, field.z);
+    sock.position.set(field.x + SOCK.x, field.y + 6.7, field.z + SOCK.z);
     g.add(sock);
     props.reach = band(0xffffff, 0.9);
     props.reach.material.fog = false;
@@ -265,6 +310,7 @@
   function frameProps() {
     const leg = N.leg;
     if (!props.group || !leg) return;
+    if (!N.view.plain) return clearProps();
     windHere(props.sock.position, _wind, false);
     props.sock.rotation.set(-0.35 + Math.min(0.3, _wind.speed * 0.1), Math.atan2(_wind.x, _wind.z), 0, 'YXZ');
     const ring = N.phase === 'fly' && !leg.reach.far && S.agl > 6;
@@ -289,5 +335,5 @@
     if (to === 'off') clearProps();
   });
 
-  N.view = { plain: true, buildProps, clearProps, yaw: () => yaw };
+  N.view = { plain: true, buildProps, clearProps, yaw: () => yaw, looking: () => looking };
 })();

@@ -35,7 +35,7 @@
   // A short way, to the windsock: feet or metres.
   const near = m => (imperial ? `${Math.round(m * 3.28084)} ft` : m < 10 ? `${m.toFixed(1)} m` : `${Math.round(m)} m`);
   // A height: feet or metres, rounded.
-  const high = m => (imperial ? `${Math.round((m * 3.28084) / 10) * 10} ft` : `${Math.round(m / 5) * 5} m`);
+  const high = m => (imperial ? `${(Math.round((m * 3.28084) / 10) * 10).toLocaleString('en-US')} ft` : `${Math.round(m / 5) * 5} m`);
   const mins = s => (s < 90 ? 'a minute' : `${Math.round(s / 60)} minutes`);
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const count = (n, one, many) => (n === 1 ? `one ${one}` : `${n} ${many}`);
@@ -71,6 +71,8 @@
   <button class="sTool" id="scenicMenu" aria-label="Pause">II</button>
 </div>
 <div id="scenicMarks" hidden></div>
+<button class="sMore" id="scenicMoreL" hidden></button>
+<button class="sMore sRight" id="scenicMoreR" hidden></button>
 <div id="scenicPlan" hidden>
   <span class="sEyebrow">WHERE TO NEXT?</span>
   <b id="scenicPlanName"></b>
@@ -139,6 +141,8 @@
     tap('pickPrev', () => pick(-1));
     tap('pickNext', () => pick(1));
     tap('prev', () => N.rules.aimStep(-1));
+    tap('moreL', () => N.rules.aimStep(-1));
+    tap('moreR', () => N.rules.aimStep(1));
     tap('next', () => N.rules.aimStep(1));
     tap('go', () => N.rules.go());
     tap('menu', () => togglePause());
@@ -175,10 +179,18 @@
     drawPick();
     drawMap(N.leg);
   }
+  const _one = {};
   function drawPick() {
-    const g = N.glider(GL.key);
+    const g = N.glider(GL.key),
+      leg = N.leg;
     set('pickName', g.name);
     set('pickLine', g.line);
+    // (what the card says of the way must hold for the glider in hand)
+    if (leg)
+      set(
+        'flyMeta',
+        `To ${leg.field.name} · ${far(leg.len)} · ${N.flight.lineTo(leg.field, _one, leg.start).ok ? 'one glide' : 'more than one glide'} in the ${g.name}`
+      );
   }
 
   /* ---------- The leg's map: a sketch to plan by ----------
@@ -244,13 +256,18 @@
       bar = unit * k > MAP.w * 0.45 ? unit / 2 : unit;
     el.map.firstChild.innerHTML =
       `<polygon class="mReach" points="${ring.join(' ')}"/>` +
-      clouds.map(t => `<path class="mCloud" transform="translate(${X(t.x)} ${Z(t.z)})" d="${CLOUD}"/>`).join('') +
+      clouds
+        .map(
+          t =>
+            `<path class="mCloud" transform="translate(${X(t.x)} ${Z(t.z)}) scale(${t.high > 0 ? 1.35 : t.high < 0 ? 0.72 : 1})" d="${CLOUD}"/>`
+        )
+        .join('') +
       sights
         .map(q => {
           const p = sign(q);
           return seen[q.key]
             ? `<text class="mStar" x="${p.x}" y="${p.z + 4}">★</text><text class="mName" x="${clamp(p.x, q.name.length * 2.8 + 4, MAP.w - q.name.length * 2.8 - 4).toFixed(1)}" y="${p.z < 22 ? p.z + 16 : p.z - 9}">${esc(q.name)}</text>`
-            : `<circle class="mAsk" cx="${p.x}" cy="${p.z}" r="6.5"/><text class="mQ" x="${p.x}" y="${p.z + 3.6}">?</text>`;
+            : `<circle class="mAsk" cx="${p.x}" cy="${p.z}" r="6.5"/><text class="mQ" x="${p.x}" y="${p.z + 3.6}">?</text><text class="mName mDim" x="${clamp(p.x, q.name.length * 2.8 + 4, MAP.w - q.name.length * 2.8 - 4).toFixed(1)}" y="${p.z < 22 ? p.z + 18 : p.z - 10}">${esc(q.name)}</text>`;
         })
         .join('') +
       `<g class="mField" transform="translate(${X(leg.field.x)} ${Z(leg.field.z)})"><circle r="2.2"/><path d="M0 0V-13"/><path class="mSock" d="M0-13l9 2.6l-9 2.6z"/></g>` +
@@ -260,7 +277,7 @@
       `<path class="mBar" d="M12 ${MAP.h - 9}v-4v4h${(bar * k).toFixed(1)}v-4"/><text class="mUnit" x="${(16 + bar * k).toFixed(1)}" y="${MAP.h - 8}">${
         bar === unit ? (imperial ? '1 mi' : '1 km') : imperial ? 'half a mile' : '500 m'
       }</text>`;
-    set('mapNote', `Dashed: as far as one glide goes in the ${N.glider(GL.key).name}.`);
+    set('mapNote', `Dashed: one glide in the ${N.glider(GL.key).name}. Small clouds are low, big ones carry far.`);
   }
 
   /* ---------- The look around: a mark over every place ---------- */
@@ -287,32 +304,53 @@
   }
   // What a place is called on its mark and in the panel.
   const nameOf = o => cap(o.name || (o.kind === 'field' ? 'the field' : 'a cloud'));
+  /* A mark over every place that is in the picture. A place out of the picture has none: the two chips at the sides say how many more
+     lie to the left and to the right, and step to them. Marks that would lie on one another are stacked, the lower place's mark below. */
+  const laid = []; // the marks in the picture: { b, x, y, w }
   function drawMarks(leg) {
     const W = window.innerWidth || 1,
       H = window.innerHeight || 1,
-      edge = 70;
+      at = leg.aim ? leg.aim.side : 0;
+    let left = 0,
+      right = 0;
+    laid.length = 0;
     for (const o of leg.targets) {
       const b = markFor(o);
       _p.set(o.x, o.kind === 'field' ? o.y + 30 : o.y + 45, o.z).project(camera);
-      const behind = _p.z > 1;
-      let x = (_p.x * 0.5 + 0.5) * W,
-        y = (-_p.y * 0.5 + 0.5) * H;
-      if (behind) {
-        x = _p.x > 0 ? edge : W - edge; // (behind the eye: at the edge on its side)
-        y = H * 0.4;
+      const x = (_p.x * 0.5 + 0.5) * W,
+        y = (-_p.y * 0.5 + 0.5) * H,
+        text = o.sight ? o.sight.name : nameOf(o),
+        how = `${far(o.d)}${o.sight ? (o.high < 0 ? ' · under a small cloud' : ' · by a cloud') : ''}${o.ok ? '' : ' · out of reach'}`,
+        w = Math.max(text.length * 9.5, how.length * 6.5) + 26,
+        off = _p.z > 1 || x < w / 2 + 6 || x > W - w / 2 - 6;
+      b.classList.toggle('sOff', off);
+      if (off) {
+        // which side it lies on: by where it is from the place looked at
+        if (Math.atan2(Math.sin(o.side - at), Math.cos(o.side - at)) < 0) left++;
+        else right++;
+        continue;
       }
-      const off = x < edge || x > W - edge || behind;
-      x = Math.min(W - edge, Math.max(edge, x));
-      y = Math.min(H - 230, Math.max(96, y));
-      b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       b.classList.toggle('sOk', o.ok);
       b.classList.toggle('sAim', leg.aim === o);
-      b.classList.toggle('sOff', off);
-      const text = nameOf(o),
-        how = `${far(o.d)}${o.ok ? '' : ' · out of reach'}`;
+      b.classList.toggle('sSight', !!o.sight);
       if (b.firstChild.textContent !== text) b.firstChild.textContent = text;
       if (b.lastChild.textContent !== how) b.lastChild.textContent = how;
+      laid.push({ b, x, y: Math.min(H - 230, Math.max(110, y)), w });
     }
+    laid.sort((p, q) => q.y - p.y);
+    for (let i = 0; i < laid.length; i++) {
+      const m = laid[i];
+      for (let n = 0; n < 6; n++) {
+        const hit = laid.slice(0, i).find(q => Math.abs(q.x - m.x) < (q.w + m.w) / 2 && Math.abs(q.y - m.y) < 50);
+        if (!hit) break;
+        m.y = hit.y - 52;
+      }
+      m.b.style.transform = `translate(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    show('moreL', left > 0);
+    show('moreR', right > 0);
+    if (left) set('moreL', `‹ ${left} more`);
+    if (right) set('moreR', `${right} more ›`);
   }
   function drawPlan(leg) {
     const o = leg.aim;
@@ -322,10 +360,21 @@
       set('planHow', 'Pick a cloud or the field.');
     } else if (o.kind === 'field') {
       set('planName', `${nameOf(o)} · ${far(o.d)}`);
-      set('planHow', o.ok ? 'Your glide reaches it. Land by the windsock.' : 'Too far to glide from here. Pick a cloud on the way.');
+      set(
+        'planHow',
+        o.ok ? 'Your glide reaches it. The glider lands on the spot by itself.' : 'Too far to glide from here. Pick a cloud on the way.'
+      );
     } else {
+      // a cloud: what there is to see, how high it carries, and what is in reach from its top
+      const on = o.onward ? `From its top ${leg.field.name} is in one glide's reach.` : 'From its top you need one more cloud.',
+        the = o.sight ? o.sight.name.replace(/^The/, 'the') : '',
+        what = !o.sight
+          ? `${o.high > 0 ? 'A tall cloud: it' : 'It'} lifts you to ${high(o.top)} over the valley.`
+          : o.sight.kind === 'balloon'
+            ? `A close look at ${the}: the glide comes in level with it, and the cloud lifts you to ${high(o.top)}.`
+            : `A close look at ${the}: the glide comes in low, and the small cloud lifts you to ${high(o.top)}.`;
       set('planName', `${nameOf(o)} · ${far(o.d)}`);
-      set('planHow', o.ok ? `You get there ${high(o.over)} up and circle back to the top.` : 'Out of reach from here.');
+      set('planHow', o.ok ? `${what} ${on}` : 'Out of reach from here.');
     }
     el.go.classList.toggle('sNo', !o || !o.ok);
     set('planHint', coarse() ? 'Tap a place to look at it' : '← → look around · SPACE glide there');
@@ -362,18 +411,17 @@
   function drawFlyover(leg) {
     set('flyTop', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}`);
     set('flyName', leg.def.name);
-    set('flyMeta', `To ${leg.field.name} · ${far(leg.len)}`);
     set('flyLine', leg.def.line || '');
     drawPick();
     drawMap(leg);
   }
   function drawArrive(leg) {
     const n = leg.note,
-      parts = [`${near(n.dist)} from the windsock${n.closest && N.save.trips ? ', your closest here' : ''}`];
+      parts = [`${near(n.dist)} from the spot${n.closest && N.save.trips ? ', your closest here' : ''}`];
     if (n.clouds) parts.push(count(n.clouds, 'cloud', 'clouds'));
     parts.push(`${mins(n.secs)} in the air`);
     set('arriveTop', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}`);
-    set('arriveName', n.spot ? `Right by the windsock at ${n.field}` : `Down at ${n.field}`);
+    set('arriveName', n.spot ? `Right on the spot at ${n.field}` : `Down at ${n.field}`);
     set('arriveHow', parts.join(' · '));
     set('arriveSaw', n.sights.length ? `On the way: ${n.sights.join(', ')}.` : '');
     set('on', leg.n < leg.of ? 'THE NEXT LEG' : 'THE JOURNAL');
@@ -396,7 +444,7 @@
       .map((n, i) => {
         const shots = N.album ? N.album.of(i) : [],
           prints = shots.map(p => `<img src="${p.url}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');
-        return `<div class="sNote${shots.length ? ' sHas' : ''}"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${cap(n.field)}</b><span>${near(n.dist)} from the windsock${
+        return `<div class="sNote${shots.length ? ' sHas' : ''}"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${cap(n.field)}</b><span>${near(n.dist)} from the spot${
           n.spot ? ' ★' : ''
         }${n.sights.length ? ' · ' + n.sights.join(', ') : ''}</span>${shots.length ? `<div class="sShots">${prints}</div>` : ''}</div>`;
       })
@@ -451,7 +499,11 @@
     show('down', to === 'down' || to === 'lift');
     show('plan', to === 'plan');
     show('marks', to === 'plan');
-    if (to !== 'plan') clearMarks();
+    if (to !== 'plan') {
+      clearMarks();
+      show('moreL', false);
+      show('moreR', false);
+    }
     if (!air) show('prompt', false);
     root.classList.toggle('sFaded', to === 'lift');
     if (to === 'flyover') drawFlyover(leg);
@@ -459,18 +511,38 @@
     if (to === 'journal') drawJournal();
     if (to === 'title') drawTitle();
     if (to === 'down') {
-      const { onField, dist } = leg.touch;
-      set('downB', !onField ? 'Not the field yet' : dist <= cfg.land.spot ? 'Right by the windsock' : `Down at ${leg.field.name}`);
-      set('downS', onField ? `${near(dist)} from the windsock` : `${far(dist)} short of ${leg.field.name}`);
+      const { onField, dist, kind } = leg.touch;
+      set(
+        'downB',
+        onField
+          ? dist <= cfg.land.spot
+            ? 'Right on the spot'
+            : `Down at ${leg.field.name}`
+          : kind === 'tree'
+            ? 'Into the treetops'
+            : 'Down in the open'
+      );
+      set(
+        'downS',
+        onField
+          ? `${near(dist)} from the spot`
+          : `No harm done, ${far(dist)} short of ${leg.field.name}. A breeze lifts you back to your cloud.`
+      );
     }
     if (to === 'lift') {
       set('downB', 'A breeze carries you back up');
       set('downS', 'Back to your cloud for another look');
     }
-    if (leg && (to === 'flyover' || to === 'plan' || to === 'fly')) {
-      set('no', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}`);
-      set('name', leg.def.name);
-    }
+    if (leg && (to === 'flyover' || to === 'plan' || to === 'fly')) drawLeg();
+  }
+  // The box at the top left: the leg, the hour, and how many of the route's sights are in the journal.
+  function drawLeg() {
+    const leg = N.leg;
+    if (!root || !leg) return;
+    const all = (N.route.sights || []).length,
+      found = Object.keys(N.seenOf(N.route.key)).length;
+    set('no', `LEG ${leg.n} OF ${leg.of} · ${SW.day.text(leg.hour)}${all ? ` · SIGHTS ${found} OF ${all}` : ''}`);
+    set('name', leg.def.name);
   }
   // Every picture: the numbers, the marks, and the one line at the foot.
   function onFrame() {
@@ -479,26 +551,30 @@
     if (N.phase === 'plan') drawPlan(leg);
     if (N.phase !== 'fly' && N.phase !== 'climb' && N.phase !== 'plan') return;
     const t = leg.target;
+    const up = `${high(S.agl)} up`; // (over the ground under the glider)
     if (t && t.kind === 'cloud') {
-      set('dist', `${cap(t.name || 'your cloud')} · ${far(Math.hypot(t.x - S.pos.x, t.z - S.pos.z))}`);
-      set('reach', 'the glider is on its way');
+      set('dist', `${t.sight ? t.sight.name : cap(t.name || 'your cloud')} · ${far(Math.hypot(t.x - S.pos.x, t.z - S.pos.z))}`);
+      set('reach', `on the way · ${up}`);
     } else {
       set('dist', `${cap(leg.field.name)} · ${far(leg.dist)}`);
-      set('reach', leg.reaches ? 'your glide reaches it' : 'not in reach yet');
+      set('reach', `${leg.reaches ? 'your glide reaches it' : 'not in reach yet'} · ${up}`);
     }
     el.reach.classList.toggle('sOk', !!t || leg.reaches);
     if (N.phase === 'plan') return;
     let big = '',
       small = '';
-    if (N.phase === 'climb') {
+    if (leg.look) {
+      big = leg.look.sight.name.toUpperCase();
+      small = leg.look.fresh ? 'New in your journal' : 'In your journal';
+    } else if (N.phase === 'climb') {
       big = 'CIRCLING UP';
-      small = `${tapWord().toLowerCase()} when it is high enough`;
+      small = leg.thermal ? `It stops by itself at the top, ${high(leg.thermal.top - leg.field.y)} over the valley` : '';
     } else if (leg.canCircle && leg.inside !== t) {
       big = `${tapWord()} · CIRCLE UP HERE`;
       small = 'Lift under this cloud';
-    } else if (S.upright && S.agl < cfg.land.upright) {
+    } else if (S.upright && S.agl < cfg.land.upright && t && t.kind === 'field' && leg.dist < cfg.follow.final + 150) {
       big = 'COMING IN';
-      small = t && t.kind === 'field' ? 'Steer for the windsock, or let it land itself' : 'Setting down';
+      small = 'Steer for the spot, or let it land itself';
     } else if (t && leg.t < 9 && !N.save.seen.line) {
       big = 'THE GLIDER FOLLOWS YOUR LINE';
       small = 'Steer any time. Let go, and it finds the line again.';
@@ -542,5 +618,6 @@
   N.on('frame', onFrame);
   N.on('toast', onToast);
   N.on('photo', onPhoto);
+  N.on('sight', drawLeg);
   N.hud = { build, far, near, high, tapWord };
 })();

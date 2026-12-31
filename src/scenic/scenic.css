@@ -204,7 +204,36 @@ body.scenic #pauseMenu #btnEnd {
     0 8px 22px rgba(20, 30, 24, 0.3);
   z-index: 2;
 }
-#scenic .sMark.sOff::after {
+#scenic .sMark.sOff {
+  display: none; /* (out of the picture: the chips at the sides count it) */
+}
+#scenic .sMark.sSight b::before {
+  content: '★ ';
+  color: var(--n-gold);
+}
+/* how many more places lie out of the picture to the left and to the right; a tap steps to the next */
+#scenic .sMore {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: 42%;
+  pointer-events: auto;
+  background: rgba(239, 230, 207, 0.86);
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: clamp(12px, 1.2vw, 15px);
+  text-transform: uppercase;
+  box-shadow:
+    0 1px 0 rgba(24, 22, 19, 0.3),
+    0 5px 14px rgba(20, 30, 24, 0.2);
+}
+#scenic .sMore.sRight {
+  left: auto;
+  right: max(12px, env(safe-area-inset-right));
+}
+#scenic .sMore[hidden] {
   display: none;
 }
 #scenicPlan {
@@ -430,6 +459,9 @@ body.scenic #pauseMenu #btnEnd {
   fill: var(--n-gold);
   font-size: 13px;
 }
+#scenicMap .mDim {
+  opacity: 0.6;
+}
 #scenicMap .mAsk {
   fill: none;
   stroke: var(--n-gold);
@@ -462,6 +494,15 @@ body.scenic #pauseMenu #btnEnd {
 }
 #scenic #scenicJournal {
   width: min(700px, 94vw); /* (room for a leg's pictures beside its note) */
+  max-height: 97vh;
+  padding-top: clamp(10px, 1.6vh, 22px);
+  padding-bottom: clamp(10px, 1.6vh, 20px);
+}
+#scenic #scenicJournal h2 {
+  font-size: clamp(30px, 6.4vh, 56px);
+}
+#scenic #scenicJournal .sNote {
+  padding: clamp(3px, 0.7vh, 6px) 0 clamp(3px, 0.8vh, 7px);
 }
 @keyframes scenicCardIn {
   from {

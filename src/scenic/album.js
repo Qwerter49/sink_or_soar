@@ -14,7 +14,7 @@
   const N = SW.scenic;
   const W = 480, // px: how wide a picture is kept...
     W_OWN = 640, // ...and one the player took: it is the one they will want to look at large
-    WAIT = 0.7, // s after a sight comes in reach before its picture is taken: it is nearer by then
+    WAIT = 1.8, // s after a sight comes near before its picture is taken: the camera has gone to it by then (scenic/view.js)
     ROW = 3, // pictures a leg shows in the journal at most
     OWN = 2, // of the player's own, the newest this many of a leg are kept
     AIR = ['plan', 'fly', 'climb']; // the phases with a view to take a picture of

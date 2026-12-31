@@ -19,7 +19,7 @@
 (() => {
   const N = SW.scenic,
     { cfg } = N,
-    { smooth, lerp, makeRand } = SW.util;
+    { smooth, lerp, clamp, makeRand } = SW.util;
   const BRIGHT = 1.3; // how white a cumulus is (as the sites' own)
   /* The thermals of the leg being flown. Each: x, z (m), r (m), climb (m/s), ground (m above sea level under it), top (m above sea level: as
      high as it takes a glider), y (= top, for whoever aims at it), kind 'cloud', name and sight (the leg's own, or none), cloud (its puffs),
@@ -98,11 +98,11 @@
     scene.add(grp);
     return { grp, mat, wide };
   }
-  // Puts a cloud over (x, z) on cloud base, grown to k (0..1) and `tall` high for its width.
-  function showCloud(c, x, z, k, tall = 1) {
+  // Puts a cloud over (x, z) on cloud base, grown to k (0..1) and `tall` high for its width. high: m its own base is over the sky's.
+  function showCloud(c, x, z, k, tall = 1, high = 0) {
     const size = 0.55 + 0.45 * k;
     c.grp.visible = k > 0.01;
-    c.grp.position.set(x, base() + SW.CLOUD.up * size * tall, z);
+    c.grp.position.set(x, base() + high + SW.CLOUD.up * size * tall * (c.wide / 510), z);
     c.grp.scale.set(size, size * tall, size);
     c.mat.opacity = 0.95 * k;
   }
@@ -116,26 +116,30 @@
     for (const t of thermals) removeCloud(t.cloud);
     thermals.length = 0;
   }
-  // list: the leg's clouds, each { x, z, r, climb, name, sight } (all but x and z may be left out). seed: for the shapes of the clouds.
+  /* list: the leg's clouds, each { x, z, r, climb, name, high, sight } (all but x and z may be left out). seed: for the shapes of the clouds.
+     high: m its top is over (+) or under (-) the others': a small low cloud, or a tall one that carries further.
+     sight: the key of the route's sight that it stands over; the glide to such a cloud comes in low for a close look (scenic/flight.js). */
   function setThermals(list, seed) {
     clearThermals();
     const rnd = makeRand(seed || 9);
     for (const def of list || []) {
-      const r = def.r || cfg.thermal.r;
+      const r = def.r || cfg.thermal.r,
+        high = def.high || 0;
       thermals.push({
         def,
         kind: 'cloud',
         name: def.name || '',
-        sight: def.sight || '',
+        sight: (def.sight && N.route && (N.route.sights || []).find(s => s.key === def.sight)) || null,
         x: def.x,
         z: def.z,
         r,
         climb: def.climb || cfg.thermal.climb,
         ground: E.groundAt(def.x, def.z),
-        top: base() - cfg.thermal.under,
-        y: base() - cfg.thermal.under,
+        high,
+        top: base() - cfg.thermal.under + high,
+        y: base() - cfg.thermal.under + high,
         k: 0,
-        cloud: makeCloud(r * 3.4, 12, rnd)
+        cloud: makeCloud(r * 3.4 * clamp(1 + high / 320, 0.5, 1.5), 12, rnd) // (a low cloud is a small one, a tall one is wide)
       });
     }
   }
@@ -203,7 +207,7 @@
   function frame(dt) {
     for (const t of thermals) {
       t.k = Math.min(1, t.k + dt / 2.5);
-      showCloud(t.cloud, t.x, t.z, t.k, lerp(0.85, 1.1, (t.r - 100) / 150));
+      showCloud(t.cloud, t.x, t.z, t.k, lerp(0.85, 1.1, (t.r - 100) / 150) * (t.high > 0 ? 1.25 : 1), t.high);
     }
   }
 

@@ -20,7 +20,7 @@
      'plan'     looking around: the glider waits (on the ramp, or circling at the top of a cloud) while you pick where to go next
      'fly'      gliding: toward the target by itself, or wherever your hands take it
      'climb'    circling up under a cloud; at the top it becomes 'plan'
-     'down'     touched down: the wing settles, the eye goes to the windsock
+     'down'     touched down: the wing settles, the eye goes to the spot
      'lift'     came down away from the field: a breeze carries you back up to the last cloud
      'arrive'   the leg's note for the journal
      'journal'  the day's page, after the last leg
@@ -39,9 +39,9 @@
      climbEnd    { thermal }                  it has left the circle
      sight       { sight, n, fresh }          flew by a sight; n: how many this trip; fresh: never seen before
      reach       { on }                       the glide now reaches the field (on true), or no longer does
-     touch       { onField, dist, soft }      touched down; dist: m to the windsock
+     touch       { onField, dist, soft }      touched down; dist: m to the field's spot
      lift        {}                           came down away from the field: the breeze carries you back up
-     arrive      { leg, n, dist, spot, clouds, sights }   landed on the field; spot: on the spot by the windsock
+     arrive      { leg, n, dist, spot, clouds, sights }   landed on the field; spot: on the spot
      dayEnd      { notes }
      frame       { dt, gdt, t }               once a picture: dt real s, gdt game s, t s since the page opened
      toast       { text }                     a line for the screen to show for a moment
@@ -84,28 +84,30 @@
     },
     follow: {
       gain: 0.9, // bar per rad off the line
+      pace: 2, // the sim speed of the long middle of a glide that flies itself (a hand on the bar: the game's own speed)
       keep: 8, // m of height kept in hand over what the glide to the field needs, close to it
       near: 300, // m from the field: further out than this, more is kept in hand
       far: 0.06, // m more kept in hand for each m further out than that: it stays high, and comes down late
       full: 30, // m in hand over that at which the bar is pulled in all the way
       clear: 45, // m over the ground on the way that are not given away (trees, and some air over them)
-      high: 38, // m over the field: lower than this and past the windsock, it does not turn back
+      high: 38, // m over the field: lower than this and past the spot, it does not turn back
       // Too high for the last slope, it circles down first: whole circles, so that it comes out of each one facing the windsock again.
-      steep: 0.42, // m down for each m forward: the most the last slope can take off...
+      steep: 0.42, // m down for each m forward: the most the last slope can take off (less in a fast, flat glider: flight.js steepest)...
       over: 15, // ...and m more than that over the field before it circles
       // The last stretch to the windsock is flown down a steady slope. The air itself carries the glider on to it: an unseen hand.
-      final: 350, // m from the windsock: where the slope begins
+      final: 350, // m from the spot: where the slope begins
       slope: 0.22, // m down for each m forward
       end: 1, // m over the field where the slope ends...
-      short: 14, // ...this many m before the windsock: the flare takes it from there
+      short: 14, // ...this many m before the spot: the flare takes it from there
       hold: 0.6, // m/s of air for each m off the slope
       down: 4.5, // m/s: the most the air sinks for it
       up: 1.5 // m/s: the most it rises for it
     },
     land: {
-      spot: 8, // m from the windsock: on the spot
-      field: 60, // m from the windsock: on the field, and the leg is flown
-      upright: 30, // m over the ground: the pilot goes upright by himself
+      spot: 8, // m from the middle of the field's spot: on the spot
+      field: 60, // m from the spot: on the field, and the leg is flown
+      upright: 30, // m over the ground: the pilot goes upright by himself on the way in to the field...
+      low: 9, // ...and anywhere else only this low: a hill under a glide is no landing
       flare: 3, // m over the ground: the wing flares by itself
       settle: 0.8, // m/s: how fast it comes down through the flare; the air under the wing holds it to that...
       cushion: 4, // ...by this many m/s of rising air for each m/s too fast, each s...
@@ -119,9 +121,15 @@
       clear: 45, // m over the ground that the straight line must keep all the way (trees, and some air over them)
       turn: 1.4 // 1/s: how fast the eye turns to the target looked at
     },
-    sight: { r: 330 }, // m: flown by this close, a sight is seen
+    sight: {
+      r: 280, // m: flown by this close...
+      high: 210, // ...and no higher than this over it, a sight is seen: from high up it is a speck, so a sight is flown down to
+      pass: 115, // m over the ground: how low the glide to a cloud over a sight comes in, for a close look
+      look: 6.5, // s: how long the close look lasts (scenic/view.js)
+      least: 2 // s of it that are shown whatever else happens
+    },
     lift: { secs: 2.2 }, // s the screen takes to carry you back up
-    down: { secs: 2.6 }, // s after a touchdown before the note or the breeze: the wing settles
+    down: { secs: 2.6, off: 3.6 }, // s after a touchdown before the note, and (off the field) before the breeze: the wing settles, the line is read
     flyover: { secs: 11, hold: 2.5, skip: 1.2 }, // s the camera takes from the start to the field; s it stays there; s before a tap may end it
     /* What each glider flies in this mode with no hand on the bar: rest: where the bar rests (0 the glider's own trim, above it pulled in),
        ld: m forward for each m down there in still air, v: its speed, m/s. ld and v were measured in the simulator at that rest; the rests
@@ -156,7 +164,7 @@
     glider: 'falcon',
     route: 'lookout',
     sights: {}, // by route key: { sight key: true } for every sight ever seen
-    closest: {}, // by route key: the closest touchdown to the windsock on each leg, m
+    closest: {}, // by route key: the closest touchdown to the spot on each leg, m
     under: null, // the trip under way, to go on with: { route, i, notes: [] }
     seen: {} // hints shown once
   });
