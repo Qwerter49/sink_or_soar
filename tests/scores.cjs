@@ -152,6 +152,31 @@ function d1() {
   const one = await text(`/admin?player=${a}&copy=main`, { headers: { cookie } });
   check(one.includes('hensons'), "a player's own flights are listed");
 
+  // Golden Hour and Scenic Route start in the air and keep their own count (src/services/flight-log-modes.js): flown here as a player starts them
+  const kept = async () => {
+    await P.run('SW.online.top("time", "all")');
+    await P.wait(0.2);
+    return flown().pop();
+  };
+  env.DB.raw.exec('UPDATE players SET last_flight = 0; DELETE FROM flights');
+  P.run('SW.golden.start()');
+  await P.wait(8);
+  P.run("SW.golden.finish('sunset')");
+  f = await kept();
+  check(f && f.mode === 'golden' && f.site && f.air >= 3 && f.how === 'sunset', 'a Golden Hour run is kept: ' + JSON.stringify(f));
+  P.run('SW.golden.close()');
+  env.DB.raw.exec('UPDATE players SET last_flight = 0');
+  P.run('SW.scenic.boot.play(false)');
+  await P.wait(5);
+  P.run('SW.scenic.rules.setOff ? SW.scenic.rules.setOff() : 0');
+  await P.wait(1);
+  P.run('SW.scenic.leg.air = Math.max(SW.scenic.leg.air, 40); SW.scenic.boot.close()');
+  f = await kept();
+  check(
+    f && f.mode === 'scenic' && / leg 1$/.test(f.site) && f.air >= 40 && f.how === 'left',
+    'a Scenic Route leg left early is kept: ' + JSON.stringify(f)
+  );
+
   process.exit(bad ? 1 : 0);
 })().catch(e => {
   console.error(e);

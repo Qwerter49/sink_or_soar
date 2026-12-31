@@ -1,6 +1,7 @@
 /* What one flight was, for the owner's page on the shared scoreboard (tools/scores/README.md): when a flight starts it is noted, its farthest and
    highest points are sampled once a second, and it is handed over when it ends or is left. Only with SW_FEATURES.flightLog.
-     SW.flightLog.begin(start)     the run began ('foot'), or the glider was put in the air ('tow', 'aerotow')
+     SW.flightLog.begin(start, own)  the run began ('foot'), or the glider was put in the air ('tow', 'aerotow', 'air'). own: a mode with its own
+                                   counting gives { mode, site, measure() -> { air, dist, ... } } (services/flight-log-modes.js)
      SW.flightLog.down(kind)       on the ground, the result screen not up yet (sim/scoring.js): a flight left from here still ended that way
      SW.flightLog.end(how, score)  the result screen: the record to send with the flight, or null
      (left, by resetRun or a closed page: sent from here)
@@ -30,12 +31,13 @@
     if (!now) return null;
     sample();
     clearInterval(timer);
-    const { x, y, z, at, down, ...f } = now,
-      air = ffOn() ? FF.air : elapsed;
+    const { x, y, z, at, down, measure, ...f } = now,
+      own = measure ? measure() : { air: ffOn() ? FF.air : elapsed };
     now = null;
+    Object.assign(f, own);
     return {
       ...f,
-      air: Math.round(air),
+      air: Math.round(f.air),
       dist: Math.round(f.dist),
       high: Math.round(f.high),
       how,
@@ -46,11 +48,13 @@
   }
   function left() {
     if (!now) return;
-    const log = record(now.down || 'left', 0);
+    const own = !!now.measure,
+      log = record(now.down || 'left', 0);
+    if (own && log.air < 3) return; // (a mode left from its first screen: nothing was flown)
     SW.online.left(log);
   }
   SW.flightLog = {
-    begin(start) {
+    begin(start, own) {
       if (!SW.FEAT.flightLog) return;
       left(); // (one that never got its end)
       now = {
@@ -66,7 +70,8 @@
         at: Date.now(),
         dist: 0,
         high: 0,
-        down: ''
+        down: '',
+        ...own
       };
       timer = setInterval(sample, 1000);
     },
