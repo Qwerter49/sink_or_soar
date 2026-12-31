@@ -145,10 +145,14 @@ const PARTS = {
 
     P.run(`(() => { const g = E.world.setup.boxes[0].glider, a = setupWalk.at; a.x = g.x; a.z = g.z + 6; a.heading = 0; })()`); // (in front of it)
     await P.wait(0.3);
-    check('...and the button says that it is the one you fly', /PUT AWAY.*the one you fly/s.test(A.button()), A.button());
+    check('...and the button says that it is the one you fly', /BREAK DOWN.*the one you fly/s.test(A.button()), A.button());
     P.run(`(() => { const b = E.world.setup.boxes[0], a = setupWalk.at; a.x = b.x; a.z = b.z - b.half[1] - 1.5; a.heading = Math.PI; })()`); // (behind the box, at the edge)
     await P.wait(0.2);
-    A.click('new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z - 3)');
+    const behind = 'new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z - 3)';
+    A.click(behind);
+    await P.wait(0.5);
+    await A.skip(); // (a set-up one is broken down first: SKIP is over it at once)
+    A.click(behind);
     await P.wait(2.5);
     check('a click on an empty box puts its glider away', A.setUp() === 'sport,rx' && A.doors() === 'shut,open,open', [
       A.setUp(),
@@ -167,9 +171,13 @@ const PARTS = {
     await A.skip();
     check('G does what the button says', A.yours(0) < 0.01 && A.setUp() === 'sport,rx,falcon', A.setUp());
     await A.standAt(0, 9);
-    P.run('setupArea.pad([false, false, false, true], () => false)');
-    await P.wait(2.5);
+    const y = () => P.run('setupArea.pad([false, false, false, true], () => false)');
+    y(); // (break down)
+    await P.wait(0.5);
     await A.skip();
+    P.run('setupArea.pad([false, false, false, false], () => false)');
+    y(); // (put away)
+    await P.wait(2.5);
     check('...and so does Y on the controller', A.setUp() === 'sport,rx', A.setUp());
 
     // What is kept with the day
@@ -222,8 +230,8 @@ const PARTS = {
     await P.wait(3);
     P.run('keys.KeyW = false');
     check(
-      'it stops you like any glider',
-      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') > 2,
+      'it stops you like any glider', // (from the road you come to the end of its keel)
+      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') > 1,
       P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z')
     );
     const reach = P.run(`(() => {

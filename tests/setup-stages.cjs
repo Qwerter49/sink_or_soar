@@ -1,5 +1,5 @@
 /* Setting up your glider (src/ui/setup-stages.js): the bag at the start of a day, three presses to ready, SKIP, the ramp, that it is not asked for
-   twice; a bag for each glider out of a storage box; and one chosen in the van's garage. Without SW_FEATURES.setupStages nothing of it shows.
+   twice; a bag for each glider out of a storage box, and breaking one down again; and one chosen in the van's garage. Without SW_FEATURES.setupStages nothing of it shows.
    Run: node tests/setup-stages.cjs
    Uses: page.cjs, three (npm install). What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -69,12 +69,25 @@ async function main() {
   check('...is in its bag, the first too', bagged() === 'sport,rx' && !P.run('SW.parked.list[1].mesh.visible'), bagged());
   for (let k = 0; k < 3; k++) await step('sport');
   check('one set up by itself, its copy stands there', bagged() === 'rx' && P.run('SW.parked.list[1].mesh.visible'), bagged());
-  check('back in its box', await box(1, false));
+  /* ---------- Breaking down, and back into the box ---------- */
+  const at = what => P.run(`gliderBoxes.offer({ what: '${what}', i: 1 }).words`),
+    yaws = P.run('JSON.stringify(E.world.setup.boxes.map(b => Math.cos(b.glider.yaw) > 0.99))');
+  check('the stored gliders point their noses to the cliff', yaws === '[true,true,true]', yaws);
+  check('a set-up one breaks down before it goes away', at('box') === 'BREAK DOWN' && at('glider') === 'FLY THIS ONE', [at('box'), at('glider')]);
+  P.run(`gliderBoxes.offer({ what: 'box', i: 1 }).go()`);
+  await P.wait(4);
+  check('...the battens out first', P.run(`setupStages.offer('sport').words`) === 'FOLD THE WINGS', P.run(`setupStages.offer('sport').words`));
+  await step('sport');
+  await step('sport');
+  check('...until it lies in its bag', bagged().includes('sport') && P.run(`setupStages.offer('sport').words`) === 'BUILD THE CONTROL FRAME', bagged());
+  check('...and can be put away', at('box') === 'PUT AWAY', at('box'));
+  check('...which it is', await box(1, false));
   check('...and out again', await box(1, true));
   check('...it is in its bag again', bagged() === 'sport,rx' || bagged() === 'rx,sport', bagged());
   P.run(`$('btnStageSkip').click()`);
   await P.wait(1);
   check('SKIP SET-UP stands them all', bagged() === '' && shown() && !skip(), bagged());
+
   check('nothing failed on the page', !P.errors.length, P.errors);
 }
 // (in a process of its own: two pages in one get in each other's way)
@@ -137,13 +150,9 @@ async function animated() {
   await P.wait(2);
   P.run('SW.careerUi.close()');
   await P.wait(1);
-  const toggle = () => P.run(`$('btnStageStyle').textContent`);
   P.run('setupStages.restart()');
   await P.wait(1);
-  check('the three presses until you choose', P.run('setupStages.style()') === 'presses' && toggle() === 'SET-UP: 3 PRESSES', toggle());
-  P.run(`$('btnStageStyle').click()`);
-  await P.wait(1);
-  check('switched: one press offered', words() === 'SET UP THE GLIDER' && toggle() === 'SET-UP: ANIMATED', [words(), toggle()]);
+  check('a PC has the animated set-up only', P.run('setupStages.style()') === 'keys' && words() === 'SET UP THE GLIDER', words());
   const LONG = P.run('SW.setupFilm.LONG');
   P.run(`$('boxAct').click()`);
   await P.wait(LONG - 3);
@@ -158,7 +167,6 @@ async function animated() {
   await P.wait(LONG / 3 + 1);
   check('pressed again it is done in a third of the time', shown(), shown());
   // A glider that is not yours, out of its box, animated as well
-  P.run(`setupStages.setStyle('keys')`);
   for (const i of [1, 2]) {
     P.run(`gliderBoxes.offer({ what: 'box', i: ${i} }).go()`);
     await P.wait(3);
@@ -167,19 +175,20 @@ async function animated() {
   await P.wait(LONG + 2);
   const bagged = P.run('gliderBoxes.present().filter(g => setupStages.bagged(g.id)).map(g => g.id).join()');
   check('one of two from the boxes is set up by itself', bagged === 'rx' && P.run('SW.parked.list[1].mesh.visible'), bagged);
-  P.run(`setupStages.setStyle('presses')`);
-  // The two steps of the DEV test list start the day themselves (the loading screen stays up over a step that does not)
-  for (const [id, style] of [
-    ['glider-setup', 'presses'],
-    ['glider-setup-animated', 'keys']
-  ]) {
-    P.run('toMenu()');
-    await P.wait(1);
-    P.run(`TEST_CHANGES.find(t => t.id === '${id}').run()`);
-    await P.wait(20, "state === 'setup'");
-    await P.wait(4);
-    check(`the test list's ${id} puts you by the bag`, P.run('state') === 'setup' && P.run('setupStages.style()') === style && !shown(), [P.run('state'), P.run('setupStages.style()'), shown()]); // prettier-ignore
-  }
+  P.run(`setupStages.breakDown('sport')`);
+  await P.wait(LONG + 2);
+  check(
+    '...and breaks down the same way backwards',
+    P.run(`setupStages.bagged('sport') && !setupStages.downing('sport')`),
+    P.run(`setupStages.offer('sport').words`)
+  );
+  // The step of the DEV test list starts the day itself (the loading screen stays up over a step that does not)
+  P.run('toMenu()');
+  await P.wait(1);
+  P.run(`TEST_CHANGES.find(t => t.id === 'glider-setup').run()`);
+  await P.wait(20, "state === 'setup'");
+  await P.wait(4);
+  check('the test list’s step puts you by the bag', P.run('state') === 'setup' && !shown(), [P.run('state'), shown()]);
   check('nothing failed on the PC page', !P.errors.length, P.errors);
 }
 

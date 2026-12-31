@@ -534,46 +534,23 @@
     },
     {
       id: 'glider-setup',
-      group: 'career',
-      order: 97,
-      mins: 2,
-      phone: true,
-      builds: 'Builds 706, 724',
-      title: 'Set up your glider from the bag',
-      do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Then walk to a storage box and open it, and try SKIP SET-UP.',
-      look: 'A closed bag, then up on the control frame, then the wings spread without battens, then ready to fly. Does every glider from a box come out in its bag?',
-      run: () =>
-        day(10.5, () => {
-          noReport();
-          beginCountdown();
-          when(
-            () => state === 'setup',
-            () => {
-              setupStages.setStyle('presses');
-              setupStages.restart();
-            }
-          );
-        })
-    },
-    {
-      id: 'glider-setup-animated',
       group: 'must',
       order: 60,
       mins: 3,
-      builds: 'Build 726',
-      title: 'Set up your glider, animated (PC)',
-      do: 'Same place, same glider. Press once, or click the bag, and watch it set up. Press again to hurry it. SET-UP at the top right switches between this and the three presses.',
-      look: 'Unzip, down tubes up, base tube on, flip, bag off, wings, battens. Which of the two ways do you want? On a phone this one plays as the three presses.',
+      phone: true,
+      chose:
+        'A set-up glider has BREAK DOWN where it had PUT AWAY, and goes away once it lies in its bag. The one you fly still waits by the ramp.',
+      builds: 'Builds 706, 724, 765',
+      title: 'Break down and set up your stored gliders',
+      do: 'Walk to a storage box, open it and set the glider up (on a computer one press plays it all; a phone has three). Then click the glider or its box for BREAK DOWN, and PUT AWAY when it is in the bag. Set up two, and FLY THIS ONE on the other.',
+      look: 'Do the stored gliders stand in their old places with the nose to the cliff? Does breaking one down look right?',
       run: () =>
         day(10.5, () => {
           noReport();
           beginCountdown();
           when(
             () => state === 'setup',
-            () => {
-              setupStages.setStyle('keys');
-              setupStages.restart();
-            }
+            () => setupStages.restart()
           );
         })
     },
@@ -840,11 +817,11 @@
       order: 195,
       mins: 2,
       phone: true,
-      chose: 'A price moves 1% per hour of wear from 50, a patched sail takes 15% off, and a locked glider keeps its poster with a stamp.',
-      builds: 'Build 702',
+      chose: 'A bought glider’s poster stays, stamped BOUGHT, for 3 game days, also when the rest of the wall turns over sooner.',
+      builds: 'Builds 702, 765',
       title: 'Used gliders on the office wall',
       do: 'You have $9,000. Click a poster (or LOOK) to take it off the wall, read its back, then BUY or PIN IT BACK.',
-      look: 'Do the posters look right and read well? Are the prices fair for the condition? Buy one and set it up.',
+      look: 'Buy one: does its poster stay in its place and say BOUGHT? Three game days later there should be a new one there.',
       run: () => atSales(-47.9, sales => sales.wall.z + 4.5)
     },
     {

@@ -1,22 +1,24 @@
 /* Setting up a glider (ui/setup-area.js): a glider that comes out of storage (a box, the van, the start of the day) lies on the grass in its bag,
    and three presses set it up: build the control frame and stand the bagged glider on it, unzip it and spread the wings, put in the battens.
-   Each glider out there is set up by itself, and one that is set up stays so while others come out. SKIP SET-UP finishes all that lie there;
-   going to the ramp finishes yours. The shapes are render/setup-kit.js.
+   Each glider out there is set up by itself, and one that is set up stays so while others come out. A set-up glider out of a box breaks down
+   the same way backwards (BREAK DOWN, ui/glider-boxes.js) until it lies in its bag, where it can be put away. SKIP finishes all that are under way;
+   going to the ramp sets yours up. The shapes are render/setup-kit.js.
 
-   On a PC there is a second way to choose: ANIMATED plays the whole set-up in one go from one press (render/setup-film.js), and a second press
-   hurries it. The three presses are what you get until you choose it; #btnStageStyle and the DEV test menu switch. A phone always has the presses.
+   A phone has the three presses. A PC plays the whole set-up, or the break-down, in one go from one press (render/setup-film.js), and a second
+   press hurries it.
 
      arrive()     you come to the set-up area (from stand() in ui/setup-area.js)
      frame(dt)    once a picture, after ui/glider-boxes.js: shows each bag's stage and runs its movement
      packed(id)   that glider comes out of its box: in its bag
-     bagged(id)   is it still to be set up?
+     bagged(id)   is it still to be set up, or on its way back into the bag?
+     breakDown(id), canBreakDown(id), downing(id)   starts taking a set-up one apart; may it be; is that under way?
      hides()      your own glider is not drawn: it is still being set up
      pointed(ray, within)   the bag that the ray is on: { what: 'stage', i: its id, far (m) } or null (ui/glider-boxes.js)
      waiting()    yours, as the same, while it is still to be set up, or null
      offer(id)    its next step: { words, name, go }, or { words, name } while one is under way
      finish()     yours stands ready
      restart()    yours from the bag again (the DEV test menu)
-     style()      'presses' or 'keys' (the animation); setStyle(name) keeps it, and the bags that lie there start over
+     style()      'presses' (a phone) or 'keys' (the animation)
 
    On DEV only (SW_FEATURES.setupStages, index.html). The day keeps which gliders are set up (SW.fullDay.built).
    To change: STEPS (the words and how long each takes, s), HURRY (how much faster a second press plays the animation).
@@ -26,19 +28,17 @@
 'use strict';
 const setupStages = (() => {
   const STEPS = [
-    { words: 'BUILD THE CONTROL FRAME', takes: 2.4 },
-    { words: 'SPREAD THE WINGS', takes: 2.4 },
-    { words: 'PUT IN THE BATTENS', takes: 2.8 }
+    { words: 'BUILD THE CONTROL FRAME', back: 'PACK THE BAG', takes: 2.4 },
+    { words: 'SPREAD THE WINGS', back: 'FOLD THE WINGS', takes: 2.4 },
+    { words: 'PUT IN THE BATTENS', back: 'TAKE OUT THE BATTENS', takes: 2.8 }
   ];
   const HURRY = 3;
-  const skipBtn = $('btnStageSkip'),
-    styleBtn = $('btnStageStyle');
-  // glider id -> { stage (steps done), going (0..1 through the next, or -1), kit, place (what the kit was made for), name, out, yours;
-  //   animated: film (render/setup-film.js), t (s into it), rate (0: not started) }
+  const skipBtn = $('btnStageSkip');
+  // glider id -> { stage (steps done), down (it is being broken down), going (0..1 through the step under way, or -1), kit, place (what the kit was
+  //   made for), name, out, yours; animated: film (render/setup-film.js), t (s into it), rate (0: not started) }
   const bags = new Map();
   const pc = window.SW_PROFILE !== 'phone';
-  let chosen = store.get('setupStyle') === 'keys' ? 'keys' : 'presses';
-  const style = () => (pc ? chosen : 'presses');
+  const style = () => (pc ? 'keys' : 'presses');
   let hidden = false; // we hid your glider
 
   const feature = () => !!(window.SW_FEATURES || {}).setupStages;
@@ -64,12 +64,28 @@ const setupStages = (() => {
   function drop() {
     for (const id of [...bags.keys()]) remove(id);
     show(false);
-    skipBtn.hidden = styleBtn.hidden = true;
+    skipBtn.hidden = true;
   }
-  function setStyle(name) {
-    chosen = name === 'keys' ? 'keys' : 'presses';
-    store.set('setupStyle', chosen);
-    for (const id of [...bags.keys()]) remove(id);
+  const fresh = () => ({ stage: 0, down: false, going: -1, kit: null, film: null, t: 0, rate: 0, place: '' });
+  const canBreakDown = id => here() && SW.fullDay.built(id);
+  const downing = id => !!(bags.get(id) && bags.get(id).down);
+  // From ready back into the bag. The press that asks for it starts the first step, or the whole animation
+  function breakDown(id) {
+    if (!canBreakDown(id)) return;
+    SW.fullDay.keepBuilt(id, false);
+    remove(id);
+    const film = style() === 'keys';
+    bags.set(id, {
+      ...fresh(),
+      down: true,
+      out: 1,
+      name: (gliderBoxes.present().find(g => g.id === id) || {}).name,
+      stage: film ? 0 : STEPS.length,
+      going: film ? -1 : 0,
+      t: film ? SW.setupFilm.LONG : 0,
+      rate: film ? 1 : 0
+    });
+    beep(440, 0.08, 0.1);
   }
   function packed(id) {
     if (!feature() || !SW.day.on) return;
@@ -122,10 +138,15 @@ const setupStages = (() => {
       kit.wing(1, U.smooth(0.45, 1, k));
     }
   }
+  // It lies in its bag again, to be put away or set up once more
+  function packedUp(bag) {
+    Object.assign(bag, { down: false, stage: 0, going: -1, t: 0, rate: 0 });
+    beep(330, 0.12, 0.1);
+  }
   // The glider g (as gliderBoxes.present() gives it) in its bag, moved on by dt
   function step(g, dt) {
     let bag = bags.get(g.id);
-    if (!bag) bags.set(g.id, (bag = { stage: 0, going: -1, kit: null, film: null, t: 0, rate: 0, place: '' }));
+    if (!bag) bags.set(g.id, (bag = fresh()));
     Object.assign(bag, { name: g.name, out: g.out, yours: g.yours });
     const place = `${g.key} ${g.at.x} ${g.at.z}`;
     if (bag.place !== place) {
@@ -141,23 +162,30 @@ const setupStages = (() => {
     const way = g.box >= 0 && g.out < 1 ? gliderBoxes.way(g.box) : { x: 0, y: 0, z: 0 };
     bag.kit.slide(way.x, way.y, way.z);
     if (bag.film) {
-      if (state === 'setup') bag.t += dt * bag.rate;
-      if (bag.t >= SW.setupFilm.LONG) {
+      if (state === 'setup') bag.t += dt * bag.rate * (bag.down ? -1 : 1);
+      if (bag.t >= SW.setupFilm.LONG && !bag.down) {
         beep(660, 0.12, 0.1);
         return ready(g.id);
       }
+      if (bag.t <= 0 && bag.down) packedUp(bag);
       bag.film.at(bag.t);
     } else if (bag.going >= 0 && state === 'setup') {
-      bag.going += dt / STEPS[bag.stage].takes;
+      bag.going += dt / STEPS[bag.down ? bag.stage - 1 : bag.stage].takes;
       if (bag.going >= 1) {
         bag.going = -1;
-        if (++bag.stage === STEPS.length) {
+        bag.stage += bag.down ? -1 : 1;
+        if (bag.stage === STEPS.length) {
           beep(660, 0.12, 0.1);
           return ready(g.id);
         }
+        if (bag.down && !bag.stage) packedUp(bag);
       }
     }
-    if (!bag.film) draw(bag, Math.max(0, bag.going));
+    // (a step backwards is the same step, run from its end)
+    if (!bag.film) {
+      if (bag.down && bag.going >= 0) draw({ kit: bag.kit, stage: bag.stage - 1 }, 1 - bag.going);
+      else draw(bag, Math.max(0, bag.going));
+    }
     if (!g.yours) SW.parked.hide(g.box);
   }
 
@@ -178,9 +206,8 @@ const setupStages = (() => {
     if (own) glider.visible = false;
     show(!!own);
     skipBtn.hidden = !bags.size || state !== 'setup' || SW.careerUi.open() || SW.vanHome.inside();
-    styleBtn.hidden = skipBtn.hidden || !pc;
-    const words = style() === 'keys' ? 'SET-UP: ANIMATED' : 'SET-UP: 3 PRESSES';
-    if (styleBtn.textContent !== words) styleBtn.textContent = words;
+    const words = [...bags.values()].some(b => b.down) ? 'SKIP BREAK-DOWN' : 'SKIP SET-UP';
+    if (skipBtn.textContent !== words) skipBtn.textContent = words;
   }
 
   const _at = new V3();
@@ -189,6 +216,7 @@ const setupStages = (() => {
     let best = null;
     if (here())
       for (const [id, { kit }] of bags) {
+        if (!kit) continue; // (made a moment ago: nothing to see yet)
         const far = ray.origin.distanceTo(kit.middle(_at));
         if (ray.distanceToPoint(_at) < 1.8 && far < (best ? best.far : within)) best = { ...target(id), far };
       }
@@ -198,24 +226,30 @@ const setupStages = (() => {
   function offer(id) {
     const bag = bags.get(id);
     if (!bag) return { words: 'SET UP', name: 'Ready' };
+    const busy = { words: bag.down ? 'BREAKING DOWN' : 'SETTING UP', name: bag.name };
     if (bag.film) {
-      if (bag.out < 1 || bag.rate >= HURRY) return { words: 'SETTING UP', name: bag.name };
+      if (bag.out < 1 || bag.rate >= HURRY) return busy;
       return { words: bag.rate ? 'HURRY UP' : 'SET UP THE GLIDER', name: bag.name, go: () => next(id) };
     }
-    return bag.going < 0 && bag.out >= 1
-      ? { words: STEPS[bag.stage].words, name: `${bag.name}, step ${bag.stage + 1} of ${STEPS.length}`, go: () => next(id) }
-      : { words: 'SETTING UP', name: bag.name };
+    if (bag.going >= 0 || bag.out < 1) return busy;
+    const n = bag.down ? STEPS.length - bag.stage : bag.stage;
+    return {
+      words: bag.down ? STEPS[bag.stage - 1].back : STEPS[bag.stage].words,
+      name: `${bag.name}, step ${n + 1} of ${STEPS.length}`,
+      go: () => next(id)
+    };
   }
 
+  // SKIP: break-downs under way are over at once; else every glider that lies there is set up
   skipBtn.addEventListener('click', () => {
-    for (const id of [...bags.keys()]) ready(id);
-    show(false);
-    skipBtn.hidden = styleBtn.hidden = true;
+    const down = [...bags.keys()].filter(downing);
+    if (down.length) for (const id of down) remove(id);
+    else {
+      for (const id of [...bags.keys()]) ready(id);
+      show(false);
+      skipBtn.hidden = true;
+    }
     beep(330, 0.08, 0.1);
-  });
-  styleBtn.addEventListener('click', () => {
-    setStyle(style() === 'keys' ? 'presses' : 'keys');
-    beep(440, 0.08, 0.1);
   });
 
   return {
@@ -225,13 +259,15 @@ const setupStages = (() => {
     frame,
     packed,
     bagged,
+    breakDown,
+    canBreakDown,
+    downing,
     pointed,
     waiting,
     offer,
     hides: () => hidden,
     active: () => !!waiting(),
     style,
-    setStyle,
     // how many steps of yours are done
     stage: () => (yours() ? yours()[1].stage : STEPS.length)
   };

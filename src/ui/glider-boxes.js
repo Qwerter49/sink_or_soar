@@ -1,5 +1,5 @@
 /* The storage boxes at the set-up area (src/ui/setup-area.js): three containers between the office and the shop, one for each glider you can have.
-   Click or tap a box and its glider comes out in front of it (on DEV in its bag: ui/setup-stages.js); click it again and the glider goes back in. All three can stand there at once.
+   Click or tap a box and its glider comes out in front of it (on DEV in its bag: ui/setup-stages.js); click it again and the glider goes back in (on DEV a set-up one is broken down first). All three can stand there at once.
    A click on a glider that stands there: you fly it from now on, and if you do already, it goes back in its box.
 
    Which glider is in which box: in career mode your own (SW.career.boxes: modes/career.js), else the three there are (stock).
@@ -306,8 +306,15 @@ const gliderBoxes = (() => {
       box = `${places()[i].name} box`;
     if (!glider) return { words: 'EMPTY', name: `The ${box}` };
     const { name } = glider,
-      away = note => ({ words: 'PUT AWAY', name: `${name}, ${note}`, go: () => setUp(i, false) });
-    if (what === 'box') return isOut(i) ? away(box) : { words: 'SET UP', name: `${name}, ${box}`, go: () => setUp(i, true) };
+      // (one that stands set up is broken down first: ui/setup-stages.js)
+      away = note =>
+        setupStages.canBreakDown(glider.id)
+          ? { words: 'BREAK DOWN', name: `${name}, ${note}`, go: () => setupStages.breakDown(glider.id) }
+          : { words: 'PUT AWAY', name: `${name}, ${note}`, go: () => setUp(i, false) };
+    if (what === 'box') {
+      if (!isOut(i)) return { words: 'SET UP', name: `${name}, ${box}`, go: () => setUp(i, true) };
+      return setupStages.downing(glider.id) ? setupStages.offer(glider.id) : away(box);
+    }
     if (isFlown(i)) return away('the one you fly');
     return mayFly(i) ? { words: 'FLY THIS ONE', name, go: () => fly(i) } : away('not flown in this competition');
   }

@@ -250,6 +250,7 @@ SW.setupShop = (() => {
   const cropped = img => [img, CROP[0] * img.width, CROP[1] * img.height, CROP[2] * img.width, CROP[3] * img.height];
   // Why it is not for you, stamped over the photo: short
   function stamp(ad) {
+    if (ad.sold) return 'BOUGHT';
     const gate = /(\d+) flights/.exec(ad.why);
     if (gate) return `AT ${gate[1]} FLIGHTS`;
     if (/Sell it first/.test(ad.why)) return 'YOU HAVE ONE';
@@ -451,6 +452,7 @@ SW.setupShop = (() => {
     const item = what === 'ad' ? adOf(id) : goodOf(id);
     if (!item) return { words: 'SOLD', name: '' };
     const { name, price, can } = item;
+    if (item.sold) return { words: 'BOUGHT', name };
     if (!open || open.id !== id) return { words: 'LOOK', name: `${name}, ${price ? money(price) : 'free'}`, go: () => show(what, id) };
     if (item.own) return { words: 'YOURS', name };
     return can ? { words: `BUY \u00b7 ${money(price)}`, name, go: () => buy() } : { words: 'CLOSE', name, go: shut };

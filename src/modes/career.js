@@ -1169,8 +1169,8 @@
   }
 
   /* ---------- Used gliders: the posters on the office wall ----------
-     AD_COUNT of them are up, at least one of each kind of glider and one or two Falcons more. Every AD_DAYS days of the career they are all new, and a
-     sold one is replaced at once. An advert: { id, k (a used one in WINGS), h (hours on its sail), speed, down, king (the parts it has), patched, paint (its sail:
+     AD_COUNT of them are up, at least one of each kind of glider and one or two Falcons more. Every AD_DAYS days of the career they are all new. One
+     that you bought stays in its place, marked, for AD_DAYS days from that day. An advert: { id, sold (the day you bought it), k (a used one in WINGS), h (hours on its sail), speed, down, king (the parts it has), patched, paint (its sail:
      the picks of config/glider-setup.js) }. All of it is drawn from the save's own seed, so it takes nothing from the game's random numbers. */
   const AD_COUNT = 8,
     AD_DAYS = 3,
@@ -1195,22 +1195,27 @@
     a.paint = SW.gliderSetup.randomSail(WINGS[k].GL, rand);
     return a;
   }
-  // Puts up what is missing: all of them after AD_DAYS days, one for each that was sold
+  // Puts up what is due: all but the bought ones after AD_DAYS days, and a bought one's place AD_DAYS days after you bought it
   function putUp(s) {
     const set = Math.floor((s.day - 1) / AD_DAYS),
-      ads = s.ads || (s.ads = fresh().ads);
-    if (ads.set === set && ads.list.length >= AD_COUNT) return false;
+      ads = s.ads || (s.ads = fresh().ads),
+      turned = ads.set !== set,
+      stays = a => !!a && (a.sold ? s.day < a.sold + AD_DAYS : !turned);
+    if (!turned && ads.list.length >= AD_COUNT && ads.list.every(stays)) return false;
     ads.seed = ads.seed || (Date.now() % 1e9) + 1;
-    if (ads.set !== set) Object.assign(ads, { set, taken: 0, list: [] });
-    const kinds = usedKinds();
-    while (ads.list.length < AD_COUNT) {
-      const no = ads.list.length + ads.taken,
+    if (turned) Object.assign(ads, { set, taken: 0 });
+    const list = Array.from({ length: AD_COUNT }, (_, i) => (stays(ads.list[i]) ? ads.list[i] : null)),
+      kinds = usedKinds();
+    for (let i = 0; i < AD_COUNT; i++) {
+      if (list[i]) continue;
+      const no = turned ? i : AD_COUNT + ads.taken++, // (taken: the places filled again since the set went up)
         rand = U.makeRand(ads.seed + 977 * set + 31 * no),
-        missing = kinds.filter(k => !ads.list.some(a => a.k === k)),
+        missing = kinds.filter(k => !list.some(a => a && !a.sold && a.k === k)),
         k = missing.length ? missing[0] : ['usedFalcon', 'usedFalcon', 'usedMalibu', 'usedSport'][Math.floor(rand() * 4)];
-      for (let i = 0; i < 4; i++) rand(); // (the first numbers of neighbouring seeds run alike)
-      ads.list.push(drawAd(rand, k, `${set}-${no}`));
+      for (let j = 0; j < 4; j++) rand(); // (the first numbers of neighbouring seeds run alike)
+      list[i] = drawAd(rand, k, `${set}-${no}`);
     }
+    ads.list = list;
     return true;
   }
   // The posters: the advert with its name, price, words on the kind, why you can't buy it, and can
@@ -1218,7 +1223,7 @@
     const s = read();
     if (putUp(s)) write(s);
     return s.ads.list.map(a => {
-      const why = notYet(s, a.k),
+      const why = a.sold ? 'You bought this one' : notYet(s, a.k),
         price = adPrice(a);
       const plan = planFor(s, price, !why);
       return { ...a, key: WINGS[a.k].GL, name: WINGS[a.k].name, about: WINGS[a.k].about, price, why, can: !why && s.money >= price, plan };
@@ -1238,9 +1243,7 @@
       take(s, k);
       freeOf(s, k);
       if (onPlan) startPlan(s, ad.name, k, ad.plan);
-      s.ads.list = s.ads.list.filter(a => a.id !== id);
-      s.ads.taken++;
-      putUp(s);
+      s.ads.list.find(a => a.id === id).sold = s.day;
     });
     return true;
   }

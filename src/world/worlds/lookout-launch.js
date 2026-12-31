@@ -47,8 +47,8 @@
        glider is 10 m wide and the boxes stand 4.2 m apart, so the gliders stand in a row of their own, 10.5 m apart, from the office to the shop.
        BOXES: name (what the game calls it), x of its middle, stands: x of its glider, turn (rad to the left), its color and that of its ribs and doors.
        BOX: its size (a 20 foot container: a folded glider is 18 ft long); toEdge: how much grass is left between its back end and the edge you see
-       (m); glider: how far in front of the doors the hang points stand (m; under 2.4 a keel stands in the open doors). The kerb runs at d KERB, and
-       the noses are 2.5 m in front of the hang points. */
+       (m); glider: how far in front of the doors the hang points stand (m; under 2.6 a nose reaches the line of the doors). The kerb runs at d KERB,
+       and the noses are 2.5 m in front of the hang points, toward the edge. */
     const BOXES = [
         { name: 'red', x: -55.4, stands: -58.7, turn: 0.02, color: 0xb5877c, ribs: 0xa8776b },
         { name: 'blue', x: -59.6, stands: -69.2, turn: -0.015, color: 0x889fb2, ribs: 0x7990a4 },
@@ -57,7 +57,7 @@
       BOX = { ...SW.siteParts.BOX, toEdge: 1, glider: 2.9 },
       KERB = 21;
     /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks (rad to the left of straight out over the valley, so PI is
-       toward the road); half: half its width and length (m), high; glider: where the glider is set up, its nose the way the door looks. build() adds
+       toward the road); half: half its width and length (m), high; glider: where the glider is set up, its nose toward the cliff, between the boxes. build() adds
        `doors`, the two leaves of its door ([left, right], seen from in front), which turn about their hinges. */
     function boxPlaces() {
       const at = BOXES.map(({ x }) => rimZ(x) + Math.max(brink(x - BOX.wide / 2), brink(x + BOX.wide / 2)) + BOX.toEdge + BOX.long / 2),
@@ -71,7 +71,7 @@
         yaw: Math.PI + turn,
         half: [BOX.wide / 2, BOX.long / 2],
         high: BOX.high,
-        glider: { x: stands, z: row, yaw: Math.PI + turn },
+        glider: { x: stands, z: row, yaw: turn },
         doors: []
       }));
     }

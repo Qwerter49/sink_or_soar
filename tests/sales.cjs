@@ -71,6 +71,7 @@ async function main() {
   }
   check('none sells back for what it cost', worst > 0, worst);
 
+  edit('s.day = 99'); // (the last of this wall's three days)
   const falcon = ads().find(a => a.k === 'usedFalcon'),
     money = save().money;
   check('you can buy a used Falcon', P.run(`SW.career.buyAd('${falcon.id}')`) && save().money === money - falcon.price, falcon);
@@ -82,7 +83,17 @@ async function main() {
     save().wings.usedFalcon
   );
   check('its sail is the poster’s, and can’t be painted', P.run(`SW.career.sailSet('usedFalcon')`) && P.run(`SW.gliderSetup.of('falcon', 'usedFalcon').edge`) === falcon.paint.edge); // prettier-ignore
-  check('another is up in its place', ads().length === 8 && !ads().some(a => a.id === falcon.id));
+  const at = ads().findIndex(a => a.id === falcon.id);
+  check('its poster stays where it was, marked bought', ads().length === 8 && ads()[at].sold === save().day && !ads()[at].can && !P.run(`SW.career.buyAd('${falcon.id}')`), ads()[at]); // prettier-ignore
+  const bought = save().day,
+    wall = () => ads().map(a => a.id),
+    before = wall();
+  edit(`s.day = ${bought + 2}`); // (the wall has turned over in between)
+  const later = wall();
+  check('...also when the others are new', later[at] === falcon.id && later.filter((id, i) => id !== before[i]).length === 7, later);
+  edit(`s.day = ${bought + 3}`);
+  check('three days after you bought it there is a new one', wall()[at] !== falcon.id && wall().length === 8, wall());
+  edit(`s.day = ${bought}`);
   const second = ads().find(a => a.k === 'usedFalcon');
   check('one of each kind: no second Falcon, used or new', !second.can && /Sell it first/.test(second.why) && !P.run(`SW.career.buy('falcon')`), second.why); // prettier-ignore
   P.run(`SW.career.buy('sail')`);
