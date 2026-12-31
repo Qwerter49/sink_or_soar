@@ -819,6 +819,14 @@
       look: 'A brand new player is asked this before anything else, on every kind of device.',
       saved: { callsign: '' },
       run: () => SW.careerUi.page('name', SW.careerUi.close, true)
+    },
+    {
+      id: 'modes-recorded',
+      builds: 'Build 727',
+      title: 'Golden Hour and Scenic Route are recorded',
+      do: 'Close this list. On the menu, fly one GOLDEN HOUR run and one leg of SCENIC ROUTE from their tiles. Then open the players page and press "Show them too".',
+      look: 'Both show under your name with the course, the time in the air and how it ended. Flights started from this test list are not sent.',
+      run: () => {}
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);
