@@ -59,7 +59,7 @@
   const FILES_OF = { lookout: FILES, hensons: FILES, hills: HILLS };
   // Florida round the Green Swamp (worlds/florida.js): shares nothing with the others
   const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
-  if (SW.FEAT.florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
+  if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
   FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,

@@ -53,7 +53,7 @@ const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run i
 module.exports = { makeCards, fileSizes };
 // The last lines of the file: a site behind a switch has a card only where the switch is on.
 const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util.js) is on the menu only where that switch is on.
-for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !SW.FEAT[site.feature]) delete SW.worlds[key];`;
+for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
 
 if (require.main === module) {
   global.SW_FEATURES = { florida: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)

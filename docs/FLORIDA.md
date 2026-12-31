@@ -4,7 +4,7 @@ The owner's brief (2026-12-31): flatland flying in Florida that highlights cloud
 Clermont; the whole Green Swamp on it; not much detail on the ground, since this is a high map; cloudbase generally 7,500 ft; big, strong
 thermals in many places; at least one open class task round the Green Swamp and back to the landing field.
 
-World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md).
+World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md). First version: DEV Build 711.
 
 ## The map
 

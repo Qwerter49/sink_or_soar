@@ -126,4 +126,4 @@ Object.assign(SW.worlds, {
   }
 });
 // A site behind a switch (its feature: SW.FEAT, src/util/util.js) is on the menu only where that switch is on.
-for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !SW.FEAT[site.feature]) delete SW.worlds[key];
+for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];
