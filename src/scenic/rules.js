@@ -352,10 +352,16 @@
     for (let i = 0; i < sights.length; i++) {
       const s = sights[i];
       if (leg.sights.includes(s) || s.seen === N.trip) continue;
-      // near enough to see it: flown down to it, since from high up it is a speck (the balloon is in the air itself: near it there)
+      // near enough to see it: flown down to it, since from high up it is a speck (the balloon is in the air itself: near it there).
+      // A glide that was sent to the cloud over it has it once it is at that cloud, however high it still is: the plan promised the
+      // close look, and a short way there (the chapel's, on the last leg) cannot lose the height.
       const p = placeOf(s, i),
         flat = Math.hypot(p.x - S.pos.x, p.z - S.pos.z),
-        near = p === s ? flat < (s.r || cfg.sight.r) && S.pos.y - s.y < cfg.sight.high : Math.hypot(flat, p.y - S.pos.y) < cfg.sight.r + 60;
+        sent = N.phase === 'fly' && t && t.sight === s && Math.hypot(t.x - S.pos.x, t.z - S.pos.z) < t.r * cfg.ride.take + cfg.sight.early,
+        near =
+          p === s
+            ? flat < (s.r || cfg.sight.r) && (sent || S.pos.y - s.y < cfg.sight.high)
+            : Math.hypot(flat, p.y - S.pos.y) < cfg.sight.r + 60;
       if (!near) continue;
       const seen = N.seenOf(N.route.key),
         fresh = !seen[s.key];

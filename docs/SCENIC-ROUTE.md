@@ -137,6 +137,10 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   clock is kept up with the mode's own (rules.js, phase `down`), because it goes by the pictures drawn.
 - The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
   put where the way in passes clear of it.
+- A glide that was sent to the cloud over a sight finds the sight when it gets to that cloud, however high it still is (`cfg.sight.early`).
+  The way from the town cloud to the chapel's cloud on the last leg is too short to come down on: the Falcon is still 258 m over the
+  ground there, over the 210 m under which a sight is seen, so until this rule the chapel was promised on the plan and never found
+  hands off. Found by a test flight of leg 6 by way of the chapel; the earlier flights had all taken the tower's cloud.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
 - Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
 - What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
