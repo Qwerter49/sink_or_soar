@@ -1,6 +1,6 @@
 /* Scenic Route: the screens. Everything the mode writes on the screen, as one layer over the picture (#scenic), in the look of a paper journal:
      title     the mode's first screen: the route, the sights found so far, SET OUT
-     flyover   the leg's card: its name, where it goes, a line about it, the glider to take
+     flyover   the leg's card: its name, where it goes, a line about it, the glider to take; beside it a sketch map of the leg to plan by
      plan      the look around: a mark over every place that can be picked, and a panel at the foot with what the glide there comes to
      fly       the leg (top left), the place being flown to and its distance (top right), and one line at the foot for the one thing a tap
                would do now
@@ -16,7 +16,8 @@
 'use strict';
 (() => {
   const N = SW.scenic,
-    { cfg } = N;
+    { cfg } = N,
+    { clamp } = SW.util;
   let root = null;
   const el = {}; // the parts of the layer, by name
   const shown = {}; // what each text holds now, so that the page is only touched when something changes
@@ -87,6 +88,7 @@
   <div class="sPick"><button id="scenicPickPrev" aria-label="Another glider">&#8249;</button><div><b id="scenicPickName"></b><span id="scenicPickLine"></span></div><button id="scenicPickNext" aria-label="Another glider">&#8250;</button></div>
   <button class="sGo" id="scenicSetOff">LOOK AROUND</button>
 </div>
+<div id="scenicMap" hidden><svg viewBox="0 0 300 210" aria-hidden="true"></svg><i id="scenicMapNote"></i></div>
 <div class="sCard" id="scenicArrive" hidden>
   <span class="sEyebrow" id="scenicArriveTop"></span>
   <h2 id="scenicArriveName"></h2>
@@ -143,11 +145,94 @@
       to = N.gliders[(Math.max(0, at) + step + N.gliders.length) % N.gliders.length];
     N.rules.pick(to.key);
     drawPick();
+    drawMap(N.leg);
   }
   function drawPick() {
     const g = N.glider(GL.key);
     set('pickName', g.name);
     set('pickLine', g.line);
+  }
+
+  /* ---------- The leg's map: a sketch to plan by ----------
+     Beside the leg's card: the cloud the leg starts under, the other clouds, the field, the sights near the way (a question mark until
+     one has been found), and a dashed line round everything that one glide from the top reaches in the glider in hand. It is drawn anew
+     when another glider is picked, so the choice of glider can be seen. Across is x, down is z, as the world lies. */
+  const MAP = { w: 300, h: 210, pad: 38, near: 450 }; // near: m round the leg's own places within which a sight is drawn
+  const CLOUD = 'M-9 4a4.6 4.6 0 0 1 1.2-8.6a6 6 0 0 1 10.8-1.2a4.6 4.6 0 0 1 2.6 9.8z';
+  const _reach = {};
+  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  function drawMap(leg) {
+    const from = { x: leg.start.x, y: leg.start.y, z: leg.start.z },
+      clouds = N.air.thermals.filter(t => t !== leg.start.cloud),
+      seen = N.seenOf(N.route.key);
+    let x0 = from.x,
+      x1 = from.x,
+      z0 = from.z,
+      z1 = from.z;
+    const take = p => {
+      x0 = Math.min(x0, p.x);
+      x1 = Math.max(x1, p.x);
+      z0 = Math.min(z0, p.z);
+      z1 = Math.max(z1, p.z);
+    };
+    [...clouds, leg.field].forEach(take);
+    const sights = (N.route.sights || []).filter(
+      q => q.x > x0 - MAP.near && q.x < x1 + MAP.near && q.z > z0 - MAP.near && q.z < z1 + MAP.near
+    );
+    sights.forEach(take);
+    const k = Math.min((MAP.w - 2 * MAP.pad) / Math.max(1, x1 - x0), (MAP.h - 2 * MAP.pad) / Math.max(1, z1 - z0)),
+      X = x => +(MAP.w / 2 + (x - (x0 + x1) / 2) * k).toFixed(1),
+      Z = z => +(MAP.h / 2 + (z - (z0 + z1) / 2) * k).toFixed(1),
+      // (a label stays on the slip: its middle is kept half its own width from the edges, at about 6.4 px a letter)
+      label = (x, z, text, cls) => {
+        const half = Math.min(MAP.w / 2 - 4, text.length * 3.2 + 4);
+        return `<text class="${cls}" x="${clamp(X(x), half, MAP.w - half).toFixed(1)}" y="${Z(z) > MAP.h - 26 ? Z(z) - 13 : Z(z) + 18}">${esc(text)}</text>`;
+      },
+      // where a sight's sign goes: at its place, but clear of the nearest cloud's own sign
+      sign = q => {
+        let x = X(q.x),
+          z = Z(q.z);
+        for (const t of [...clouds, from]) {
+          const dx = x - X(t.x),
+            dz = z - Z(t.z),
+            d = Math.hypot(dx, dz);
+          if (d < 17) {
+            x = X(t.x) + (d > 0.5 ? dx / d : 0) * 17;
+            z = Z(t.z) + (d > 0.5 ? dz / d : -1) * 17;
+          }
+        }
+        return { x: +x.toFixed(1), z: +z.toFixed(1) };
+      },
+      ring = [];
+    // how far one glide from the top goes, every 12 degrees: to where it would still be cfg.plan.cloud m over the field's height
+    for (let a = 0; a < 360; a += 12) {
+      const dx = Math.sin(a * DEG),
+        dz = -Math.cos(a * DEG);
+      N.flight.lineTo({ kind: 'cloud', x: from.x + dx * 1000, z: from.z + dz * 1000 }, _reach, from);
+      const d = ((from.y - leg.field.y - cfg.plan.cloud) * 1000) / Math.max(1, from.y - _reach.at);
+      ring.push(`${X(from.x + dx * d)},${Z(from.z + dz * d)}`);
+    }
+    const unit = imperial ? 1609.34 : 1000,
+      bar = unit * k > MAP.w * 0.45 ? unit / 2 : unit;
+    el.map.firstChild.innerHTML =
+      `<polygon class="mReach" points="${ring.join(' ')}"/>` +
+      clouds.map(t => `<path class="mCloud" transform="translate(${X(t.x)} ${Z(t.z)})" d="${CLOUD}"/>`).join('') +
+      sights
+        .map(q => {
+          const p = sign(q);
+          return seen[q.key]
+            ? `<text class="mStar" x="${p.x}" y="${p.z + 4}">★</text><text class="mName" x="${clamp(p.x, q.name.length * 2.8 + 4, MAP.w - q.name.length * 2.8 - 4).toFixed(1)}" y="${p.z < 22 ? p.z + 16 : p.z - 9}">${esc(q.name)}</text>`
+            : `<circle class="mAsk" cx="${p.x}" cy="${p.z}" r="6.5"/><text class="mQ" x="${p.x}" y="${p.z + 3.6}">?</text>`;
+        })
+        .join('') +
+      `<g class="mField" transform="translate(${X(leg.field.x)} ${Z(leg.field.z)})"><circle r="2.2"/><path d="M0 0V-13"/><path class="mSock" d="M0-13l9 2.6l-9 2.6z"/></g>` +
+      label(leg.field.x, leg.field.z, cap(leg.field.name), 'mName mTo') +
+      `<path class="mCloud mFrom" transform="translate(${X(from.x)} ${Z(from.z)})" d="${CLOUD}"/>` +
+      label(from.x, from.z, 'you', 'mName mYou') +
+      `<path class="mBar" d="M12 ${MAP.h - 9}v-4v4h${(bar * k).toFixed(1)}v-4"/><text class="mUnit" x="${(16 + bar * k).toFixed(1)}" y="${MAP.h - 8}">${
+        bar === unit ? (imperial ? '1 mi' : '1 km') : imperial ? 'half a mile' : '500 m'
+      }</text>`;
+    set('mapNote', `Dashed: as far as one glide goes in the ${N.glider(GL.key).name}.`);
   }
 
   /* ---------- The look around: a mark over every place ---------- */
@@ -225,6 +310,7 @@
     set('flyMeta', `To ${leg.field.name} · ${far(leg.len)}`);
     set('flyLine', leg.def.line || '');
     drawPick();
+    drawMap(leg);
   }
   function drawArrive(leg) {
     const n = leg.note,
@@ -287,6 +373,7 @@
     show('top', air || to === 'plan' || to === 'down' || to === 'lift');
     show('to', to !== 'plan'); // (while looking around, the marks and the panel say what is in reach)
     show('fly', to === 'flyover');
+    show('map', to === 'flyover');
     show('arrive', to === 'arrive');
     show('journal', to === 'journal');
     show('title', to === 'title');

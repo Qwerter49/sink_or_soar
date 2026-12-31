@@ -27,7 +27,8 @@
     fresh = true, // the next picture starts a shot: no easing from the last one
     yaw = 0; // rad, + to the right of -z: where the look around looks
   const CLEAR = 30; // m: the camera stays this high over the ground
-  const BACK = 175, // m behind the middle of the circle: where the look around stands
+  const BACK = 92, // m behind the middle of the circle: where the look around stands, near enough for the glider to pass close by...
+    UP = 14, // ...and this many m above it, so that the wing is seen from above against the land
     DOWN = 0.2; // how far below level it looks (the tangent of the angle)
 
   const over = (x, z, up) => Math.max(E.groundAt(x, z) + up, 0);
@@ -68,7 +69,7 @@
       lerp(lz, field.z, sock)
     );
   }
-  // The look around: behind the glider's circle, level with it, looking toward `to` ({ x, z }) and a little down. dt: real s.
+  // The look around: behind the glider's circle and a little above it, looking toward `to` ({ x, z }) and a little down. dt: real s.
   function plan(leg, to, dt) {
     const t = leg.thermal || leg.start,
       want = bearing(to.x, to.z, t.x, t.z);
@@ -76,11 +77,11 @@
     const dx = Math.sin(yaw),
       dz = -Math.cos(yaw),
       y = leg.thermal ? S.pos.y : leg.start.y;
-    at.set(t.x - dx * BACK, y + 6, t.z - dz * BACK);
+    at.set(t.x - dx * BACK, y + UP, t.z - dz * BACK);
     at.y = Math.max(at.y, over(at.x, at.z, CLEAR));
-    look.set(t.x + dx * 400, y + 6 - (BACK + 400) * DOWN, t.z + dz * 400);
+    look.set(t.x + dx * 400, y + UP - (BACK + 400) * DOWN, t.z + dz * 400);
   }
-  // Circling up: from outside the thermal, on the side away from the field, level with the glider.
+  // Circling up: from outside the thermal, on the side away from the field, a little above the glider.
   function climb(leg) {
     const t = leg.thermal;
     if (!t) return false;
@@ -88,9 +89,9 @@
       dz = t.z - leg.field.z,
       len = Math.hypot(dx, dz) || 1,
       out = BACK;
-    at.set(t.x + (dx / len) * out, S.pos.y + 6, t.z + (dz / len) * out);
+    at.set(t.x + (dx / len) * out, S.pos.y + UP, t.z + (dz / len) * out);
     at.y = Math.max(at.y, over(at.x, at.z, CLEAR));
-    look.set(t.x - (dx / len) * 400, S.pos.y + 6 - (BACK + 400) * DOWN, t.z - (dz / len) * 400);
+    look.set(t.x - (dx / len) * 400, S.pos.y + UP - (BACK + 400) * DOWN, t.z - (dz / len) * 400);
     yaw = bearing(leg.field.x, leg.field.z, t.x, t.z); // (the look around at the top goes on from this view)
     return true;
   }

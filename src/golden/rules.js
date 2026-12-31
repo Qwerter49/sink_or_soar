@@ -101,6 +101,7 @@
       if (dx * dx + dz * dz > near2 || Math.abs(dy) > high) continue;
       l.taken = true;
       run.light++;
+      run.stageGot++;
       run.chain++;
       run.chainT = 0;
       run.bestChain = Math.max(run.bestChain, run.chain);
@@ -122,6 +123,7 @@
         if (side < r.r + 4) {
           r.taken = true;
           run.rings++;
+          run.stageGot += 3;
           const chain = C.rings.filter(o => o.chain === r.chain && o.taken).length,
             whole = r.last && chain === C.rings.filter(o => o.chain === r.chain).length;
           addDay(cfg.day.ring + (whole ? cfg.day.chain : 0));
@@ -166,7 +168,7 @@
       addFlow(cfg.flow.top);
       run.points += cfg.score.trick;
       GH.emit('thermalTop', { thermal: inside });
-      GH.toast('CLOUD BASE  +' + cfg.day.top + ' s', 'good');
+      GH.toast('TOP OF THE THERMAL  +' + cfg.day.top + ' s', 'good');
     }
 
     // flying close
@@ -194,9 +196,10 @@
     // camps and the finish (near the course only: no cutting across the valley)
     const next = C.camps[run.camp];
     if (next && _l.s >= next.s && Math.abs(_l.off) < 1200) {
-      run.camp++;
-      const bonus = cfg.day.camp,
+      const bonus = GH.campPay().bonus,
         saved = !(run.daylight > 0);
+      run.camp++;
+      run.stageGot = 0;
       if (saved) {
         run.daylight = bonus * 0.6; // the sun comes back up
         run.sunDown = 0;
@@ -205,7 +208,7 @@
       run.points += cfg.score.camp;
       const opened = newlyOpen(() => keepBest(false)).opened; // (a camp is kept at once: what it opens is said here, where it is won)
       run.unlocks.push(...opened);
-      GH.emit('camp', { camp: next, index: run.camp, bonus, saved, unlocks: opened });
+      GH.emit('camp', { camp: next, index: run.camp, bonus, whole: bonus >= cfg.day.camp, saved, unlocks: opened });
     }
     const F = C.finish;
     if (F.r ? Math.hypot(F.x - p.x, F.y - p.y, F.z - p.z) < F.r : _l.s >= C.len - 2) finish('summit');
@@ -257,6 +260,24 @@
     return pace;
   };
 
+  // What the next camp pays as things stand: all of cfg.day.camp once cfg.day.need of its stage's lights are taken (a ring counts as three),
+  // less with fewer, cfg.day.least of it with none. { bonus: s, part: 0 .. 1 }
+  const _pay = { bonus: 0, part: 0 };
+  GH.campPay = () => {
+    const C = GH.course,
+      run = GH.run,
+      D = cfg.day,
+      next = C.camps[run.camp];
+    if (!next) return _pay;
+    if (next.lights == null) {
+      const from = run.camp ? C.camps[run.camp - 1].s : 0;
+      next.lights = C.lights.filter(l => l.s > from && l.s <= next.s).length;
+    }
+    _pay.part = next.lights ? clamp(run.stageGot / (D.need * next.lights), 0, 1) : 1;
+    _pay.bonus = Math.round(D.camp * (D.least + (1 - D.least) * _pay.part));
+    return _pay;
+  };
+
   /* ---------- Touching the mountain ---------- */
   GH.touch = () => {
     if (!GH.active || GH.phase === 'title') return false;
@@ -282,10 +303,10 @@
     }
     run.touches++;
     // A scrape costs a little. A crash costs more each time (T.cost, then T.more on top for each one before, up to T.most), and all of
-    // the boost. The first seconds of a run are free, and so is one crash after that.
+    // the boost. The first seconds of a run are free, and so is one crash before the first camp.
     let cost = bumped ? T.bump : Math.min(T.most, T.cost + T.more * run.crashes);
     if (run.t < T.free) cost = 0;
-    else if (!bumped && run.secondWind > 0) {
+    else if (!bumped && run.secondWind > 0 && run.camp === 0) {
       run.secondWind--;
       cost = 0;
     }
@@ -301,7 +322,6 @@
       run.bumpT = run.t;
     } else {
       GH.emit('secondWind', { left: run.secondWind, cost });
-      GH.toast(cost ? 'CRASH  −' + cost + ' s · BOOST LOST' : 'SAVED BY A GUST · THE NEXT CRASH COSTS DAYLIGHT', 'bad', 2.6);
       GH.gust(run.at);
       run.safeT = T.safe;
       run.bumps = 0;

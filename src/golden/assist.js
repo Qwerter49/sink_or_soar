@@ -6,8 +6,9 @@
    and while the bar is let go:
      - the wings level
      - it holds the trail's height, a little pulled in, so that it flies fast and turns well, and a boost does not climb into the sky
-     - up to the first camp only (cfg.assist.stages), the glider eases back to fly along the trail: toward the middle of the next lights,
-       or along the rim where there are none. After that the way is the player's: let go, it flies straight on
+     - the glider is kept near the trail, not flown along it: while the next lights are nearly ahead (cfg.assist.free degrees off the nose)
+       the way is the player's, and it flies straight on. Further off, it eases back until they are. The lights themselves are the
+       player's to fly to. The hand gets weaker and its limits wider from camp to camp (cfg.assist.stages, free)
    Any input on an axis takes that axis back at once, and gets all of it: the hand only helps a bar that is let go. cfg.assist says how much
    (line and height: 0 is none).
    SW.golden.assist, for the HUD and the tests:
@@ -123,7 +124,7 @@
     A.turn = Math.atan2(hx * dz - hz * dx, hx * dx + hz * dz);
     A.far = d;
     // the arrow: on after half a second of it, off after a third without, and not while a thermal is flown
-    const off = Math.abs(A.turn) > K.arrow * DEG && d > 50 && !inThermal(p);
+    const off = Math.abs(A.turn) > K.arrow * DEG && d > 50 && !inThermal(p) && !(run.safeT > 0); // (not right after a crash either)
     lostT = clamp(lostT + (off ? dt / 0.5 : -dt / 0.35), 0, 1);
     A.lost = A.lost ? lostT > 0 : lostT >= 1;
     A.back = A.lost && Math.abs(A.turn) > (A.back ? 95 : 120) * DEG;
@@ -134,13 +135,14 @@
       return; // (a wingover or a roll is the player's own)
     }
     const kLevel = smooth(0.02, 0.1, offR), // (the wings level at once)
-      stage = K.stages[Math.min(run.camp, K.stages.length - 1)],
-      kR = K.line * stage * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
+      stage = Math.min(run.camp, K.stages.length - 1),
+      kR = K.line * K.stages[stage] * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
       kP = K.height * smooth(K.wait, K.wait + K.ease, offP);
     if (kLevel > 0) {
-      // a gentle bank toward the trail; a firm one when it is well off the nose
+      // a gentle bank toward the trail, by how far it is outside what is left to the player; a firm one when it is well off the nose
       const most = (K.bank + (K.bankLost - K.bank) * smooth(35 * DEG, 80 * DEG, Math.abs(A.turn))) * DEG,
-        want = kR * clamp(A.turn * K.gain, -most, most);
+        over = Math.sign(A.turn) * Math.max(0, Math.abs(A.turn) - K.free[stage] * DEG),
+        want = kR * clamp(over * K.gain, -most, most);
       _r.set(1, 0, 0).applyQuaternion(S.q);
       _u.set(0, 1, 0).applyQuaternion(S.q);
       const bank = Math.atan2(-_r.y, _u.y);

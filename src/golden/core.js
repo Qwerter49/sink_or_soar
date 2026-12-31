@@ -47,7 +47,9 @@
     day: {
       start: 80, // s of daylight a run starts with
       max: 150, // s: the most the sun can be held back to
-      camp: 34, // s given at each camp
+      camp: 36, // s given at each camp, all of it with `need` of the stage's lights taken (a ring counts as three)...
+      need: 0.6,
+      least: 0.25, // ...and this share of it with none
       light: 0.4, // s for each light collected
       ring: 2, // s for each ring flown through
       chain: 5, // s more for a whole chain of rings
@@ -96,7 +98,7 @@
       bank: 46
     },
     touch: {
-      cost: 6,
+      cost: 8,
       bump: 3,
       flow: 0.6,
       free: 25,
@@ -104,8 +106,8 @@
       out: 80,
       safe: 2.5,
       safeBump: 2,
-      more: 2,
-      most: 12,
+      more: 3,
+      most: 17,
       again: 6,
       under: 60,
       low: 240,
@@ -119,7 +121,10 @@
     // gain: rad of bank per rad the trail is off the nose; bank, bankLost: the most degrees of bank it uses, and when the trail is well off the
     // nose. pull: how far it holds the bar in; slope: more of that per m/m the trail is below. near, reach, lights: it looks at up to `lights`
     // lights from near to reach m ahead; out, up: where the trail is beside the rim when there are none. arrow: degrees off the nose from
-    // which the HUD points the way. keyIn, keyInP, keyBack: how fast the keys move the bar over (roll, pitch) and back to the middle, per s; keyUp, keyDown: how far Up and Down move it. stages: the share of the turn back to the trail that is left in each stage (after the first camp: none). over: m above the lights that it flies (they are caught from above as well).
+    // which the HUD points the way. keyIn, keyInP, keyBack: how fast the keys move the bar over (roll, pitch) and back to the middle, per s; keyUp, keyDown: how far Up and Down move it.
+    // stages: the share of the turn back to the trail that is left in each stage; free: degrees off the nose within which the trail needs no
+    // turn back in each stage (the hand keeps the glider near the trail, it does not fly from light to light). over: m above the lights that
+    // it flies (they are caught from above as well).
     assist: {
       line: 1,
       height: 1,
@@ -129,7 +134,8 @@
       keyBack: 8,
       keyUp: 0.28,
       keyDown: 0.8,
-      stages: [1, 0, 0, 0, 0],
+      stages: [1, 0.8, 0.65, 0.5, 0.4],
+      free: [8, 16, 20, 24, 24],
       wait: 0.25,
       ease: 0.6,
       gain: 0.5,
@@ -291,6 +297,7 @@
     secondWind: cfg.secondWind,
     touches: 0, // times the mountain was touched
     safeT: 0, // s that nothing can touch you (after a gust)
+    stageGot: 0, // lights taken since the last camp, a ring as three: what the next camp's pay goes by
     bumpT: -99, // the run's time at the last bump, and how many there were in a row
     bumps: 0,
     crashes: 0, // hits that cost daylight: each costs more than the last

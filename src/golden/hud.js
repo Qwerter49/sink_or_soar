@@ -37,6 +37,7 @@
     <div class="gh-score"><b>0</b><span></span></div>
     <div class="gh-arrow"><b></b><span>TRAIL</span></div>
     <div class="gh-toast"></div>
+    <div class="gh-hit"><b></b><span></span></div>
     <div class="gh-flash"></div>`;
   document.body.appendChild(hud);
   const q = (root, sel) => root.querySelector(sel);
@@ -62,11 +63,15 @@
     arrowText: q(hud, '.gh-arrow span'),
     hint: q(hud, '.gh-flow-hint'),
     toast: q(hud, '.gh-toast'),
+    hit: q(hud, '.gh-hit'),
+    hitName: q(hud, '.gh-hit b'),
+    hitLine: q(hud, '.gh-hit span'),
     flash: q(hud, '.gh-flash')
   };
   let gain = 0, // s of daylight won since the number was last shown
     gainT = 0,
     toastT = 0,
+    hitT = 0,
     shown = {};
   // Write text only when it changed (the page lays out again otherwise).
   const put = (e, key, text) => {
@@ -87,6 +92,13 @@
     H.toast.textContent = text;
     H.toast.className = 'gh-toast on ' + (kind || 'info');
     toastT = secs || 2.2;
+  }
+  // A crash, or the gust that saved one: big, in the middle, and no toast writes over it.
+  function hit(name, line, kind) {
+    H.hitName.textContent = name;
+    H.hitLine.textContent = line;
+    H.hit.className = 'gh-hit on ' + kind;
+    hitT = 2.2;
   }
   function flash(kind) {
     H.flash.className = 'gh-flash';
@@ -112,7 +124,9 @@
     const stage = C.stages[C.stageAt(run.s)],
       next = C.camps[run.camp];
     put(H.stage, 'stage', stage.name.toUpperCase());
-    put(H.next, 'next', (next ? next.name : C.finish.name) + ' · ' + dist((next ? next.s : C.len) - run.s));
+    // the next camp, how far it is, and what it pays as things stand (it grows with the lights taken on the way)
+    const pay = next ? ' · +' + GH.campPay().bonus + ' s' : '';
+    put(H.next, 'next', (next ? next.name : C.finish.name) + ' · ' + dist((next ? next.s : C.len) - run.s) + pay);
     const share = clamp(run.s / C.len, 0, 1);
     H.done.style.transform = `scaleX(${share.toFixed(4)})`;
     H.me.style.left = (100 * share).toFixed(2) + '%';
@@ -140,6 +154,10 @@
       H.arrow.classList.toggle('left', A.turn <= 0);
       put(H.arrowText, 'arrow', A.back ? 'TURN AROUND' : 'TRAIL');
     }
+    if (hitT > 0) {
+      hitT -= dt;
+      if (hitT <= 0) H.hit.classList.remove('on');
+    }
     if (toastT > 0) {
       toastT -= dt;
       if (toastT <= 0) H.toast.classList.remove('on');
@@ -149,20 +167,37 @@
     shown = {};
     ticks();
     H.toast.classList.remove('on');
+    H.hit.classList.remove('on');
+    hitT = 0;
     later.length = 0;
     saidNoBoost = -99;
-    const C = GH.course;
+    const C = GH.course,
+      seen = GH.save.seen;
     toast(C.name.toUpperCase() + ' · FOLLOW THE LIGHTS', 'info');
+    // the keys, on a player's first runs
+    if (!SW.PHONE && !(seen.keys >= 3)) {
+      later.push(['← → STEER · ↑ CLIMB · ↓ DIVE FOR SPEED', 'info', 3.4]);
+      seen.keys = (seen.keys || 0) + 1;
+    }
   });
   GH.on('frame', e => {
     if (GH.phase === 'run' || GH.phase === 'ending') drawHud(e.dt);
   });
   GH.on('toast', e => toast(e.text, e.kind));
   const gained = s => {
+    if (H.gain.classList.contains('loss')) gain = 0;
     gain += s;
     gainT = 1.1;
     H.gain.textContent = '+' + (gain < 10 ? gain.toFixed(1) : Math.round(gain)) + ' s';
+    H.gain.classList.remove('loss');
     H.gain.classList.add('on');
+  };
+  // Daylight lost, at the sun, in red.
+  const lost = s => {
+    gain = 0;
+    gainT = 2;
+    H.gain.textContent = '−' + s + ' s';
+    H.gain.classList.add('on', 'loss');
   };
   GH.on('light', e => gained(e.value));
   GH.on('ring', e => {
@@ -173,17 +208,32 @@
   GH.on('camp', e => {
     gained(e.bonus);
     flash('camp');
-    toast(e.saved ? e.camp.name.toUpperCase() + ' · THE SUN IS BACK' : e.camp.name.toUpperCase() + '  +' + e.bonus + ' s', 'good');
-    // what this camp opens is said here, where it is won
-    for (const u of e.unlocks || [])
-      later.push([u.glider ? u.glider.name.toUpperCase() + ' UNLOCKED' : 'NEW COURSE · ' + u.course.name.toUpperCase(), 'good', 2.4]);
-    if (e.index === 1 && cfg.assist.stages[1] < cfg.assist.stages[0]) later.push(['FROM HERE THE STEERING IS ALL YOURS', 'info', 2.6]);
+    const name = e.camp.name.toUpperCase();
+    toast(
+      e.saved ? name + ' · THE SUN IS BACK' : name + '  +' + e.bonus + ' s' + (e.whole ? '' : ' · MORE LIGHTS, MORE TIME'),
+      'good',
+      2.6
+    );
+    // a glider that this camp opens is said here, where it is won (a new course waits for the result: it is for the next run)
+    for (const u of e.unlocks || []) if (u.glider) later.push([u.glider.name.toUpperCase() + ' UNLOCKED', 'good', 2.4]);
   });
   GH.on('thermalTop', () => gained(cfg.day.top));
   GH.on('burst', () => flash('burst'));
   GH.on('boost', () => flash('boost'));
-  GH.on('secondWind', () => flash('gust'));
-  GH.on('scrape', () => flash('gust'));
+  GH.on('secondWind', e => {
+    if (e.cost) {
+      flash('crash');
+      hit('CRASH', '−' + e.cost + ' s OF DAYLIGHT · BOOST LOST', 'crash');
+      lost(e.cost);
+    } else {
+      flash('gust');
+      hit('SAVED BY A GUST', 'THE NEXT CRASH COSTS DAYLIGHT', 'saved');
+    }
+  });
+  GH.on('scrape', e => {
+    flash('scrape');
+    if (e.cost) lost(e.cost);
+  });
   GH.on('flowFull', () => {
     if (!GH.save.seen.boost) {
       toast(SW.PHONE ? 'BOOST READY · TAP' : 'BOOST READY · PRESS SPACE', 'info');
@@ -192,7 +242,7 @@
   });
   GH.on('noBoost', () => {
     if (toastT <= 0 && GH.run.t - saidNoBoost > 12) {
-      toast('NO BOOST YET · COLLECT LIGHT TO FILL THE BAR', 'info');
+      toast(GH.run.flow % 1 > 0.6 ? 'ALMOST · A BOOST NEEDS THE WHOLE BAR' : 'NO BOOST YET · COLLECT LIGHT TO FILL THE BAR', 'info');
       saidNoBoost = GH.run.t;
     }
     H.flow.classList.remove('no');

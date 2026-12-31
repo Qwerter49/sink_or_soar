@@ -23,6 +23,8 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
 - The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
   by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
 - The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
+  Beside the card lies a sketch map of the leg to plan by: the clouds, the field, a question mark where a sight is still to be found, and a
+  dashed line round everything that one glide reaches in the glider in hand.
 
 ## The day at Lookout
 
@@ -65,6 +67,9 @@ Four lines, each a no-op unless the mode is on:
 `flight.js` also puts two modes in front of `SW.autopilot.modes` (the circle and the glide) and wraps `SW.autopilot.tapped`, so that a
 tap is the mode's own while it is on. `air.js` wraps `SW.engine.liftAt` and sets `SW.day.now` while a trip runs, and puts both back.
 `rules.js` borrows a free flight at the route's site and puts back the mode, site, wind, glider and day the menu had picked.
+A day that is on has a clock in this game (`ui/setup-area.js` moves it every picture and `modes/full-day.js` writes it into the player's
+Full day). The mode's day stands still: `air.js` gives `SW.day.now` numbers that cannot be written over, and makes `SW.fullDay.launch` and
+`keepHour` do nothing while a trip runs. Stepped tests do not run that clock, so `tests/scenic.cjs` calls it by hand.
 
 ## State and events
 
@@ -84,6 +89,13 @@ Events (`N.on(name, fn)`): `phase {from, to}`, `dayStart`, `legStart {leg, n}`, 
 
 The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open()`, then `SW.scenic.boot.play(false)`.
 `SW.scenic.rules.startLeg(i)` jumps to a leg. Every number of the balance is in `SW.scenic.cfg`.
+
+## Tests
+
+- `node tests/scenic.cjs` (about 2 minutes, needs Playwright with Chromium, not in the GitHub check): the real page on low graphics, stepped by
+  hand. The tile, the keys and buttons, hands on and off, a touchdown off the field, the whole day hands off to the journal, the game's
+  clock against the mode's day, the saves, and what leaving puts back.
+- `node tests/scenic-fx.cjs`: the things drawn in the world. `node tests/calm-sound.cjs`: the sound's levels.
 
 ## Decisions (Claude's, Jay asleep)
 

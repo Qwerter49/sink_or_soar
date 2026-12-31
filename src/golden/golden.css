@@ -315,6 +315,44 @@ body[data-golden-phase='result'] #ghResult {
 .gh-toast.bad {
   color: #ff8f8f;
 }
+/* A crash, or the gust that saved one: big, in the middle, and no toast writes over it. */
+.gh-hit {
+  position: absolute;
+  top: 33%;
+  left: 50%;
+  transform: translate(-50%, 0) scale(0.86);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.gh-hit.on {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.gh-hit b {
+  display: block;
+  color: #ff5a4d;
+  font: italic 800 76px/1 var(--gh-font);
+  letter-spacing: 0.06em;
+}
+.gh-hit.saved b {
+  color: #fff;
+  font-size: 44px;
+}
+.gh-hit span {
+  display: block;
+  margin-top: 6px;
+  color: #ffe1dc;
+  font: 700 24px/1.1 var(--gh-font);
+  letter-spacing: 0.06em;
+}
+.gh-sun-gain.loss {
+  color: #ff7a6e;
+}
 .gh-flash {
   position: absolute;
   inset: 0;
@@ -333,6 +371,14 @@ body[data-golden-phase='result'] #ghResult {
 .gh-flash.burst,
 .gh-flash.boost {
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 30%, rgba(190, 235, 255, 0.5) 100%);
+}
+.gh-flash.crash {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 60, 40, 0.25) 0%, rgba(200, 20, 10, 0.8) 100%);
+  animation-duration: 1s;
+}
+.gh-flash.scrape {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 60, 40, 0) 45%, rgba(220, 40, 20, 0.5) 100%);
+  animation-duration: 0.6s;
 }
 .gh-flash.gust {
   background: #fff;
@@ -817,6 +863,15 @@ body.golden #tdChip {
   }
   .gh-toast {
     font-size: 24px;
+  }
+  .gh-hit b {
+    font-size: 46px;
+  }
+  .gh-hit.saved b {
+    font-size: 30px;
+  }
+  .gh-hit span {
+    font-size: 16px;
   }
   .gh-t-line {
     margin-bottom: 10px;
