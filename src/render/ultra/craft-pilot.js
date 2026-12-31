@@ -1600,14 +1600,20 @@
         hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip),
         ankle = go(
           Q,
-          L.sd * (SW.pilotPose.ankleSide(is, BODY.hipHalf + 0.02, L.sd) - BODY.hipHalf), // (the ankles may be crossed)
+          L.sd * (SW.pilotPose.ankleSide(is, BODY.hipHalf + 0.02) - BODY.hipHalf), // (the ankles may be crossed)
           BODY.thigh * Math.sin(leg.phi) + BODY.shin * Math.sin(low),
           -BODY.thigh * Math.cos(leg.phi) - BODY.shin * Math.cos(low)
-        )
-          .add(hip)
-          .applyMatrix4(C.frame);
+        ).add(hip),
+        knee = go(v[18], across, 1, 0.1),
+        { k } = is.feet[legOf(L.sd)];
+      if (k) {
+        // on the monkey bar (glider-model.js legsOnBar)
+        ankle.lerp(ON_BAR[legOf(L.sd)].foot, k);
+        knee.lerp(ON_BAR[legOf(L.sd)].way, k);
+      }
+      ankle.applyMatrix4(C.frame);
       hip.applyMatrix4(C.frame);
-      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, go(v[18], across, 1, 0.1).transformDirection(C.frame), KNEE);
+      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, knee.transformDirection(C.frame), KNEE);
       const s = Math.sin(leg.toe),
         c = Math.cos(leg.toe),
         Yf = go(v[20], 0, s, c).transformDirection(C.frame),

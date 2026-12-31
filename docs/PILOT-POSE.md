@@ -88,6 +88,7 @@ Set as numbers, in the tables at the top of pilot-pose.js:
 - `CROSS` and `TUCK`: when the ankles cross and come apart, and how far the knees come up low over the ground.
 - `STAND`, `RUN`, `HANG`, `FINAL`: the lean of the torso, the height of the hips, the length of a stride, how the legs hang, the flare, skimming the grass.
 - `PARTS` and `KICK`: the key poses of coming upright and going prone, a row of keys for each part of the body. Add a key to a row to shape a movement; a smooth line goes through all of them. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
+- `MONKEY`: up on the monkey bar. The shoulders and the hips go on springs to where the bar and the turn want them (`rideBar`), no farther than the arms and legs reach; the hands and feet hold on, and `legsOnBar` in glider-model.js bends the knees to fit. `free`: when the foot that carries nothing swings out.
 - `STEPS`: the steps after a landing. `touchdownEase` in glider-model.js: how the glider runs on and turns level after the touchdown, instead of in one frame (`STOP_S`).
 - `ELBOW_TURN` in glider-model.js: how quickly an elbow may swing over to its other side.
 - `STAND.rest` and `STRAP.long`: how high the pilot is in the control frame, standing and hanging.

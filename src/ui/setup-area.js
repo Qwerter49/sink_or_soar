@@ -75,7 +75,7 @@ const setupArea = (() => {
       { x, z, up = -DOWN } = E.world.setup.you,
       // (looking up at the sky from where you arrive goes over to looking at what stands around you in your first steps)
       pitch = camLook.pitS + lerp(up, -DOWN, U.smooth(0.5, 5, Math.hypot(at.x - x, at.z - z)));
-    // (the waddle shifts your eyes to the side of where you face, not where you stand)
+    // (a step shifts your eyes to the side of where you face, not where you stand)
     spot.set(at.x + Math.cos(yaw) * sway.side, E.groundAt(at.x, at.z) + EYE + sway.up, at.z + Math.sin(yaw) * sway.side);
     gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     camera.up.copy(AY);

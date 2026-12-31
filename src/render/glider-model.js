@@ -486,9 +486,39 @@ function legJoints(P, i, sd) {
     low = l.phi - l.kap,
     apart = lerp(0.2, 1, P.legsOut); // (close together inside the harness)
   _H.set(sd * 0.085 * apart, 0, LEGS.hipZ);
-  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x =
-    sd * lerp(lerp(0.1, 0.075, P.cross) * apart, SW.pilotPose.MONKEY.knee, P.monkey);
-  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart, sd);
+  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * lerp(0.1, 0.075, P.cross) * apart;
+  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart);
+  const { k } = P.feet[i];
+  if (!k) return;
+  _K.lerp(ON_BAR[i].knee, k);
+  _F.lerp(ON_BAR[i].foot, k);
+}
+/* Your legs on the monkey bar, in the figure's frame: the foot of each where the pose has it on the glider (P.feet), and the knee where a thigh and a shin of
+   their own length bend to it, ahead of the body and out to the side (MONKEY.knee). b: the body, as it is drawn. Way: which way the knee points. */
+const ON_BAR = [0, 1].map(() => ({ foot: new V3(), knee: new V3(), way: new V3() })),
+  _back = new THREE.Quaternion();
+function legsOnBar(P, b) {
+  if (!P.monkey) return;
+  const { thigh, shin } = SW.pilotPose.BODY,
+    whole = (thigh + shin) * 0.9995;
+  _back.copy(b.quaternion).conjugate();
+  P.feet.forEach((at, i) => {
+    const sd = i ? -1 : 1,
+      { foot, knee, way } = ON_BAR[i];
+    _H.set(sd * 0.085, 0, LEGS.hipZ);
+    foot.set(at.x, at.y, -at.f).sub(b.position).applyQuaternion(_back).sub(figurePlace(_d));
+    _d.subVectors(foot, _H);
+    const far = Math.min(_d.length(), whole);
+    _d.normalize();
+    foot.copy(_H).addScaledVector(_d, far);
+    way.set(sd * SW.pilotPose.MONKEY.knee, -1, 0);
+    way.addScaledVector(_d, -way.dot(_d)).normalize();
+    const along = (far * far + thigh * thigh - shin * shin) / (2 * far);
+    knee
+      .copy(_H)
+      .addScaledVector(_d, along)
+      .addScaledVector(way, Math.sqrt(Math.max(0, thigh * thigh - along * along)));
+  });
 }
 // Which leg of a pose a side has: the right leg leads.
 const legOf = sd => (sd > 0 ? 0 : 1);
@@ -526,7 +556,9 @@ function placeBody(P, b, pitch, higher, aside = LEVEL) {
     k = 1 - P.up;
   // (all three axes: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   b.quaternion.setFromAxisAngle(ACROSS, Math.PI / 2 - P.lean - pitch); // 0 in line with the glider
-  b.quaternion.premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k)).premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k));
+  b.quaternion
+    .premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k + P.yaw))
+    .premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k + P.roll));
   b.position.set(aside.x * k + P.aside, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
 }
 // The other way round: where a body has the shoulders, as a pose tells it (f, y, lean).
@@ -810,6 +842,7 @@ const OWN = {
   ahead: 0, // m: after a landing, how far ahead the glider is drawn, so that the wing turns about a pilot who stands still
   pull: 0, // the bar and the weight shift as the body follows them (-1..1)
   shift: 0,
+  how: {}, // how the body hangs just now, as SW.pilotPose.hang takes it
   hangs: new THREE.Quaternion(0, 0, 0, 2) // how the wing pointed a moment ago: the body hangs from there still (w = 2: not set yet)
 };
 /* Hanging prone from the bar and the strap: SW.pilotPose.hang for your own pilot. The body is heavy: it follows the bar over about FOLLOW.pull, and a wing that
@@ -830,7 +863,7 @@ function hangOwnPilot(dt) {
   _lag.copy(OWN.hangs).conjugate().multiply(glider.quaternion);
   const lag = part => FOLLOW.most * Math.tanh((2 * part * Math.sign(_lag.w || 1)) / FOLLOW.most);
   handAt(1, 1, _bar);
-  return SW.pilotPose.hang({
+  Object.assign(OWN.how, {
     pull: OWN.pull,
     shift: OWN.shift,
     swing: lag(_lag.x),
@@ -839,6 +872,7 @@ function hangOwnPilot(dt) {
     sz: rig.scale.z,
     sink: (0.05 * SW.gf.load - 0.04 * SW.gf.float) * (1 - stallHush()) // (g-force: deeper in the harness under load, lighter over the top)
   });
+  return SW.pilotPose.hang(OWN.how);
 }
 // The same for the other pilots: hanging still, at trim. how: what they do instead (pull, shift, swing, sway: SW.pilotPose.hang; load: g)
 const AT_TRIM = { pull: 0, shift: 0, swing: 0, sway: 0, load: 1 };
@@ -921,11 +955,13 @@ function poseOwnPilot(dt, thrown, replay) {
       thrown,
       dragged: SW.hillFlight.getUp(dt),
       prone,
-      monkey: { k: S.barK || 0, pull: OWN.pull, shift: OWN.shift, bar: { f: -_bar.z, y: _bar.y, x: _bar.x } },
+      // (up there the hands get only part of the roll: SW.monkey.bar)
+      monkey: { ...OWN.how, k: S.barK || 0, shift: clamp(OWN.shift * Math.max(1, GL.bankMax / SW.monkey.BAR.bank), -1, 1) },
       at
     },
     dt
   );
+  if (replay) legsOnBar(PILOT, body);
   if (SW.apron.on) PILOT.legsOut = 1; // (no pod to hide them in: prone they lie straight out behind)
   if (state === 'landed' && PILOT.set) {
     const back = clamp(OWN.ahead + was - PILOT.f, -0.8, 0.8) - OWN.ahead;
@@ -936,6 +972,7 @@ function poseOwnPilot(dt, thrown, replay) {
   if (replay) return;
   p.y -= PILOT.lower;
   placeBody(PILOT, body, pitch, PILOT.lower, prone);
+  legsOnBar(PILOT, body);
   SW.launchStance.drawPilot(body); // (upright while the wing sways)
 }
 const OWN_PARTS = { helmet: PILOT_HELMET, tail: LEGS.tail, legs: LEGS.g, l: LEGS.l };

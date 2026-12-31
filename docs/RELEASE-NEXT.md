@@ -107,6 +107,8 @@ Build 676: the Wills Wing T3 144 (`t3` in `src/config/gliders.js`, `OUTLINES.t3`
 
 Build 675: the Moyes Malibu 2 ([MALIBU.md](MALIBU.md)). To try: pick it in CUSTOM FLIGHT and fly it; in the workshop, Topsail, change the rim, mainsail and undersurface and look from above and below; are the colors, the lettering and the Technora right? Are the career prices right? Not tested on a real phone, controller or graphics card.
 
+Build 756: the pilot's body moves on the monkey bar (`MONKEY` in `src/render/pilot-pose.js`, drawing only; test: `npm run monkey-bar`, pictures: `tests/playtest/monkey.cjs`), and the waddle of Build 673 is a light step now (`SWAY`, `BOUNCE`, `ROLL` in `src/ui/setup-walk.js`). To try: TEST CHANGES, "Monkey bar: how the pilot moves", also in the helmet cam and in rough air; a walk at the set-up area.
+
 Build 673: a waddle at the set-up area (`STRIDE`, `SWAY`, `BOUNCE`, `ROLL` in `src/ui/setup-walk.js`; test: `node tests/setup-walk.cjs`). To try, on the phone: walk about with the joystick. Funny enough, or too much for the stomach? A device set to reduce motion still glides. Not tested on a real phone or controller.
 
 ## Not checked by the owner one by one before 672r went out
