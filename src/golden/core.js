@@ -152,7 +152,9 @@
       over: 8,
       arrow: 42,
       idle: 3, // s without a touch of the controls after which the hand lets go of the turn and the height...
-      idleEase: 2 // ...and s over which it does: nobody steering means nobody steering
+      idleEase: 2, // ...and s over which it does: nobody steering means nobody steering
+      work: 1, // s of real steering that bring the hand back (a blind tap on a key now and then does not)
+      workFall: 0.15 // s of that steering forgotten in each s with the bar let go
     },
     start: { v: 0.8 } // a run starts on the trail, 120 m before its first light, at this share of the top speed (a course may give out and up)
   };

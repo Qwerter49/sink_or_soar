@@ -42,7 +42,8 @@
     offR = 0, // s that the player has let the roll (the pitch) of the bar go
     offP = 0,
     lostT = 0, // 0 .. 1: how sure it is that the trail is lost
-    saidT = -99; // run s at which "nobody is steering" was last said
+    saidT = -99, // run s at which "nobody is steering" was last said
+    work = 0; // s of real steering lately: it falls while the bar is let go (cfg.assist.work, workFall)
   GH.on('runStart', () => {
     from = 0;
     mineR = mineP = keyR = keyP = lostT = 0;
@@ -51,6 +52,7 @@
     A.idle = 0;
     A.hand = 1;
     saidT = -99;
+    work = cfg.assist.work + 0.5;
   });
 
   // Where the trail goes: the middle of the next few lights that are still there, or a point beside the rim where there are none.
@@ -137,9 +139,19 @@
     A.back = A.lost && Math.abs(A.turn) > (A.back ? 95 : 120) * DEG;
     offR = Math.abs(input.roll) < K.dead ? offR + dt : 0;
     offP = Math.abs(input.pitch) < K.dead ? offP + dt : 0;
-    A.idle = offR && offP ? A.idle + dt : 0;
+    // the hand comes back for a player who steers, not for a tap on a key now and then
+    const steers = !(offR && offP);
+    work = clamp(work + (steers ? dt : -K.workFall * dt), 0, K.work + 0.5);
+    if (!steers) A.idle += dt;
+    else if (work >= K.work) A.idle = 0;
     A.hand = smooth(K.idle + K.idleEase, K.idle, A.idle);
-    if (A.idle > K.idle + K.idleEase + 1 && run.t - saidT > 20 && !(run.daylight <= 0)) {
+    // (said twice a minute at most, and not where a camp's pay is on the screen)
+    if (
+      A.idle > K.idle + K.idleEase + 1 &&
+      run.t - saidT > 30 &&
+      !(run.daylight <= 0) &&
+      !GH.course.camps.some(c => c.s - run.s > -200 && c.s - run.s < 300)
+    ) {
       saidT = run.t;
       GH.toast('NOBODY IS STEERING · ' + (SW.PHONE ? 'TILT TO FLY' : '← → TO FLY'), 'info', 3);
     }

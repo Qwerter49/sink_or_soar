@@ -8,14 +8,14 @@
      field.update(dt, { wind: { x, z }, dusk: 0 });    // wind in m/s, the way the air moves; dusk 0..1 lights the lanterns
 
    Sizes: RING (m, radius of the chalk ring), SPOT (m, radius of the spot), the pole is 7 m times SOCK_SIZE and stands SOCK_OUT m from the spot, off to
-   one side so that nobody lands on it. The sock hangs in calm air and stands straight out at FULL m/s. */
+   one side so that nobody lands on it (beyond the spot and to the right of the way in, when moveTo is told where the way starts). The sock hangs in calm air and stands straight out at FULL m/s. */
 (function () {
   'use strict';
   const FX = SW.scenicFx;
   const RING = 60,
     SPOT = 4,
     SOCK_OUT = 26,
-    SOCK_SIZE = 1.6, // times the mast as it is built: tall enough to be seen from the way in
+    SOCK_SIZE = 2, // times the mast as it is built: tall enough to be seen from the way in
     FULL = 8,
     LAMPS = 8,
     LAMP_R = 14; // m from the spot
@@ -102,14 +102,23 @@
       fill = 0;
     return FX.extend(P, {
       // where.own: the place has a target and a windsock of its own. Only the wide ring and the lanterns are drawn there.
+      // where.from: { x, z } the way to the field starts there: the windsock then stands beyond the spot and to the right as seen from
+      // there, ahead of the pilot all the way in and in the picture after the landing.
       moveTo(x, z, where) {
         const own = !!(where && where.own);
         ring.moveTo(x, z);
         spot.moveTo(x, z);
         spotRing.moveTo(x, z);
         spot.group.visible = spotRing.group.visible = mast.visible = !own;
-        const mx = x + SOCK_OUT * 0.8,
+        let mx = x + SOCK_OUT * 0.8,
           mz = z + SOCK_OUT * 0.6;
+        if (where && where.from) {
+          const dx = x - where.from.x,
+            dz = z - where.from.z,
+            len = Math.hypot(dx, dz) || 1;
+          mx = x + ((dx * 0.75 - dz * 0.65) / len) * SOCK_OUT;
+          mz = z + ((dz * 0.75 + dx * 0.65) / len) * SOCK_OUT;
+        }
         mast.position.set(mx, groundAt(mx, mz), mz);
         // new posts for the lanterns, on the ground here
         while (posts.children.length) {

@@ -155,6 +155,7 @@
   }
 
   let C = null; // the colours, made when first asked for
+  const MAX_ROCK = 0.215; // the darkest tone of rock on Max (see color())
   const shares = [0, 0, 0];
   // The colour of the ground at (x, y, z). The engine's ny goes by its mesh, which is coarse far away; the lidar ground tells it better.
   function color(x, y, z, ny, out) {
@@ -188,7 +189,18 @@
     out.lerp(C.snow, snow).lerp(C.ice, snow * smooth(0.2, 0.7, vnoise(x * 0.003 + 7, z * 0.003)) * smooth(3100, 2500, y) * 0.6);
     out.lerp(C.stream, 0.8 * patch(KIND.water, x, z) * smooth(0.9, 0.97, flat));
     // Gullies darker and ribs lighter, rock most of all: far off, where the engine's mesh is too coarse to shade them, this is the face's relief
-    return out.multiplyScalar((0.94 + 0.1 * n) * (1 + (0.1 + 0.22 * rock * (1 - snow)) * rib));
+    out.multiplyScalar((0.94 + 0.1 * n) * (1 + (0.1 + 0.22 * rock * (1 - snow)) * rib));
+    /* Max paints the far ground from a picture of the country from above (render/ultra/country-photo.js), which reads two things into
+       the world's own colour: dark ground is a wood's floor and gets brush (`bush`), and ground with more red than green is bare clay
+       with grass creeping in. So the dark beds and gullies of a wall came out as green streaks on olive. On Max the rock keeps a tone
+       above the first and loses the red of the second; the picture has shadows and beds of its own. */
+    if (rock > 0 && SW.ultra && SW.ultra.max) {
+      const k = smooth(0.15, 0.5, rock * (1 - snow));
+      if (out.r > out.g) out.r = lerp(out.r, 0.97 * out.g, k);
+      const tone = 0.25 * out.r + 0.65 * out.g + 0.1 * out.b; // (as that picture weighs it)
+      if (tone < MAX_ROCK) out.multiplyScalar(lerp(1, MAX_ROCK / tone, k));
+    }
+    return out;
   }
   // For Ultra and Max: [open, built, water, a place with a look of its own]. All of it has its own look: no crops, hedges or barns up here.
   function land(x, z, out) {

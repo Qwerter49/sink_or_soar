@@ -97,10 +97,13 @@
   }
   const later = []; // toasts that wait for the one on screen: [text, kind, secs]
   let saidNoBoost = -99; // the run's time when "no boost yet" was last said
-  function toast(text, kind, secs) {
+  let holdT = 0; // s for which the toast on screen is not written over: a camp's pay
+  function toast(text, kind, secs, hold) {
+    if (holdT > 0 && !hold) return void later.push([text, kind, secs]);
     H.toast.textContent = text;
     H.toast.className = 'gh-toast on ' + (kind || 'info');
     toastT = secs || 2.2;
+    holdT = hold ? toastT : 0;
   }
   // A crash, or the gust that saved one: big, in the middle, and no toast writes over it.
   function hit(name, line, kind) {
@@ -169,6 +172,7 @@
       hitT -= dt;
       if (hitT <= 0) H.hit.classList.remove('on');
     }
+    if (holdT > 0) holdT -= dt;
     if (toastT > 0) {
       toastT -= dt;
       if (toastT <= 0) H.toast.classList.remove('on');
@@ -228,7 +232,8 @@
     toast(
       e.saved ? name + ' · THE SUN IS BACK' : name + '  +' + e.bonus + ' s' + (e.whole ? '' : ' · MORE LIGHTS, MORE TIME'),
       'good',
-      2.6
+      2.6,
+      true
     );
     // a glider that this camp opens is said here, where it is won (a new course waits for the result: it is for the next run)
     for (const u of e.unlocks || []) if (u.glider) later.push([u.glider.name.toUpperCase() + ' UNLOCKED', 'good', 2.4]);

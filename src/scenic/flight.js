@@ -312,7 +312,8 @@
     exact: true,
     yields: true, // the circle takes over when it is asked for
     soft: [0.7, 2.4],
-    start: () => (N.active && N.phase === 'fly' && state === 'flying' ? 1 : 0),
+    // (what it returns is the most sim speed the autopilot lets frame() ask for)
+    start: () => (N.active && N.phase === 'fly' && state === 'flying' ? Math.max(1, cfg.follow.pace) : 0),
     // The sim speed it wants: the long middle of a glide that flies itself passes faster; 0 ends it.
     frame() {
       if (!N.active || N.phase !== 'fly') return 0;

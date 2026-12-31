@@ -220,7 +220,7 @@ body:has(#pauseMenu:not([hidden])) #scenic {
 #scenic .sMore {
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
-  top: 42%;
+  top: 60%; /* (under the horizon, where the places' own marks are) */
   pointer-events: auto;
   background: rgba(239, 230, 207, 0.86);
   border: 0;
@@ -695,6 +695,12 @@ body:has(#pauseMenu:not([hidden])) #scenic {
 }
 #scenic .sShots img:hover {
   transform: scale(1.12);
+}
+/* the landing card's two buttons side by side */
+#scenicArrive .sRow .sGo {
+  padding-left: 16px;
+  padding-right: 16px;
+  white-space: nowrap;
 }
 /* the leg's prints on its landing card */
 #scenicArrive .sShots {

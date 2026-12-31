@@ -372,8 +372,12 @@
     const run = GH.run;
     if (!flying() || run.boostT > 0) return false;
     if (run.flow < 1) {
-      GH.emit('noBoost', {});
-      return false;
+      // (a bar that looks full is full)
+      if (run.flow < 0.9) {
+        GH.emit('noBoost', {});
+        return false;
+      }
+      run.flow = 1;
     }
     run.flow -= 1;
     run.boostT = cfg.boost.secs;
