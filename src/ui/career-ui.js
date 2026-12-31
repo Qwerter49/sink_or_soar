@@ -714,6 +714,7 @@ SW.careerUi = (() => {
         title: `Energy: ${energy} of ${most}`,
         html:
           `<div class="ccBar"><i style="width:${(100 * energy) / most}%"></i></div>` +
+          (next ? SW.weatherReport.whenHtml(next, 'tomorrow') : '') +
           picks
             .map(p =>
               line(

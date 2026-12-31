@@ -65,7 +65,7 @@ function check(what, ok, got) {
     await use(key);
     check(`${key} opens its page`, P.run('SW.careerUi.open()') && words.test(title()), [tag(), title()]);
     check('...with no undefined in it', !/undefined|NaN|null/.test(P.text('#ccBody')), P.text('#ccBody'));
-    if (key === 'radio') check('...with when to fly at the bottom', /When to fly/.test(P.text('#ccBody')));
+    if (key === 'radio') check('...with when to fly before the hours', /^When to fly/.test(P.text('#ccBody').trim()));
     await shut();
   }
   await P.wait(1);

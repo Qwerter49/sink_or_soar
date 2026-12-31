@@ -210,6 +210,8 @@
     return !!site && site !== 'hills' && event === (weekend() ? 'wing' : undefined);
   }
   // Draws the next day, with its report. The air on the hill is put back as it was: the results are still seen in it
+  // What the evening tells of the next day: its report, and whether it is one for the tug
+  const forNext = r => ({ forecast: r.next.forecast, tow: hasTug() && SW.dayWeather.towDay(r.next.weather) });
   function drawTomorrow() {
     const t = fresh(),
       was = {
@@ -578,13 +580,13 @@
         r.next = drawTomorrow();
         save();
       }
-      return { forecast: r.next.forecast };
+      return forNext(r);
     },
     /* The same for the page on which you pick how to rest (career mode), which can be opened from the menu: only a day already drawn is told. */
     restReport() {
       const k = SW.career.event() === 'wing' ? 'careerWing' : 'career',
         r = recs[k] || parsed(KINDS[k]);
-      return r && r.over && r.next && r.next.day === SW.career.look().day ? { forecast: r.next.forecast } : null;
+      return r && r.over && r.next && r.next.day === SW.career.look().day ? forNext(r) : null;
     },
     // In career mode: the key of the weather day under way (modes/career-weather.js), or null
     lesson: () => (kind() === 'career' ? record().lesson || null : null),

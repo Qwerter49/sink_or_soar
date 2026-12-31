@@ -14,7 +14,7 @@ SW.weatherReport = (() => {
     if (mph < CALM) return ['-', ''];
     const off = Math.abs(from),
       point = POINTS[Math.round((((E.world.wind.compass + from) % 360) + 360) / 45) % 8];
-    return off > 90 ? [`${point} from behind`, 'bad'] : off > 45 ? [`${point} cross`, 'warn'] : [`${point} up the hill`, ''];
+    return off > 90 ? [`${point} behind`, 'bad'] : off > 45 ? [`${point} cross`, 'warn'] : [`${point} uphill`, ''];
   }
   const cell = ([words, cls]) => `<td class="${cls}">${words}</td>`;
   const row = (h, now) =>
@@ -53,12 +53,13 @@ SW.weatherReport = (() => {
   /* When to fly, in one line and a sentence: { hours, why }. The hours are those of the report with no wind from behind to speak of, none strong across
      and none too strong; in career mode also inside your launch hours and your wind. Of these the ones with lift worth flying for, if there are any. */
   const FLY = { behind: 2, cross: 6.7, most: 18, lift: 2 }; // mph, mph, mph, and an index into LIFT
-  function when(all) {
+  // tow: is it a day for the tug?
+  function when(all, tow) {
     const C = SW.career,
       daily = C.on() && C.daily(),
       limit = daily && C.limits(),
       text = h => SW.day.text(h).replace(':00', '');
-    if (SW.fullDay.towDay()) return { hours: 'Any hour, behind the tug', why: 'The wind is wrong for the mountain all day.' };
+    if (tow) return { hours: 'Any hour, behind the tug', why: 'The wind is wrong for the mountain all day.' };
     const behind = h => h.mph >= CALM && Math.abs(h.from) > 90,
       safe = all.filter(
         h =>
@@ -98,31 +99,34 @@ SW.weatherReport = (() => {
         .join(' ')
     };
   }
-  const whenHtml = hours => {
-    const { hours: at, why } = when(hours);
-    return `<div class="wxWhen"><b>When to fly: ${at}</b><small>${why}</small></div>`;
+  // day: a word such as 'tomorrow'
+  const whenHtml = ({ forecast, tow }, day = '') => {
+    const { hours: at, why } = when(forecast, tow);
+    return `<div class="wxWhen"><b>When to fly${day && ` ${day}`}: ${at}</b><small>${why}</small></div>`;
   };
-  const show = (title, forecast, advice) =>
+  const show = (title, { forecast, tow }) =>
     SW.careerUi.show({
       tag: 'WEATHER REPORT',
       title,
       goal: note(forecast), // (under the title: the table alone fills a page of the notebook)
-      html: table(forecast, false) + (advice ? whenHtml(forecast) : ''),
+      html: whenHtml({ forecast, tow }) + table(forecast, false), // (the short answer first: on a phone nobody turns a page for it)
       buttons: [['CLOSE', SW.careerUi.close]]
     });
+  const today = () => ({ forecast: SW.fullDay.forecast(), tow: SW.fullDay.towDay() });
   const open = () => {
     SW.fullDay.told();
-    show('Today at launch', SW.fullDay.forecast(), true);
+    show('Today at launch', today());
   };
   // The evening report, on the results of a day. Returns whether there is one
   function openTomorrow() {
     const next = SW.fullDay.tomorrow();
-    if (next) show('Tomorrow at launch', next.forecast);
+    if (next) show('Tomorrow at launch', next);
     return !!next;
   }
   return {
     open,
-    when: () => when(SW.fullDay.forecast()),
+    when: () => when(SW.fullDay.forecast(), SW.fullDay.towDay()),
+    whenHtml,
     openTomorrow,
     table,
     // As you arrive at the set-up area: the report of a day whose report you have not seen

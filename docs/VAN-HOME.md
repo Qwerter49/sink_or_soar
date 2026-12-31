@@ -11,7 +11,7 @@ Career mode's home, asked for by the owner on 2026-12-31: a starting menu for th
 
 - It is the only place for these choices, and you can go in at any time of day.
 - It stands parallel to the road beside the set-up area, with room for the gliders. Outside is the real launch, and you wake up at sunrise.
-- The weather report ends with a simple "When to fly".
+- The weather report begins with a simple "When to fly"; the hours come after it.
 - Nobody else is in it.
 
 ## What is where

@@ -165,6 +165,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'weather-first',
+      builds: 'Build 730',
+      title: 'Weather report: when to fly comes first',
+      do: 'Tap the radio in the van, on the phone too.',
+      look: 'Do you see when to fly at once, without turning a page?',
+      run: () => career('free', s => read(s, ...ALL_CARDS))
+    },
+    {
       id: 'golden',
       builds: 'Build 725',
       title: 'Golden Hour',
