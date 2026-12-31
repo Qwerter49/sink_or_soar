@@ -104,7 +104,14 @@
     }
     if (d < F.final && Math.abs(off) < 0.9) {
       // the last slope, measured from the ground under the glider: a field that is not quite level is met where the windsock stands
-      if (S.agl > cfg.land.flare) air = clamp((F.end + lastSlope(t, d) * Math.max(0, d - F.short) - S.agl) * F.hold, -F.down, F.up);
+      // (the air's hand gives what the slope asks of this glider at this speed over the ground, and the rest closes what is left: so a
+      // fast, flat glider and one with the wind behind it come down the same line as the gentle one)
+      if (S.agl > cfg.land.flare) {
+        const slope = d > F.short ? lastSlope(t, d) : 0,
+          toward = ((t.x - S.pos.x) * S.vel.x + (t.z - S.pos.z) * S.vel.z) / (d || 1), // m/s over the ground toward the spot
+          lead = S.v / bestGlide().ld - slope * Math.max(0, toward);
+        air = clamp((F.end + slope * Math.max(0, d - F.short) - S.agl) * F.hold + lead, -F.down, F.up);
+      }
     } else if (Math.abs(off) < 0.6 && S.agl > 40 && !S.upright)
       bar = clamp((inHand(t, d) - F.keep - F.far * Math.max(0, d - F.near)) / F.full, 0, 1);
     return roll;
@@ -176,12 +183,23 @@
     if (S.upright && S.agl > (coming ? L.upright : L.low) * 1.6) S.upright = false; // (climbed away again, or it was only a hill)
     if (S.upright && S.agl < L.flare) {
       input.pitch = lerp(0.12, -1, smooth(V_STALL * 1.06, V_STALL * 1.22, S.v)); // a flare that slows the wing, and stops short of a stall
-      cushion = clamp(cushion + (-L.settle - clamp(closing, -6, 6)) * L.cushion * h, -L.most / 2, L.most);
+      cushion = clamp(cushion + (-settleFor(t, coming) - clamp(closing, -6, 6)) * L.cushion * h, -L.most / 2, L.most);
       air = cushion;
       return;
     }
     cushion = 0;
     if (S.upright) input.pitch = Math.max(input.pitch, -0.2); // (no flare high up: it would balloon)
+  }
+
+  /* How fast the glider comes down through the flare, m/s. A glider that flies itself in to the field t comes down as fast as brings it to
+     the ground at the spot, whatever its speed and the wind: a little faster when the spot is near, slower when it is still far, and never
+     faster than a soft touchdown. With a hand on the bar, and anywhere else: L.settle. */
+  function settleFor(t, coming) {
+    const L = cfg.land,
+      over = Math.hypot(S.vel.x, S.vel.z); // m/s over the ground
+    if (!coming || !following || over < 1) return L.settle;
+    const left = ((t.x - S.pos.x) * S.vel.x + (t.z - S.pos.z) * S.vel.z) / over; // m still to go to the spot, along the way the glider goes
+    return clamp(((S.agl - L.last) * over) / Math.max(left - L.early, 1), L.settle * L.slow, L.settle * L.fast);
   }
 
   /* ---------- The circle under a cloud ---------- */

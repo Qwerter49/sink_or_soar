@@ -98,7 +98,7 @@
       final: 350, // m from the spot: where the slope begins
       slope: 0.22, // m down for each m forward
       end: 1, // m over the field where the slope ends...
-      short: 14, // ...this many m before the spot: the flare takes it from there
+      short: 18, // ...this many m before the spot: the flare takes it from there
       hold: 0.6, // m/s of air for each m off the slope
       down: 4.5, // m/s: the most the air sinks for it
       up: 1.5 // m/s: the most it rises for it
@@ -110,6 +110,10 @@
       low: 9, // ...and anywhere else only this low: a hill under a glide is no landing
       flare: 3, // m over the ground: the wing flares by itself
       settle: 0.8, // m/s: how fast it comes down through the flare; the air under the wing holds it to that...
+      slow: 0.6, // ...times this at the least and...
+      fast: 1.85, // ...times this at the most when the glider flies itself in: what brings it down at the spot (flight.js settleFor)...
+      last: 0.3, // ...aiming to be this many m up...
+      early: 3, // ...this many m before the spot, so that the last of it is gentle and ends on the spot
       cushion: 4, // ...by this many m/s of rising air for each m/s too fast, each s...
       most: 5, // ...and no more than this, m/s
       slope: 0.35 // the steepest ground that counts as a field

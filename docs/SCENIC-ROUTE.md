@@ -129,7 +129,9 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 - What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
   screen keeps 8% of the height back and 45 m of air over the ground on the way.
 - The landing is the mode's own. On the last slope and through the flare the air itself carries the glider (an unseen hand, `cfg.follow`
-  and `cfg.land`), so that a hands-off landing ends by the spot and never hard. A test pilot flew every leg with every glider.
+  and `cfg.land`), so that a hands-off landing ends by the spot and never hard. The hand leads each glider by what the slope asks of it
+  at its speed over the ground, and the flare comes down at the rate that ends at the spot, so the fast gliders and a wind from behind
+  land where the gentle Falcon does: all 36 legs end 0.2 to 9 m from the spot, 34 of them within 4 m. A test pilot flew every leg with every glider.
 - A touchdown is a stand-up landing when the flare has slowed the wing, else a few strides of run-out. Never a crash.
 - Taking a picture is the one thing to do with a hand during a glide besides steering, and it has no use but the keepsake: the journal
   shows at most three pictures a leg, the player's own first (the newest two), then the landing and the sights.
