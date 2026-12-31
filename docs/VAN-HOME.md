@@ -34,6 +34,6 @@ Claude's choices, for the owner to change: breakfast and coffee and what they gi
 
 ## A van at another site
 
-Give the world's `setup` a `van: { x, z, yaw, half, high }`, stand `SW.vanBody()` there when the world is built, and put `y` (its ground) and `body` (that group) into it, as `lookout-launch.js` does. The view out of its windows is the world itself.
+Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this. The view out of its windows is the world itself.
 
 Test: `npm run van-home`. Without the switch, tests see the old buttons (`open({ van: true })` in `tests/page.cjs` turns it on).

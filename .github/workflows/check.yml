@@ -38,6 +38,8 @@ jobs:
         run: node tests/launch-line.cjs
       - name: Living in the van in career mode
         run: node tests/van-home.cjs
+      - name: Henson's Gap, what is built there and its career tasks
+        run: node tests/hensons.cjs
       - name: Setting up your glider from its bag at the first set-up of a day
         run: node tests/setup-stages.cjs
       - name: Payment plans

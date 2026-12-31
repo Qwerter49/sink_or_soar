@@ -39,9 +39,9 @@
     return Array.from({ length: DAYS }, () => left.splice(Math.floor(random() * left.length), 1)[0]);
   }
   // What the menu and the set-up area call it: "south ridge", "south brow, valley south, launch, 10 km".
-  function taskWords(key) {
-    const t = SW.worlds[SITE].xcTasks[key];
-    return t ? { name: t.name.replace(/^Lookout (sport class: )?/, ''), sub: t.sub, stops: t.tps.length + 1 } : null;
+  function taskWords(key, site = SITE) {
+    const t = SW.worlds[site].xcTasks[key];
+    return t ? { name: t.name.replace(/^(Lookout|Henson.s) (sport class: )?/, ''), sub: t.sub, stops: t.tps.length + 1 } : null;
   }
 
   /* What a flight is worth. f: { task (flown for the turnpoints, not for time), air (s in the air), made (turnpoints and goal reached), stops (how many

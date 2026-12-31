@@ -30,7 +30,9 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van'.split(' ');
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van hgap'.split(
+      ' '
+    );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
   function career(stage, patch, then, inVan) {
     SW.career.dev.jump(stage);
@@ -313,6 +315,39 @@
               }
             );
           }
+        )
+    },
+    {
+      id: 'hensonsSite',
+      builds: 'Build 719',
+      title: 'Henson’s Gap: the ramp and the set-up area',
+      do: 'You wake up in your van. Go out of the door and walk under the trees to the clubhouse, and the storage boxes. Take a glider out of a box, then TO THE RAMP.',
+      look: 'Tall trees over the grass, with room to walk between them. The ramp is a grey wooden fan with a round front. Burnside is the bare clearing to the right, the paraglider slope is to the left. Nothing is for sale. Does the phone stay smooth here?',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS);
+            Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day, money: 120 });
+          },
+          () => {}
+        )
+    },
+    {
+      id: 'hensonsTasks',
+      builds: 'Build 719',
+      title: 'Henson’s Gap: Greg’s briefing, tasks and landing field',
+      do: 'Read Greg’s pages, look at TASKS, fly out to the field and land on either strip.',
+      look: 'Greg tells you about wind, lift, the field and the power lines. Tasks are Henson’s own. The big windsock is by the bend in the road, and streamers turn with the wind at their own spot. Hitting a pole, a wire or a fence says so.',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS.filter(k => k !== 'hgap'));
+            for (const k of ['thermal', 'ridge', 'thousand', 'base']) s.done[k] = 1;
+            Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day, money: 120 });
+          },
+          () => {}
         )
     },
     {

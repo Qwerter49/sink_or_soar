@@ -784,6 +784,37 @@
     [1.2, 3.8, 11.6],
     [0.6, 2.6, 14.4]
   ];
+  /* A hardwood with a bare trunk, for a world whose rowTrees stand where you walk (world.broadleaf): its crown begins 5.5 m up at size 1, of the same
+     height, width and lumps as the one of render/ultra/forest.js. */
+  function hardwood() {
+    const part = (g, x, y, z, hex) => [g.translate(x, y, z), hex],
+      ball = (w, h) => {
+        const g = new THREE.IcosahedronGeometry(1, 1),
+          P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)],
+            k = 1 + 0.17 * Math.sin(5.1 * x + 9.3 * y + 1.7 * h) * Math.cos(6.7 * z - 3.1 * x); // (ragged, not a ball)
+          P.setXYZ(i, x * k * w, y * k * h, z * k * w);
+        }
+        return g;
+      },
+      parts = [part(new THREE.CylinderGeometry(0.14, 0.25, 9, 7, 1, true), 0, 4.5, 0, 0x6d5b49), part(ball(2.5, 4.2), 0, 12, 0, 0x4a7a33)];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.35 * Math.sin(i * 5.1),
+        d = 1.8 + 0.3 * Math.sin(i * 2.7),
+        y = 9.3 + 2 * Math.sin(i * 3.9);
+      parts.push(part(ball(2 + 0.25 * Math.sin(i * 1.9), 2.6), Math.cos(a) * d, y, Math.sin(a) * d, i % 2 ? 0x437230 : 0x528538));
+    }
+    const g = mergeGeos(parts),
+      P = g.attributes.position,
+      C = g.attributes.color;
+    for (let i = 0; i < P.count; i++) {
+      if (P.getY(i) < 9.1 && Math.hypot(P.getX(i), P.getZ(i)) < 0.4) continue; // the trunk
+      const f = (0.62 + 0.5 * clamp((P.getY(i) - 6) / 9, 0, 1)) * (0.88 + 0.24 * Math.abs(Math.sin(i * 0.37))); // (darker underneath)
+      C.setXYZ(i, C.getX(i) * f, C.getY(i) * f, C.getZ(i) * f);
+    }
+    return g;
+  }
   function spruce() {
     const parts = [
       [
@@ -957,7 +988,9 @@
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
       farGeo = mergeGeos([[coneAt(2.8, 15, 1, 5), 0x2c4b26]]);
-    instancedTiles(trees, spruce(), mat, 220, true, farGeo);
+    const broad = t => !!world.broadleaf && t.wood === 'oak';
+    instancedTiles(trees.filter(t => !broad(t)), spruce(), mat, 220, true, farGeo); // prettier-ignore
+    if (world.broadleaf) instancedTiles(trees.filter(broad), hardwood(), mat, 220, true);
     for (let k = 0; k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
         x = (rand() * 2 - 1) * 9000,

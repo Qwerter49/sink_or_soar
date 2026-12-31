@@ -279,6 +279,18 @@ SW.talkWords = (() => {
             'The longer you hold it, the more it’s worth, and it’s worth the most close to things. Start high anyway. Crash out of it and you get nothing.',
             `Get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
           ),
+        hgap: () =>
+          says(
+            'greg',
+            'Welcome to Henson’s. Greg here. The Tree Toppers brief every new pilot, so give me a minute.',
+            'The ramp faces north-west. Anything from west round to north will do. 5 to 10 mph is lovely, and 20 is the limit.',
+            'The ridge is short. Stay near launch and well out in front. As the wind picks up, the gap to the north sucks air through: less lift, more headwind.',
+            'No lift on the ridge? Fly out over the foothills. They set off thermals all day, and the field is an easy glide behind them.',
+            'It’s a big field with two mown strips. The long one down the middle is flat. The short one by Davis Loop climbs toward launch: aim short, it sinks there.',
+            'The big windsock tells you the wind. If the streamers say something else, believe the one nearest your spot.',
+            'Power lines: a big one past the end of the short strip, and tall poles along Henson Gap Road. The fenced bowl over the road is for emergencies.',
+            'Pack up by the road, not on the strips. And from noon to four it gets rowdy. Go early or late till you know the place.'
+          ),
         weekend: () =>
           says(
             'willie',
