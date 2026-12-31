@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 738: Lookout’s real cliffs (`src/world/worlds/lookout-cliff.js`, `rock-face.js`, data by `tools/cliff/make.py`; [CLIFFS.md](CLIFFS.md) says what is real and how it works; test: `npm run cliff`). For everyone who flies at Lookout, no switch. The owner asked for a more accurate and prettier cliffline, above all away from launch. Claude’s choices: the mile either side of launch stays as it is; ridge lift is held at about what it was (`FAR_K` in `lookout.js`); a few houses that would stand on rock are gone. To try: TEST CHANGES, "The real cliffs, north-east" and "south-west". Not tried on a real phone: watch for a stutter as you fly close along the rock.
 Build 737: the Swiss Alps on Max, only with `SW_FEATURES.jungfrau` (docs/JUNGFRAU-MAX.md; `src/render/ultra/alps*.js`). Every other graphics level and map is drawn as before. To try on a PC on Max: the walls, the towns, the waterfalls and the low clouds from the air, and whether it runs smoothly.
 
 Build 736: 20x lasts past the red house on the instructor's flights (`SLOW_AT`, `FAST_TO` in `src/sim/school-ferry.js`). The owner asked for it. To try: the Build 733 entry in TEST CHANGES; judge whether the hand-over is still calm.

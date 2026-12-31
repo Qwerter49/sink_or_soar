@@ -1,7 +1,7 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js, world/worlds/lookout-course.js, modes/race.js,
+     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js, world/worlds/lookout-course.js, world/worlds/lookout-cliff.js, modes/race.js,
      world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
@@ -500,12 +500,9 @@
       k = notchK(x, z);
     return k > 0 ? lerp(y, crestY(0) - NOTCH - 1.4 * vnoise(x * 0.35, z * 0.35), k) : y;
   };
-  /* Sheer cliff along the whole brow (the ridge got less and less defined away from launch). Most of the ridgeline is a rock
-     face; short stretches (150-400 m, never long) have no rock, just a steep wooded slope, and those make less ridge lift. By launch the
-     hand-built 12 m face keeps its look but loses about 30% of its length to wooded slope (NEAR_GAPS). Away from launch (|x| > WALL.x) the face is
-     cut into the real terrain: the ground is lowered from just behind the lip (the 40 m grid cannot hold a wall), surface() supplies the cliff-top
-     strip at the plateau's height, and build() draws the rock face and the strip. No face where the real ground has no drop (Cloudland's mouth). */
-  const NEAR_GAPS = points('-1250,-1000 -650,-450 450,650 1550,1800');
+  /* The brow by launch (|x| < WALL.x) is made by hand: a 12 m step in the ground, dug deeper by nearDrop, with a rock face of its own (build()) that loses
+     about 30% of its length to wooded slope (NEAR_GAPS), where there is less ridge lift. Beyond, the brow is the real one: CLIFF, below. */
+  const NEAR_GAPS = points('-1850,-1690 -1250,-1000 -650,-450 450,650 1550,1800'); // (the outer two: where the real brow takes over)
   const gapIn = (x, G) => {
     let k = 1;
     for (const [a, b] of G) if (x > a - 40 && x < b + 40) k = Math.min(k, 1 - smooth(a - 30, a + 10, x) * smooth(b + 30, b - 10, x));
@@ -516,81 +513,15 @@
   // The paraglider slope (see buildLaunchSite), a small grass slope beside the ramp with no trees: the last ~24 m of the top tilts down 3 m to
   // the lip as mown grass; the rock face below it stays as it is.
   const pgK = x => 1 - smooth(PG.a - 4, PG.a + 2, x) * smooth(PG.b + 4, PG.b - 2, x); // 0 on the slope .. 1 away from it
-  const CL = { x0: OX(-11500), x1: X_END + 300, st: 10, k: null, hc: null, top: null, gaps: null };
-  function clTable() {
-    const rr = U.makeRand(4141),
-      gaps = [[1550, 1800]];
-    for (const dir of [1, -1]) {
-      let x = dir > 0 ? 1800 : 1650;
-      for (;;) {
-        x += 600 + 1400 * rr();
-        if (x > X_END - 100) break;
-        const g = 150 + 250 * rr();
-        gaps.push(dir > 0 ? [x, x + g] : [-(x + g), -x]);
-        x += g;
-      }
-    }
-    const n = Math.ceil((CL.x1 - CL.x0) / CL.st) + 1,
-      raw = new Float32Array(n),
-      k = new Float32Array(n),
-      hc = new Float32Array(n),
-      top = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = CL.x0 + i * CL.st,
-        rz = rimZ(x);
-      const t0 = Math.max(height0(x, rz + 20), height0(x, rz + 45), height0(x, rz + 70)),
-        drop = t0 - height0(x, rz - 160);
-      raw[i] = gapIn(x, gaps) * smooth(50, 90, drop);
-      top[i] = t0;
-      hc[i] = 14 + 16 * (vnoise(x * 0.003 + 5, 1.7) * 0.5 + 0.5);
-    }
-    for (let i = 0; i < n; i++) {
-      let a = 0,
-        c = 0;
-      for (let j = -3; j <= 3; j++) {
-        const q = raw[i + j];
-        if (q !== undefined) {
-          a += q;
-          c++;
-        }
-      }
-      k[i] = a / c;
-    }
-    Object.assign(CL, { k, hc, top, gaps });
-  }
-  const clAt = (arr, x) => {
-    if (!CL.k) clTable();
-    const f = clamp((x - CL.x0) / CL.st, 0, CL.k.length - 1.001),
-      i = f | 0;
-    return lerp(CL[arr][i], CL[arr][i + 1], f - i);
-  };
-  // (none where a dem set gives the real brow: Cloudland)
-  const cliffK = U.memo(x => (Math.abs(x) <= WALL.x || x <= CL.x0 || x >= CL.x1 ? 0 : clAt('k', x) * (1 - demX(x))));
-  SW.lookoutCliff = {
-    get CL() {
-      if (!CL.k) clTable();
-      return CL;
-    },
-    cliffK: x => cliffK(x),
-    nearK: x => nearK(x)
-  };
-  const cliffTop = (x, z) => clAt('top', x) + 1.2 * fbm(x * 0.02, z * 0.02, 2) - 0.3; // the plateau strip behind the lip
   // The height of the cliff. By launch the ground under the face drops a further 13-31 m below the 12 m step, so the face stands ~25-45 m, its
-  // height wandering along the brow; the extra depth fades out down the talus by ~170 m out. Away from launch the cut-in face is cut
-  // CL_GROW x as deep as the 14-30 m in clTable.
-  const CL_GROW = 2;
+  // height wandering along the brow; the extra depth fades out down the talus by ~170 m out.
   const nearDrop = x => 13 + 18 * clamp(0.5 + 0.6 * vnoise(x * 0.0055 + 2.3, 4.1) + 0.35 * vnoise(x * 0.019 + 7, 1.3), 0, 1);
   const nearDropK = x => nearK(x) * smooth(1680, 1560, Math.abs(x)) * smooth(95, 135, Math.abs(x - GAPX)); // none in the wooded gaps or the Gap
   const nearDropAt = (x, r) => (r < -12.5 || r > 175 ? 0 : nearDropK(x) * nearDrop(x) * smooth(-12.5, -10.5, r) * (1 - smooth(4, 175, r)));
 
   function surface(x, z) {
     // solid ground the 10 m grid cannot hold: the top of the cliff wall, which stands above the lowered terrain under it
-    if (x < -WALL.x || x > WALL.x) {
-      // away from launch: the cliff-top strip of the cut-in face
-      if (cliffK(x) < 0.5) return -1e9;
-      const r = rimZ(x) - z;
-      return r > -88 && r < WALL.front ? cliffTop(x, z) : -1e9;
-    }
+    if (x < -WALL.x || x > WALL.x) return CLIFF.top(x, z); // the real brow
     if (Math.abs(x - GAPX) < 112 || nearK(x) < 0.5) return -1e9;
     const r = rimZ(x) - z;
     let q = r > WALL.back && r < WALL.front ? wallTop(x, z) : -1e9;
@@ -618,6 +549,13 @@
     return COURSE ? COURSE.carve(x, z, h) : h;
   }
   function ownHeight(x, z) {
+    const h = baseHeight(x, z);
+    return x < -WALL.x || x > WALL.x ? CLIFF.low(x, z, h) : h;
+  }
+  // the ground as it is stood on, also where the drawn grid runs under the strip of the real brow
+  const standing = (x, z) => (x < -WALL.x || x > WALL.x ? CLIFF.top(x, z) : -1e9),
+    footing = (x, z) => Math.max(height(x, z), standing(x, z));
+  function baseHeight(x, z) {
     const q = demGame(x, z),
       w = q.w,
       hq = q.h;
@@ -626,20 +564,13 @@
     return w > 0 ? lerp(h, hq, w) : h;
   } // (the real ground where a dem set covers it)
   function height1(x, z) {
-    // the ground, with the cliff cut in along the brow away from launch (see cliffK)
     if (RG && (x < -16000 || x > 21000)) return regionH(x, z - rimZ(x) + browC(x)) + 2 * fbm(x * 0.02, z * 0.02, 2); // out in the region: just the real ground
     if (RG && !inDem(x, z - rimZ(x) + browC(x), 100)) {
       const c = z - rimZ(x) + browC(x);
       return realH100(x, c) + 2 * fbm(x * 0.02, z * 0.02, 2);
     }
     let h = height0(x, z);
-    if ((x > WALL.x || x < -WALL.x) && x > CL.x0 && x < CL.x1) {
-      const K = cliffK(x);
-      if (K > 0.01) {
-        const r = rimZ(x) - z;
-        if (r > -52 && r < 360) h -= K * CL_GROW * clAt('hc', x) * smooth(-52, -44, r) * smooth(360, 110, r);
-      }
-    } else if (Math.abs(x) < 1700) h -= nearDropAt(x, rimZ(x) - z); // the taller face by launch
+    if (Math.abs(x) < 1700) h -= nearDropAt(x, rimZ(x) - z); // the taller face by launch
     // The ground between the cliff and the road along the launch site is drawn finer than this grid can (lookout-launch.js): here it stays under
     // it, or it comes up through it here and there as a patch of another green
     if (x > -156 && x < 48 && z > rimZ(x) && z < rimZ(x) - WALL.back + 1) h = Math.min(h, crestY(x) - 0.13);
@@ -699,7 +630,7 @@
     if (wR > 0 && r < RF + 200) {
       // the real mountain: the plateau behind the brow (coves, Cloudland Canyon, the point) and the gullies down its face
       const hr = realH(a, browC(a) - r),
-        hl = r < 0 ? hr + 3 * fbm(x * 0.02, z * 0.02, 2) : Math.min(h, Math.max(hr, LZY - 4));
+        hl = r < 0 ? hr + 3 * fbm(x * 0.02, z * 0.02, 2) : Math.max(hr, LZY - 4);
       h = lerp(h, hl, wR * smooth(RF + 200, RF - 150, r));
     }
     {
@@ -727,8 +658,8 @@
      forest weight) and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the
      paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box.
      Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's) covers a box in
-     the real frame: chm (tree heights), bld (buildings) and optionally dem (ground). A dem replaces the hand-made brow, face and cut-in cliff
-     where it covers them (Cloudland Canyon). */
+     the real frame: chm (tree heights), bld (buildings) and optionally dem (ground). A dem replaces the ground where it covers it
+     (Cloudland Canyon). */
   const RDS = [
     SW.lookoutDetail,
     SW.cloudlandDetail,
@@ -769,10 +700,11 @@
   const canopyHAt = RD
     ? (x, z, def) => {
         frame(x, z, _fr2);
-        const w = rdW(_fr2[0], _fr2[1]);
-        if (w <= 0) return def;
+        const w = rdW(_fr2[0], _fr2[1]),
+          low = Math.abs(x) > WALL.x ? 0.5 + 0.5 * smooth(8, 60, CLIFF.below(x, z)) : 1; // (stunted at the foot of the real brow's rock)
+        if (w <= 0) return def * low;
         const h = PARTS.treeHeight(deepest.S, _fr2[0], _fr2[1]);
-        return h < 4 ? def : lerp(def, Math.min(h, 34), w);
+        return low * (h < 4 ? def : lerp(def, Math.min(h, 34), w));
       }
     : null;
   // the real ground (dem sets): weight 0..1 (fades in over 400 m inside the box) and the height there, bilinear between 8 m cells
@@ -790,8 +722,8 @@
     frame(x, z, _frD);
     return demAt(_frD[0], _frD[1]);
   };
-  // along the ridge, how much of the brow at x is real ground (the hand-made cut-in cliff, its rock face and its lift factor give way to it)
-  const demX = x => (DEMS.length ? demAt(x, browC(x)).w : 0); // (the real ground's weight at the west brow itself: the backside sets never reach it)
+  // The real cliffs from 1 mile out on both sides of launch (lookout-cliff.js), laid over the ground above
+  const CLIFF = SW.lookoutCliff.make({ rimZ, browC, base: baseHeight, color: (...a) => color(...a), woods: (x, z) => canopyCover(x, z) });
   function realToGame(a, c) {
     let lo = -16000,
       hi = 9000;
@@ -834,10 +766,12 @@
     } // plain grass on top by launch (no plough/hay/built cells, no bare banks)
     // under the face: broken talus the same colour as the foot of the rock, patched with scrub, thinning out into the forest floor over ~80
     // m (no bare pale band)
-    const tn = vnoise(x * 0.09 + 5, z * 0.09) * 0.5 + 0.5,
-      tal = U.bump(r, -6, 12, 6) * 0.75 + 0.45 * U.bump(r, 12, 70, 50) * (0.35 + 0.65 * tn);
-    out.lerp(C.talus, tal * (0.55 + 0.45 * tn)).lerp(C.scrub, smooth(8, 40, r) * smooth(110, 50, r) * 0.45 * (1 - tn));
-    out.lerp(C.rock, 0.15 * U.bump(r, 20, 90, 40) * n);
+    const rf = Math.abs(x) > WALL.x ? CLIFF.below(x, z) : r, // m out from the foot of the rock
+      tn = vnoise(x * 0.09 + 5, z * 0.09) * 0.5 + 0.5,
+      tal = U.bump(rf, -6, 12, 6) * 0.75 + 0.45 * U.bump(rf, 12, 70, 50) * (0.35 + 0.65 * tn);
+    out.lerp(C.talus, tal * (0.55 + 0.45 * tn)).lerp(C.scrub, smooth(8, 40, rf) * smooth(110, 50, rf) * 0.45 * (1 - tn));
+    out.lerp(C.rock, 0.15 * U.bump(rf, 20, 90, 40) * n);
+    if (Math.abs(x) > WALL.x) out.lerp(C.scrub, 0.75 * CLIFF.bare(x, z) * (0.45 + 0.55 * tn)); // brush between the trees and the rock
     out.lerp(C.sand, smooth(0.97, 0.88, ny) * U.bump(r, 60, 420, 30) * 0.35);
     if (DEMS.length && ny < 0.8) {
       const q = demGame(x, z);
@@ -897,7 +831,7 @@
   function treeDensity0(x, y, z, slope) {
     const r = rimZ(x) - z;
     if (slope > 0.9 || lzM(x, z) < 1.6) return 0;
-    if (r > -10 && r < 8 && (x > WALL.x || x < -WALL.x) && cliffK(x) > 0.3) return 0; // the lip of the cut-in cliff
+    if ((x > WALL.x || x < -WALL.x) && CLIFF.bare(x, z) > 0.3) return 0; // the real brow's rock
     if (roadDist(x, z)[0] < 14) return 0;
     const [uu, vv] = lzUV(x, z);
     if (redG(uu, vv) > 0.45) return 0; // bare construction pad
@@ -959,8 +893,10 @@
     const r = rimZ(x) - z;
     if (r > 60 && r < 1400 && x > -1000 && x < 1400 && nearCabin(x, z, 17)) return 0; // clearings round the Burkhalter cabins
     // the brow and its bluff (by launch: the cliff and the stunted trees at its foot stay single trees)
-    if (Math.abs(x) < 1900 ? r > -40 && r < 75 && nearK(x) > 0.5 : r > -12 && r < 10) return 0;
+    if (Math.abs(x) < 1900 && r > -40 && r < 75 && nearK(x) > 0.5) return 0;
     if (pgK(x) < 0.5 && r > -32 && r < 2) return 0; // the paraglider slope
+    const open = x > WALL.x || x < -WALL.x ? CLIFF.bare(x, z) : 0; // the real brow's rock: the woods come down to the ground toward it
+    if (open > 0.7) return 0;
     if (lzM(x, z) < 2.4) return 0;
     if (x < X_END + 120 && x > OX(-14600) && Math.abs(z - roadZ(x)) < 13) return 0; // Scenic Hwy
     const [uu, vv] = lzUV(x, z);
@@ -981,7 +917,7 @@
       f = lerp(f, r < 0 ? 0 : 1 - clear, hand); // the whole face is wooded, down to the open fields of the approach
     }
     if (tail(x, z) > 8) f = Math.max(f, 0.8); // the foothills wear forest
-    return f;
+    return f * (1 - open);
   }
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
@@ -1096,7 +1032,8 @@
     for (let u = 0; u < APRON; u += 1)
       quad(RAMP.zE - u, RAMP.zE - u - 1, RAMP.wF, RAMP.wF, apronY(RAMP.zE - u) + 0.05, apronY(RAMP.zE - u - 1) + 0.05, 0xa9a59d, -2); // the apron down the face
 
-    // Cliff: a ~25-45 m rock face along the brow by launch, deeper cut-in faces beyond. The terrain grid (10 m
+    CLIFF.build(api);
+    // Cliff: a ~25-45 m rock face along the brow by launch. The terrain grid (10 m
     // cells) cannot hold a vertical wall, so the face is its own mesh: stepped
     // strata, vertical cracks and bulges, a flared talus foot that merges into the ridge, loose boulders. Collision is a row of boxes at the lip
     // (the rock is cut back 0-2.5 m from that plane, so a collision is always "just in front of" rock you can see).
@@ -1117,8 +1054,6 @@
         return out;
       };
       const vis = spans(-1650, 1650, 3, x => Math.abs(x - GAPX) >= 112 && nearK(x) > 0.5); // the hand-built face by launch, minus its wooded gaps
-      // the cut-in face along the rest of the ridge
-      const far = [...spans(CL.x0, -WALL.x - 3, 6, x => cliffK(x) > 0.5), ...spans(WALL.x + 3, CL.x1, 6, x => cliffK(x) > 0.5)];
       const cA = lin(0x8d7e62),
         cB = lin(0x75726a),
         cC = lin(0xa89c80),
@@ -1163,19 +1098,18 @@
         TP = [],
         TC = [],
         TI = [];
-      for (const [a, b, isFar] of [...vis, ...far.map(([a2, b2]) => [a2, b2, true])]) {
+      for (const [a, b] of vis) {
         const base0 = FP.length / 3,
           tb0 = TP.length / 3,
-          NR = isFar ? 26 : 44,
-          BACKR = isFar ? -88 : WALL.back;
+          NR = 44;
         let nx = 0;
-        for (let x = a; x <= b + 0.01; x += isFar ? 5 : Math.abs(x) < 450 ? 1.5 : 2.5, nx++) {
+        for (let x = a; x <= b + 0.01; x += Math.abs(x) < 450 ? 1.5 : 2.5, nx++) {
           const rz = rimZ(x),
             zf = rz - FRONT,
-            yTop = isFar ? cliffTop(x, zf) : wallTop(x, zf),
-            yFoot = (isFar ? gridH(x, zf - 2.5) : api.sampleH(x, zf - 2.5)) - 2.5,
+            yTop = wallTop(x, zf),
+            yFoot = api.sampleH(x, zf - 2.5) - 2.5,
             hv = Math.max(yTop - (yFoot + 2.5), 4); // (the bare ground: under the ramp gridH would give the apron)
-          const rampK = isFar ? 0 : smooth(70, 30, Math.abs(x)); // by the ramp the top of the face stays clean (rock below the apron is as rough as anywhere)
+          const rampK = smooth(70, 30, Math.abs(x)); // by the ramp the top of the face stays clean (rock below the apron is as rough as anywhere)
           color(x, yFoot, zf - 3, 1, cg); // the ground colour at the foot: the face fades into it
           let dPrev = 0,
             fzTop = zf;
@@ -1189,9 +1123,9 @@
               clean = rampK * smooth(16, 11, h),
               d0 = Dm(x, h, tv, hv, clean) + (j > 0 && j < NR ? 0.35 * jit(x, h) * (1 - clean) : 0);
             // (by launch the 10 m ground grid behind the lip slopes down from ~12 m back: the rock never cuts back behind it)
-            const d = isFar ? d0 : Math.min(d0, 10 - 10 * tv);
+            const d = Math.min(d0, 10 - 10 * tv);
             let fz = zf + d;
-            if (!isFar && Math.abs(x) < RAMP.wF + 2) {
+            if (Math.abs(x) < RAMP.wF + 2) {
               const drop = rampY(RAMP.zE) - y;
               if (drop > -0.5) {
                 const u = clamp((-0.86 + Math.sqrt(0.7396 + 4 * APRON_C * Math.max(0, drop))) / (2 * APRON_C), 0, APRON + 4);
@@ -1200,7 +1134,7 @@
             } // (under the apron: the rock stays behind it)
             if (j === 0) {
               fzTop = fz;
-              if (!isFar) lips.push([x, fz]);
+              lips.push([x, fz]);
             }
             FP.push(x, y, fz);
             const L = Math.floor(Math.max(0, h + 2.2 * vnoise(x * 0.011 + 4, 2.3)) / 2.6),
@@ -1222,13 +1156,10 @@
           }
           for (let r2 = 0; r2 < 5; r2++) {
             // flat plateau strip behind the lip (the cliff-top ground); its front edge follows the ragged lip
-            const zz = lerp(fzTop, zf + (FRONT - BACKR), r2 / 4),
-              yy = isFar ? cliffTop(x, zz) : wallTop(x, zz);
+            const zz = lerp(fzTop, zf + (FRONT - WALL.back), r2 / 4),
+              yy = wallTop(x, zz);
             TP.push(x, yy + 0.02, zz);
-            if (isFar) {
-              color(x, yy, zz, 1, cc);
-              cc.multiplyScalar(0.9 + 0.2 * nz(x * 0.05, zz * 0.05));
-            } else cc.copy(cTop).multiplyScalar(0.8 + 0.4 * nz(x * 0.05, zz * 0.05));
+            cc.copy(cTop).multiplyScalar(0.8 + 0.4 * nz(x * 0.05, zz * 0.05));
             TC.push(cc.r, cc.g, cc.b);
           }
         }
@@ -1241,7 +1172,7 @@
             FI.push(p0, p1, p2, p1, p3, p2);
           }
           const x = TP[(tb0 + c * 5) * 3];
-          if (!isFar && x > SITE.x0 && x < SITE.x1 - 1.5) continue; // (the launch site has its own ground: SITE.build)
+          if (x > SITE.x0 && x < SITE.x1 - 1.5) continue; // (the launch site has its own ground: SITE.build)
           for (let r2 = 0; r2 < 4; r2++) {
             const q0 = tb0 + c * 5 + r2,
               q1 = q0 + 1,
@@ -1717,13 +1648,14 @@
       }
     }
     // no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
+    dropHouses(all, h => CLIFF.tooSteep(h.x, h.z, Math.hypot(h.w, h.d) / 2));
     dropHouses(all, h => {
       const r = Math.hypot(h.w, h.d) / 2 + 1;
       return roadDist(h.x, h.z)[0] < 3 + r || LZL.roadNear(...lzUV(h.x, h.z), r);
     });
     api.chalets(all, 0x4a4a4e);
     // Bluffs: a band of pale sandstone cap rock where the ground breaks over along Sand Mountain's brow, so that the ridge reads as a clean
-    // line from far away. (Lookout's own brow has its rock face, see cliffK.)
+    // line from far away. (Lookout's own brow has its rock face, see CLIFF.)
     const sandBrow = [];
     for (let x = OX(-12000); x <= OX(6500); x += 15) {
       const slope = sandBrowZ(x + 5) - sandBrowZ(x - 5),
@@ -2275,10 +2207,17 @@
       big: air.bigHeightCap(207, 410, 226)
     };
     const NO_ROCK_K = 0.3, // a wooded stretch of brow with no rock face makes this share of the rock face's ridge lift
-      // (the real ground's own slopes drive the lift where a dem set covers the brow)
-      gapK = x => lerp(lerp(NO_ROCK_K, 1, Math.abs(x) <= WALL.x ? nearK(x) : cliffK(x)), 1, demX(x));
+      // Away from launch the brow is rock nearly all the way, and reaches farther out: a little less from each metre of it, so that a run down the ridge
+      // has as much lift in all as it is tuned for.
+      FAR_K = 0.88,
+      gapK = x => {
+        const ax = Math.abs(x);
+        return ax <= WALL.x
+          ? lerp(NO_ROCK_K, 1, nearK(x))
+          : lerp(NO_ROCK_K, 1, CLIFF.rockK(x)) * lerp(1, FAR_K, smooth(WALL.x, WALL.x + 800, ax));
+      };
     const RL = (RLk = SW.ridgeLift.make({
-      height: (x, z) => SW.worlds.lookout.height(x, z),
+      height: (x, z) => Math.max(SW.worlds.lookout.height(x, z), standing(x, z)),
       xCompass: X_COMPASS,
       sun: () => SUN,
       cover: canopyCover,
@@ -2718,7 +2657,7 @@
       SITE.clearing(x, z) ||
       Math.abs(z - roadZ(x)) < 4.5,
     xcTasks: courses(),
-    liftCap: (P, L) => AIR.liftCap(L, P.y - height(P.x, P.z), rimZ(P.x) - P.z),
+    liftCap: (P, L) => AIR.liftCap(L, P.y - footing(P.x, P.z), rimZ(P.x) - P.z),
     /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 60 || openField(x, z),
@@ -2737,27 +2676,27 @@
     canopy: canopyCover,
     canopyH: 10.5,
     canopyHAt,
-    // the dem sets' real ground between the 40 m mid grid's points (engine drawnH / sampleH), and finer terrain tiles over them
-    fine: DEMS.length
-      ? (x, z, v) => {
-          const q = demGame(x, z);
-          return q.w > 0 ? lerp(v, q.h, q.w) : v;
-        }
-      : null,
-    tileFiner: DEMS.length
-      ? (x0, z0, s) => {
-          if (x0 + s < DEMX[0] || x0 > DEMX[1]) return false;
-          for (const [x, z] of [
-            [x0, z0],
-            [x0 + s, z0],
-            [x0, z0 + s],
-            [x0 + s, z0 + s],
-            [x0 + s / 2, z0 + s / 2]
-          ])
-            if (demGame(x, z).w > 0.3) return true;
-          return false;
-        }
-      : null,
+    footing, // (for Henson's Gap, which shows this mountain from afar without the strip)
+    standing, // what the woods stand on where the drawn grid runs lower (engine footH)
+    // the real ground of the dem sets and of the brow between the 40 m mid grid's points (engine drawnH / sampleH), and finer terrain tiles over them
+    fine: (x, z, v) => {
+      if (CLIFF.on(x, z)) return ownHeight(x, z);
+      const q = demGame(x, z);
+      return q.w > 0 ? lerp(v, q.h, q.w) : v;
+    },
+    tileFiner: (x0, z0, s) => {
+      if (CLIFF.over(x0, z0, s)) return true;
+      if (x0 + s < DEMX[0] || x0 > DEMX[1]) return false;
+      for (const [x, z] of [
+        [x0, z0],
+        [x0 + s, z0],
+        [x0, z0 + s],
+        [x0 + s, z0 + s],
+        [x0 + s / 2, z0 + s / 2]
+      ])
+        if (demGame(x, z).w > 0.3) return true;
+      return false;
+    },
     // The slope of the ground on the 100 m grid of the ridge lift, { gx, gz } in rise per metre: the night wind of a Full day runs down it (src/sim/day-wind.js)
     slopeAt: (x, z) => RLk && RLk.sample(x, z),
     // Extra turbulence (added to 1 as a multiplier): the rotor low over the LZ, where the gusts can be stronger than the wind itself, else the

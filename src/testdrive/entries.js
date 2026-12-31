@@ -31,6 +31,16 @@
       towRelease();
       if (then) then();
     });
+  // Over the slope in front of Lookout's brow, x m along the ridge from launch (north-east is +) and 30 m over the edge, flying on away from launch
+  const alongBrow = x =>
+    air('l2000', () => {
+      const z = E.world.rimZ(x) - 230,
+        way = Math.sign(x),
+        h = new V3(way, 0, (E.world.rimZ(x + way * 400) - E.world.rimZ(x)) / 400).normalize();
+      let top = -1e9;
+      for (let q = 0; q < 360; q += 10) top = Math.max(top, E.groundAt(x, z + q));
+      placeFlying(h, x, top + 30, z);
+    });
   // On the ramp, or at the set-up area on a whole day
   const ramp = () => world(beginCountdown);
   // No morning weather report over what is to be seen (this page load only)
@@ -627,6 +637,29 @@
           s => read(s, ...ALL_CARDS),
           () => SW.careerUi.page('events')
         )
+    },
+    {
+      id: 'cliffs-north-east',
+      builds: 'Build 738',
+      group: 'world',
+      order: 5,
+      phone: true,
+      title: 'The real cliffs, north-east',
+      do: 'You start in the air 4 miles north-east of launch, beside the brow, flying away from launch. Follow the rock toward Point Park, close to it.',
+      look: 'Tall walls of rock, often two or three over each other, with ledges, cracks and boulders. No trees on the rock, no gaps, and no stutter as you fly along it.',
+      run: () => alongBrow(6800)
+    },
+    {
+      id: 'cliffs-south-west',
+      builds: 'Build 738',
+      group: 'world',
+      order: 6,
+      phone: true,
+      chose: 'The launch and a mile round it stay as they were, and the ridge lift stays about as strong as before.',
+      title: 'The real cliffs, south-west',
+      do: 'You start in the air past Cloudland Canyon, 5 miles south-west of launch, beside the brow. Follow it on away from launch.',
+      look: 'The same: real walls and shelves, woods down to their foot. Then fly off the ramp at Lookout: everything there should be as you know it.',
+      run: () => alongBrow(-8200)
     },
     {
       id: 'hensonsSite',

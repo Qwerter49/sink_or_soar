@@ -64,7 +64,7 @@
     if (!world.canopy) return;
     const { THREE } = api,
       cam = api.camera,
-      ground = api.drawnH || api.sampleH,
+      ground = api.footH,
       cover = world.canopy,
       HC = world.canopyH || 10.5;
     if (!crownTex) crownTex = makeCrownTex(THREE);

@@ -511,7 +511,7 @@ ${X.TREE_AIR_GLSL}`;
                 top = world.canopyTop(x, z);
               if (top < -1e8) continue;
               if (X.max && X.countryYards.inHouse(x, z, 2)) continue; // (country-yards.js: no trunk stands inside a house)
-              const ground = E.sampleH(x, z),
+              const ground = E.footH(x, z),
                 H = Math.max(3, top + 1.1 - ground + (r3 - 0.5) * 2.2);
               if (top - ground < 1.2) continue;
               const kind = species(x, z, hash(i + 3, j - 8), r3),
@@ -714,10 +714,10 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse));
       if (woods) {
         // The higher over the woods, the smaller the circle of single treetops. Over the woods: over the highest ground round here.
-        let top = E.sampleH(x, z);
+        let top = E.footH(x, z);
         for (let i = 0; i < 12; i++) {
           const r = reach.value * (i % 2 ? 0.9 : 0.45);
-          top = Math.max(top, E.sampleH(x + r * Math.cos(i * 0.5236), z + r * Math.sin(i * 0.5236)));
+          top = Math.max(top, E.footH(x + r * Math.cos(i * 0.5236), z + r * Math.sin(i * 0.5236)));
         }
         const up = Math.max(0, y - top - 40);
         woods.update(x, z, up < reach.value ? Math.sqrt(reach.value ** 2 - up * up) : 0);

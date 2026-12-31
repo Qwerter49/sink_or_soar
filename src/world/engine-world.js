@@ -278,6 +278,11 @@
     v = gridSample(MID, x, z);
     return v === v ? (world.fine ? world.fine(x, z, v) : v) : world.height(x, z);
   }
+  // What a tree stands on: the drawn ground, or what the world lays over it (world.standing(x, z), optional: -1e9 where it lays nothing)
+  function footH(x, z) {
+    const v = drawnH(x, z);
+    return world.standing ? Math.max(v, world.standing(x, z)) : v;
+  }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
   // How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
   function sunVis(x, y, z, from = PAINT_SUN) {
@@ -1157,6 +1162,7 @@
     },
     sampleH,
     drawnH,
+    footH,
     sunVis,
     setCanopy: fn => {
       canopyTop = fn;
@@ -1196,6 +1202,7 @@
     setMode,
     gridH,
     groundAt: gridH,
+    footH,
     boxClear,
     treeClear,
     cableClear,

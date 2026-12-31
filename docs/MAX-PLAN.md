@@ -17,7 +17,7 @@ Max is the level above Ultra (LEVEL in GRAPHICS SETTINGS), first playable in DEV
 3. **Inside a cloud** it is an even grey. Cloud suck now takes you in there, so it deserves shapes and light that change.
 4. **Cloud towers** sometimes stand up like a thumb, and small crumbs float beside a cloud.
 5. **Buildings, cars and boulders** are plain shapes with good surfaces.
-6. **The cliff's outline** is smooth: ledges and joints are painted on, not cut in.
+6. **The cliff by launch** has a smooth outline: ledges and joints are painted on, not cut in. (From a mile out on both sides they are cut in since DEV Build 738: [CLIFFS.md](CLIFFS.md).)
 7. **Houses in the woods** have a clearing from afar that closes as you come within about 500 m.
 8. **Hedges, bushes and ponds** in the fields are flat below about 150 m.
 9. **The slope at the Henson's Gap launch** has blurry dark patches and a fine weave in the grass.

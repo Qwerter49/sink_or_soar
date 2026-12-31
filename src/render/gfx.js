@@ -158,6 +158,12 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     swaps.push({ mesh, lo: mesh.material, hi });
     if (X.quality === 'high') mesh.material = ultraGround() || hi;
   };
+  /* A mesh that a world built, with a material of its own (hi) for High. Ultra dresses it from its Low one (ultra/surface.js), as it does everything that
+     a world builds. */
+  X.applyOwn = (mesh, hi) => {
+    swaps.push({ mesh, lo: mesh.material, hi, own: true });
+    if (X.quality === 'high' && !ultraGround()) mesh.material = hi;
+  };
   const ultraGround = () => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial() : null);
   function swapAll() {
     for (let i = swaps.length - 1; i >= 0; i--) {
@@ -168,6 +174,7 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
         swaps.splice(i, 1);
         continue;
       }
+      if (w.own && X.quality === 'high' && ultraGround()) continue;
       w.mesh.material = X.quality === 'high' ? ultraGround() || w.hi : w.lo;
     }
   }
@@ -267,6 +274,7 @@ void main() {
     let ultra = false;
     SHARED.uBump.value = high ? 1 : 0;
     if (E.renderer) {
+      for (const w of swaps) if (w.own && w.mesh.material === w.hi) w.mesh.material = w.lo;
       if (SW.ultra) ultra = SW.ultra.set(q === 'ultra' || q === 'max', q === 'max');
       const share = own('resolution', 'auto');
       E.renderer.setPixelRatio(share === 'auto' ? X.autoRatio() : pixels() * share);

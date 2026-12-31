@@ -18,6 +18,7 @@
     "free-highlights": "node tests/free-highlights.cjs",
     "stalls": "node tests/stalls.cjs",
     "race-course": "node tests/race-course.cjs",
+    "cliff": "node tests/cliff.cjs",
     "breakup": "node tests/breakup.cjs",
     "turns": "node tests/turns.cjs",
     "loops": "node tests/loops.cjs",

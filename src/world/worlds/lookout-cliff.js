@@ -1,0 +1,526 @@
+/* The cliffs along Lookout Mountain's west brow away from launch: the real ground from lidar, and the rock drawn on it.
+   They run from 1 mile (1,650 m) out on both sides of launch: south-west past Cloudland Canyon and north-east to Point Park. The mile round launch is
+   made by hand (lookout.js, lookout-launch.js); the mouth of Cloudland Canyon keeps the 8 m ground of open-data/cloudland-detail.js.
+
+   The data (open-data/lookout-cliff-data.js) is a row of cross-sections, one every 8 m along the ridge, each a line of 24 points from the slope below the
+   cliff up to the plateau, close together where it is steep. SW.lookoutCliff.make(land) turns them into a strip of ground some 220 m wide:
+     top(x, z)       the real ground (m), or -1e9 off the strip. This is what a pilot stands on or hits (world.surface).
+     low(x, z, h)    the ground the terrain grids draw, h off the strip. Their cells are 10 m and more and cannot hold a wall, so under the strip they
+                     run lower, where the strip hides them.
+     on(x, z)        is (x, z) on the strip?   over(x0, z0, size): does this square touch it?
+     bare(x, z)      1 on a rock face, where no trees grow, falling to 0 some 30 m below it and 15 m behind its rim
+     tooSteep(x, z, r)  is this no place for a house of radius r?
+     rockK(x)        how much of a rock face the brow has at x, 0 (a wooded slope) .. 1
+     build(api)      draws it
+   land: { rimZ, browC, base(x, z): the ground without the strip, color, woods(x, z): how much forest }.
+
+   Drawn in chunks of 512 m. Each has a plain version, always there, and close to the camera a fine one with beds, ledges, joints and boulders. Both ask
+   carve() how far the rock is cut back, so the fine one grows out of the plain one. Rock is only ever cut back behind the lidar's ground, by some 3 m
+   at most, so a crash is always at rock you see.
+   To change the look: ROCK (colours), carve() (beds and joints), FINE (how fine and how near), BOULDERS.
+   Uses: util/util.js, open-data/lookout-cliff-data.js, world/worlds/rock-face.js, render/gfx.js, render/cloud-shade.js, THREE (three.js r128, loaded from index.html); build(): the engine's api
+     (world/engine-world.js).
+   Used by: world/worlds/lookout.js. Test: tests/cliff.cjs. */
+(function () {
+  'use strict';
+  const { lerp, clamp, smooth, vnoise, memo } = SW.util,
+    D = SW.lookoutCliffData;
+  const ROWS = D.rows,
+    STEP = D.step,
+    STARTS = [1700, 1800], // m from launch: the strip fades in over this stretch, a wooded gap in the brow
+    END = 60, // m: it fades out over this much at its other ends
+    SIDE = 25, // m: and over this much along its two sides
+    DIP = 45, // m: how far down the slope the terrain grids take their height from, at most (low)
+    STEEP = [0.75, 1.3], // rise per metre: from here on it is rock
+    NEAR_SHIFT = 34; // m: the hand-made brow lies this much farther back than the real one, as launch does. The strip comes back to it near launch.
+  const segs = [0, 1, 2, 3]
+    .map(i => D['s' + i])
+    .map(s => {
+      let lo = 1e9,
+        hi = -1e9;
+      for (const q of s.q) {
+        lo = Math.min(lo, q);
+        hi = Math.max(hi, q);
+      }
+      return { ...s, x1: s.x0 + (s.n - 1) * STEP, lo, hi };
+    });
+
+  SW.lookoutCliff = {
+    make({ rimZ, browC, base, color, woods }) {
+      // game z of the real c = 0 at x
+      const shift = memo(x => rimZ(x) - browC(x) + NEAR_SHIFT * smooth(2700, 1700, Math.abs(x)));
+      /* The cross-section at x, in S: z and height of its points (from the mountain side: z falls toward the valley, so point 0 has the least z), and w, how much
+         of the strip is there. Reused: read it at once. */
+      const S = { x: NaN, w: 0, z: new Float64Array(ROWS), h: new Float64Array(ROWS) };
+      const segAt = x => segs.find(s => x >= s.x0 && x < s.x1);
+      function section(x) {
+        if (x === S.x) return S;
+        S.x = x;
+        const s = segAt(x);
+        if (!s) {
+          S.w = 0;
+          return S;
+        }
+        const f = (x - s.x0) / STEP,
+          i = Math.min(f | 0, s.n - 2),
+          t = f - i,
+          mid = (lerp(s.mid[i], s.mid[i + 1], t) - 8000) / 4 + D.q0 + shift(x);
+        for (let j = 0, a = i * ROWS, b = a + ROWS; j < ROWS; j++, a++, b++) {
+          S.z[j] = mid + lerp(s.q[a], s.q[b], t);
+          S.h[j] = 150 + lerp(s.h[a], s.h[b], t) / 32;
+        }
+        const ax = Math.abs(x);
+        S.w =
+          smooth(STARTS[0], STARTS[1], ax) *
+          (s.x0 < 0 || s.x0 > 2000 ? smooth(s.x0, s.x0 + END, x) : 1) *
+          (s.x1 > 0 || s.x1 < -2000 ? smooth(s.x1, s.x1 - END, x) : 1);
+        return S;
+      }
+      // The section's height at z (clamped to its ends)
+      function heightIn(s, z) {
+        const Z = s.z;
+        if (z <= Z[0]) return s.h[0];
+        if (z >= Z[ROWS - 1]) return s.h[ROWS - 1];
+        let lo = 0,
+          hi = ROWS - 1;
+        while (hi - lo > 1) {
+          const m = (lo + hi) >> 1;
+          if (Z[m] <= z) lo = m;
+          else hi = m;
+        }
+        return lerp(s.h[lo], s.h[hi], (z - Z[lo]) / (Z[hi] - Z[lo] || 1));
+      }
+      const weight = (s, z) => (s.w <= 0 ? 0 : s.w * smooth(s.z[0], s.z[0] + SIDE, z) * smooth(s.z[ROWS - 1], s.z[ROWS - 1] - SIDE, z));
+      const real = (s, z, h, w) => lerp(h, heightIn(s, z), w);
+      /* Is (x, z) well off the strip? Asked first, for nearly all of the map is, and a section takes a while to work out. (s.lo .. s.hi: how far the
+         sections of a stretch reach from their middles, m) */
+      function off(x, z) {
+        const s = segAt(x);
+        if (!s) return true;
+        const f = (x - s.x0) / STEP,
+          i = Math.min(f | 0, s.n - 2),
+          from = z - shift(x) - D.q0 + 2000;
+        return from < Math.min(s.mid[i], s.mid[i + 1]) / 4 + s.lo || from > Math.max(s.mid[i], s.mid[i + 1]) / 4 + s.hi;
+      }
+      function top(x, z) {
+        if (off(x, z)) return -1e9;
+        const s = section(x),
+          w = weight(s, z);
+        return w > 0.02 ? real(s, z, base(x, z), w) : -1e9;
+      }
+      function low(x, z, h) {
+        if (off(x, z)) return h;
+        const s = section(x),
+          w = weight(s, z);
+        if (w <= 0) return h;
+        const inside = Math.min(z - s.z[0], s.z[ROWS - 1] - z),
+          k = s.w * smooth(4, 30, inside),
+          down = Math.min(DIP * s.w, Math.max(0, inside - 4));
+        return Math.min(real(s, z, h, w), lerp(h, heightIn(s, z - down), w)) - 2 * k;
+      }
+      const on = (x, z) => !off(x, z) && weight(section(x), z) > 0.02;
+      function over(x0, z0, size) {
+        if (!segs.some(s => x0 < s.x1 && x0 + size > s.x0)) return false;
+        for (let k = 0; k <= 8; k++) {
+          const s = section(x0 + (size * k) / 8);
+          if (s.w > 0 && z0 < s.z[ROWS - 1] && z0 + size > s.z[0]) return true;
+        }
+        return false;
+      }
+
+      /* ---------- Where the rock is ---------- */
+      // The rock faces of the section nearest to x, from the valley up: [z of the foot, z of the rim, height] of every steep run over 4 m high
+      const found = new Map();
+      function findFaces(i) {
+        const s = section(i * STEP),
+          out = [];
+        if (s.w < 0.5) return out;
+        for (let j = 0; j < ROWS - 1; j++) {
+          if ((s.h[j + 1] - s.h[j]) / (s.z[j + 1] - s.z[j] || 1) < 0.9) continue;
+          const last = out[out.length - 1];
+          if (last && s.z[j] - last[1] < 5) {
+            last[1] = s.z[j + 1];
+            last[3] = s.h[j + 1];
+          } else out.push([s.z[j], s.z[j + 1], s.h[j], s.h[j + 1]]);
+        }
+        return out.map(([foot, rim, y0, y1]) => [foot, rim, y1 - y0]).filter(f => f[2] > 4);
+      }
+      const faces = i => {
+        if (!found.has(i)) found.set(i, findFaces(i));
+        return found.get(i);
+      };
+      const facesAt = x => faces(Math.round(x / STEP));
+      function bare(x, z) {
+        let k = 0;
+        for (const [foot, rim, high] of facesAt(x))
+          k = Math.max(k, smooth(4, 8, high) * smooth(foot - 34, foot - 6, z) * smooth(rim + 16, rim + 1, z));
+        return k;
+      }
+      // m from the foot of the nearest face above z, or 1e9 (trees stand lower there, so that the rock shows over them)
+      const below = (x, z) => facesAt(x).reduce((d, [foot, , high]) => (high > 8 && z < foot ? Math.min(d, foot - z) : d), 1e9);
+      const highest = i => faces(i).reduce((a, f) => a + f[2], 0);
+      const rockK = memo(x => {
+        const i = Math.round(x / STEP);
+        let a = 0;
+        for (let k = -5; k <= 5; k++) a += highest(i + k) / 11; // (over some 90 m of brow)
+        return smooth(4, 13, a);
+      });
+
+      function tooSteep(x, z, r) {
+        if (Math.abs(x) < STARTS[0] || !on(x, z)) return false;
+        const Y = [];
+        for (const [u, v] of [
+          [0, 0],
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r]
+        ]) {
+          if (bare(x + u, z + v) > 0) return true;
+          Y.push(on(x + u, z + v) ? top(x + u, z + v) : base(x + u, z + v));
+        }
+        return Math.max(...Y) - Math.min(...Y) > 0.45 * r;
+      }
+
+      return {
+        top,
+        low,
+        on,
+        over,
+        bare,
+        below,
+        tooSteep,
+        rockK,
+        build: api => build(api, { section, facesAt, bare, base, color, weight, woods })
+      };
+    }
+  };
+
+  /* ---------- What it looks like ---------- */
+  // Lookout's sandstone: tan and grey beds, rust where iron seeps out, pale where it broke lately, dark streaks where water runs
+  const ROCK = { tan: 0x9c8a69, grey: 0x7d7a71, pale: 0xb9ab8b, rust: 0x8a5f3c, moss: 0x5c6140, dark: 0x3f3d38 };
+  const FINE = SW.PHONE ? { along: 2, down: 2, near: 420 } : { along: 4, down: 3, near: 900 }, // along, down: parts that each 8 m and each point spacing are cut into; near: m
+    SHARP = 0.4, // 0 rounded rock .. 1 flat facets
+    CHUNK = 64, // sections
+    BUDGET = 2, // ms of a frame for making fine chunks
+    BOULDERS = { every: 5, to: 30 }; // m of ridge for each, and how far down from the foot
+  const nz = (a, b) => vnoise(a, b) * 0.5 + 0.5;
+  // Which bed of rock a height is in: beds of 4 to 8.5 m that wander along the ridge
+  const bed = { k: 0, part: 0, thick: 0 };
+  function bedAt(x, y) {
+    bed.thick = 4 + 4.5 * nz(x * 0.0035 + 9, 1.1);
+    const f = (y + 2.6 * vnoise(x * 0.009 + 4, 2.3) + 0.8 * vnoise(x * 0.05, 6.1)) / bed.thick;
+    bed.k = Math.floor(f);
+    bed.part = f - bed.k; // 0 at the bed's foot .. 1 at its top
+    return bed;
+  }
+  /* How far the rock at (x, y) is set back into the mountain (m), on a face that rises `slope` m a metre and stands `high` m.
+     Each bed stands upright: its lower part is set back and its upper part comes forward, so the slope between becomes a ledge. Then blocks, joints and bays. */
+  function carve(x, y, slope, high) {
+    const { k, part, thick } = bedAt(x, y),
+      rock = smooth(STEEP[0], STEEP[1], slope);
+    if (rock <= 0) return 0;
+    const thin = smooth(0.45, 0.65, nz(k * 4.3 + 2, x * 0.006)), // 0 a massive bed .. 1 a pack of thin ones
+      upright = clamp(((0.58 - part) * thick * lerp(0.75, 0.3, thin)) / slope, -1.8, 2.2),
+      wide = lerp(9, 3.5, thin) * (0.7 + 0.6 * nz(k * 3.1 + 0.5, 0.4)), // m between the joints of this bed
+      f = (x + 17.3 * k + 1.5 * vnoise(x * 0.05, y * 0.05)) / wide,
+      n = Math.floor(f),
+      block = nz(n * 1.37 + k * 5.3 + 0.5, k * 0.91 + 0.5),
+      side = Math.min(f - n, n + 1 - f) * wide; // m from the nearest joint
+    let d = 1 + upright + 2.2 * block * block + 1.3 * smooth(1.3, 0, side);
+    d += 0.5 * thin * nz(x * 0.3, y * 1.4); // broken edges
+    d += 2.2 * smooth(0.6, 0.85, nz(x * 0.075 + 1, y * 0.012)); // chimneys
+    d += 2.8 * smooth(0.45, 0.8, nz(x * 0.016 + 3, 0.7 + y * 0.006)); // bays between buttresses
+    return clamp(d, 0, 5.5) * rock * smooth(3, 12, high);
+  }
+
+  const finish = steps => {
+    let r;
+    do r = steps.next();
+    while (!r.done);
+    return r.value;
+  };
+
+  function build(api, { section, facesAt, bare, base, color, weight, woods }) {
+    const { THREE, lin, add, gridH, camera, sunVis } = api,
+      { shadowTint: tint, canopyFarK } = SW.worlds.lookout,
+      c = new THREE.Color(),
+      g = new THREE.Color(),
+      stone = new THREE.Color(),
+      tones = Object.fromEntries(Object.entries(ROCK).map(([k, v]) => [k, lin(v)]));
+    // The colour of rock at (x, y), its foot `tv` = 1 and its rim 0, set back d m
+    function rockColor(x, y, tv, d, out) {
+      const { k, part } = bedAt(x, y),
+        band = nz(k * 3.7 + 1, 5.5 + Math.floor(x / 9) * 0.21);
+      out.copy(band < 0.36 ? tones.tan : band < 0.68 ? tones.grey : tones.pale);
+      out.lerp(tones.rust, 0.5 * smooth(0.5, 0.85, nz(x * 0.022 + k * 1.7, 9)));
+      out.lerp(tones.pale, 0.45 * smooth(0.66, 0.82, nz(x * 0.045 + 4, y * 0.06)));
+      out.multiplyScalar((1.08 + 0.36 * nz(x * 0.4, y * 0.8)) * (1.2 - 0.2 * smooth(0.2, 0, part)) * (1 - 0.05 * Math.min(d, 5.5))); // grain; the shade under each bed; recesses
+      out.lerp(tones.dark, 0.5 * smooth(0.58, 0.82, nz(x * 0.42 + 2, y * 0.012 + 1)) * smooth(1, 0.35, tv)); // water streaks from the rim
+      out.lerp(tones.moss, 0.42 * smooth(0.55, 0.85, nz(x * 0.3, 3.1 + y * 0.03)) + 0.3 * smooth(0.7, 1, tv));
+      return out;
+    }
+
+    /* sharp: the triangles come apart and each leans toward its own flat face, as broken rock does. UV: where on the picture of the rock a point is. */
+    function* meshOf({ P, C, UV }, I, mat, sharp) {
+      const put = (geo, P, C, UV) => {
+        geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
+      };
+      let geo = new THREE.BufferGeometry();
+      put(geo, P, C, UV);
+      geo.setIndex(I);
+      geo.computeVertexNormals();
+      if (sharp) {
+        yield;
+        const N = geo.attributes.normal.array,
+          apart = (from, size) => {
+            const to = new Float32Array(I.length * size);
+            for (let i = 0; i < I.length; i++) for (let q = 0; q < size; q++) to[i * size + q] = from[I[i] * size + q];
+            return to;
+          };
+        geo = new THREE.BufferGeometry();
+        put(geo, apart(P, 3), apart(C, 3), apart(UV, 2));
+        yield;
+        geo.computeVertexNormals();
+        const flat = geo.attributes.normal,
+          round = apart(N, 3);
+        for (let i = 0; i < round.length; i++) flat.array[i] = flat.array[i] * SHARP + round[i] * (1 - SHARP);
+        geo.normalizeNormals();
+      }
+      const m = new THREE.Mesh(geo, mat);
+      m.receiveShadow = true;
+      return m;
+    }
+    /* The colour of the open ground, as the terrain round it has it (world/terrain-tiles.js): in the hill's own shadow where the sun does not reach it, and
+       dark where it is forest seen from afar. The shadow is worked out for three places on every 4th section. */
+    const shadows = new Map();
+    function shadowAt(i, k) {
+      const key = i * 3 + k;
+      if (!shadows.has(key)) {
+        const s = section(i * 4 * STEP),
+          j = [1, ROWS >> 1, ROWS - 2][k];
+        shadows.set(key, s.w > 0 ? clamp(sunVis(s.x, s.h[j], s.z[j]), 0, 1) : 1);
+      }
+      return shadows.get(key);
+    }
+    function groundColor(x, y, z, slope, along, out) {
+      color(x, y, z, 1 / Math.hypot(1, slope), out);
+      const f = x / STEP / 4,
+        i = Math.floor(f),
+        k = along < 0.5 ? 0 : 1,
+        t = along * 2 - k,
+        lit = lerp(lerp(shadowAt(i, k), shadowAt(i, k + 1), t), lerp(shadowAt(i + 1, k), shadowAt(i + 1, k + 1), t), f - i),
+        far = lerp(lerp(1, 0.58, bare(x, z)), canopyFarK, smooth(0.3, 0.62, woods(x, z)));
+      out.r *= far * lerp(tint[0], 1, lit);
+      out.g *= far * lerp(tint[1], 1, lit);
+      out.b *= far * lerp(tint[2], 1, lit);
+    }
+
+    /* One chunk: sections i0 .. i0 + n of stretch s, every 8 / along m, each point spacing cut into `down`. Two meshes on the same points: the rock and
+       the ground between and around it. In steps, a yield after every few columns, so that the fine version of one can be spread over some frames. */
+    function* geometry(s, i0, n, along, down) {
+      const cols = n * along + 1,
+        rows = (ROWS - 1) * down + 1,
+        P = new Float32Array(cols * rows * 3),
+        C = new Float32Array(cols * rows * 3),
+        UV = new Float32Array(cols * rows * 2),
+        steep = new Uint8Array(cols * rows),
+        rock = [],
+        soil = [];
+      for (let u = 0, v = 0; u < cols; u++) {
+        if (u % 4 === 3) yield;
+        const x = Math.min(s.x0 + (i0 + u / along) * STEP, s.x1 - 0.01),
+          sec = section(x),
+          Z = sec.z.slice(),
+          H = sec.h.slice(),
+          high = facesAt(x).reduce((a, f) => Math.max(a, f[2]), 0),
+          foot = H.reduce((a, h, j) => (j && (h - H[j - 1]) / (Z[j] - Z[j - 1] || 1) > STEEP[1] && a === null ? H[j - 1] : a), null);
+        for (let r = 0; r < rows; r++, v++) {
+          const j = Math.min((r / down) | 0, ROWS - 2),
+            t = r / down - j,
+            slope = (H[j + 1] - H[j]) / (Z[j + 1] - Z[j] || 1),
+            // (the slope either side of a point of the section, evened out over the spacing)
+            other =
+              t < 0.5
+                ? j
+                  ? (H[j] - H[j - 1]) / (Z[j] - Z[j - 1] || 1)
+                  : slope
+                : j < ROWS - 2
+                  ? (H[j + 2] - H[j + 1]) / (Z[j + 2] - Z[j + 1] || 1)
+                  : slope,
+            sl = lerp(slope, (slope + other) / 2, Math.abs(t - 0.5) * 2),
+            z0 = lerp(Z[j], Z[j + 1], t),
+            w = weight({ w: sec.w, z: Z }, z0),
+            hr = lerp(H[j], H[j + 1], t);
+          let y = w >= 1 ? hr : lerp(base(x, z0), hr, w);
+          const d = w > 0.5 ? carve(x, y, Math.max(sl, 0.01), high) : 0,
+            z = z0 + d;
+          if (w < 0.03) y -= 4; // the strip's edge goes down into the ground
+          UV[v * 2] = (x + lengths(s, x)) / face.SIZE;
+          UV[v * 2 + 1] = y / face.SIZE;
+          P[v * 3] = x;
+          P[v * 3 + 1] = y;
+          P[v * 3 + 2] = z;
+          const isRock = smooth(STEEP[0], STEEP[1], sl) * (w > 0.5 ? 1 : 0);
+          steep[v] = isRock > 0.35 ? 1 : 0;
+          groundColor(x, y, z0, Math.min(sl, 0.6), r / (rows - 1), g);
+          if (isRock > 0) {
+            const tv = foot === null ? 0.5 : clamp(1 - (y - foot) / Math.max(high, 6), 0, 1);
+            c.copy(g).lerp(rockColor(x, y, tv, d, stone), smooth(0.1, 0.6, isRock));
+          } else c.copy(g);
+          C[v * 3] = c.r;
+          C[v * 3 + 1] = c.g;
+          C[v * 3 + 2] = c.b;
+        }
+      }
+      for (let u = 0; u < cols - 1; u++)
+        for (let r = 0; r < rows - 1; r++) {
+          const a = u * rows + r,
+            b = a + rows;
+          for (const [i, j, k] of [
+            [a, a + 1, b],
+            [b, a + 1, b + 1]
+          ])
+            (steep[i] + steep[j] + steep[k] >= 2 ? rock : soil).push(i, j, k);
+        }
+      return { P, C, UV, rock, soil };
+    }
+
+    // How much longer the brow is than x says, at x: it swings in and out, and the picture of the rock must not stretch there
+    function lengths(s, x) {
+      if (!s.more) {
+        s.more = new Float32Array(s.n);
+        for (let i = 1; i < s.n; i++) s.more[i] = s.more[i - 1] + Math.hypot(STEP, (s.mid[i] - s.mid[i - 1]) / 4) - STEP;
+      }
+      const f = clamp((x - s.x0) / STEP, 0, s.n - 1.001),
+        i = f | 0;
+      return lerp(s.more[i], s.more[i + 1], f - i);
+    }
+
+    // Boulders below the foot of the faces, as [x, z, radius] from the chunk's own numbers
+    function boulders(s, i0, n) {
+      const rr = SW.util.makeRand(911 + i0 + Math.round(s.x0)),
+        out = [];
+      for (let x = s.x0 + i0 * STEP; x < s.x0 + (i0 + n) * STEP; x += BOULDERS.every * (0.4 + 1.2 * rr())) {
+        const f = facesAt(x),
+          one = f[Math.floor(rr() * f.length)],
+          far = Math.pow(rr(), 1.7) * BOULDERS.to,
+          size = 0.7 + 4 * Math.pow(rr(), 3.2);
+        if (one && one[2] > 9) out.push([x, one[0] - 1 - far, size]);
+      }
+      return out;
+    }
+    const DOTS = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
+    function boulderGeometry(list) {
+      const P = [],
+        C = [],
+        UV = [];
+      list.forEach(([x, z, size], n) => {
+        const y = gridH(x, z) + size * 0.15,
+          turn = n * 2.4,
+          cs = Math.cos(turn),
+          sn = Math.sin(turn),
+          flat = 0.55 + 0.35 * nz(n * 3.3, 1);
+        rockColor(x, y + n, 0.6, 1, c).multiplyScalar(0.9 + 0.3 * nz(n, 7));
+        for (let i = 0; i < DOTS.length; i += 3) {
+          const [a, b, e] = [DOTS[i], DOTS[i + 1], DOTS[i + 2]],
+            // blocky: the round shape pushed out toward a box, with dents that the same corner always gets
+            k =
+              (0.8 / Math.max(Math.abs(a), Math.abs(b), Math.abs(e)) + 0.55) *
+              0.62 *
+              (0.86 + 0.28 * nz(a * 2.1 + n * 5, b * 2.3 + e * 1.7));
+          P.push(x + (a * cs - e * sn) * k * size * 1.15, y + b * k * size * flat, z + (a * sn + e * cs) * k * size);
+          C.push(c.r, c.g, c.b);
+          UV.push((x + a * 3 * size) / face.SIZE, (y + (b + e) * 2 * size) / face.SIZE);
+        }
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const side = THREE.DoubleSide,
+      face = SW.rockFace(),
+      plain = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: face.map, side })),
+      earth = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, side })),
+      rough = SW.cloudShade.add(
+        new THREE.MeshPhongMaterial({
+          vertexColors: true,
+          map: face.map,
+          bumpMap: face.bump,
+          bumpScale: 0.35,
+          side,
+          shininess: 4,
+          specular: 0x0a0a0a
+        })
+      );
+    const turf = SW.gfx ? SW.gfx.terrainMaterial('near') : null;
+    if (turf) turf.side = side;
+    const chunks = [];
+    for (const s of segs)
+      for (let i0 = 0; i0 < s.n - 1; i0 += CHUNK) {
+        const n = Math.min(CHUNK, s.n - 1 - i0),
+          g = finish(geometry(s, i0, n, 1, 1)),
+          meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(g, g.soil, earth))],
+          b = meshes[0].geometry;
+        meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
+        add(meshes[0], true, true);
+        add(meshes[1], false, true);
+        if (SW.gfx) {
+          SW.gfx.applyOwn(meshes[0], rough);
+          SW.gfx.applyOwn(meshes[1], turf);
+        }
+        b.computeBoundingSphere();
+        chunks.push({ s, i0, n, meshes, at: b.boundingSphere, fine: null });
+      }
+    // The fine version of the chunks near the camera: one is made at a time, over some frames (BUDGET), and thrown away once it is far off
+    const group = new THREE.Group();
+    add(group);
+    function* refine(q) {
+      const g = yield* geometry(q.s, q.i0, q.n, FINE.along, FINE.down),
+        rock = yield* meshOf(g, g.rock, q.meshes[0].material, true);
+      yield;
+      const soil = yield* meshOf(g, g.soil, q.meshes[1].material);
+      yield;
+      const stones = new THREE.Mesh(boulderGeometry(boulders(q.s, q.i0, q.n)), q.meshes[0].material);
+      stones.receiveShadow = true;
+      q.fine = [rock, soil, stones];
+      group.add(...q.fine);
+    }
+    let making = null; // the refine() under way
+    function coarsen(q) {
+      group.remove(...q.fine);
+      q.fine.forEach(m => m.geometry.dispose());
+      q.fine = null;
+    }
+    function update() {
+      let next = null,
+        nearest = FINE.near;
+      const p = camera.position;
+      for (const q of chunks) {
+        const d = p.distanceTo(q.at.center) - q.at.radius;
+        if (q.fine && d > FINE.near * 1.3) coarsen(q);
+        if (!q.fine && d < nearest) {
+          nearest = d;
+          next = q;
+        }
+        q.meshes.forEach((m, i) => {
+          m.visible = !q.fine;
+          if (!q.fine) return;
+          q.fine[i].material = m.material; // (the graphics level may have changed)
+          q.fine[i].castShadow = m.castShadow;
+        });
+        if (q.fine) q.fine[2].material = q.meshes[0].material;
+      }
+      if (!making && next) making = refine(next);
+      for (const until = performance.now() + BUDGET; making && performance.now() < until;) if (making.next().done) making = null;
+    }
+    update.whilePaused = true;
+    api.onUpdate(update);
+  }
+})();

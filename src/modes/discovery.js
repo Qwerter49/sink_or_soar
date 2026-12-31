@@ -39,7 +39,7 @@ SW.discovery = (() => {
       const f = i / CLEAR;
       if (f > 0.92) break; // (the place stands on the ground itself)
       const y = U.lerp(from.y, to.y, f);
-      if (E.world.height(U.lerp(from.x, to.x, f), U.lerp(from.z, to.z, f)) > y + OVER) return true;
+      if (E.groundAt(U.lerp(from.x, to.x, f), U.lerp(from.z, to.z, f)) > y + OVER) return true;
     }
     return false;
   }
@@ -53,7 +53,7 @@ SW.discovery = (() => {
     cam.updateMatrixWorld();
     for (const p of sights()) {
       if (SW.career.shot(p.key)) continue;
-      const at = new V3(p.x, E.world.height(p.x, p.z) + p.h, p.z);
+      const at = new V3(p.x, E.groundAt(p.x, p.z) + p.h, p.z);
       if (cam.position.distanceTo(at) > p.see) continue;
       v.copy(at).applyMatrix4(cam.matrixWorldInverse);
       if (v.z >= 0) continue; // behind you

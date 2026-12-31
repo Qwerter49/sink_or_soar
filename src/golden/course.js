@@ -87,9 +87,11 @@
   const SHARES = [0.125, 0.175, 0.2125, 0.2375, 0.25];
 
   /* ---------- 1. The line ---------- */
+  // The ground's height, with the real rock that Lookout lays over its terrain (world.standing, optional)
+  const solid = world => (world.standing ? (x, z) => Math.max(world.height(x, z), world.standing(x, z)) : world.height);
   // The rim's z at each x: where the ground rises most steeply toward +z, then up that rise to where the top flattens out.
   function findRim(world, G) {
-    const h = world.height,
+    const h = solid(world),
       xs = [],
       zs = [];
     let z = G.rimNear || 0;
@@ -161,7 +163,7 @@
   function buildCourse(world, def) {
     const G = def || world.golden;
     if (!G) return null;
-    const h = world.height,
+    const h = solid(world),
       { xs, zs, ys: own } = G.path ? alongPath(G.path) : findRim(world, G),
       side = G.valley === 'right' ? -1 : 1, // the valley is to the left of the line, or to its right
       n = xs.length,

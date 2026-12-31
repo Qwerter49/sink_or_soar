@@ -90,6 +90,8 @@ jobs:
         run: node tests/breakup.cjs
       - name: The race course at Lookout (flown top to bottom, and the woods outside its lane untouched)
         run: node tests/race-course.cjs
+      - name: Lookout's real cliffs, the ground against the lidar, the rock you see against the rock you hit, and the lift
+        run: node tests/cliff.cjs
       - name: Turns (a thermal circle stays cheap, a steep turn sinks, a hard one slips)
         run: node tests/turns.cjs
       - name: Full VG in a dive is twitchy, 3/4 VG is not

@@ -78,6 +78,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | --- | --- | --- | --- |
 | Ground height, 10 to 150 m | AWS Terrain Tiles (USGS 3DEP and SRTM in the US) | Public domain (USGS) | `lookout-data.js`, `lookout-hidem*.js`, `hensons-data.js`, `region-data.js` |
 | Ground height and tree heights, 1 m lidar | USGS 3D Elevation Program | Public domain | `open-data/*-detail.js`, `hensons-lz-data.js` |
+| Lookout's cliffs, 1 m lidar | USGS 3D Elevation Program (GA Statewide 2018, TN Hamilton County 2025) | Public domain | `open-data/lookout-cliff-data.js` (made by `tools/cliff/`; [docs/CLIFFS.md](docs/CLIFFS.md)) |
 | Tree heights outside the lidar | Meta and WRI global canopy height v2 | CC BY 4.0 | some `open-data/*-detail.js` (see `open-data/LICENSE-DATA.md`) |
 | Land cover (forest, open, built, water) | ESA WorldCover 2021 | CC BY 4.0 | the `lc` grids in the data files |
 | Florida: ground height, 1 m lidar and 10 m | USGS 3D Elevation Program | Public domain | `florida-data.js` (made by `tools/florida/`) |
@@ -209,6 +210,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run race-course` flies the race course at Lookout from top to bottom and checks that the woods outside its lane are untouched.
 - `npm run swoops` eases a full dive by touch on every glider, and dives at slopes, trees, roofs and cables: just clipping one is skimmed, head on is a crash.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
+- `npm run cliff` checks Lookout's real cliffs: the ground against the lidar, what is drawn against what you hit, the joins, the woods and the ridge lift (docs/CLIFFS.md).
 - `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
 - `npm run arcade` flies each of the Arcade's worlds and compares the flight, the light and the picture's settings with those on `main` (tests/golden/arcade.json).
 - `npm run day-weather` draws 20,000 Full days and checks how often the wind turns off the launch and the clouds over-develop, and what both do to a launch, the lift and the light.
