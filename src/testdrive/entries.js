@@ -1090,6 +1090,19 @@
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {
+      id: 'h3-skip',
+      group: 'career',
+      order: 11,
+      mins: 3,
+      chose:
+        'An H3 starts with 25 flights and 3 hours in the log, so no beginner limits and no guided flights. The gear is pod, helmet, parachute, vario and warm clothes, not the thermal assistant.',
+      builds: 'Build 769',
+      title: 'My rating is H3: pick your wing',
+      do: 'GO jumps to Dusty’s question at the end of the night. Press MY RATING IS H3, then pick a glider.',
+      look: 'You wake at Lookout on your used Sport 3 or Gecko with a sail drawn by chance, all your gear, and any hour and wind.',
+      run: () => greatDayAt(() => SW.greatDay.WORDS.card)
+    },
+    {
       id: 'wind-day',
       group: 'world',
       order: 60,

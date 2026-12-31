@@ -299,6 +299,27 @@ async function main() {
     P.run('(f => !!f.daily && f.glider === "falcon")(SW.career.next())'),
     P.run('SW.career.next()')
   );
+
+  // ...or with an H3: which glider, then the mountain on it
+  P.run("toMenu(); SW.career.restart(); store.set('lessons', '0'); $('btnCareer').click()");
+  await P.wait(3);
+  P.run("$('btnShowBack').click()");
+  await P.wait(1);
+  P.run("$('btnShowH3').click()");
+  check(
+    'an H3 is asked which glider',
+    P.run("!$('btnShowSport').hidden && !$('btnShowGecko').hidden && $('btnShowSleep').hidden && $('btnShowH3').hidden"),
+    P.run("$('showCard').textContent")
+  );
+  P.run("$('btnShowNo').click()");
+  check('BACK asks as before', P.run("!$('btnShowH3').hidden && $('btnShowSport').hidden && !$('btnShowSleep').hidden"));
+  P.run("$('btnShowH3').click(); $('btnShowGecko').click()");
+  await P.wait(4);
+  check(
+    'and you are at the mountain on your own Gecko',
+    P.run("SW.career.progress().fly === 'usedGecko' && SW.career.progress().flights === 25 && worldKey === 'lookout'"),
+    P.run('SW.career.progress()')
+  );
   console.log(failed ? `${failed} FAILED` : 'All good');
   process.exit(failed ? 1 : 0);
 }
