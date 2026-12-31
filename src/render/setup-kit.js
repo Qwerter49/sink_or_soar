@@ -10,12 +10,13 @@
        middle(out) a point to aim at
        slide(x, y, z)   moves all of it by that much, m (the bag on its way out of a storage box)
        remove()
+       parts       what render/setup-film.js plays the PC set-up with
 
    Everything on the glider is in the frame of its rig (render/glider-model.js): x right, y up, z back.
    To change: BAG (size and color of the bag), HANG (how far the cloth hangs without battens), BATTENS (their lengths).
    Uses: util/util.js, render/airframe.js, wing-shape.js, glider-model.js (rig, FRAME, sailMat, TOPLESS), parked-gliders.js, world/engine-world.js,
      config/gliders.js, app/shared.js (V3), THREE (three.js r128, loaded from index.html).
-   Used by: ui/setup-stages.js, modes/pilot-gliders.js.
+   Used by: ui/setup-stages.js, modes/pilot-gliders.js, render/setup-film.js.
 */
 (function () {
   'use strict';
@@ -372,8 +373,10 @@
       })
     );
     const flat = Array.from({ length: 11 }, (_, k) => onGround(-2.35 - 0.04 * Math.sin(k * 0.9), behind + 0.1 + 0.27 * k, 0.045));
-    tube(loot, flat, 1, cloth, { sides: 20, steps: 40, sx: 0.3, sy: 0.035, box: 0.25, soft: 0.12 });
-    tube(loot, flat.map(p => p.clone().add(V(0, 0.04, 0))), 0.017, web, { sides: 5, steps: 30 }); // prettier-ignore
+    const empty = new THREE.Group();
+    loot.add(empty);
+    tube(empty, flat, 1, cloth, { sides: 20, steps: 40, sx: 0.3, sy: 0.035, box: 0.25, soft: 0.12 });
+    tube(empty, flat.map(p => p.clone().add(V(0, 0.04, 0))), 0.017, web, { sides: 5, steps: 30 }); // prettier-ignore
     function battens(k) {
       const gone = Math.floor(clamp(k, 0, 1) * pairs.length + 1e-6); // longest first, a pair at a time
       pairs.forEach((g, i) => (g.visible = i >= gone));
@@ -392,6 +395,39 @@
         loot.visible = lootToo;
       },
       middle: out => out.copy(onGround(0, 0, 0.8)).add(root.position),
+      // (what render/setup-film.js builds its pictures from)
+      parts: {
+        root,
+        scale,
+        keep,
+        mat,
+        add,
+        tube,
+        rod,
+        lines,
+        cloth,
+        patch,
+        web,
+        zip,
+        metal,
+        dark,
+        onGround,
+        lie,
+        up,
+        rest,
+        z0,
+        z1,
+        behind,
+        bagAt,
+        wingAt,
+        wingRig,
+        loot,
+        empty,
+        flat,
+        pairs,
+        BAG,
+        BAG_Y
+      },
       slide: (x, y, z) => root.position.set(x, y, z),
       remove() {
         E.scene.remove(root);

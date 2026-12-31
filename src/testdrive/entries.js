@@ -310,7 +310,31 @@
       run: () =>
         day(10.5, () => {
           noReport();
-          when(() => state === 'setup', setupStages.restart);
+          when(
+            () => state === 'setup',
+            () => {
+              setupStages.setStyle('presses');
+              setupStages.restart();
+            }
+          );
+        })
+    },
+    {
+      id: 'glider-setup-animated',
+      builds: 'Build 726',
+      title: 'Set up your glider, animated (PC)',
+      do: 'Same place, same glider. Press once, or click the bag, and watch it set up. Press again to hurry it. SET-UP at the top right switches between this and the three presses.',
+      look: 'Unzip, down tubes up, base tube on, flip, bag off, wings, battens. Which of the two ways do you want? On a phone this one plays as the three presses.',
+      run: () =>
+        day(10.5, () => {
+          noReport();
+          when(
+            () => state === 'setup',
+            () => {
+              setupStages.setStyle('keys');
+              setupStages.restart();
+            }
+          );
         })
     },
     {

@@ -1305,6 +1305,15 @@ body.atSetup #gateBar {
 #setup #btnStageSkip[hidden] {
   display: none;
 }
+#setup #btnStageStyle {
+  position: fixed; /* (under SKIP SET-UP; a PC only) */
+  right: calc(12px + var(--sar));
+  top: calc(118px + var(--sat));
+  pointer-events: auto;
+}
+#setup #btnStageStyle[hidden] {
+  display: none;
+}
 @media (max-width: 620px) and (min-height: 441px) {
   /* A phone held upright: beside the joystick, and it moves with it, so it never covers career mode's panel */
   #boxAct {

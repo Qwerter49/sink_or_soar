@@ -76,7 +76,6 @@ async function main() {
   await P.wait(1);
   check('SKIP SET-UP stands them all', bagged() === '' && shown() && !skip(), bagged());
   check('nothing failed on the page', !P.errors.length, P.errors);
-  process.exit(failed ? 1 : 0);
 }
 // (in a process of its own: two pages in one get in each other's way)
 async function career() {
@@ -125,10 +124,60 @@ async function career() {
   check('nothing failed on the career page', !C.errors.length, C.errors);
 }
 
-const part = process.argv[2] === 'career' ? career : main;
+// The animated one is a PC's
+async function animated() {
+  const P = require('./page.cjs').open({
+      phone: false,
+      saved: { flights: 3, world: 'lookout', mode: 'free', glider: 'falcon', dayWeather: 'steady', windLevel: 1 }
+    }),
+    shown = () => P.run('glider.visible'),
+    skip = () => !P.run(`$('btnStageSkip').hidden`),
+    words = () => P.run(`$('boxAct').firstElementChild.textContent`);
+  for (const b of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
+  await P.wait(2);
+  P.run('SW.careerUi.close()');
+  await P.wait(1);
+  const toggle = () => P.run(`$('btnStageStyle').textContent`);
+  P.run('setupStages.restart()');
+  await P.wait(1);
+  check('the three presses until you choose', P.run('setupStages.style()') === 'presses' && toggle() === 'SET-UP: 3 PRESSES', toggle());
+  P.run(`$('btnStageStyle').click()`);
+  await P.wait(1);
+  check('switched: one press offered', words() === 'SET UP THE GLIDER' && toggle() === 'SET-UP: ANIMATED', [words(), toggle()]);
+  const LONG = P.run('SW.setupFilm.LONG');
+  P.run(`$('boxAct').click()`);
+  await P.wait(LONG - 3);
+  check('...it plays by itself, and a press would hurry it', !shown() && words() === 'HURRY UP', [shown(), words()]);
+  await P.wait(5);
+  check('...to the end: ready to fly', shown() && !skip(), [shown(), skip()]);
+  P.run('setupStages.restart()');
+  await P.wait(1);
+  P.run(`$('boxAct').click()`);
+  await P.wait(1);
+  P.run(`$('boxAct').click()`);
+  await P.wait(LONG / 3 + 1);
+  check('pressed again it is done in a third of the time', shown(), shown());
+  // A glider that is not yours, out of its box, animated as well
+  P.run(`setupStages.setStyle('keys')`);
+  for (const i of [1, 2]) {
+    P.run(`gliderBoxes.offer({ what: 'box', i: ${i} }).go()`);
+    await P.wait(3);
+  }
+  P.run(`setupStages.offer('sport').go()`);
+  await P.wait(LONG + 2);
+  const bagged = P.run('gliderBoxes.present().filter(g => setupStages.bagged(g.id)).map(g => g.id).join()');
+  check('one of two from the boxes is set up by itself', bagged === 'rx' && P.run('SW.parked.list[1].mesh.visible'), bagged);
+  P.run(`setupStages.setStyle('presses')`);
+  check('nothing failed on the PC page', !P.errors.length, P.errors);
+}
+
+const parts = { main, career, animated },
+  part = parts[process.argv[2] || 'main'];
 part()
   .then(() => {
-    if (part === main) require('child_process').execFileSync(process.execPath, [__filename, 'career'], { stdio: 'inherit' });
+    if (part === main)
+      for (const name of ['career', 'animated'])
+        require('child_process').execFileSync(process.execPath, [__filename, name], { stdio: 'inherit' });
     process.exit(failed ? 1 : 0);
   })
   .catch(e => (console.log(e), process.exit(1)));
