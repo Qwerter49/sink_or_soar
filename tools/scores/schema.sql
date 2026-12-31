@@ -25,3 +25,30 @@ CREATE TABLE IF NOT EXISTS bests (
 );
 CREATE INDEX IF NOT EXISTS bests_top ON bests (copy, board, week, value DESC);
 CREATE INDEX IF NOT EXISTS players_new ON players (first_seen);
+-- One row a flight, for the private page (worker.js). place: 'main', 'dev' or 'try' (the try-out page). mode to device are '' from a build
+-- that sends no record of the flight (src/services/flight-log.js); air and dist are then what the boards were told.
+CREATE TABLE IF NOT EXISTS flights (
+  id INTEGER PRIMARY KEY,
+  player TEXT NOT NULL,
+  copy TEXT NOT NULL,
+  place TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  build TEXT NOT NULL DEFAULT '',
+  mode TEXT NOT NULL DEFAULT '',
+  site TEXT NOT NULL DEFAULT '',
+  glider TEXT NOT NULL DEFAULT '',
+  start TEXT NOT NULL DEFAULT '',
+  air INTEGER NOT NULL DEFAULT 0, -- s
+  dist INTEGER NOT NULL DEFAULT 0, -- m, the farthest from where it started
+  high INTEGER NOT NULL DEFAULT 0, -- m above where it started
+  real INTEGER NOT NULL DEFAULT 0, -- s by the clock
+  score INTEGER NOT NULL DEFAULT 0,
+  how TEXT NOT NULL DEFAULT '',
+  cause TEXT NOT NULL DEFAULT '',
+  device TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS flights_of ON flights (player, copy, at);
+-- How many flights were written each day (UTC), so that a flood stays inside the free plan.
+CREATE TABLE IF NOT EXISTS day_counts (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);
+-- The owner's own devices, hidden on the private page unless asked for.
+CREATE TABLE IF NOT EXISTS mine (player TEXT PRIMARY KEY);

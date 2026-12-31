@@ -22,7 +22,7 @@ Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ult
 
 ## The separate graphics settings
 
-SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. The level fills in the settings of the first table; one picked by hand stays as it is while the others follow the level, until another level or BACK TO (the level) is picked. The settings of the second table are the player's own on every level. The list is `OPTIONS` in src/render/gfx-options.js.
+SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of that page picks the graphics level (in a paused flight, not the ones that reload the page). The level fills in the settings of the first table; one picked by hand stays as it is while the others follow the level, until another level or BACK TO (the level) is picked. The settings of the second table are the player's own on every level. The list is `OPTIONS` in src/render/gfx-options.js.
 
 | Of the level | Choices | What it does | What it costs |
 | --- | --- | --- | --- |

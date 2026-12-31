@@ -1,4 +1,4 @@
-/* Variable geometry (VG) on the Sport 3, the Gecko and the Litespeed RX: the rope on the right of the screen (drag it down to pull VG on), keys T Y U I O for
+/* Variable geometry (VG) on the Sport 3, the Gecko, the Litespeed RX and the T3: the rope on the right of the screen (drag it down to pull VG on), keys T Y U I O for
    loose, 1/4, 1/2, 3/4 and full. VG on tightens the sail: a stiffer, laggier glider in roll, a lighter and more sensitive bar
    in pitch, a faster trim, a higher stall speed, a better glide at speed, so it penetrates the wind better.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.

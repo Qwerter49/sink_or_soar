@@ -236,6 +236,39 @@ SW.workshop.samples = (() => {
     return turned(g, 0, -1.2, 0);
   }
 
+  // A harness on its own, from the side: the race pod with its stripe over the back, or the black Libero with the stripe down its side
+  function harness(id) {
+    const g = new THREE.Group(),
+      libero = id === 'libero',
+      ball = new THREE.SphereGeometry(1, 32, 20),
+      add = (color, scale, z, y = 0) => {
+        const m = new THREE.Mesh(ball, std(color, 0.7));
+        m.scale.set(...scale);
+        m.position.set(0, y, z);
+        g.add(m);
+      },
+      body = id ? 0x17181a : 0x1b2a45,
+      mark = id ? 0xc8202c : 0x19a3d6;
+    add(body, [0.215, 0.205, 0.4], 0.25);
+    add(body, [0.185, 0.185, 0.58], 0.9);
+    if (id === 'tenax') {
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 24).rotateX(Math.PI / 2), std(body, 0.7));
+      tail.position.z = 1.51;
+      g.add(tail);
+    }
+    if (libero) {
+      add(mark, [0.2, 0.034, 0.36], 0.3, 0.09);
+      add(mark, [0.172, 0.03, 0.54], 0.88, 0.082);
+    } else if (id === 'tenax') {
+      add(mark, [0.15, 0.06, 0.34], 0.3, 0.156);
+      add(mark, [0.125, 0.052, 0.54], 0.88, 0.141);
+    } else {
+      add(mark, [0.222, 0.075, 0.31], 0.3, 0.06);
+      add(mark, [0.192, 0.068, 0.42], 0.84, 0.055);
+    }
+    return turned(g, 0, -1.2, 0);
+  }
+
   const BARE = { kind: 'off', side: 'left' };
   const MAKE = {
     glider: (id, setup) => wing(setup), // (id: which one; setup: its own)
@@ -275,7 +308,8 @@ SW.workshop.samples = (() => {
     varioAt: (id, setup, vario) =>
       turned(frameOf(setup, { kind: vario.kind === 'off' ? 'thermal' : vario.kind, side: id }, [1, 2, 3]), 0.05, 0.35, 0),
     telltale: (id, setup) => telltale(id, setup.kingFinish),
-    trim: id => hangLoop(id)
+    trim: id => hangLoop(id),
+    model: id => harness(id)
   };
   const object = (row, id, setup, vario) => (MAKE[row] ? MAKE[row](id, setup, vario) : roll(id)); // (a row without a line here is a colour)
 

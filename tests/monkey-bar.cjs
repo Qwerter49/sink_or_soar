@@ -175,6 +175,52 @@ for (const key of ['falcon', 'rx']) {
 }
 
 /* Points */
+// How the pilot moves up there, in rough air: the hands and feet keep hold, the arms and legs their length, and nothing jumps
+{
+  const at = new THREE.Vector3(),
+    was = new THREE.Vector3(),
+    hand = new THREE.Vector3(),
+    { BODY, HANDS } = SW.pilotPose,
+    arm = BODY.upper + BODY.fore + BODY.palm + HANDS.give;
+  for (const key of ['falcon', 'rx', 'gecko'].filter(k => GLIDERS[k])) {
+    start(key);
+    S.pos.y += 1500;
+    wind.speed = 14;
+    let reach = 0,
+      slip = 0,
+      jump = 0,
+      steps = 0,
+      free = 0;
+    const range = { x: [9, -9], z: [9, -9] };
+    const look = () => {
+      at.copy(body.position);
+      if (steps++) jump = Math.max(jump, at.distanceTo(was) * 60);
+      was.copy(at);
+      if (S.barK < 1) return;
+      for (const sd of [-1, 1]) reach = Math.max(reach, shoulderJoint(body, sd, at).distanceTo(handAt(sd, 0, hand)));
+      const { ride, feet } = PILOT;
+      free = Math.max(free, Math.abs(ride.free));
+      feet.forEach((f, i) => {
+        if (ride.free * (i ? -1 : 1) > 0) return;
+        at.copy(ON_BAR[i].foot).add(figurePlace(hand)).applyQuaternion(body.quaternion).add(body.position);
+        slip = Math.max(slip, at.distanceTo(hand.set(f.x, f.y, -f.f)));
+      });
+      for (const k of ['x', 'z']) range[k] = [Math.min(range[k][0], body.position[k]), Math.max(range[k][1], body.position[k])];
+    };
+    SW.monkey.toggle();
+    fly(3, null, look);
+    for (const k of ['KeyD', 'KeyA', 'KeyS', 'KeyW', 'KeyD']) if (SW.monkey.on()) fly(2.2, k, look);
+    check(`${key}: the hands reach the uprights`, reach < arm + 0.01, reach);
+    check(`${key}: the feet stay on the bar`, slip < 0.03, slip);
+    check(`${key}: the body moves, to the sides and ahead`, range.x[1] - range.x[0] > 0.3 && range.z[1] - range.z[0] > 0.25, range);
+    check(`${key}: a held turn frees a foot`, free === 1, free);
+    if (SW.monkey.on()) SW.monkey.toggle();
+    fly(4, null, look);
+    check(`${key}: the body never jumps`, jump < 4, jump);
+    wind.speed = 0;
+  }
+}
+
 const near = SW.monkey.rate(5, 2),
   far = SW.monkey.rate(5, 200);
 check('close pays more', near > 3 * far, [near, far]);

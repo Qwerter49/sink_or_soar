@@ -40,7 +40,7 @@
     return sharedIndex;
   }
 
-  /* o: { THREE, world, group, height(x, z) drawn-ground height, color(x, y, z, ny, out), sunVis(x, y, z), tint, inner: [grid] drawn over
+  /* o: { THREE, world, group, height(x, z) drawn-ground height, color(x, y, z, ny, out, cell: m between two points), sunVis(x, y, z), tint, inner: [grid] drawn over
      the tiles (their area sinks out of sight), camera, material(far) -> the current terrain material, far: for tiles a long way off } */
   SW.terrainTiles = function (o) {
     const { THREE, world, group, camera } = o,
@@ -109,7 +109,7 @@
           nor[v * 3 + 2] = -gz * nl;
           uv[v * 2] = x / 50;
           uv[v * 2 + 1] = z / 50;
-          o.color(x, y, z, nl, col);
+          o.color(x, y, z, nl, col, cell);
           const vis = o.sunVis(x, y, z),
             conc = (H[h + 1] + H[h - 1] + H[h + WB] + H[h - WB]) / 4 - y,
             ao = 1 - clamp(conc * aoK, 0, 0.3);

@@ -1,7 +1,7 @@
 /* Landing: go upright on final (a tap below 50 ft), then flare (push out hard) just before touchdown.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, audio/audio.js, render/glider-model.js, config/gliders.js, ui/settings.js,
-     sim/launch.js, THREE (three.js r128, loaded from index.html).
+     sim/launch.js, modes/race.js, THREE (three.js r128, loaded from index.html).
    Used by: sim/flight.js, sim/launch.js, sim/scoring.js, render/camera.js, ui/hud.js, app/main-loop.js.
 */
 'use strict';
@@ -28,7 +28,9 @@ const landArea = () => {
   const w = E.world;
   return !w || !w.landable || w.landable(S.pos.x, S.pos.z);
 };
-const onFinal = () => state === 'flying' && !S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
+// Racing low through the gates (src/modes/race.js) is no final: only a pilot who slows down, or has passed the last gate, means to land.
+const racingLow = () => SW.race.here() && nextGate < E.gates.length && S.v > V_STALL * 1.4;
+const onFinal = () => state === 'flying' && !S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea() && !racingLow();
 function goUpright() {
   if (!onFinal()) return;
   S.upright = true;
@@ -112,14 +114,14 @@ function updateFlarePose(dt) {
 }
 /* Height tape on final: the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
 const dartAGL = () => 6.5; // m: stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
-const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6] },
+const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6], t3: [1.0, 1.6] },
   FT_MAX = 12,
   ftEl = { box: $('flareTape'), band: $('ftBand'), mark: $('ftMark'), val: $('ftVal') };
 function updateFlareTape() {
   const on = state === 'flying' && S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
   if (ftEl.box.hidden === on) ftEl.box.hidden = !on;
   if (!on) return;
-  const w = FLARE_WIN[GL.key] || FLARE_WIN.falcon,
+  const w = FLARE_WIN[likeOf(GL.key)] || FLARE_WIN.falcon,
     y = v => (1 - Math.min(v, FT_MAX) / FT_MAX) * 100;
   ftEl.band.style.top = y(w[1]) + '%';
   ftEl.band.style.height = y(w[0]) - y(w[1]) + '%';

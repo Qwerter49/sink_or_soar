@@ -1,6 +1,24 @@
 # Changelog
 
-Builds are numbered as they are shared. The build in play is shown on the main menu.
+The version or build in play is shown on the main menu. The live game has version numbers since v1.1.0 (build numbers ending in r before that); DEV has build numbers.
+
+## v1.1.0 (2026-12-31): live out of a van, fly the Swiss Alps, take an aerotow, and race the sunset
+
+DEV Builds 675 to 774 on top of Build 672.1r, at the owner's word. The first release with a version number. It holds DEV Build 774. Held back on DEV: Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 6ba604b.
+
+- Career mode, your day: you live in a van by the set-up area. The day begins in it, with the weather, work, shop, food and bed, and you walk out to fly. Your gliders come out of their bags and you set them up.
+- Career mode, the start: the great flying day hands you the glider, then five training hill lessons with a card for your own controls. With a rating you can skip to the mountain, or start soaring rated: 25 flights behind you, a used Falcon and the gear to soar. Dusty talks on small cards while you fly, and your first Falcon is free.
+- Career mode, new things to do: sponsors, side jobs, 29 places to discover at Lookout and photos that pay, new weather to learn over your first 20 flights, used gliders and gear at the office, and payment plans.
+- Career mode, new places: Henson's Gap after 20 flights, and a trip to the Swiss Alps that ends in the Jungfrau Cup. A pilot who knows the site draws it for you on a chalk board.
+- The Tour: competitions are now a season against six rivals who talk, bet and remember.
+- Aerotow at Lookout: a Dragonfly tows you up from the landing field, in free flight and, from your fifth career flight, with Jordan.
+- The Swiss Alps in Custom flight: four launches (the Niederhorn, Mürren, the Schilthorn, Männlichen) on the real ground, with cross-country tasks. Map: ©swisstopo.
+- Golden Hour, on its own tab of the main menu: race the sunset along the mountain on seven courses.
+- New gliders: the Moyes Malibu 2 and the Wills Wing T3. New harnesses: the Woody Valley Libero and Tenax 4.
+- Other pilots set up on the grass, talk to you, and walk along the road to line up for the ramp.
+- Flying: push out and the wings level by themselves; a controller rolls much more gradually; the pilot moves better coming upright, in the flare and on the monkey bar.
+- Lookout's cliffs follow laser measurements of the real ones. On Max: sharper ground, clearer air, trees much farther out.
+- LINK A DEVICE, under More: one career on your phone and your computer. Linking keeps the career that is further along. Your pilot name is asked at the first start, and your flights are recorded under it.
 
 ## Build 672.1r (2026-12-30): no more freeze on BUILDING WORLD after an update
 

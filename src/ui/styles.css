@@ -752,6 +752,20 @@
 body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
   visibility: hidden;
 }
+/* LEVEL: under one another like a table, as many to a line as fit. */
+.gfxLevel {
+  grid-template-columns: 104px 1fr;
+}
+#quality {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+/* A level that would reload the page, in a paused flight. */
+#quality .opt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .gfxRows {
   display: grid;
   gap: 8px 22px;
@@ -885,6 +899,40 @@ body.watching #hud > *:not(#gateBar):not(#speedBar):not(#watchBox):not(#flash) {
 body.watching #gateC {
   display: none;
 }
+/* The next task point on your first flight off a Swiss launch (ui/alps-guide.js): under the bars at the top, out of the view, and it takes no
+   clicks */
+#guideLine {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(440px, 62vw);
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(10, 18, 28, 0.55);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+#guideLine b {
+  display: block;
+  font:
+    700 15px 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #ffc53d;
+}
+#guideLine span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#guideLine[hidden] {
+  display: none;
+}
+
 /* Hidden dev screen: dev items show only with body.dev */
 body:not(.dev) .devOnly {
   display: none !important;
@@ -1278,6 +1326,19 @@ body.atSetup #gateBar {
   opacity: 1;
   box-shadow: none;
 }
+/* Over the button for the next step of setting up your glider (src/ui/setup-stages.js) */
+#setup #btnStageSkip {
+  position: fixed; /* (under the pause button) */
+  right: calc(12px + var(--sar));
+  top: calc(70px + var(--sat));
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+  pointer-events: auto;
+}
+#setup #btnStageSkip[hidden] {
+  display: none;
+}
 @media (max-width: 620px) and (min-height: 441px) {
   /* A phone held upright: beside the joystick, and it moves with it, so it never covers career mode's panel */
   #boxAct {
@@ -1547,6 +1608,27 @@ body.noVario #vario {
     width: 100%;
   }
 }
+.ccTable {
+  width: 100%;
+  max-width: 440px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.ccTable td {
+  padding: 2px 8px;
+}
+.ccTable td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ccTable .you td {
+  font-weight: 700;
+  background: rgba(255, 210, 74, 0.28);
+}
+.ccTable .rival td:nth-child(2)::after {
+  content: ' (your rival)';
+  opacity: 0.75;
+}
 .ccGrid {
   display: flex;
   flex-wrap: wrap;
@@ -1763,6 +1845,7 @@ body.noVario #vario {
   background: none;
   box-shadow: none;
 }
+#showCard b,
 #showTalk b {
   display: block;
   margin-bottom: 4px;
@@ -1788,6 +1871,18 @@ body.noVario #vario {
     grid-row: 1 / 3;
   }
 }
+/* The last card with its question about a rating: where there is room across, the two answers side by side, so that the card stays low */
+@media (min-width: 640px) {
+  #showCard:has(#btnShowRated:not([hidden])) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+    width: min(680px, calc(100vw - 32px));
+    text-align: center;
+  }
+  #showCard:has(#btnShowRated:not([hidden])) :is(p, #btnShowSoaring, #btnShowAgain) {
+    grid-column: 1 / -1;
+  }
+}
 #showNight {
   position: absolute;
   inset: 0;
@@ -1797,6 +1892,171 @@ body.noVario #vario {
 #show.asleep #showNight {
   opacity: 1;
   transition: opacity 1.3s ease;
+}
+/* Dusty's small card while you fly (src/ui/flight-talk.js), and the names over the legs of the landing pattern (src/ui/approach-marks.js) */
+#flightTip {
+  position: absolute;
+  left: 50%;
+  top: calc(40px + var(--sat)); /* (under the line that says what the flight is) */
+  z-index: 3;
+  width: min(380px, calc(100vw - 32px));
+  padding: 8px 14px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  font-size: 14px;
+  line-height: 1.3;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#flightTip[hidden],
+#flightTip ol[hidden],
+#legTags span[hidden] {
+  display: none;
+}
+#flightTip p {
+  margin: 0;
+}
+#flightTip b {
+  color: var(--rust);
+  letter-spacing: 0.06em;
+}
+#flightTip ol {
+  display: flex;
+  gap: 16px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: var(--j-soft);
+  font-size: 12px;
+  list-style: none;
+}
+#flightTip li.now {
+  color: var(--rust);
+  font-weight: 700;
+}
+#legTags span {
+  position: fixed;
+  left: -50px;
+  top: -10px;
+  width: 100px;
+  color: #fff;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  opacity: 0.85;
+  pointer-events: none;
+}
+/* (a narrow screen: under the speed and the vario) */
+@media (max-width: 700px) {
+  #flightTip {
+    top: calc(96px + var(--sat));
+    font-size: 13px;
+  }
+}
+/* (a phone held sideways: smaller) */
+@media (max-height: 480px) {
+  #flightTip {
+    top: calc(8px + var(--sat));
+    width: 320px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+/* The dream that you fly (src/scenes/dream-flight.js): SKIP in the corner and a small card with the tricks. No score, no other buttons */
+#dream {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#dream[hidden] {
+  display: none;
+}
+#btnDreamSkip {
+  position: absolute;
+  top: calc(10px + var(--sat));
+  right: calc(12px + var(--sar));
+  padding: 8px 18px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+#dreamCard {
+  position: absolute;
+  left: 50%;
+  top: calc(10px + var(--sat));
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px 16px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  font-size: 14px;
+  line-height: 1.35;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%);
+  animation: showCard 0.9s ease both;
+}
+#dreamCard p {
+  margin: 0;
+}
+#dreamCard b {
+  display: block;
+  color: var(--rust);
+  letter-spacing: 0.06em;
+}
+#dreamCard.brief p:first-child {
+  display: none;
+}
+#dreamList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+#dreamList li::before {
+  content: '\2610  ';
+}
+#dreamList li.next {
+  font-weight: 700;
+}
+#dreamList li.done {
+  color: var(--rust);
+}
+#dreamList li.done::before {
+  content: '\2611  ';
+}
+#dreamBar {
+  color: var(--j-soft);
+  font-size: 12px;
+}
+body.dream :is(#pScore, #gateBar, #speedBar, #btnMonkey) {
+  display: none !important;
+}
+/* (a narrow screen: under the speed and the vario, and clear of SKIP) */
+@media (max-width: 700px) {
+  #dreamCard {
+    top: calc(96px + var(--sat));
+    font-size: 13px;
+  }
+}
+/* (a phone held sideways: smaller) */
+@media (max-height: 480px) {
+  #dreamCard {
+    width: 300px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  #dreamBar {
+    display: none;
+  }
 }
 /* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {
@@ -1975,6 +2235,19 @@ body.bar2.coarse #h2R {
   margin: 0;
   flex: 1;
 }
+/* (a line of a rival on a page of the Tour: src/ui/tour-ui.js) */
+#careerCard .rivalSays {
+  margin: 10px 0;
+  cursor: auto;
+  column-span: none; /* (spanning the pages, it was cut off behind the buttons where it didn't fit, instead of going on the next one) */
+}
+#careerCard .rivalSays .talkFace {
+  width: 72px;
+}
+#careerCard .rivalSays small {
+  display: block;
+  opacity: 0.75;
+}
 .talkRest {
   visibility: hidden;
 }
@@ -2076,4 +2349,692 @@ body.bar2.coarse #h2R {
     max-width: 100%;
     align-self: center;
   }
+}
+
+/* The chalk talk (src/ui/chalk-talk.js): a slate with a wooden frame, drawn on in chalk. What a page adds draws itself */
+#careerCard .chalk {
+  box-sizing: border-box;
+  margin-top: 8px;
+  background: #2c4438;
+  border: 5px solid #7a5636;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 700;
+}
+.chalk path {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chalk path.ground {
+  stroke: #e9e5d4;
+  stroke-width: 0.6;
+  opacity: 0.24;
+}
+.chalk path.rim {
+  stroke: #e3d8b8;
+  stroke-width: 1.1;
+}
+.chalk path.bold {
+  stroke-width: 3;
+}
+.chalk path.thin {
+  stroke-width: 1;
+  opacity: 0.75;
+}
+.chalk path.band {
+  stroke-width: 11;
+  opacity: 0.4;
+}
+.chalk path.dashed {
+  stroke-dasharray: 6 5;
+}
+.chalk path.white {
+  stroke: #f1ecda;
+}
+.chalk path.yellow {
+  stroke: #f3d36a;
+}
+.chalk path.red {
+  stroke: #ee8a70;
+}
+.chalk path.blue {
+  stroke: #a3d2f0;
+}
+.chalk path.green {
+  stroke: #b4dc92;
+}
+.chalk text {
+  stroke: #2c4438;
+  stroke-width: 3;
+  paint-order: stroke;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.chalk text.white {
+  fill: #f1ecda;
+}
+.chalk text.yellow {
+  fill: #f3d36a;
+}
+.chalk text.red {
+  fill: #ee8a70;
+}
+.chalk text.blue {
+  fill: #a3d2f0;
+}
+.chalk text.green {
+  fill: #b4dc92;
+}
+.chalk text.big {
+  font-size: 12px;
+}
+.chalk text.name {
+  fill: #e4e0cc;
+  font-size: 8.5px;
+}
+.chalk .new {
+  animation: chalkOn 0.9s ease-in both;
+}
+@keyframes chalkOn {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* (a wide screen: the board on the left, as large as the card, the guru and the buttons on the right) */
+@media (orientation: landscape) and (min-width: 600px) {
+  html #careerCard.jTalk > .card.card:has(.chalk) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'board tag'
+      'board title'
+      'board body'
+      'board buttons';
+    column-gap: 22px;
+    row-gap: 8px;
+    height: min(560px, 100% - 30px);
+  }
+  #careerCard .card:has(.chalk)::after,
+  #careerCard .card:has(.chalk) #ccGoal {
+    display: none;
+  }
+  html #careerCard.jTalk .card:has(.chalk) #ccBody.jLeaf.jLeaf {
+    display: contents;
+  }
+  #careerCard .card:has(.chalk) .talk {
+    grid-area: body;
+    min-height: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: auto;
+  }
+  #careerCard .card:has(.chalk) .talk .talkFace {
+    width: 72px;
+  }
+  #careerCard .card:has(.chalk) .talk .lede {
+    flex: none;
+  }
+  #careerCard .talk + .chalk.ccMap {
+    grid-area: board;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    margin: 0;
+  }
+}
+#btnChalk {
+  margin: 10px 0 0 8px;
+  padding: 7px 11px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+/* Career mode's sales at the set-up area (src/ui/setup-shop.js): a poster off the wall, its front and its back side by side, or the note on a piece of
+   gear. --fit shrinks it to the screen: nothing here scrolls. */
+#saleCard {
+  --fit: 1;
+  position: fixed;
+  left: 50%;
+  top: calc(50% - 26px);
+  transform: translate(-50%, -50%) scale(var(--fit));
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  z-index: 6;
+  pointer-events: auto;
+  color: #2b2620;
+  text-align: center;
+}
+#saleCard[hidden] {
+  display: none;
+}
+#saleCard.gear {
+  left: auto;
+  right: 12px;
+  top: 12px;
+  transform: scale(var(--fit));
+  transform-origin: top right;
+}
+.salePaper {
+  width: 320px;
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  background: #efe6cf;
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  line-height: 1.3;
+}
+#saleCard.poster .salePaper {
+  animation: saleFlip 0.35s ease-out both;
+}
+#saleCard.poster .saleBack {
+  animation-delay: 0.15s;
+}
+@keyframes saleFlip {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+.salePaper h2,
+.salePaper h3,
+.salePaper h4,
+.salePaper p {
+  margin: 0;
+}
+.salePaper h2 {
+  font:
+    900 40px/1.1 Impact,
+    'Arial Black',
+    sans-serif;
+}
+.salePaper h3 {
+  margin: 8px 0 2px;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.salePaper h4 {
+  margin: 8px 0 2px;
+  color: #a63d2a;
+  font:
+    900 17px Impact,
+    'Arial Black',
+    sans-serif;
+  text-align: left;
+}
+.salePaper img,
+.salePaper > i {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 45%;
+  border: 6px solid #fff;
+  box-sizing: border-box;
+  background: #cfd8dc;
+}
+.saleFront img,
+.saleFront > i {
+  margin-top: 8px;
+  aspect-ratio: 4 / 3;
+}
+.salePrice {
+  color: #a63d2a;
+  font:
+    900 54px/1.15 Impact,
+    'Arial Black',
+    sans-serif;
+}
+.saleBack .salePrice {
+  font-size: 30px;
+}
+.saleRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px solid #cbbd9b;
+  text-align: left;
+}
+.saleRow.yes b {
+  color: #2f6b3f;
+}
+.saleRow.no b {
+  color: #8a8272;
+}
+.saleWhy {
+  margin: 6px 0 0 !important;
+  font-size: 12px;
+}
+.saleBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.saleBtns button {
+  flex: 1;
+  min-height: 42px;
+  border: 2px solid #2b2620;
+  border-radius: 6px;
+  background: none;
+  color: #2b2620;
+  font:
+    700 15px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.saleBtns .saleBuy {
+  border-color: #2f6b3f;
+  background: #2f6b3f;
+  color: #fff;
+}
+.saleBtns .saleBuy:disabled {
+  border-color: #8a8272;
+  background: #8a8272;
+  cursor: default;
+}
+.saleBtns .salePlan {
+  border-color: #2f6b3f;
+  color: #2f6b3f;
+}
+.saleBtns .saleWhy,
+.saleBtns .saleOwn {
+  order: 3;
+  width: 100%;
+}
+.saleOwn {
+  color: #2f6b3f;
+  font-weight: 700;
+}
+@media (orientation: portrait) {
+  #saleCard.poster {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .saleFront h2,
+  .saleFront > p:not(.salePrice) {
+    display: none;
+  }
+  .saleFront img,
+  .saleFront > i {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* The flight in to Switzerland (src/scenes/alps-arrival.js): dark bars, the name of the peak in the picture, SKIP */
+#arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#arrival[hidden] {
+  display: none;
+}
+#arrivalBars {
+  position: absolute;
+  inset: 0;
+  border: solid #000;
+  border-width: 7vh 0;
+}
+#arrivalDark {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+#arrivalName {
+  position: absolute;
+  left: calc(5vw + var(--sal));
+  bottom: 12vh;
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(8, 16, 40, 0.7);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+}
+#arrivalName.on {
+  opacity: 1;
+  transform: none;
+}
+#arrivalName b {
+  display: block;
+  font:
+    700 min(13vw, 84px) / 1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+#arrivalName span {
+  font:
+    500 min(4.6vw, 22px) / 1.4 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+#btnArrivalSkip {
+  position: absolute;
+  z-index: 1;
+  right: calc(14px + var(--sar));
+  bottom: calc(10px + var(--sab));
+  padding: 8px 14px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+/* The trip to the Alps in career mode (src/ui/career-alps-ui.js): Lena's postcard, the boarding card, the table of the Jungfrau Cup */
+#careerCard .postcard {
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1.5deg);
+  object-fit: cover;
+}
+.boarding {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 6px 0 12px;
+  padding: 12px 8px;
+  border: 2px dashed currentColor;
+  border-radius: 10px;
+}
+.boarding p {
+  display: grid;
+  margin: 0;
+  text-align: center;
+}
+.boarding b {
+  font-size: 40px;
+  line-height: 1;
+}
+.boarding i {
+  font-size: 34px;
+  font-style: normal;
+}
+#careerCard .cupTable {
+  width: 100%;
+}
+#careerCard .cupTable .you td {
+  font-weight: 700;
+  background: rgba(192, 80, 44, 0.16);
+}
+/* The van (src/ui/van-home.js): a small card with the day, a tag on each thing you can use, and a line at the bottom with the way out. The view is dragged between them. */
+#simulator #van.overlay {
+  z-index: 3;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  --van: clamp(15px, 0.35vw + 1.05vh, 30px);
+}
+#simulator #van.overlay[hidden],
+#van [hidden] {
+  display: none;
+}
+#van button {
+  pointer-events: auto;
+}
+#vanHud,
+#vanFoot {
+  position: absolute;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+#vanHud {
+  left: calc(14px + var(--sal));
+  top: calc(14px + var(--sat));
+  width: calc(var(--van) * 14.5);
+  padding: 7px 14px 10px;
+}
+#vanHud b {
+  display: block;
+  font: 700 calc(var(--van) * 1.8) / 1 var(--f-hand);
+}
+#vanHud span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: calc(var(--van) * 0.88);
+}
+#vanHud i {
+  font-style: normal;
+}
+#vanHud .ccBar {
+  margin: 4px 0 0;
+  background: rgba(43, 40, 31, 0.2);
+}
+#vanHud .ccBar i {
+  background: var(--olive);
+}
+#vanFoot {
+  left: 50%;
+  bottom: calc(14px + var(--sab));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  box-sizing: border-box;
+  padding: 8px 10px 8px 18px;
+}
+#vanFoot p {
+  margin: 0;
+  font-size: calc(var(--van) * 0.95);
+  line-height: 1.3;
+}
+#vanFoot .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 18px;
+  font: 700 calc(var(--van) * 1.45) / 1 var(--f-hand);
+  letter-spacing: 0;
+  color: #f7efd8;
+  background: var(--rust);
+  border: 0;
+  border-radius: 12px 5px 12px 6px;
+  box-shadow: none;
+}
+.vanTag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.vanTag span {
+  position: relative;
+  display: block;
+  padding: 4px 11px 3px 21px;
+  white-space: nowrap;
+  color: var(--j-ink);
+  font: 700 calc(var(--van) * 1.25) / 1.15 var(--f-hand);
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 4px 9px rgba(0, 0, 0, 0.45);
+}
+.vanTag span::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2a2216;
+}
+.vanTag i {
+  font-style: normal;
+}
+.vanTag u {
+  display: none;
+  text-decoration: none;
+}
+.vanTag:is(:hover, :focus-visible, .padFocus) span {
+  background: #fff8e2;
+  border-color: var(--rust);
+}
+.vanTag.main span {
+  color: #f7efd8;
+  background: var(--rust);
+  border-color: #4c130c;
+}
+.vanTag.dot span {
+  border-color: var(--rust);
+}
+.vanTag.dot span::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--rust);
+}
+/* Upright: short names on the things themselves, and the line at the bottom without its button (the door is there to tap) */
+@media (max-aspect-ratio: 1/1) {
+  .vanTag i {
+    display: none;
+  }
+  .vanTag u {
+    display: block;
+  }
+  .vanTag {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .vanTag span {
+    padding: 6px 9px 5px 18px;
+    font-size: clamp(18px, 4.9vw, 28px);
+  }
+  .vanTag span::before {
+    left: 7px;
+  }
+  #vanFoot {
+    padding: 9px 16px;
+    pointer-events: none;
+  }
+  #vanFoot p {
+    font-size: 14px;
+    text-align: center;
+  }
+  #btnVanOut {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #van {
+    --van: 13px;
+  }
+  #vanHud {
+    padding: 5px 12px 7px;
+  }
+  #vanFoot {
+    bottom: calc(6px + var(--sab));
+    padding: 4px 5px 4px 14px;
+  }
+}
+/* When to fly, over the report. The two fit on one page of the notebook on a phone too, held either way. */
+.wxWhen {
+  margin-bottom: 8px;
+  padding: 7px 12px 5px;
+  border: 3px solid var(--rust);
+}
+.wxWhen b {
+  display: block;
+  font: 700 27px/1.05 var(--f-hand);
+}
+.wxWhen small {
+  font-size: 14px;
+}
+.wxTable td {
+  white-space: nowrap;
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  #careerCard .wxTable {
+    font-size: min(12px, 2.95vw);
+  }
+  .wxTable :is(td, th) {
+    padding-right: 2px;
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  #careerCard .wxTable {
+    font-size: 11.5px;
+    line-height: 1.1;
+  }
+  .wxTable td {
+    padding-block: 0.5px;
+  }
+  .wxTable th {
+    padding-bottom: 1px;
+    line-height: 1;
+  }
+  .wxWhen {
+    margin-bottom: 3px;
+    padding: 2px 8px 1px;
+    border-width: 2px;
+  }
+  .wxWhen b {
+    font-size: 18px;
+  }
+  .wxWhen small {
+    font-size: 11px;
+  }
+}
+
+/* Eyes closing on the dream (src/scenes/dream-flight.js): two lids with soft edges that meet in the middle */
+#eyelids {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+#eyelids[hidden] {
+  display: none;
+}
+#eyelids div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 66%;
+}
+#eyelids div:first-child {
+  top: 0;
+  background: linear-gradient(#000 78%, transparent);
+  transform: translateY(-100%);
+}
+#eyelids div:last-child {
+  bottom: 0;
+  background: linear-gradient(transparent, #000 22%);
+  transform: translateY(100%);
+}
+#eyelids.opening div {
+  transition: transform 0.7s ease-in-out;
 }

@@ -20,7 +20,7 @@
 // when the last one counted, on clock; vStall: the stall speed at this load; mom: extra entry speed, 0..1.
 // entryV: speed going into this climb (m/s), arc: how far the bank can open (0..1), rollRate: bank rate (rad/s).
 const WO = { vStall: 7, on: false, t: 0, gam: 0, n: 1, calm: 0, chain: 0, lastT: -99, clock: 0 }; // (the rest are set as one starts)
-const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0 }; // most g the pilot can pull with the bar
+const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0, t3: 3.0 }; // most g the pilot can pull with the bar
 // Speed needed to start one, m/s. GL.woEasy (the Sport 3): less speed, less bank and less push.
 const woVEntry = () => (GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
 // On the keys a wingover needs a deliberate entry, clearly more speed (dive for it first) and a firmer push out, so a pushed-out thermal
@@ -36,7 +36,7 @@ const WO_PUSH = 0.3,
   WO_PUSH_KB = 0.55; // how far the bar must be pushed out to start one (touch / tilt: 0.1 less)
 // The manoeuvre runs this much faster than the raw point-mass rates: about 3.5 s per linked wingover on the Sport 3 and Falcon.
 // Speed and height still come from step().
-const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2 };
+const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2, t3: 1.2 };
 const WO_DOWN = -80 * DEG,
   WO_UP = 62 * DEG;
 const WO_FAST = 1.12, // the whole manoeuvre's speed, on top of WO_TS
@@ -218,9 +218,9 @@ function wingover(dt, r, p, bank, gam) {
   const peak = U.smooth(vs * 2.3, vs * 1.7, v) * U.smooth(-5 * DEG, 20 * DEG, WO.gam);
   const dt1 = dt;
   // Ease off the accelerated clock as the wing rolls past vertical, even on a fast entry.
-  const kT = (WO_TS[GL.key] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * WO.mom)) * (1 + 0.2 * WO.mom) * WO_FAST * (1 - 0.4 * over);
+  const kT = (WO_TS[likeOf(GL.key)] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * WO.mom)) * (1 + 0.2 * WO.mom) * WO_FAST * (1 - 0.4 * over);
   dt *= kT;
-  const nMax = Math.min(GL.woN || WO_N[GL.key] || 2.8, 0.93 * (v / vs) ** 2),
+  const nMax = Math.min(GL.woN || WO_N[likeOf(GL.key)] || 2.8, 0.93 * (v / vs) ** 2),
     nNeu = Math.min((v / vt) ** 2, nMax);
   const light = U.smooth(vs * 1.45, vs * 2.25, v); // near the top the bar goes light: the slow wing can't be loaded up
   let nCmd = p > 0 ? nNeu * (1 - 0.85 * Math.min(p, 1)) : lerp(nNeu, nMax, U.smooth(0, 1, push) * light);
@@ -238,7 +238,7 @@ function wingover(dt, r, p, bank, gam) {
   nCmd = lerp(nCmd, clamp(1 - WO.gam * 2, 0.4, 2.3), settle);
   nCmd = lerp(nCmd, WO_CREST_N, power * U.smooth(WO_CARVE[0], WO_CARVE[1], Math.abs(WO.phi))); // unload through the crest so the nose can arc into the dive
   WO.n = Math.min(WO.n + (nCmd - WO.n) * (1 - Math.exp(-dt * 4)), nMax); // (never more than the wing can hold at this speed)
-  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[GL.key] || 1); // the stall speed at this load (step() checks it)
+  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[likeOf(GL.key)] || 1); // the stall speed at this load (step() checks it)
   woBank(dt1, kT, r, push, power, over);
   // Rolling against the bank without pushing out to link, or pulling in on the climb, damps the swing.
   const counter = r * WO.phi < 0 ? U.smooth(0.1, 0.4, Math.abs(r)) : 0;
@@ -295,7 +295,7 @@ function wingover(dt, r, p, bank, gam) {
   }
   // it ends once the wing is back near level flight and the bar is let off (or near the stall the normal wing takes over)
   WO.calm = Math.abs(WO.phi) < (30 + 12 * resist) * DEG && Math.abs(WO.gam) < (18 + 8 * resist) * DEG && push < 0.3 ? WO.calm + dt1 : 0;
-  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[GL.key] || 1) && Math.abs(WO.phi) < 45 * DEG)) {
+  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[likeOf(GL.key)] || 1) && Math.abs(WO.phi) < 45 * DEG)) {
     WO.on = false; // (hung up slow with the wings level, it falls out of the sky like any stall)
     if (woSteep()) {
       // the speed left from the dive bleeds off gently, as after any dive that is let go (commandedSpeed, sim/flight.js): no jerk up

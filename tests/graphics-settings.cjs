@@ -74,18 +74,20 @@ const PARTS = {
     );
     check('SETTINGS names them', P.text('#gfxMix') === 'HIGH with your changes: tree distance.', P.text('#gfxMix'));
     await P.click('SETTINGS');
-    await P.click('High');
-    check('picking the level again puts them back', P.run(`${O}.byHand().length`) === 0 && !P.shows('#gfxMix'));
+    await P.click('#btnGfxMenu');
+    await P.click('[data-q=high]');
+    check('picking the level again puts them back', P.run(`${O}.byHand().length`) === 0 && P.run("$('gfxMix').hidden"));
     const size = () => P.run('sun.shadow.mapSize.x');
     check('High has shadows of 2048', size() === 2048, size());
     P.run(`${O}.set('shadows', 'high')`);
     check('by hand: 4096', size() === 4096, size());
     P.run('setQuality("low")');
     check('they stay when only the level moves', size() === 4096 && P.run(`${O}.get('trees')`) === 'normal', size());
-    await P.click('High');
+    await P.click('[data-q=high]');
     check('until a level is picked', size() === 2048, size());
     P.run(`${O}.set('aa', false)`);
     check('no reload is asked for before the first flight', !P.run(`${O}.needsReload()`));
+    await P.click('#btnGfxBack');
     await P.click('#btnStepBack');
     check('launches', await launched(P), P.errors);
     P.run(`${O}.set('aa', true)`);
@@ -96,6 +98,15 @@ const PARTS = {
       P.shows('#btnGfxReload') && /ends this flight/.test(P.text('#gfxNote')),
       P.text('#gfxNote')
     );
+    const greyed = () => P.run("[...$('quality').querySelectorAll('button')].filter(b => b.disabled).map(b => b.dataset.q).join()");
+    check('in a flight the levels that reload are greyed out', greyed() === 'fx,phone', greyed());
+    await P.click('[data-q=low]');
+    check(
+      'another level is picked without ending the flight',
+      P.run('SW.gfx.level() + " " + state') === 'low paused',
+      P.run('SW.gfx.level() + " " + state')
+    );
+    await P.click('[data-q=high]');
     // the shadows off: no picture of them, and every place is outside it
     P.run(`${O}.set('shadows', 'off')`);
     const shade = P.run('new THREE.Vector4(S.pos.x, S.pos.y, S.pos.z, 1).applyMatrix4(sun.shadow.matrix).x');
@@ -135,7 +146,7 @@ const PARTS = {
   /* One flight for each limit and screen: launch, prone, turns, pulling in and pushing out, with the same chance numbers. What is drawn takes
      its chance numbers from another list, since fewer pictures would take fewer of them. */
   async flight(limit, screen) {
-    const H = require('./harness.cjs')();
+    const H = require('./harness.cjs')(undefined, 1, true); // (own ids: a new object in the world draws no other sky)
     const log = H.run(`(() => {
       SW.gfxOptions.set('fps', ${limit}); store.set('mode', 'free'); mode = 'free'; stillMenu.rest = () => false;
       applyGlider('sport'); resetRun(); state = 'ready'; result.hidden = true;

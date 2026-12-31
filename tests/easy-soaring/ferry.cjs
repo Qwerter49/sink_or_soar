@@ -23,17 +23,18 @@ module.exports = (H, check) => {
     readInput = readOwn;
     const o = { wing: GL.key, upright: f.upright, first: -1, roof: Infinity, speeds: [], jump: 0, low: Infinity };
     let pace = 1, last = 1;
-    seconds(60, t => {
+    seconds(110, t => {
       if (!f.upright && S.upright && t > 1) goProne();
       if (stage === 'daily') gamePace = 1.75;
       if (SW.ferry.on()) {
-        if (o.first < 0) o.first = t;
+        if (o.first < 0) o.first = S.airT;
         press('ArrowLeft', 'ArrowDown');
         SW.setSimSpeed(10);
         SW.autopilot.tapped();
       }
       const now = SW.autopilot.pace(), d = Math.hypot(S.pos.x - house.x, S.pos.z - house.z);
       o.roof = Math.min(o.roof, d);
+      o.kind = SW.ferry.kind();
       o.jump = Math.max(o.jump, Math.abs(Math.log(now / pace)));
       pace = now;
       if (S.airT > 5) o.low = Math.min(o.low, S.prox);
@@ -45,7 +46,7 @@ module.exports = (H, check) => {
     });
     const down = SW.ferry.approach(), dx = S.pos.x - lz.x, dz = S.pos.z - lz.z;
     Object.assign(o, {
-      state, simSpeed, along: dx * down.x + dz * down.z, offset: dz * lz.hx - dx * lz.hz,
+      state, simSpeed, along: dx * down.x + dz * down.z, offset: dz * lz.hx - dx * lz.hz, over: SW.ferry.field(S.pos.x, S.pos.z),
       agl: S.agl / 0.3048, dir: S.vdir.x * down.x + S.vdir.z * down.z, bank: bankNow(), released: SW.ferry.released()
     });
     press('ArrowRight');
@@ -70,14 +71,22 @@ module.exports = (H, check) => {
       continue;
     }
     const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
-      speeds = r.speeds.map(s => s.to).join();
+      speeds = r.speeds.map(s => s.to).join(),
+      roof = r.kind === 'roof',
+      round = '20,5,1';
     check(
-      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === '20,5,2,1' && r.jump < 0.16,
-      `${name} smooth 20×, 5×, 2×, 1× to the farmhouse (${speeds}, largest step ${r.jump.toFixed(2)})`
+      r.first > 4.9 && r.first < 8 && speeds === round && r.jump < 0.16,
+      `${name} smooth ${round.split(',').join('×, ')}× ${roof ? 'to the farmhouse' : 'round the pattern'} (${speeds}, largest step ${r.jump.toFixed(2)})`
     );
     check(
-      r.state === 'flying' && r.low > 5 && r.released && r.simSpeed === 1 && r.manual && r.roof < 90 && r.agl > 250 && Math.abs(r.bank) < 8,
-      `${name} handed over by the farmhouse (${r.roof.toFixed(0)} m from it) at ${r.agl.toFixed(0)} ft, level, with full control`
+      r.state === 'flying' &&
+        r.low > 5 &&
+        r.released &&
+        r.simSpeed === 1 &&
+        r.manual &&
+        Math.abs(r.bank) < 8 &&
+        (roof ? r.roof < 90 && r.agl > 250 : r.agl > 40 && r.agl < 110 && r.dir < -0.95 && Math.abs(r.offset) < 20),
+      `${name} handed over ${roof ? `by the farmhouse (${r.roof.toFixed(0)} m from it)` : `on final (${r.offset.toFixed(0)} m off the line)`} at ${r.agl.toFixed(0)} ft, level, with full control`
     );
   }
 };

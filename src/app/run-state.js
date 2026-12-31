@@ -17,6 +17,7 @@ let landed = false,
   crashCause = '',
   atSetup = false; // standing at the set-up area of a Full day (src/ui/setup-area.js), also while a menu lies over it
 const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
+if (SW.race.on) SW.worlds.lookout.race = SW.race.CARD; // (on the menu's card of the site too, before its map is loaded)
 const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',
@@ -26,7 +27,7 @@ const onTask = () => (xcMode() && !!SW.xc.task) || SW.wingman.task();
 // A mode this world can fly (cross-country needs the world's task; a site can name the only ones it has: `only` in the world's file)
 const menuSite = () => SW.worlds[SW.menuWorld || worldKey] || {};
 const modeOK = m =>
-  (!menuSite().only || menuSite().only.includes(m)) &&
+  (!menuSite().only || menuSite().only.includes(m) || (['comp', 'comps'].includes(m) && SW.tour.event())) &&
   (m !== 'race' || !!menuSite().race) &&
   (m !== 'xc' || !!SW.xc.task) &&
   (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&
@@ -94,6 +95,7 @@ function resetPilot() {
   S.pose = 0;
   S.rolling = null; // on the wheels, and how flat the ground has pushed the pilot (src/sim/hill-flight.js)
   S.dragK = S.flPk = 0;
+  wearGear(); // your harness (in career mode the Tenax only once it is bought)
   SW.apron.set(staysUpright() || SW.career.apron()); // the training hills' harness, and career mode's until you own a pod (src/render/lesson-gear.js)
   S.stalled = false;
   S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
@@ -144,6 +146,7 @@ function pickedWind() {
   return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : wind.level);
 }
 function resetRun() {
+  if (SW.flightLog) SW.flightLog.left(); // (before the clock and the tallies are cleared: services/flight-log.js)
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
@@ -155,14 +158,16 @@ function resetRun() {
           ? SW.comp.wind()
           : SW.fullDay.picked()
             ? SW.fullDay.windLevel()
-            : SW.career.school()
-              ? 0
-              : placeholder
-                ? placeholder.wind
-                : pickedWind();
+            : SW.race.on && racing()
+              ? SW.race.WIND
+              : SW.career.school()
+                ? 0
+                : placeholder
+                  ? placeholder.wind
+                  : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
-    if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;
+    if (SW.lessons.on() || (SW.race.on && racing())) wind.dayCross = wind.dayOff = 0;
   }
   if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
@@ -189,6 +194,7 @@ function resetRun() {
   document.body.classList.remove('watching');
   startBeep = 0;
   landed = false;
+  SW.race.begin();
   gates().forEach(g => {
     g.state = 'todo';
     g.prevS = -1;

@@ -47,7 +47,7 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
   const style = doc.createElement('style');
   style.textContent = css; // so that hidden parts of the page count as hidden in screenText()
   doc.head.appendChild(style);
-  for (const [k, v] of Object.entries(saved)) win.localStorage.setItem('groundhorny.' + k, String(v));
+  for (const [k, v] of Object.entries({ callsign: 'Tester', ctrlSeen: 'touch,tilt,keys,pad,twin', ...saved })) win.localStorage.setItem('groundhorny.' + k, String(v)); // (no name, and the first start asks for one)
   for (const [k, v] of Object.entries(storage)) win.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); // raw keys
   addCanvas2D(win);
 
@@ -182,8 +182,12 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
     }
   };
   const run = code => vm.runInThisContext(code);
-  const draw = g.SW.gfx.render;
+  const drawWorld = g.SW.gfx.render,
+    { vanHome } = g.SW,
+    drawVan = vanHome ? vanHome.draw : () => {},
+    draw = () => (drawWorld(), drawVan()); // (as drawPicture in src/app/main-loop.js)
   g.SW.gfx.render = () => {}; // drawn on request only (shot)
+  if (vanHome) vanHome.draw = () => {};
   if (level) g.SW.gfx.setQuality(level);
   if (best) g.SW.ultra.fixed = true; // full resolution, however long a picture takes
 

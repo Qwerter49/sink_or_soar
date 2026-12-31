@@ -7,9 +7,10 @@
      test(f)  is it done? f: see sum(). Every task also wants a safe landing: down() and field() below
      upTo(f)  optional: how far along, in the air ("3 of 5 s"), for the HUD
      course   a sport or open class course to fly to goal (src/modes/comp.js SPORT, OPEN)    rx: only on the Litespeed
+     site     only there: 'lookout' or 'hensons'; none: on both mountains
    To add one: a line in SCHOOL or OPEN. A key is saved with the career: do not change it.
 
-   The tracker watches a flight at Lookout from take-off: step() each step in the air, trick() for each trick. sum() is what it saw.
+   The tracker watches a flight at Lookout or Henson's Gap from take-off: step() each step in the air, trick() for each trick. sum() is what it saw.
    Uses: util/util.js; once the game runs: sim/flight-state.js (S), input/input-state.js (clearOfLaunch), sim/free-score.js (FF, FF_PTS), modes/xc.js,
      modes/freestyle.js (fsAtLaunch), sim/scoring.js (HOT), sim/day.js, app/run-state.js, world/engine-world.js (E).
    Used by: modes/career.js, ui/career-ui.js, app/main-loop.js (step), sim/free-score.js (reset, trick), ui/hud.js (target). */
@@ -27,7 +28,7 @@
     GAZEBO_NEAR = 16, // m from a gazebo's middle, over the ground; it is 11 x 8 m...
     GAZEBO_HIGH = 14, // ...and 5 m high
     ABOVE = 30; // m over cloudbase that count as above it
-  const NEAR = { canyon: 500, covenant: 350, point: 350 }; // where to fly over, and how near its middle counts, m
+  const NEAR = { canyon: 500, covenant: 350, point: 350, hgSouth: 300, hgNorth: 350, hgDunlap: 450, hgFar: 500 }; // where to fly over, and how near its middle counts, m
 
   /* ---------- What a landing must be ---------- */
   const down = f => f.landed,
@@ -43,13 +44,67 @@
   const GUIDED = [
     task('guidedField', 'Find the field', 10, 10, 'Take over at the field and land safely in it.', field),
     task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
-    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100)
+    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100),
+    task(
+      'guidedSoft',
+      'Soft as butter',
+      5,
+      10,
+      'Flare all the way at the right moment: a perfect landing in the field.',
+      f => field(f) && f.perfect
+    ),
+    task('guidedClose', 'Closer in', 5, 10, 'Land on your feet within 150 ft of the target.', f => feet(f) && near(f, 150)),
+    task('guidedRings', 'By the rings', 5, 15, 'Land on your feet within 75 ft of the target.', f => feet(f) && near(f, 75))
+  ];
+  /* Side jobs: all of them count on every mountain flight, beside the flight's task, and pay once. Money only: no recognition, so they bring nothing
+     else forward. solo: not while the instructor flies you over. f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
+  const extra = (key, name, pay, text, test, more) => task(key, name, 0, pay, text, test, { extra: true, ...more });
+  const EXTRA = [
+    extra('xFeet3', 'Three in a row', 10, 'Land on your feet in the field three flights running.', f => f.streak >= 3),
+    extra('xFeet10', 'Ten in a row', 30, 'Land on your feet in the field ten flights running.', f => f.streak >= 10),
+    extra('xEarly', 'Early bird', 5, 'Launch before 8 AM and land in the field.', f => field(f) && f.hour !== null && f.hour < 8),
+    extra('xEvening', 'Evening glider', 5, 'Launch after 5 PM and land in the field.', f => field(f) && f.hour !== null && f.hour >= 17),
+    extra('xLog10', 'Ten in the logbook', 10, 'Make ten mountain flights, and land the tenth safely.', f => down(f) && f.logged >= 10),
+    extra('xHour1', 'An hour in the log', 15, 'One hour in the air, all your flights together.', f => down(f) && f.logAir >= 60 * MIN),
+    extra(
+      'xHour5',
+      'Five hours in the log',
+      40,
+      'Five hours in the air, all your flights together.',
+      f => down(f) && f.logAir >= 300 * MIN
+    ),
+    extra('xMin2', 'Stay up two minutes', 5, 'Two minutes in the air, then land safely.', f => down(f) && f.air >= 2 * MIN, {
+      solo: true
+    }),
+    extra('xTurn', 'First full circle', 5, 'One 360, either way, then land safely.', f => down(f) && f.left + f.right >= 1, {
+      solo: true
+    }),
+    extra('xTurns5', 'Five circles', 10, 'Five 360s in one flight, then land safely.', f => down(f) && f.left + f.right >= 5, {
+      solo: true
+    }),
+    extra(
+      'xMile',
+      'A mile out and back',
+      15,
+      'Get a mile from launch, then come back and land in the field.',
+      f => field(f) && f.far >= 1609,
+      {
+        solo: true
+      }
+    )
   ];
   // Keep the original keys for saved careers.
   const SCHOOL = [
     task('straight', 'First mountain landing', 5, 5, 'Stay upright and land in the field on your feet.', feet),
     task('bar', 'Prone on the Alpha', 5, 5, 'Go prone. Sit up for the flare and land in the field on your feet.', feet),
-    task('falcon', 'Get to know the Falcon', 5, 5, 'Stay upright. Let the Falcon slow down and land in the field on your feet.', feet),
+    task(
+      'falcon',
+      'Get to know the Falcon',
+      5,
+      5,
+      'Go prone. Let the Falcon slow down, sit up for the flare and land in the field on your feet.',
+      feet
+    ),
     task('turn360', 'Prone on the Falcon', 10, 10, 'Go prone. Sit up before landing and flare to land in the field on your feet.', feet),
     task(
       'both360',
@@ -158,14 +213,15 @@
     40,
     'Fly 5 miles south-west down the ridge to the training hills, and land safely there.',
     f => down(f) && f.hills,
-    { upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
+    { site: 'lookout', upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
   );
 
   const aero = { kind: 'aero' };
-  // Fly over a place in the world (`places` in world/worlds/lookout.js)
-  const over = (key, name, rec, pay, after, at) =>
+  // Fly over a place in the world (`places` in world/worlds/lookout.js, hensons.js)
+  const over = (key, name, rec, pay, after, at, site = 'lookout') =>
     task(key, name, rec, pay, `Fly over ${at}, and land safely.`, f => down(f) && !!f.seen[key], {
       after,
+      site,
       upTo: f => (f.seen[key] ? 'DONE, LAND SAFELY' : toGo(key))
     });
   // Proximity flying: so many seconds in one go close to the ground, a ridge, trees or a building. Each opens the next.
@@ -289,11 +345,11 @@
       'Loop it',
       60,
       90,
-      'One loop on the Litespeed: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
+      'One loop on the Litespeed or the T3: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
       f => down(f) && f.loops >= 1,
       { ...aero, after: 'link3', rx: true, upTo: f => ofN(f.loops, 1) }
     ),
-    task('roll', 'Barrel roll', 60, 100, 'One barrel roll on the Litespeed. Land safely.', f => down(f) && f.rolls >= 1, {
+    task('roll', 'Barrel roll', 60, 100, 'One barrel roll on the Litespeed or the T3. Land safely.', f => down(f) && f.rolls >= 1, {
       ...aero,
       after: 'loop',
       rx: true,
@@ -306,7 +362,7 @@
       30,
       `Dive past a gazebo at either end of the landing field, at ${SWOOP_MPH} mph or faster. Land safely.`,
       f => down(f) && f.gazebo,
-      aero
+      { ...aero, site: 'lookout' }
     ),
     task(
       'swoopLaunch',
@@ -320,31 +376,61 @@
     close(2, 15, 10),
     close(5, 20, 25, 'prox2'),
     close(10, 35, 50, 'prox5'),
-    close(20, 50, 100, 'prox10')
+    close(20, 50, 100, 'prox10'),
+
+    // Henson's Gap (its site guide: two strips, thermals off the foothills, the gap to the north that sinks as the wind picks up)
+    task(
+      'hgUpper',
+      'The upper strip',
+      20,
+      20,
+      'Land on your feet on the short strip along Davis Loop, by the big windsock.',
+      f => f.landed && f.feet && f.strip === 'upper',
+      { site: 'hensons' }
+    ),
+    task(
+      'hgLow',
+      'Low save',
+      35,
+      35,
+      'Get below 700 ft over the field, find lift over the foothills and climb 300 ft again. Land safely.',
+      f => down(f) && f.lowSave,
+      { site: 'hensons', after: 'thermal', upTo: f => (f.lowSave ? 'DONE, LAND SAFELY' : '') }
+    ),
+    over('hgSouth', 'The south brow', 40, 35, 'ridge', 'the south brow, 1.5 miles down the ridge', 'hensons'),
+    over('hgNorth', 'Across the gap', 50, 45, 'hgSouth', 'the north spur, on the far side of Henson Gap', 'hensons'),
+    over('hgDunlap', 'Over Dunlap', 60, 60, 'thousand', 'Dunlap, 3.5 miles out in the valley', 'hensons'),
+    over('hgFar', 'The other side', 85, 90, 'hgDunlap', 'the far rim of the Sequatchie Valley, 6 miles across', 'hensons')
   ];
+  const courseKey = (site, key) => (site === 'lookout' ? `course.${key}` : `course.${site}.${key}`);
   /* The courses, each opening the next: sport class after cloudbase, open class with the Litespeed. Their names come from the world's file, which on
      phones is only there once the world is. */
-  const course = (key, i, all, first, rec, rx) => ({
+  // (Henson's Gap has seven of each as well, with keys of their own in the save)
+  const course = (key, i, all, first, rec, rx, site = 'lookout') => ({
     pay: Math.min(100, rec + 5 * i),
-    key: `course.${key}`,
+    key: courseKey(site, key),
     get name() {
-      const w = SW.wingman.taskWords(key);
+      const w = SW.wingman.taskWords(key, site);
       return w ? `Course: ${w.name}` : 'Course';
     },
     get text() {
-      const w = SW.wingman.taskWords(key);
+      const w = SW.wingman.taskWords(key, site);
       return `Fly the ${rx ? 'open' : 'sport'} class course to goal${w ? `: ${w.sub}` : ''}. Land safely.`;
     },
     rec: Math.round(((rec + 5 * i) * 1.5) / 5) * 5,
     kind: 'xc',
     course: key,
+    site,
     rx,
-    after: i ? `course.${all[i - 1]}` : first,
+    after: i ? courseKey(site, all[i - 1]) : first,
     test: f => down(f) && f.course === key && f.goal
   });
-  const T7 = () => SW.COMP_TASKS.t7.lookout;
-  OPEN.push(...T7().sport.map((k, i, all) => course(k, i, all, 'base', 60, false)));
-  OPEN.push(...T7().open.map((k, i, all) => course(k, i, all, null, 80, true)));
+  const T7 = site => SW.COMP_TASKS.t7[site];
+  OPEN.push(...T7('lookout').sport.map((k, i, all) => course(k, i, all, 'base', 60, false)));
+  OPEN.push(...T7('lookout').open.map((k, i, all) => course(k, i, all, null, 80, true)));
+  // Less for each at Henson's: you know how by then
+  OPEN.push(...T7('hensons').sport.map((k, i, all) => course(k, i, all, 'base', 35, false, 'hensons')));
+  OPEN.push(...T7('hensons').open.map((k, i, all) => course(k, i, all, null, 50, true, 'hensons')));
 
   /* ---------- What a flight did ---------- */
   const T = {};
@@ -364,11 +450,17 @@
       prox: 0,
       above: false,
       gazebo: false,
-      swooped: false
+      swooped: false,
+      lowSave: false,
+      hour: null,
+      towed: null
     });
+    if (SW.careerAlps) SW.careerAlps.reset();
     Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
   reset();
+  const SAVE = { under: 700 * FT, climb: 300 * FT }, // a low save starts this near the height of the field and gets this much back
+    fieldY = () => (E.world && E.world.lz ? E.groundAt(E.world.lz.x, E.world.lz.z) : -Infinity);
   const SETTLED = 15; // s after take-off: the dive off the ramp and what comes out of it is no climb
   // A full circle to one side is done: how many in a row the same way
   function circle(way) {
@@ -377,8 +469,16 @@
     T.runWay = way;
     T.row = Math.max(T.row, T.runN);
   }
+  /* Off the tug's rope, y m above sea level (src/sim/aerotow.js, after ffReset). Height that the tug gave you doesn't count: from here the
+     flight's height is what you gain yourself, counted as though you had let go at launch height (sum). */
+  function released(y) {
+    T.towed = Math.max(y, S.launchG);
+  }
+  // m above sea level: the hour's, or the high Alps' own
+  const cloudbase = () => (SW.careerAlps.isSite(E.world.key) ? E.world.cloudBase : SW.day.now.base);
   function step(dt) {
-    if (S.airT <= 0) return;
+    if (S.airT <= 0 || (SW.aerotow && SW.aerotow.on())) return; // (nothing on the cart or the rope counts)
+    if (T.hour === null && SW.day.on) T.hour = SW.day.hour; // (when you left the ramp)
     // Turning: how far round to each side, where turning back undoes it
     const head = Math.atan2(S.vdir.x, -S.vdir.z);
     if (T.head !== null) {
@@ -401,11 +501,14 @@
     if (S.airT > SETTLED) {
       T.low = Math.min(T.low, y);
       T.climb = Math.max(T.climb, y - T.low);
+      if (y - T.low >= SAVE.climb && T.low < SAVE.under + fieldY()) T.lowSave = true;
       if (S.vario > 0.1) T.rising += dt;
-      if (y > SW.day.now.base - 60) T.base = true;
-      if (y > SW.day.now.base + ABOVE) T.above = true;
+      const own = T.towed === null || y > T.towed + 60; // (the cloud you are towed up to is not one you climbed to)
+      if (own && y > cloudbase() - 60) T.base = true;
+      if (own && y > cloudbase() + ABOVE) T.above = true;
     }
     places(dt);
+    SW.careerAlps.step();
     const to = target();
     if (to && Math.hypot(S.pos.x - to.x, S.pos.z - to.z) < BOX_NEAR && ++T.corner >= corners().length) {
       T.corner = 1; // (the last corner is the first of the next box)
@@ -416,8 +519,9 @@
   function places(dt) {
     const at = (E.world && E.world.places) || null;
     if (at) {
-      for (const [key, near] of Object.entries(NEAR)) if (Math.hypot(S.pos.x - at[key].x, S.pos.z - at[key].z) < near) T.seen[key] = true;
-      if (S.pos.z < at.sandBrow(S.pos.x)) T.seen.sand = true;
+      for (const [key, near] of Object.entries(NEAR))
+        if (at[key] && Math.hypot(S.pos.x - at[key].x, S.pos.z - at[key].z) < near) T.seen[key] = true;
+      if (at.sandBrow && S.pos.z < at.sandBrow(S.pos.x)) T.seen.sand = true;
     }
     const flying = clearOfLaunch() >= 1 && !S.upright && !S.stalled,
       field = S.proxKind === 'ground' && !!(E.world && E.world.lzM) && E.world.lzM(S.pos.x, S.pos.z) < 1.2;
@@ -426,12 +530,12 @@
     if (!flying || S.v < SWOOP_MPH * MPH) return;
     if (S.prox < SWOOP_NEAR && fsAtLaunch()) T.swooped = true;
     const by = g => Math.hypot(S.pos.x - g.x, S.pos.z - g.z) < GAZEBO_NEAR && S.pos.y - g.y < GAZEBO_HIGH;
-    if (at && at.gazebos.some(by)) T.gazebo = true;
+    if (at && at.gazebos && at.gazebos.some(by)) T.gazebo = true;
   }
   // How far it still is to a place, for the HUD
   function toGo(key) {
     const at = E.world && E.world.places;
-    if (!at) return '';
+    if (!at || !(key === 'sand' ? at.sandBrow : at[key])) return '';
     const m = key === 'sand' ? Math.max(0, S.pos.z - at.sandBrow(S.pos.x)) : Math.hypot(S.pos.x - at[key].x, S.pos.z - at[key].z);
     return `${(m / 1609).toFixed(1)} mi to go`;
   }
@@ -455,37 +559,46 @@
   /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
      most in a row the same way), rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
      cloudbase), above (got over it), seen (places flown over), prox (s close to things,
-     the most in one go), gazebo, swooped (the launch), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, monkey (s, the longest), tricks (points), course (flown), goal (reached) */
+     the most in one go), gazebo, swooped (the launch), lowSave (climbed out from low down), strip (landed on: 'upper', 'lower' or ''), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, monkey (s, the longest), tricks (points), course (flown), goal (reached) */
   function sum(state, landKind) {
     const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
-      { seen, prox, above, gazebo, swooped, monkey } = T,
+      { seen, prox, above, gazebo, swooped, monkey, lowSave } = T,
       landed = state === 'landed' && !S.injured,
-      flew = S.airT > 0;
+      flew = S.airT > 0,
+      over = flew && top > -Infinity ? top - (T.towed === null ? S.launchG : T.towed) : 0; // (towed: released)
     return {
       ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
-      ...{ seen, prox, above, gazebo, swooped, monkey },
+      ...{ seen, prox, above, gazebo, swooped, monkey, lowSave },
+      strip: landed && E.world.stripAt ? E.world.stripAt(S.pos.x, S.pos.z) : '',
       landed,
       hills: landed && atHills(),
       feet: landed && FEET.includes(landKind),
+      perfect: landed && landKind === 'perfect',
+      hour: T.hour,
       spot: FF.spotD,
       air: flew ? FF.air : 0,
-      top: flew && top > -Infinity ? top : 0,
-      over: flew && top > -Infinity ? top - S.launchG : 0,
+      towed: T.towed !== null,
+      top: flew && top > -Infinity ? (T.towed === null ? top : S.launchG + Math.max(0, over)) : 0,
+      over,
       far: FF.far,
       dist: FF.dist,
       tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints + FF.monkey,
+      alps: SW.careerAlps.flown(), // over the Swiss Alps: what you flew past, and whose field you stand in
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
   }
 
   SW.careerTasks = {
+    task, // (modes/career-alps.js makes its own with it)
     SCHOOL,
     GUIDED,
     OPEN,
     HILLS_TASK,
-    get: key => [...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
+    EXTRA,
+    get: key => [...SW.careerAlps.all(), ...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
     reset,
+    released,
     step,
     trick,
     held,

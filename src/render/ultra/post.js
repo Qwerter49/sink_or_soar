@@ -306,7 +306,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       r.autoClear = auto;
     };
     if (SW.cloudDetail && SW.cloudDetail.drawn) drawLayer(SMALL, T.mix);
-    if (X.max) X.lens.steady(T.mix);
+    if (X.max) X.lens.steady(T.mix, max);
     for (const f of X.overPicture) f(T.mix);
     if (glowing) {
       let from = T.mix;

@@ -9,6 +9,7 @@
   const A = (SW.audio = {});
   let ac = null,
     master = null,
+    dimmed = 0, // A.dim
     windBus,
     gearBus,
     rumble = null,
@@ -97,7 +98,8 @@
   // Volume envelope: from silence at t up to vol over up s, back to silence by down s.
   function fade(g, t, vol, up, down) {
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + up);
+    // (an exponential ramp cannot end at 0: a sound asked for at no volume would throw)
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), t + up);
     g.gain.exponentialRampToValueAtTime(0.0001, t + down);
   }
   A.beep = (f, dur, vol, type) => {
@@ -215,10 +217,17 @@
   A.ctx = () => ac;
   A.out = () => master;
   A.gear = () => gearBus;
+  // Everything fades together, music too: eyes closing on the dream (scenes/dream-flight.js). k: 0 as usual .. 1 nearly silent
+  A.dim = k => {
+    if (k === dimmed) return;
+    const up = k < dimmed;
+    dimmed = k;
+    if (ac && !SW.feedback?.mix?.muted) master.gain.setTargetAtTime(0.9 * (1 - 0.92 * k), ac.currentTime, up ? 0.25 : 0.05);
+  };
   A.mix = mix => {
     if (!ac || !mix) return;
     const t = ac.currentTime;
-    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9, t, 0.012);
+    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9 * (1 - 0.92 * dimmed), t, 0.012);
     windBus.gain.setTargetAtTime(mix.wind / 100, t, 0.025);
     gearBus.gain.setTargetAtTime(mix.gear / 100, t, 0.025);
   };

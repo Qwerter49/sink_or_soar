@@ -202,6 +202,7 @@ const PARTS = {
     const H = { run: P.run },
       real = sites.makeCards(H),
       realSizes = sites.fileSizes(H);
+    if (P.run('SW.race.on')) delete cards.lookout.race; // (put there by run-state.js, not by the file)
     check('site-cards.js matches the real sites (else: node tools/make-site-cards.cjs)', JSON.stringify(cards) === JSON.stringify(real));
     check(
       'its file sizes are right to 10%',

@@ -1,14 +1,16 @@
-/* The build shown on the main menu. Set by hand for each build: n is the build number (a plain number on DEV, a string like '464.1r' on
-   production) and at is when it was made, in UTC. (The stamp tool that should write this is not in the repo yet: SOS-12.)
+/* The build shown on the main menu. Set by hand for each build: n is the build number on DEV (a plain number) and the version on
+   production (a string, '1.1.0': semantic versioning since v1.1.0, build numbers like '672.1r' before), at is when it was made, in UTC, and name is
+   how players read it: Build 774, or v1.1.0. (The stamp tool that should write this is not in the repo yet: SOS-12.)
    Uses: util/util.js, dev/dev-screen.js (SW.devPage).
    Used by: dev/dev-tools.js.
 */
 'use strict';
-window.SW_BUILD = { n: '672.1r', at: '2026-12-30 22:34 UTC' };
+window.SW_BUILD = { n: '1.1.0', at: '2026-12-31 23:29 UTC' };
+SW_BUILD.name = typeof SW_BUILD.n === 'number' ? `Build ${SW_BUILD.n}` : `v${SW_BUILD.n}`;
 (() => {
   const el = document.getElementById('buildTag');
   if (el)
-    el.textContent = `Build ${SW_BUILD.n} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''} · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height (CC BY 4.0)`;
+    el.textContent = `${SW_BUILD.name} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''} · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height and ESA WorldCover (CC BY 4.0)${window.SW && SW.FEAT && SW.FEAT.jungfrau ? ', ©swisstopo' : ''}`;
 })();
 /* SOS-6: the menu's SEND FEEDBACK link opens the pilot feedback form on GitHub with this build filled in. */
 (() => {
@@ -16,7 +18,7 @@ window.SW_BUILD = { n: '672.1r', at: '2026-12-30 22:34 UTC' };
   if (a)
     a.href =
       'https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml&build=' +
-      encodeURIComponent(`Build ${SW_BUILD.n}${window.SW_PROFILE === 'phone' ? ' phone' : ''}`);
+      encodeURIComponent(`${SW_BUILD.name}${window.SW_PROFILE === 'phone' ? ' phone' : ''}`);
 })();
 /* The Google Form for pilots without a GitHub account. Paste the form's link between the quotes; the menu shows
    NO GITHUB ACCOUNT? USE THE FORM only once it is set. Questions to put on the form: docs/FEEDBACK-FORM.md. */
@@ -30,7 +32,7 @@ window.SW_FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdQvVrZve-88
     w.hidden = false;
   }
 })();
-/* On the DEV page (a plain build number, no 'r') dev mode is always on: the DEV button shows on the main menu's settings and in the pause
+/* On the DEV page (a plain build number) dev mode is always on: the DEV button shows on the main menu's settings and in the pause
    menu, and its switches work. (Until Build 489 only the button showed with dev mode off, and the FPS meter and the visible lift stayed
-   hidden, however they were set.) Stable builds (436r etc.) keep it all behind dev mode. */
+   hidden, however they were set.) Production (a version, '1.1.0') keeps it all behind dev mode. */
 if (typeof SW_BUILD.n === 'number' && SW.devPage) SW.devPage();

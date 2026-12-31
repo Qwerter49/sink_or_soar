@@ -18,7 +18,7 @@
   'use strict';
   const SITE = 'lookout',
     DAYS = 3,
-    GLIDERS_IN = ['falcon', 'sport', 'gecko'],
+    GLIDERS_IN = ['falcon', 'malibu', 'sport', 'gecko'],
     AIR_MOST = 60, // points, and minutes
     TASK_MOST = 60,
     SAFE = 5; // a safe landing off the rings
@@ -39,9 +39,9 @@
     return Array.from({ length: DAYS }, () => left.splice(Math.floor(random() * left.length), 1)[0]);
   }
   // What the menu and the set-up area call it: "south ridge", "south brow, valley south, launch, 10 km".
-  function taskWords(key) {
-    const t = SW.worlds[SITE].xcTasks[key];
-    return t ? { name: t.name.replace(/^Lookout (sport class: )?/, ''), sub: t.sub, stops: t.tps.length + 1 } : null;
+  function taskWords(key, site = SITE) {
+    const t = SW.worlds[site].xcTasks[key];
+    return t ? { name: t.name.replace(/^(Lookout|Henson.s) (sport class: )?/, ''), sub: t.sub, stops: t.tps.length + 1 } : null;
   }
 
   /* What a flight is worth. f: { task (flown for the turnpoints, not for time), air (s in the air), made (turnpoints and goal reached), stops (how many
@@ -70,18 +70,17 @@
   // solo: only the course, flown for a task of career mode: none of the weekend's points (src/ui/career-ui.js)
   function enter(key, solo) {
     leave(); // (the glider can change between flights in career mode: put the last course away first)
-    on = { task: GL.key === 'falcon' && !solo ? null : key, solo: !!solo };
+    on = { task: likeOf(GL.key) === 'falcon' && !solo ? null : key, solo: !!solo };
     if (!on.task) return;
     SW.xc.select(key);
     SW.xc.showOnly(key);
     SW.xc.START_T = 0;
     SW.xc.reset();
   }
-  const CLIMB_WINDOW = SW.xc.START_T;
   function leave() {
     if (!on) return;
     if (on.task) {
-      SW.xc.START_T = CLIMB_WINDOW;
+      SW.xc.START_T = SW.xc.climbTime();
       SW.xc.select('xc');
       SW.xc.showOnly(mode);
       pip.hidden = true; // (the turnpoint pointer, ui/hud.js)

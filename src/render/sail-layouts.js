@@ -7,6 +7,7 @@
      whoosh         the undersail of the Sport 3 (the same)
      moyes          the Litespeed RX on top and underneath (Moyes' color selector)
      geckoDacron, geckoTechnora, geckoFlash, geckoAsym   the four sails of the Gecko (the same): paint is the undersail, top the top that goes with it
+     t3W            the T3: film on top, the W underneath (Wills Wing's color selector and two photos)
    A row may bring the colors its maker offers for it, and the tab it is on: [row, name, stock color, [[name, color]], 'top' or 'under'].
    paint gets two more: the setup (config/glider-setup.js) and the part it paints, 'top' or 'under'.
    The Sport 3 ones are kept as points of the maker's drawing (px), with its front and back edge, so that they can be checked against it.
@@ -317,6 +318,33 @@ SW.sailLayouts = (() => {
     rimUnder(g, w, h);
   }
 
+  /* ---------- Wills Wing T3 ----------
+     The undersurface as Wills Wing's color selector parts it: the perimeter forward of the W, the W, the central area behind the W, and the large panel.
+     The W is a band that follows the front edge from tip to tip and bends back to a point at the keel. Measured on the selector's drawing (the owner's
+     screenshot, docs/T3.md). keel: [s, m behind the nose] of a line close to the keel; gap: m behind the front edge from there out to the tip. */
+  // prettier-ignore
+  const W_FRONT = { keel: [[0, 0.672], [0.03, 0.782], [0.06, 0.687], [0.1075, 0.567], [0.155, 0.531]], gap: 0.09 },
+    W_BACK = { keel: [[0, 0.789], [0.03, 0.926], [0.048, 0.866], [0.084, 0.732], [0.149, 0.648]], gap: 0.18 },
+    BEHIND_W = [[0.03, 0.926], [0.018, 1.225], [0.024, 1.52], [0.03, 1.807]]; // the outer side of the central area, from the W back
+  const t3 = () => SW.wing.of('t3'),
+    onWing = (W, s, m) => [s, Math.min(1, Math.max(0, (m - W.frontM(s)) / chord(W, s)))];
+  function wLine(W, { keel, gap }) {
+    const line = keel.map(([s, m]) => onWing(W, s, m));
+    for (let i = 10; i <= 50; i++) line.push(onWing(W, i / 50, W.frontM(i / 50) + gap));
+    return line;
+  }
+  function t3Under(g, w, h, c) {
+    const W = t3(),
+      [front, back] = [W_FRONT, W_BACK].map(line => wLine(W, line));
+    whole(g, w, h, c.under3);
+    halves(g, w, h, () => {
+      shape(g, c.under2, [back[0], ...BEHIND_W.map(([s, m]) => onWing(W, s, m)), [0.03, 1], [0, 1]]);
+      shape(g, c.under1, [...front, [1, 0], [0, 0]]);
+      shape(g, c.swoosh, between(front, back));
+    });
+    strip(g, w, h, c.edge, () => 0, frontEdge(W, 0.07)); // prettier-ignore
+  }
+
   const panels = stock => stock.map((color, i) => [`panel${i + 1}`, `Panel ${i + 1}`, color]);
   const MONARCH = ['#0a6bd4', '#6fdc0c', '#ff5a0a', '#d8101c', '#f8d40c'], // blue, green, orange, red, yellow: as on the Falcon
     BLACK = '#141213';
@@ -450,6 +478,99 @@ SW.sailLayouts = (() => {
         logo(g, w, h, setup, c.panel2, c.panel1);
       },
       paint: asymUnder
+    },
+    // As in the owner's photos: a light front edge, film that shows the undersurface and the battens, blue ahead of a black W, a green panel
+    t3W: {
+      rows: [
+        ['edge', 'Leading edge', RIM, FRONTS, 'top'],
+        ['tapes', 'Battens', '#a3352b', undefined, 'top'],
+        ['under1', 'Front of the W', '#1259c8', undefined, 'under'],
+        ['swoosh', 'The W', INK, undefined, 'under'],
+        ['under2', 'Behind the W', INK, undefined, 'under'],
+        ['under3', 'Large panel', '#58c80e', undefined, 'under']
+      ],
+      tones: c => ({ edge: c.edge, main: c.under3 }),
+      top(g, w, h, c) {
+        const W = t3();
+        t3Under(g, w, h, c);
+        whole(g, w, h, 'rgba(52,54,58,.5)'); // (the film's smoke over the undersurface)
+        strip(g, w, h, SMOKE, W.low, () => 1);
+        battens(g, w, h, W, c.tapes);
+        strip(g, w, h, c.edge, () => 0, frontEdge(W, 0.34)); // prettier-ignore
+        strip(g, w, h, RIM, s => 1 - 0.1 / chord(W, s), () => 1); // prettier-ignore
+      },
+      paint: t3Under
+    }
+  };
+  /* ---------- Moyes Malibu 2 ----------
+     One sheet of cloth. Moyes' color selector: the rim (the cloth of the front edge and along the back edge), the mainsail (cloth or Technora), the
+     undersurface (what goes round the front tube, seen from below) and white batten pockets. Its painting of the top is the sheet; the other one
+     is the underside of that sleeve (render/airframe.js). */
+  const TECHNORA = '#47484d', // (its color in the selector's row; painted as the weave)
+    RIMS = CLOTH.filter(([name]) => !['Teal', 'Cobalt blue'].includes(name)),
+    MAINS = [...RIMS, ['Technora', TECHNORA]];
+  // The name, traced from a photo of it on a sail: loops of points, x 0..1 across, y down in the same measure
+  // prettier-ignore
+  const MALIBU = [[[0.337,0.0],[0.353,0.007],[0.378,0.035],[0.379,0.045],[0.394,0.06],[0.414,0.103],[0.43,0.12],[0.437,0.134],[0.444,0.134],[0.457,0.124],[0.476,0.123],[0.479,0.128],[0.484,0.144],[0.484,0.178],[0.481,0.185],[0.484,0.193],[0.483,0.231],[0.493,0.239],[0.493,0.254],[0.486,0.267],[0.476,0.268],[0.466,0.256],[0.469,0.237],[0.463,0.233],[0.436,0.25],[0.413,0.272],[0.402,0.273],[0.385,0.286],[0.368,0.287],[0.36,0.281],[0.36,0.246],[0.372,0.216],[0.413,0.155],[0.424,0.156],[0.428,0.17],[0.397,0.21],[0.39,0.229],[0.394,0.239],[0.418,0.236],[0.455,0.216],[0.473,0.185],[0.471,0.157],[0.464,0.15],[0.457,0.15],[0.448,0.158],[0.436,0.153],[0.413,0.118],[0.382,0.086],[0.377,0.074],[0.353,0.054],[0.333,0.06],[0.298,0.098],[0.301,0.109],[0.32,0.109],[0.321,0.114],[0.297,0.143],[0.291,0.169],[0.274,0.21],[0.271,0.243],[0.261,0.251],[0.258,0.245],[0.262,0.232],[0.255,0.225],[0.246,0.223],[0.254,0.199],[0.246,0.18],[0.169,0.105],[0.158,0.1],[0.147,0.103],[0.13,0.117],[0.117,0.143],[0.104,0.157],[0.099,0.175],[0.088,0.188],[0.085,0.202],[0.07,0.225],[0.069,0.236],[0.054,0.255],[0.037,0.301],[0.025,0.316],[0.023,0.331],[0.01,0.347],[0.001,0.348],[0.001,0.339],[0.011,0.326],[0.03,0.266],[0.037,0.256],[0.037,0.243],[0.053,0.208],[0.064,0.169],[0.071,0.158],[0.072,0.145],[0.083,0.129],[0.103,0.068],[0.124,0.029],[0.134,0.021],[0.15,0.023],[0.221,0.092],[0.242,0.109],[0.251,0.109],[0.26,0.103],[0.264,0.088],[0.272,0.082],[0.292,0.045]],[[0.894,0.001],[0.903,0.002],[0.909,0.008],[0.92,0.029],[0.923,0.052],[0.918,0.058],[0.914,0.083],[0.926,0.088],[0.937,0.106],[0.936,0.114],[0.911,0.111],[0.899,0.107],[0.895,0.1],[0.895,0.086],[0.902,0.074],[0.901,0.062],[0.907,0.053],[0.907,0.03],[0.895,0.025],[0.886,0.033],[0.88,0.019],[0.883,0.01]],[[0.659,0.017],[0.664,0.019],[0.668,0.035],[0.665,0.046],[0.669,0.058],[0.665,0.071],[0.67,0.153],[0.681,0.155],[0.704,0.126],[0.715,0.124],[0.722,0.115],[0.74,0.109],[0.754,0.11],[0.761,0.115],[0.769,0.13],[0.764,0.17],[0.767,0.18],[0.763,0.186],[0.748,0.216],[0.725,0.231],[0.685,0.233],[0.664,0.225],[0.659,0.219],[0.653,0.193],[0.649,0.13],[0.65,0.037],[0.652,0.024]],[[0.536,0.025],[0.55,0.03],[0.55,0.066],[0.546,0.072],[0.551,0.085],[0.548,0.143],[0.553,0.199],[0.559,0.208],[0.558,0.24],[0.545,0.254],[0.536,0.257],[0.529,0.248],[0.527,0.208],[0.527,0.062]],[[0.604,0.046],[0.609,0.046],[0.612,0.054],[0.606,0.074],[0.599,0.079],[0.593,0.077],[0.591,0.062]],[[0.865,0.099],[0.874,0.101],[0.876,0.115],[0.872,0.14],[0.876,0.175],[0.871,0.2],[0.862,0.199],[0.862,0.174],[0.857,0.168],[0.847,0.18],[0.845,0.198],[0.831,0.211],[0.825,0.213],[0.816,0.207],[0.804,0.184],[0.796,0.152],[0.796,0.109],[0.8,0.105],[0.806,0.109],[0.815,0.156],[0.821,0.162],[0.824,0.174],[0.833,0.176],[0.838,0.157],[0.853,0.141]],[[0.603,0.12],[0.61,0.123],[0.615,0.147],[0.621,0.229],[0.616,0.239],[0.61,0.24],[0.599,0.231],[0.599,0.21],[0.593,0.198],[0.592,0.179],[0.592,0.146]],[[0.743,0.136],[0.728,0.143],[0.699,0.165],[0.682,0.193],[0.684,0.2],[0.694,0.203],[0.722,0.202],[0.737,0.194],[0.745,0.175],[0.752,0.169],[0.751,0.14]],[[0.245,0.227],[0.251,0.233],[0.244,0.242],[0.245,0.252],[0.236,0.266],[0.238,0.277],[0.232,0.285],[0.226,0.287],[0.225,0.281],[0.232,0.271],[0.231,0.262]],[[0.854,0.262],[0.925,0.271],[0.949,0.277],[0.966,0.289],[0.975,0.29],[1.0,0.321],[0.998,0.339],[0.977,0.35],[0.963,0.347],[0.965,0.331],[0.952,0.319],[0.886,0.302],[0.868,0.303],[0.849,0.31],[0.835,0.309],[0.757,0.326],[0.716,0.339],[0.707,0.338],[0.559,0.382],[0.414,0.4],[0.307,0.4],[0.222,0.393],[0.174,0.383],[0.161,0.384],[0.153,0.379],[0.143,0.382],[0.136,0.377],[0.127,0.379],[0.128,0.372],[0.157,0.37],[0.188,0.376],[0.246,0.376],[0.255,0.379],[0.312,0.383],[0.463,0.368],[0.473,0.364],[0.55,0.353],[0.591,0.338],[0.634,0.33],[0.693,0.308],[0.725,0.301],[0.729,0.296]]];
+  // The sheet in the sail's picture: how far back the front edge and the trailing edge are (m from the nose) and half its span, as render/airframe.js
+  const SPAN = 4.6, // m: half the span
+    front = s => (-2.5 + 2.9 * s + 0.05 * s ** 6) * 0.857,
+    back = s => (0.98 - 0.1 * s) * 0.857;
+  // On the left wing, along the front edge, to read from behind: `wide` m, its middle x m left of the keel and `aft` of the front edge there
+  function lettering(g, w, h, color) {
+    const wide = 1.5,
+      tall = 0.4, // (of the width)
+      x = 1.75,
+      z = front(x / SPAN) + 0.8,
+      cos = Math.cos(0.5),
+      sin = Math.sin(0.5);
+    g.fillStyle = color;
+    g.beginPath();
+    for (const loop of MALIBU) {
+      loop.forEach(([px, py], i) => {
+        const a = (px - 0.5) * wide,
+          b = (py - tall / 2) * wide,
+          mx = -x + a * cos + b * sin, // m right of the keel
+          mz = z - a * sin + b * cos, // m behind the nose's place
+          s = Math.abs(mx) / SPAN;
+        g[i ? 'lineTo' : 'moveTo']((w / 2) * (1 + mx / SPAN), (h * (mz - front(s))) / (back(s) - front(s)));
+      });
+      g.closePath();
+    }
+    g.fill('evenodd');
+  }
+  LAYOUTS.malibuRim = {
+    rows: [
+      ['edge', 'Rim', hue('Scarlet'), RIMS, 'top'],
+      ['main', 'Mainsail', TECHNORA, MAINS, 'top'],
+      ['under1', 'Undersurface', hue('Neon red'), CLOTH, 'top']
+    ],
+    tones: c => ({ edge: c.edge, main: c.main }),
+    top(g, w, h, c) {
+      const chord = s => back(s) - front(s),
+        frontTo = s => Math.min(1, 0.17 + Math.max(0, (s - 0.9) / 0.06) ** 3);
+      whole(g, w, h, c.main);
+      if (c.main.toLowerCase() === TECHNORA) {
+        // the weave: threads crossing
+        g.strokeStyle = 'rgba(210,205,190,.16)';
+        g.lineWidth = w / 1600;
+        for (let x = -h; x < w + h; x += w / 90)
+          for (const lean of [-h, h]) {
+            g.beginPath();
+            g.moveTo(x, 0);
+            g.lineTo(x + lean, h);
+            g.stroke();
+          }
+      }
+      // the white batten pockets
+      g.fillStyle = hue('White');
+      for (let i = -6; i <= 6; i++) g.fillRect((w / 2) * (1 + i / 7) - w / 560, h * 0.17, w / 280, h * 0.83);
+      strip(g, w, h, c.edge, () => 0, frontTo); // prettier-ignore
+      strip(g, w, h, c.edge, s => 1 - 0.13 / chord(s), () => 1); // prettier-ignore
+      lettering(g, w, h, light(c.main) || c.main.toLowerCase() === TECHNORA ? INK : hue('White'));
+    },
+    paint(g, w, h, c) {
+      whole(g, w, h, c.under1);
     }
   };
   return LAYOUTS;

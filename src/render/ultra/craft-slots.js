@@ -11,6 +11,7 @@
      9 brushed metal, 10 screen, 11 soft cloth, 12 a glove. as: the scheme colour it takes. */
   const SLOTS = {
     pod: { color: 0x1b2a45, rough: 0.62, kind: 4, as: 'pod' },
+    pod0: { color: 0x17181a, rough: 0.62, kind: 11, as: 'pod' }, // a harness without the pod's picture (the Woody Valley ones)
     suit: { color: 0x656669, rough: 0.88, kind: 1 },
     chest: { color: 0x656669, rough: 0.88, kind: 11 }, // the suit without its panels
     accent: { color: 0x19a3d6, rough: 0.7, kind: 11, as: 'stripe' },

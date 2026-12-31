@@ -1,0 +1,45 @@
+# The van you live in
+
+Career mode's home, asked for by the owner on 2026-12-31: a starting menu for the day like the tent in the game Cairn, set in a converted Sprinter. Everything a day needs is decided in the van, so that the mountain is only for flying. On DEV only, behind `SW_FEATURES.vanHome` (docs/DEV-ONLY.md).
+
+| Step                                                                                           | State                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The van parked at the set-up area, along the road; the line for the ramp goes the other way | Build 713: `src/render/van.js`, `setup.van`, `setup.rigs` and `setup.line` in `src/world/worlds/lookout-launch.js`                          |
+| 2. Its inside, and everything you do in it                                                     | Build 717: `src/ui/van-home.js`, `src/render/van-inside.js`, the pages `bed`, `stove`, `map`, `phone` and `garage` in `src/ui/career-ui.js` |
+
+## What the owner decided
+
+- It is the only place for these choices, and you can go in at any time of day.
+- It stands parallel to the road beside the set-up area, with room for the gliders. Outside is the real launch, and you wake up at sunrise.
+- The weather report begins with a simple "When to fly"; the hours come after it.
+- Nobody else is in it. Only as you wake from the great flying day, before the career begins, Dusty stands there (Build 767, `lodge()` in `src/ui/van-home.js`).
+
+## What is where
+
+| In the van    | What it opens                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Radio         | the weather report                                                                                        |
+| Bed           | rest an hour, rest until the evening, end the day                                                         |
+| Stove         | eggs (20 energy, $6, 20 minutes) and coffee (10 energy, $2, 10 minutes), each once a day                  |
+| Job board     | work                                                                                                      |
+| Map           | Lookout, Henson's Gap or the plane to Switzerland (docs/ALPS-TRIP.md), before the first flight of the day |
+| Notebook      | tasks and logbook                                                                                         |
+| Phone         | events, the shop, a payment plan                                                                          |
+| Under the bed | repairs, the workshop, which glider you fly                                                               |
+| Door          | out to the set-up area                                                                                    |
+
+On an upright phone you stand farther back, so that everything from the door to the radio is in view, and you tap the things themselves.
+
+## Who talks to you
+
+The owner, 2026-12-31: far too many cards as you first get in. So one short card at the most as you wake up (`morning()` in `src/ui/talk-words.js`). Every other career card waits at the thing it is about, with a red dot on its tag, and is told when you use it, one at a time: `cards` in SPOTS (`src/ui/van-home.js`). Jordan waits at AEROTOW. How to fly the day's new weather, and who takes the bar, come as you step out. A new card in `CARDS` (`src/modes/career.js`) needs its place in SPOTS, or it stands in the way of the day.
+
+Outside stay the ramp, the tug, setting up your glider, the storage boxes, the posters and gear at the office, and the other pilots.
+
+Claude's choices, for the owner to change: breakfast and coffee and what they give (`FOOD` in `src/modes/career.js`); the clock stands still in the van; SPEED UP THE DAY stays outside the van in career mode too, beside resting in bed (on a controller: hold X, and B goes into the van); no driving time to Henson's Gap. Daily flying outside career mode keeps its buttons at the set-up area, and so does a career day at a site without a van.
+
+## A van at another site
+
+Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this, and the four Swiss launches (Build 770, `VANS` in `jungfrau-career.js`). The view out of its windows is the world itself.
+
+Test: `npm run van-home`. Without the switch, tests see the old buttons (`open({ van: true })` in `tests/page.cjs` turns it on).

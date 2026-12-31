@@ -1,6 +1,6 @@
 // Roll test: how much roll the bar has at each airspeed, on every glider (loose and full VG), 2,000 ft over Lookout in calm air with the lift
 // off. Checks: slow to answer at trim, next to nothing below it, all of it at speed, a bank is a little harder to roll out of than to roll in
-// from level, and a slow bank can always be left by pulling in. What each number means: rollAuthority in src/sim/flight.js.
+// from level at speed, easier at trim, and a slow bank can always be left by pulling in. What each number means: rollAuthority in src/sim/flight.js.
 // Run: node tests/roll.cjs [rootDir]
 'use strict';
 const H = require('./harness.cjs')(process.argv[2]);
@@ -22,7 +22,7 @@ const check = (ok, what) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`);
 };
 // The share of the full roll rate each glider has at trim: the Falcon answers quickest, the Litespeed RX slowest.
-const AT_TRIM = { falcon: [0.4, 0.55], sport: [0.28, 0.4], gecko: [0.28, 0.4], rx: [0.2, 0.3] };
+const AT_TRIM = { falcon: [0.4, 0.55], sport: [0.28, 0.4], gecko: [0.28, 0.4], rx: [0.2, 0.3], t3: [0.2, 0.34] };
 for (const [key, vg] of [
   ['falcon', 0],
   ['sport', 0],
@@ -30,7 +30,9 @@ for (const [key, vg] of [
   ['gecko', 0],
   ['gecko', 1],
   ['rx', 0],
-  ['rx', 1]
+  ['rx', 1],
+  ['t3', 0],
+  ['t3', 1]
 ]) {
   console.log(`${key}, VG ${vg}`);
   const rate = (k, b, r) => H.run(`rtRate('${key}', ${vg}, ${k}, ${b}, ${r})`);
@@ -53,8 +55,9 @@ for (const [key, vg] of [
       const level = rate(k, 0, -bar),
         banked = rate(k, 45, -bar),
         letGo = rate(k, 45, 0); // (the wing levels this fast on its own; the bar never makes it slower)
+      const most = k > 1 ? Math.max(level, letGo * 1.001, fast * 0.85) : fast; // (LEVEL_BAR: slow, it comes out sooner than it goes in)
       check(
-        banked < Math.max(level, letGo * 1.001) && banked > level * 0.85,
+        banked < most && banked > level * (k > 1 ? 0.85 : 1),
         `${k} x trim, bar ${bar} left: ${level.toFixed(1)} deg/s from level, ${banked.toFixed(1)} from 45 deg right`
       );
     }

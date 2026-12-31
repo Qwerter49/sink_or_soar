@@ -12,7 +12,10 @@ function check(what, ok, got) {
 }
 
 async function main() {
-  const P = require('./page.cjs').open({ saved: { flights: 3, world: 'hensons', mode: 'comp', glider: 'falcon', windLevel: 3 } });
+  const P = require('./page.cjs').open({
+    saved: { flights: 3, world: 'hensons', mode: 'comp', glider: 'falcon', windLevel: 3 },
+    van: true
+  });
   const wind = P.run('wind.level');
   P.run("$('btnGreatDay').click()");
   await P.wait(60, "state === 'show'");
@@ -151,8 +154,51 @@ async function main() {
   P.run('SW.greatDay.now = SW.greatDay.WORDS.name - SW.showFlights.stunt().from - 1.5');
   await P.wait(2);
   check('the name of the game comes up', P.run("$('show').classList.contains('named') && $('showCard').hidden"));
-  await P.wait(6);
-  check('and then the card', P.run("!$('showCard').hidden"));
+
+  // The dream: you take over after the loop
+  const saved = P.run("[store.get('glider'), mode, GL.key]");
+  await P.wait(12, "state === 'flying'");
+  await P.wait(0.5);
+  check(
+    'then you fly the Litespeed, with the card of tricks and SKIP, and nothing else of the HUD',
+    P.run(
+      "state === 'flying' && GL.key === 'rx' && SW.dream.on() && !$('dream').hidden && !$('hud').hidden && $('show').hidden && document.body.classList.contains('dream')"
+    ),
+    P.run('[state, GL.key]')
+  );
+  check('high over the ground', P.run('S.agl > 60'), P.run('S.agl'));
+  P.run('togglePause(); launchTap(); SW.setSimSpeed(5)');
+  check(
+    'no pause, no sitting up, no faster time',
+    P.run("state === 'flying' && !S.upright && simSpeed === 1"),
+    P.run('[state, S.upright, simSpeed]')
+  );
+  P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 40');
+  const low = P.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)');
+  await P.wait(3);
+  check('near the ground the air lifts you', P.run('S.agl') > low + 3, [low, P.run('S.agl')]);
+  P.run('score.wos = 1');
+  await P.wait(0.3);
+  check('a trick is ticked', P.run("$('dreamList').querySelectorAll('.done').length === 1"));
+  P.run('score.wos = 2; score.loops = 1');
+  await P.wait(8, 'SW.dream.shut() > 0.9');
+  check(
+    'your eyes close before Dusty comes',
+    P.run("state === 'flying' && !$('eyelids').hidden && $('show').hidden"),
+    P.run('[state, SW.dream.shut()]')
+  );
+  await P.wait(8, "state === 'show'");
+  await P.wait(2);
+  check(
+    'with all three done, Dusty pops up and asks whether you are dreaming',
+    P.run(
+      "state === 'show' && !SW.dream.on() && $('dream').hidden && $('hud').hidden && !$('showCard').hidden && /dreaming/.test($('showWords').textContent)"
+    ),
+    P.run("[state, $('showWords').textContent]")
+  );
+  const van =
+    '[E.world.setup.van.body.visible, Math.hypot(camera.position.x - E.world.setup.van.x, camera.position.z - E.world.setup.van.z) < 3]';
+  check('you wake up in your van, and so does he', P.run(van).join() === 'false,true', P.run(van));
   P.run("$('btnShowAgain').click()");
   await P.wait(0.5);
   check(
@@ -162,7 +208,14 @@ async function main() {
 
   P.run('SW.greatDay.close()');
   await P.wait(0.5);
+  check('and the van stands there again', P.run('E.world.setup.van.body.visible') === true);
   check('BACK leads to the main menu', P.run("state === 'menu' && $('show').hidden && !$('menu').hidden"));
+  check(
+    'your glider and flight type are as before the dream',
+    JSON.stringify(P.run("[store.get('glider'), mode, GL.key]")) === JSON.stringify(saved) &&
+      P.run("!document.body.classList.contains('dream')"),
+    [saved, P.run("[store.get('glider'), mode, GL.key]")]
+  );
   check(
     'and all is as before: the site, the flight type, the wind, your glider',
     P.run("worldKey === 'hensons' && mode === 'comp' && glider.visible && !SW.day.on") && P.run('wind.level') === wind,
@@ -182,8 +235,14 @@ async function main() {
   check('a new career opens with it', P.run("state === 'show' && $('btnShowBack').textContent === 'SKIP'"), P.run('state'));
   await P.wait(3);
   check('Dusty knows your name', /Sam/.test(P.run("$('showTalk').textContent")), P.run("$('showTalk').textContent"));
-  P.run("$('btnShowLook').click(); SW.greatDay.now = 60");
+  P.run("$('btnShowLook').click(); SW.greatDay.now = SW.greatDay.FLY - SW.showFlights.stunt().from - 1");
+  await P.wait(3, "state === 'flying'");
   await P.wait(0.5);
+  const money = P.run('JSON.stringify(SW.career.progress())');
+  P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) - 5'); // (flown into the ground)
+  await P.wait(5);
+  check('a crash only wakes you', P.run("state === 'show' && !$('showCard').hidden"), P.run('state'));
+  check('and nothing of it is saved in the career', P.run('JSON.stringify(SW.career.progress())') === money);
   P.run("$('btnShowSleep').click()");
   await P.wait(3);
   check(
@@ -205,6 +264,54 @@ async function main() {
   P.run('toMenu(); $("btnCareer").click()');
   await P.wait(3);
   check('it plays once', P.run("state !== 'show'"), P.run('state'));
+
+  // A new career with a rating: SKIP, and straight to the mountain
+  P.run("toMenu(); SW.career.restart(); store.set('lessons', '0'); $('btnCareer').click()");
+  await P.wait(3);
+  P.run("$('btnShowBack').click()");
+  await P.wait(1);
+  check(
+    'SKIP goes on to the card that asks for a rating',
+    P.run("state === 'show' && !$('showCard').hidden && $('showTalk').hidden && !$('btnShowRated').hidden && $('btnShowBack').hidden"),
+    P.run("[state, $('showCard').hidden, $('btnShowRated').hidden]")
+  );
+  P.run("$('btnShowRated').click()");
+  await P.wait(4);
+  check(
+    'with a rating, you are at the mountain the next morning, with no briefing first',
+    P.run("SW.career.progress().seen.tour === 1 && worldKey === 'lookout'"),
+    P.run('[SW.career.card(), worldKey, state]')
+  );
+  check(
+    'and the save is as after all the training: daily flying, day 4, four flights, two on the Falcon, paid',
+    P.run(
+      "(s => s.step === 4 && s.day === 4 && s.flights === 4 && s.falconFlights === 2 && s.money === 145 && ['straight', 'bar', 'falcon', 'turn360'].every(k => s.done[k]) && SW.lessons.done())(SW.career.progress())"
+    ),
+    P.run('SW.career.progress()')
+  );
+  for (let i = 0; i < 20 && P.run('SW.careerUi.open()'); i++) {
+    P.run("$('ccBtns').lastElementChild.click()");
+    await P.wait(1);
+  }
+  await P.wait(5);
+  check(
+    'and then a whole day on the Falcon is next',
+    P.run('(f => !!f.daily && f.glider === "falcon")(SW.career.next())'),
+    P.run('SW.career.next()')
+  );
+
+  // ...or soaring rated: straight to the mountain on a used Falcon
+  P.run("toMenu(); SW.career.restart(); store.set('lessons', '0'); $('btnCareer').click()");
+  await P.wait(3);
+  P.run("$('btnShowBack').click()");
+  await P.wait(1);
+  P.run("$('btnShowSoaring').click()");
+  await P.wait(4);
+  check(
+    'soaring rated, you are at the mountain on a used Falcon',
+    P.run("SW.career.progress().fly === 'usedFalcon' && SW.career.progress().flights === 25 && worldKey === 'lookout'"),
+    P.run('SW.career.progress()')
+  );
   console.log(failed ? `${failed} FAILED` : 'All good');
   process.exit(failed ? 1 : 0);
 }

@@ -13,7 +13,7 @@
    How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
    the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
    To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
-   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, max-terrain.js, world/engine-world.js, THREE.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, alps.js, max-terrain.js, world/engine-world.js, THREE.
    Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land, X.country.settle().
 */
 (function () {
@@ -21,6 +21,7 @@
   const X = SW.ultra,
     E = SW.engine;
   const BLOCK = 128, // texels a side of a piece that is painted at once
+    PIECE = 8, // blocks a side at most in one draw. A new flight paints 46 million texels: in one go that could keep a graphics card busy until Windows restarts its driver
     // Level by level: m a texel, texels a side, and which grid of the land it is painted from (country-land.js). Then the whole map.
     LEVELS = [
       { pix: 1, n: 4096, src: 0 },
@@ -36,6 +37,7 @@
     LOWEST = Math.sin((8 * Math.PI) / 180), // and is never painted lower than 8 degrees, or shadows would have no end
     ROOM = 0.6, // a Full day is painted with this share of its sunlight, which leaves room for slopes that face a low sun
     READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
+    ALPS = [1024, 48], // in the high mountains (alps.js): at a jump, and in each frame after it until all is there
     PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
     JUMP_MS = 900; // ms: then this long for reading the land at once
@@ -52,6 +54,9 @@
     lastX = 1e9,
     lastZ = 1e9,
     fresh = true, // there may be something to paint
+    behind = false, // after a jump: levels are still being painted, and the coarser ones stand in for them (uPSoft)
+    kept = false, // the next jump is only a new coat of paint: what is there may be seen until it is done
+    stopped = -1, // the level at which fill() ran out of blocks, or -1
     waited = 0; // frames with new land that is not in the picture yet
   const U = {
     uOff: { value: new THREE.Vector2() },
@@ -73,6 +78,8 @@
     uSun: { value: new THREE.Vector3() }, // the painted sun (moveSun)
     uDay: { value: new THREE.Vector2() } // (country-photo.js)
   };
+  Object.assign(U, X.alps.U);
+  const source = () => (X.alps.on() ? X.alps.paint(photo.PAINT) : photo.PAINT); // (high mountains have a paint of their own: alps.js)
   const flat = new THREE.Camera();
   function target(w, h) {
     const t = new THREE.WebGLRenderTarget(w, h, {
@@ -107,8 +114,8 @@
       if (!left.has(a.x + ',' + a.y)) continue;
       let w = 1,
         h = 1;
-      while (fits(left.get(a.x + w + ',' + a.y), a, w, 0)) w++;
-      grow: for (;;) {
+      while (w < PIECE && fits(left.get(a.x + w + ',' + a.y), a, w, 0)) w++;
+      grow: while (h < PIECE) {
         for (let k = 0; k < w; k++) if (!fits(left.get(a.x + k + ',' + (a.y + h)), a, k, h)) break grow;
         h++;
       }
@@ -139,6 +146,7 @@
         tex.generateMipmaps = last && k === scenes.length - 1; // (the smaller copies, once, at the end)
         R.render(o.scene, flat);
       });
+      R.getContext().flush(); // (each piece is a job of its own for the graphics card)
     });
     R.autoClear = auto;
   }
@@ -183,7 +191,7 @@
     if (!other && next.angleTo(now) < (STEP * Math.PI) / 180) return false;
     if (day !== sun.day) {
       if (paint) paint.dispose();
-      paint = X.pass((day ? '#define DAY\n' : '') + photo.PAINT, U);
+      paint = X.pass((day ? '#define DAY\n' : '') + source(), U);
     }
     now.copy(next);
     photo.light(now, day);
@@ -195,9 +203,11 @@
     return other;
   }
   /* Paints what is needed round (x, z), `room` blocks at most, and returns how many it could still paint (less than 0: there is more to do).
+     Coarse levels first. jump: make the smaller copies of a level even when it is not done, so that it can be seen from afar already.
      again: the blocks with an old sun; otherwise those that are not there yet, or were painted from coarser land than there is now. */
-  function fill(x, z, room, again) {
+  function fill(x, z, room, again, jump) {
     let left = room;
+    stopped = -1;
     for (let k = levels.length - 1; k >= 0; k--) {
       const l = levels[k],
         list = [],
@@ -227,9 +237,10 @@
         list.sort((a, b) => a.d - b.d);
         list.length = Math.max(0, left);
         left = -1;
+        stopped = k;
         if (!list.length) return left;
       } else left -= list.length;
-      paintBlocks(l, list, all);
+      paintBlocks(l, list, all || jump);
       for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src, sun: sun.n });
       if (!all) return left;
     }
@@ -256,8 +267,15 @@
       waited = 0;
     }
     if (!fresh && !moved.some(Boolean) && !sun.late) return;
-    let left = jump ? 1e9 : sun.late ? A_DAY : A_FRAME;
-    if (fresh || moved.some(Boolean)) fresh = (left = fill(x, z, left, false)) < 0;
+    const alps = X.alps.on(); // (its paint is heavier: spread over the frames)
+    let left = jump ? (alps ? ALPS[0] : 1e9) : alps && fresh ? ALPS[1] : sun.late ? A_DAY : A_FRAME;
+    if (fresh || moved.some(Boolean)) {
+      fresh = (left = fill(x, z, left, false, jump)) < 0;
+      if (jump && !kept) behind = true;
+      behind = behind && fresh;
+      kept = false;
+      SHOWN.uPSoft.value = behind ? Math.min(stopped + 1, 2) : 0;
+    }
     if (sun.late && left > 0) sun.late = fill(x, z, left, true) < 0;
     E.renderer.setRenderTarget(null);
   }
@@ -346,7 +364,7 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
       g,
       `attribute vec4 side; attribute vec3 tint; varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS;
 void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.xy * h; vS = side.xy * side.z; vR = vec3(side.z * h, position.z, side.w); vTint = tint; vP = p; gl_Position = onMap(p); }`,
-      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS; uniform sampler2D tLand; uniform vec4 uAt;
+      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS; uniform sampler2D tLand; uniform sampler2D tGround; uniform vec4 uAt;
 ` + frag,
       blend,
       1e9
@@ -374,7 +392,8 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
       room = [],
       tint = [],
       c = [0, 0, 0];
-    for (const b of yards.list()) {
+    for (const b of X.alps.on() ? [] : yards.list()) {
+      // (in the high mountains the air photo has the roofs)
       at.push(b.x, b.z, b.c, b.s);
       size.push(b.hw, b.hd, Math.min(Math.max(2, b.top), 14));
       room.push(b.room);
@@ -397,7 +416,7 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
     for (const y of [0, 1]) for (const z of [-1, 1]) for (const x of [-1, 1]) cube.push(x, y, z);
     const head = `attribute vec4 at; attribute vec3 size; vec2 turn(vec2 q) { return vec2(q.x * at.z + q.y * at.w, q.y * at.z - q.x * at.w) + at.xy; }
 `;
-    return [
+    const all = [
       overlay(
         make([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], [0, 1, 2, 0, 2, 3]),
         head +
@@ -433,6 +452,7 @@ void main() { vec2 s = size.xy + uPix; vQ = position.xz * s; vS = size.xy; vTint
         40
       )
     ];
+    return X.alps.on() ? all.slice(1) : all; // (there the photos have the gardens and the ways)
   }
   // Single trees: the shadow each throws
   function trees() {
@@ -462,6 +482,7 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   /* ---------- Showing it ---------- */
   const SHOWN = {
     uPAt: { value: new THREE.Vector2() },
+    uPSoft: { value: 0 }, // how many of the finest levels are not painted yet after a jump, 0 to 2: the next coarser one is shown there
     uPMap: { value: new THREE.Vector4(0, 0, 1, 1) },
     uPRoom: { value: new THREE.Vector2(1, 1) } // the share of the sunlight that is in the picture (ROOM in a Full day), and 1 / that
   };
@@ -471,22 +492,23 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   // the eye. Looking away from the sun you see the sunny side of every crown, toward it the shady one; water mirrors the sky and glints.
   const fixed = v => v.toFixed(1),
     look = (k, { pix, n }) => `textureGrad(tP${k}, p / ${fixed(n * pix)}, px / ${fixed(n * pix)}, py / ${fixed(n * pix)})`;
-  const PICTURE = `${LEVELS.map((l, k) => `uniform sampler2D tP${k};`).join(' ')} uniform sampler2D tP${WHOLE}; uniform vec2 uPAt; uniform vec4 uPMap;
+  const PICTURE = `${LEVELS.map((l, k) => `uniform sampler2D tP${k};`).join(' ')} uniform sampler2D tP${WHOLE}; uniform vec2 uPAt; uniform float uPSoft; uniform vec4 uPMap;
 vec4 swLevel(int k, vec2 p, vec2 px, vec2 py) {
 ${LEVELS.map((l, k) => `  if (k == ${k}) return ${look(k, l)};`).join('\n')}
   return textureGrad(tP${WHOLE}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
-${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}) { k = ${k}; r = ${fixed(r)}; }`).join('\n')}
+${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}${k < 2 ? ` && uPSoft < ${k}.5` : ''}) { k = ${k}; r = ${fixed(r)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
 `;
   /* The same for the ground close by, from the two finest levels alone: a shader can read 16 textures at most, and that one has many of its own.
      They reach to 3.9 km; the near grid is drawn with the far ground's material from farther off (nearGrid). */
-  const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt;
+  const EARLY = 1400; // m: so far round the camera the second level is there from the first frame after a jump (ALPS[0])
+  const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt; uniform float uPSoft;
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
-  vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0);
+  vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0); if (uPSoft > 0.5) t = 1.0;
   if (t < 1.0) c = ${look(0, LEVELS[0])}; if (t == 0.0) return c;
-  p = uPAt + clamp(e, -${fixed(REACHES[1])}, ${fixed(REACHES[1])}); return mix(c, ${look(1, LEVELS[1])}, t); }
+  float r = uPSoft > 1.5 ? ${fixed(EARLY)} : ${fixed(REACHES[1])}; p = uPAt + clamp(e, -r, r); return mix(c, ${look(1, LEVELS[1])}, t); }
 `;
   const SHOW = `uniform vec4 uSunK; uniform vec2 uPRoom;
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
@@ -498,24 +520,27 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the pa
   return c; }
 `;
   /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
-     line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
+     line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them.
+     top: how high among them it ended, 0..1. */
   // The side of a wood, as seen from low down: along: the place across the sight line (m)
   const SIDE = `vec4 swTrunks(vec3 at, float along) { vec2 e = vec2(distance(at, cameraPosition) * 0.0013, 0.0) / 1024.0;
   vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.042, 0.064, 0.024) * (0.5 + 0.75 * t.b), (0.12 + 0.95 * min(0.7, t.r)) * uPRoom.x); }
 `;
   const RELIEF = [1300, 2300], // m: full relief, none
     AMONG = `uniform sampler2D tCrown;
-vec4 swAmong(vec3 at, vec3 n) {
-  vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
-  float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), low = 1.0 - smoothstep(0.3, 0.62, dot(-v, n)); k *= low;
+vec4 swAmong(vec3 at, vec3 n, out float top) {
+  top = 1.0; vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
+  float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), s = dot(-v, n), low = 1.0 - smoothstep(0.3, 0.62, s); k *= low;
   if (k <= 0.0) return swPhoto(p, px, py);
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
-  float reach = 24.0 * k, h = 1.0, t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
+  float reach = min(36.0, 10.0 * sqrt(1.0 - s * s) / max(s, 0.05)) * k, h = 1.0, // (as far as the line goes while it sinks 10 m, the depth of the crowns)
+    t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
   for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.0, 0.6, c.a * uPRoom.y);
     if (t >= h) { // hit, somewhere between the last step (over: how far that one was above the crowns) and this one
       float w = over / max(over + t - h, 1e-3); if (i > 0) c = mix(last, c, w); h += (1.0 - w) / 12.0; q = p + d * reach * (0.7 - h); break; }
     over = h - t; }
+  top = h;
   float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g) * step(c.a, 0.9); // the sprays of leaves on a crown, finer than the picture's texels
   if (f > 0.0) { // on top of a crown laid flat, on its side standing up (a picture from above has nothing to say about sides)
     vec2 g = vec2(one, 0.0) / 1024.0, u = q / 1024.0, s = vec2(d.x * d.x > 0.5 ? q.y : q.x, at.y + h * 9.0) / 1024.0;
@@ -532,6 +557,13 @@ vec4 swAmong(vec3 at, vec3 n) {
   if (swNear < 0.5 && swEye.y < -0.14 && swYard(vGPos.xz) > 0.5) { vec2 go = swEye.xz / -swEye.y; // (lower than 8 degrees you see over a yard, not into it)
     for (int i = 1; i <= 6; i++) { float t = float(i) / 6.0; vec2 q = vGPos.xz + go * t * ${DEEP.toFixed(1)}; if (swYard(q) < 0.5) { swWall = t; swWallAt = vec3(q.x, vGPos.y - t * ${DEEP.toFixed(1)}, q.y); break; } }
     if (swWall == 0.0) discard; }
+`;
+  /* The sheet ends in a smooth line where a wooded hill stands against what is behind it. Within CREST m of that line the gaps between the crowns
+     are cut out of it. How far the line is follows from how fast the sheet turns away from the eye (swTurn: its slope toward you, 0 at the line). */
+  const CREST = 5, // m
+    ABOVE = `  float swTurn = dot(-swEye, normalize(vWoodN)), swLine = max(swTurn, 0.0) * distance(vGPos, cameraPosition) * length(dFdx(swEye)) / max(2.0 * length(vec2(dFdx(swTurn), dFdy(swTurn))), 1e-6);
+`,
+    CUT = `  if (swTurn < 0.3 && swNear < 0.5 && swWall == 0.0 && swC.g < 0.075 && swLine < (1.0 - swTop) * ${CREST.toFixed(1)} * (1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, distance(vGPos, cameraPosition)))) discard;
 `;
   const CROWN = { value: null };
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
@@ -550,7 +582,8 @@ vec4 swAmong(vec3 at, vec3 n) {
   };
   // The rest of the shader (cloud shadows, contact shading) may ask three.js's own sums how much of the light is the sun's
   const SHARES = ` reflectedLight.directDiffuse = outgoingLight - swSh; reflectedLight.indirectDiffuse = swSh; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0);`;
-  const needsPlace = `varying vec3 vGPos;\n`;
+  const needsPlace = `varying vec3 vGPos;\n`,
+    LOOKED_UP = 'swPhoto(swP, dFdx(swP), dFdy(swP))';
   X.country = {
     // For tests: read all the land round the camera and paint all of it now (ms at most), so that a picture does not depend on how long it waited.
     settle(ms = 6000) {
@@ -563,8 +596,19 @@ vec4 swAmong(vec3 at, vec3 n) {
       do update(p[12], p[14]);
       while ((fresh || sun.late) && performance.now() - t0 < 2 * ms);
     },
+    // The world has other houses now (alps-towns.js): begin anew
+    rebuild: () => levels && start(),
+    // What the paint reads has changed (alps.js: the photos have come): paint everything again
+    repaint() {
+      if (!levels) return;
+      kept = levels[0].have.size > 0; // (else there is nothing yet that could stay)
+      for (const l of levels) l.have.clear();
+      fresh = true;
+      lastX = 1e9;
+    },
     FROM,
     levels: () => levels,
+    busy: () => !!levels && fresh, // is there still something to paint? (for the tests)
     land,
     // The ground more than X.FAR_TILE m away: nothing but the picture.
     farGround(sh) {
@@ -582,9 +626,10 @@ vec4 swAmong(vec3 at, vec3 n) {
           .replace(
             OUT,
             DAY +
-              `  vec2 swP = vGPos.xz; vec3 swSh; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh);` +
+              `  vec2 swP = vGPos.xz; vec3 swSh; vec3 outgoingLight = swLit(${LOOKED_UP}, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh);` +
               SHARES
           );
+      if (X.alps.on()) X.alps.far(sh, LOOKED_UP);
       X.quickDepth(sh);
     },
     // The ground closer by (ground.js; vGPos the place, gd its distance): the picture takes over between FROM[0] and FROM[1].
@@ -606,26 +651,34 @@ vec4 swAmong(vec3 at, vec3 n) {
       vec3 swSh, l = swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh); outgoingLight = mix(outgoingLight, l, swK);
       reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, l - swSh, swK); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, swSh, swK); } }`
         );
+      if (X.alps.on()) X.alps.near(sh);
     },
     // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
     sheet(sh) {
       add(sh);
       sh.uniforms.tCrown = CROWN;
+      sh.uniforms.uWoodSide = X.alps.side;
       Object.assign(sh.uniforms, yards.U);
       sh.vertexShader =
-        'varying vec3 vWoodN;\n' +
-        sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
+        'varying vec3 vWoodN; attribute float skirt; varying float vSkirt;\n' +
+        sh.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal; vSkirt = skirt;'
+        );
       sh.fragmentShader =
-        'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
+        'varying vec3 vWoodN; varying float vSkirt; uniform float uWoodSide;\n' +
+        sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
       sh.fragmentShader = sh.fragmentShader
-        .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN)
+        .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN.replace('  if (', ABOVE + '  if ('))
         .replace(
           OUT,
           DAY +
-            `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
+            `  float swTop; vec4 swC = swAmong(vGPos, normalize(vWoodN), swTop);
+${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
   // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, -swEye.y));
   swSide = max(swSide, max(smoothstep(0.94, 0.82, abs(swF.y)) * smoothstep(0.052, 0.075, swC.g), smoothstep(0.76, 0.6, abs(swF.y))) * (1.0 - smoothstep(0.5, 0.8, -swEye.y))); // (a field's colour must not run up the trees, nor a crown be drawn out down their side)
+  swSide *= uWoodSide * smoothstep(0.02, 0.2, vSkirt); // (in the middle of a wood a steep piece of the sheet is a steep hill, still all treetops)
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
   { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45 * uPRoom.x), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
   if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);
@@ -673,11 +726,14 @@ vec4 swAmong(vec3 at, vec3 n) {
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;
-    paint = X.pass(photo.PAINT, U);
-    over = [...buildings(), strips('road', ROAD, LAY), strips('stream', STREAM, WET), trees()].filter(Boolean); // (yards and shadows first)
+    paint = X.pass(source(), U);
+    over = [...buildings(), strips('road', ROAD, LAY), strips('stream', X.alps.on() ? X.alps.STREAM : STREAM, WET), trees()].filter(
+      Boolean
+    ); // (yards and shadows first)
     makeLevels();
     findGrid();
     lastX = 1e9;
+    kept = behind = false;
   }
   /* The world's fixed grid of fine ground round launch and LZ (some 4 x 3 km). From more than FROM[1] m away all it shows is the picture, so it can
      have the far ground's material then: cheaper, and good at any distance. */

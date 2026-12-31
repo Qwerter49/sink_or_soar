@@ -65,5 +65,6 @@ loops('at top speed with a lot of roll', { roll: 0.65, v: 27.4 });
 loops('at top speed, let go at once', { v: 27.4, letGo: 0.7 });
 const w = run({ roll: 0.9, v: 24 });
 check(!w.loop && w.wo, 'rolling in with the push is a wingover', w);
+loops('the T3 loops as the Litespeed does', { key: 't3', v: 27.4 });
 for (const key of ['falcon', 'sport', 'gecko']) none(`${key}: no loops`, { key, v: 27 });
 process.exit(bad ? 1 : 0);

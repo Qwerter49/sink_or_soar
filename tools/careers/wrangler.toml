@@ -1,0 +1,20 @@
+name = "sinkorsoar-careers"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sinkorsoar-careers"
+database_id = "6175ce50-ef7d-4268-88be-1fd7f9df21a0"
+
+# Tries a minute from one address: codes and new careers, and everything else
+[[ratelimits]]
+name = "FEW"
+namespace_id = "4901"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "MANY"
+namespace_id = "4902"
+simple = { limit = 60, period = 60 }

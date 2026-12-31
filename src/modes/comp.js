@@ -63,6 +63,8 @@
   };
   // The [site, key] pairs a new competition of this kind flies.
   function freshTasks(kind, cls, site) {
+    const own = inCareer() && SW.career.compTasks();
+    if (own) return own; // (a comp of the Tour: modes/tour.js)
     const at = w => (COMP_TASKS[kind === 't14' ? 't7' : kind][w] || {})[cls] || [];
     const sites = kind === 't14' ? SW.COMP_SITES : [site];
     return sites.flatMap(w =>
@@ -99,7 +101,7 @@
       return null;
     }
   };
-  // A competition of career mode (src/modes/career.js) keeps a save of its own: 5 days at Lookout
+  // A competition of career mode (src/modes/career.js) keeps a save of its own: a comp of the Tour (modes/tour.js), or 5 days at Lookout
   const inCareer = () => !!(SW.career && SW.career.comp());
   const storageKey = (kind, cls, site) =>
     inCareer()
@@ -272,6 +274,10 @@
     return api;
   }
   SW.compOf = compOf;
+  // Career mode's saves were changed from outside (services/career-link.js): its competitions are read again
+  SW.compReread = () => {
+    for (const KEY of Object.keys(made)) if (KEY.startsWith('career.')) delete made[KEY];
+  };
 
   // comp.last as { kind, site, cls } (older builds saved '<site>:<class>', a 5-day competition), or null.
   SW.compLast = () => {

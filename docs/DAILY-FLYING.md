@@ -74,13 +74,17 @@ On very strong days the weaker ones often end in the trees. Their day (when they
 
 `npm run daily` checks all of this.
 
+## Pilots on the grass
+
+On about half the days of Daily flying one to three pilots stand at the set-up area (`src/ui/setup-pilots.js`), at Lookout and at Henson's Gap. A press on one brings up two short pages: something of their own, another thing each time, and then the wind now, where the lift is (the strongest working thermal near launch, the ridge or the glass-off) and when they mean to fly, in the words of that pilot (`src/ui/setup-pilot-words.js`: ten characters). Who is there goes by the day's weather report, so it does not change when you leave and come back. In career mode they are pilots of the day's crew, there only while they stand on top; outside it they have an hour of their own and then they are gone. A Daily comp, a Wingman Weekend and a school day have none. They stand where the world's `setup.pilots` says; you can walk up to them but not through them.
+
 ## The Wingman Weekend
 
 Three days in a row against all ten pilots (Build 541). The days, the wind, the clock and what a crash costs are those above. What differs:
 
 - **Only the best flight of the day counts,** yours and theirs. A flight is worth up to 100 points, so a perfect weekend is 300. The winner has the most points over the three days; on a tie the better landings decide, then the longer time in the air.
 - **In career mode** the first weekend comes after 30 flights. The next can begin 4 days after the last one ended while the competitions don't take you yet, 10 days after that (`WEEKEND_EVERY`). Every pilot gets XC recognition by place, with or without points (`WEEKEND_REC`, both in `src/modes/career.js`).
-- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left. In career mode the school lends you its Falcon when yours is totaled, or broken or torn and you can’t pay to mend it (SHOP); the others then fly what you fly, and only totaling the school’s ends the weekend.
+- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left. In career mode the school lends you its Falcon when yours is totaled, or broken or torn and you can’t pay to mend it (SHOP); the others then fly what you fly, and the school’s can’t be totaled: its worst crash breaks the control frame, which is mended for free.
 
 | | Falcon | Sport 3 |
 | --- | --- | --- |
@@ -98,7 +102,7 @@ Three days in a row against all ten pilots (Build 541). The days, the wind, the 
 
 - An injury scores nothing for the whole flight. After any other crash the points for the flying stay.
 - **The task** is another one each day, drawn when the weekend begins from the seven that the 7-day sport competition flies. Its start is open as soon as you are off the ramp. Turnpoints count in their order. There are no points for speed.
-- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind. When the day's wind is from behind or strong across they all stay on top, whatever you do.
+- **The others launch when you do.** At the set-up area their gliders stand on the grass (Build 710). While you stand on the ramp they stand in line behind it, along the kerb into the set-up area. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind. When the day's wind is from behind or strong across they all stay on top, whatever you do.
 - **A day you end without flying** scores 0. The others then fly one flight at 2 PM, or at the nearest hour with a wind they can launch in.
 - **The end:** gold, silver and bronze for the best three, each trophy a design of its own (`src/ui/trophies.js`). MY BESTS keeps those you win.
 

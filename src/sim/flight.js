@@ -5,7 +5,7 @@
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
-const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8 }; // m/s: extra sink in a wingover (updateSpeed): raise it to lose more height
+const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8, t3: 5.8 }; // m/s: extra sink in a wingover (updateSpeed): raise it to lose more height
 /* Cliff launch (LEAN_* and DIVE_*): the pilot stands on the very edge, leans the glider forward, takes two steps and dives off nose-down.
    The dive builds speed fast; then the glider flies out of it on its own. */
 const PP_T = 1.0,
@@ -374,7 +374,7 @@ function loopEntry(dt, r, p) {
   if (
     S.loopDue > 0 &&
     S.loopPush > LOOP.hold &&
-    Math.abs(r) < (input.kb ? LOOP.rollKeys : at(LOOP.roll)) &&
+    Math.max(Math.abs(r), Math.abs(input.asksR || 0)) < (input.kb ? LOOP.rollKeys : at(LOOP.roll)) && // (a stick held over: its bar is still on the way)
     Math.abs(Math.atan2(-_r.y, _u.y)) < at(LOOP.bank) &&
     S.v > GL.vFast * LOOP.least &&
     simSpeed <= 2 && // (faster than that a push out lasts too long to mean one)
@@ -431,7 +431,8 @@ function readControls(dt) {
    glider's own (src/config/gliders.js):
      from GL.rollFullV x trim up     all of it
      at trim                         GL.rollTrim: the wing answers slowly, and a turn is started with a little speed first
-     GL.rollSlowV x trim or less     ROLL_SLOW: next to nothing, for rolling in and for rolling out; pull in for speed to get the roll back
+     GL.rollSlowV x trim or less     ROLL_SLOW: next to nothing for rolling in; pull in for speed to get the roll back
+   Coming out of a bank has more (Levelling, below).
    The curve is flat round trim, so small changes of speed there don't change the feel. It goes by the trim speed of the moment, so it moves
    with the VG. It scales the rate, not the bank asked for. Wingovers, loops and barrel rolls have their own roll. */
 const ROLL_SLOW = 0.08;
@@ -442,6 +443,18 @@ const rollAuthority = v =>
 // Rolling out against a bank lifts the low wing against gravity: at most this much slower (at 90 deg of bank; 0.07 at 45) than the same bar
 // gives from level. Keep it small (0.05 - 0.15).
 const ROLL_UPHILL = 0.1;
+/* Levelling. However slow the glider, it comes out of a bank when the pilot asks for it. Both numbers are shares of the full roll rate (GL.rollGain,
+   GL.rollMax), whatever rollAuthority says:
+     LEVEL_BAR    the bar held against the bank, from a light touch (LEVEL_TOUCH) up
+     LEVEL_PUSH   the bar pushed out: all of it from LEVEL_OUT[1] on. The wing goes to the bank that the roll asks for, which is level with none
+   Neither one rolls the wing further into a bank, so a turn that is held stays. They fade in over the first degrees of bank (LEVEL_FROM), so that
+   the wing stops near level, and fade out past vertical (LEVEL_TO). The push does nothing on the monkey bar. */
+const LEVEL_BAR = 0.7,
+  LEVEL_TOUCH = 0.3,
+  LEVEL_PUSH = 0.6,
+  LEVEL_OUT = [0.03, 0.18],
+  LEVEL_FROM = [2 * DEG, 12 * DEG],
+  LEVEL_TO = [110 * DEG, 85 * DEG];
 const LET_GO = 0.55; // share of the roll rate with which the wing levels on its own when the bar is let go
 // Upright on final: low over ground you can land on, past the launch.
 const onLanding = () => S.upright && S.airT > 8 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < FINAL_AGL * 2 && landArea();
@@ -544,8 +557,9 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
       S.rollOn = true;
   }
   // ...and rolls into it slowly. Rolling back toward level keeps the whole rate.
-  const intoBank = Math.abs(tgtB) > Math.abs(bank) || (r * bank < 0 && Math.abs(bank) < 5 * DEG),
-    a0 = rollAuthority(S.v),
+  const levels = U.smooth(...LEVEL_FROM, Math.abs(bank)) * U.smooth(...LEVEL_TO, Math.abs(bank)), // (how much levelling there is at this bank)
+    intoBank = Math.abs(tgtB) > Math.abs(bank) || (r * bank < 0 && Math.abs(bank) < 5 * DEG),
+    a0 = Math.max(rollAuthority(S.v), LEVEL_BAR * levels * (r * bank < 0 ? U.smooth(0, LEVEL_TOUCH, Math.abs(r)) : 0)),
     calm = intoBank ? lerp(1, Math.min(1, FINAL_ROLL_MOST / a0), fk * (1 - U.smooth(GL.vTrim, GL.vTrim * 1.5, S.v))) : 1;
   const auth = ug * rEase * a0 * calm,
     gain = GL.rollGain * auth * (staysUpright() ? SW.hillFlight.QUICK.roll : 1);
@@ -560,7 +574,16 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
   let rr;
   if (S.rollOn) rr = Math.sign(r) * GL.rollMax * ma + turb.roll;
   else if (looping) rr = r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6);
-  else rr = clamp((tgtB - bank) * gain * ro, -most, most) + turb.roll;
+  else {
+    rr = clamp((tgtB - bank) * gain * ro, -most, most);
+    // Pushed out, the wing levels firmly, down to the bank that the roll asks for.
+    if (!rollingIn && !woOn) {
+      const push = LEVEL_PUSH * levels * U.smooth(...LEVEL_OUT, -p) * (1 - (S.barK || 0)),
+        firm = Math.min(Math.abs(tgtB - bank) * GL.rollGain, GL.rollMax) * push;
+      if (firm > Math.abs(rr)) rr = Math.sign(tgtB - bank) * firm;
+    }
+    rr += turb.roll;
+  }
   return { rr, slip };
 }
 /* 6. Deep push-out held. */
@@ -850,7 +873,7 @@ function updateSpeed(dt, pr, fl, woOn) {
   // Wingover height loss: while one is on, the loaded, draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it
   // settles. Height only: the speed, load and bank are untouched. Linked AUTO WO loses about 550 ft per 5 on the Falcon, 510 on the Sport 3
   // and 450 on the RX.
-  if (woOn) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
+  if (woOn) S.vel.y -= (WO_SINK[likeOf(GL.key)] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
 }
 /* What a steep turn costs in height, m/s of extra sink. A wing banked by b has to carry 1 / cos(b) of the weight, and the induced part of its sink
    (GL.pa / v) grows with the square of that: 1 + tan²(b). The drag in updateSpeed has 1 + sin²(b) of it, which keeps the speed in a turn steady and

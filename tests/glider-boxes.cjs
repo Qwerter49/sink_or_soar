@@ -47,6 +47,12 @@ const act = P => ({
       `new V3(${b}.x - Math.sin(${b}.yaw) * ${b}.half[1], E.gridH(${b}.x, ${b}.z) + 2.2, ${b}.z - Math.cos(${b}.yaw) * ${b}.half[1])`
     );
     await P.wait(2.5);
+    await this.skip();
+  },
+  // On DEV a glider comes out in its bag: SKIP SET-UP stands it there (the bags themselves: tests/setup-stages.cjs)
+  async skip() {
+    P.run(`$('btnStageSkip').click()`);
+    await P.wait(0.3);
   },
   key: code => P.run(`window.dispatchEvent({ type: 'keydown', code: '${code}', key: '', preventDefault() {}, stopPropagation() {} })`),
   flown: () => P.run('SW.career.on() ? SW.career.look().fly : GL.key'),
@@ -139,10 +145,14 @@ const PARTS = {
 
     P.run(`(() => { const g = E.world.setup.boxes[0].glider, a = setupWalk.at; a.x = g.x; a.z = g.z + 6; a.heading = 0; })()`); // (in front of it)
     await P.wait(0.3);
-    check('...and the button says that it is the one you fly', /PUT AWAY.*the one you fly/s.test(A.button()), A.button());
+    check('...and the button says that it is the one you fly', /BREAK DOWN.*the one you fly/s.test(A.button()), A.button());
     P.run(`(() => { const b = E.world.setup.boxes[0], a = setupWalk.at; a.x = b.x; a.z = b.z - b.half[1] - 1.5; a.heading = Math.PI; })()`); // (behind the box, at the edge)
     await P.wait(0.2);
-    A.click('new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z - 3)');
+    const behind = 'new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z - 3)';
+    A.click(behind);
+    await P.wait(0.5);
+    await A.skip(); // (a set-up one is broken down first: SKIP is over it at once)
+    A.click(behind);
     await P.wait(2.5);
     check('a click on an empty box puts its glider away', A.setUp() === 'sport,rx' && A.doors() === 'shut,open,open', [
       A.setUp(),
@@ -158,9 +168,15 @@ const PARTS = {
     await P.wait(0.2);
     A.key('KeyG');
     await P.wait(2.5);
+    await A.skip();
     check('G does what the button says', A.yours(0) < 0.01 && A.setUp() === 'sport,rx,falcon', A.setUp());
     await A.standAt(0, 9);
-    P.run('setupArea.pad([false, false, false, true], () => false)');
+    const y = () => P.run('setupArea.pad([false, false, false, true], () => false)');
+    y(); // (break down)
+    await P.wait(0.5);
+    await A.skip();
+    P.run('setupArea.pad([false, false, false, false], () => false)');
+    y(); // (put away)
     await P.wait(2.5);
     check('...and so does Y on the controller', A.setUp() === 'sport,rx', A.setUp());
 
@@ -214,8 +230,8 @@ const PARTS = {
     await P.wait(3);
     P.run('keys.KeyW = false');
     check(
-      'it stops you like any glider',
-      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') > 2,
+      'it stops you like any glider', // (from the road you come to the end of its keel)
+      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') > 1,
       P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z')
     );
     const reach = P.run(`(() => {
@@ -284,8 +300,14 @@ const PARTS = {
       };
     await P.click('#btnCareer');
     await read();
-    await jump('six'); // (daily flying on the school's Falcon)
-    check('a new pilot has the school’s Falcon in the first box, and two empty ones', holds() === 'school,,', holds());
+    await jump('six'); // (daily flying)
+    check('past the school you have the free used Falcon, and the school’s beside it', holds() === 'usedFalcon,school,', holds());
+    // The rest is of a pilot who sold it and flies the school's again
+    P.run(
+      `{ const s = SW.career.progress(); delete s.wings.usedFalcon; s.fly = 'school'; s.boxes = []; store.set('career', JSON.stringify(s)); SW.careerUi.refit(); gliderBoxes.arrive(); }`
+    );
+    await P.wait(1);
+    check('without it the school’s Falcon is in the first box, and two empty ones', holds() === 'school,,', holds());
     await A.standAt(1);
     await A.clickBox(1);
     check('an empty box stays shut', A.setUp() === '' && A.doors() === 'shut,shut,shut' && /EMPTY/.test(A.button()), A.button());
@@ -293,7 +315,7 @@ const PARTS = {
     await A.clickBox(0);
     check('the school’s comes out', A.setUp() === 'school' && A.yours(0) < 0.01, A.setUp());
 
-    P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 45); SW.career.dev.add('airtime', 10)`);
+    P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 75); SW.career.dev.add('airtime', 15)`);
     const at = P.run('setupWalk.at.x');
     P.run(`SW.careerUi.page('shop')`);
     // (a new glider opens the workshop: leave it, and come back to the shop)

@@ -93,6 +93,37 @@ check(
 );
 check('no glass-off that evening, also when the sky has opened', after.grey === 0 && after.glass === 0 && sky('null', 18.75).glass === 1);
 
+// 2b. North and south days, where there is a tug (src/sim/aerotow.js)
+H.run(`var dice2 = seeded(7), towDays = Array.from({ length: 20000 }, () => W.draw('chance', dice2, true)),
+    share2 = kind => towDays.filter(d => d.kind === kind).length / towDays.length;
+  var alongField = y => { const [n, s] = E.world.places.gazebos, L = Math.hypot(n.x - s.x, n.z - s.z), w = SW.wind.mean(y, {}); return (w.x * (s.x - n.x) + w.z * (s.z - n.z)) / L / w.speed; };`);
+check('without a tug no day is a north or south day', H.run(`share('north') + share('south')`) === 0);
+const [north, south] = [H.run(`share2('north')`), H.run(`share2('south')`)];
+check(`with one ${pct(north)} are north days and ${pct(south)} south days`, near(north, 0.1, 0.01) && near(south, 0.1, 0.01));
+check(
+  '...taken from the usual days: as many over-develop or blow over the back as before',
+  near(H.run(`share2('develops')`), 0.2, 0.01) && near(H.run(`share2('back')`), 0.15, 0.01)
+);
+for (const [kind, way] of [
+  ['north', 1],
+  ['south', -1]
+]) {
+  // prettier-ignore
+  const at = H.run(`put(W.draw('${kind}'), 13); [alongField(E.world.places.gazebos[0].y + 10), alongField(S.launchG), alongField(1500), SW.day.now.veer, SW.dayWind.launchable()]`);
+  check(
+    `a ${kind} day blows along the landing field, in the field, at launch and high up`,
+    at.slice(0, 3).every(a => a * way > 0.97) && at[3] === 1,
+    at
+      .slice(0, 3)
+      .map(a => a.toFixed(2))
+      .join(' ')
+  );
+  check('...from dawn to dusk', H.run(`[7, 10, 16, 20].every(h => W.shape(W.draw('${kind}'), h, {}).veer === 1)`));
+  check('...and the day is told by its name', H.run(`W.happened(W.draw('${kind}'), 9)`) === kind && H.run(`W.towDay(W.draw('${kind}'))`));
+}
+check('a north day has too much wind across the launch', !H.run(`put(W.draw('north'), 14); SW.dayWind.launchable()`));
+check('...a south day has it from behind', H.run(`put(W.draw('south'), 14); ramp().head`) < -2);
+
 // 3. Every other flight
 check('midday knows nothing of it', H.run(`SW.day.stop(); const m = SW.day.now; [m.veer, m.grey, m.grown, SW.day.weather === null].join()`) === '0,0,0,true'); // prettier-ignore
 process.exit(bad ? 1 : 0);

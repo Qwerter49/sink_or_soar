@@ -22,7 +22,8 @@ const SCHEMES = {
      key    the glider it is for; a single sheet (the Falcon, the Alpha) has no undersail, so its picture is the top alone, twice as tall as its half
      wide   pixels across */
 function drawSail(sc, key = 'sport', wide = 1024) {
-  const two = !!SW.wing.of(key),
+  const W = SW.wing.of(key),
+    two = !!W || SW.airframe.wraps(key),
     t = E.canvasTex(
       wide,
       (wide / 4) * (two ? 2 : 1),
@@ -31,13 +32,20 @@ function drawSail(sc, key = 'sport', wide = 1024) {
         drawTop(g, sc);
         if (!two) return;
         g.translate(0, 256);
-        SW.sails.paintUnder(g, 1024, 256, SW.wing.of(key), sc);
-        if (sc.mylar) SW.sails.mylar(g, SW.wing.of(key), sc.mylar);
+        if (!W) return paintWrap(g, 1024, 256, sc);
+        SW.sails.paintUnder(g, 1024, 256, W, sc);
+        if (sc.mylar) SW.sails.mylar(g, W, sc.mylar);
       },
       true
     );
   if (!two) topOnly(t);
   return t;
+}
+// What shows from below of the cloth round the front tube (a `wrap` glider): its maker's painting, else the front edge's color
+function paintWrap(g, w, h, sc) {
+  if (sc.under && sc.under.paint) return sc.under.paint(g, w, h);
+  g.fillStyle = sc.le;
+  g.fillRect(0, 0, w, h);
 }
 // A picture without an undersail fills the upper half of the places that a sail's points have in it
 function topOnly(t) {
@@ -148,6 +156,21 @@ function wearGear() {
   podMat.color.copy(lin(sc.pod));
   stripeMat.color.copy(lin(sc.stripe));
   helmetMat.color.copy(lin(sc.helmet));
+  dressHarness();
+}
+// Which stripes are on your pod: the race pod's, or the Libero's
+function dressHarness() {
+  if (!LEGS.bands) return; // (the figure is not built yet)
+  const libero = baseColors().harness === 'libero',
+    tenax = baseColors().harness === 'tenax';
+  for (const m of LEGS.cones) m.visible = tenax;
+  const apron = !!(SW.apron && SW.apron.on); // (no pod at all: lesson-gear.js)
+  LEGS.stripes[0].visible = !libero && !tenax && !apron;
+  LEGS.stripes[1].visible = !libero && !tenax; // (on the tail, which goes with the pod)
+  LEGS.decks[0].visible = tenax && !apron;
+  LEGS.decks[1].visible = tenax;
+  LEGS.bands[0].visible = libero && !apron;
+  LEGS.bands[1].visible = libero;
 }
 let sailGeo = null,
   sailBase = null,
@@ -194,7 +217,7 @@ function setPilotSelfVisible(v) {
 function showArms(v) {
   for (const a of arms) a.arm.visible = a.fore.visible = a.hand.visible = v;
 }
-const TOPLESS = { rx: true }, // gliders without a kingpost
+const TOPLESS = { rx: true, t3: true }, // gliders without a kingpost (`topless` in config/gliders.js, which loads after this file)
   KING_TOP = new V3(0, 1.05, -0.4);
 /* The tubes of the frame, as the setup of the glider has them (config/glider-setup.js). FINISH: their color. TUBE: how thick a tube is across and from
    front to back, x as built (rod, below), round or streamlined. WIRE: how plain the wires show. (Ultra and Max build their own tubes in the real size:
@@ -238,7 +261,7 @@ const plainSails = {};
 function plainSail(key) {
   if (plainSails[key]) return plainSails[key];
   const W = SW.wing.of(key),
-    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet({ step: 2, top: 6, low: 0 });
+    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet({ step: 2, top: 6, low: 0, wrap: SW.airframe.wraps(key) });
   for (const name of ['aWing', 'aRib']) g.deleteAttribute(name); // (only Max reads these)
   Object.assign(g.userData, {
     loose: Float32Array.from(g.attributes.position.array),
@@ -355,8 +378,25 @@ const CORNERS = { A: new V3(0, -0.02, -0.55), BL: new V3(-0.75, -1.8, -1.05), BR
   LEGS.tail = tail;
   PILOT_HELMET = part(FIGURE, new THREE.SphereGeometry(0.155, 14, 10), helmetMat, [1, 1, 1], [0, 0.118, -0.235], false);
   PILOT_HELMET.name = 'helmet';
+  // The Libero's one long stripe down each side, in place of the race pod's (dressHarness)
+  const band = part(FIGURE, stripe.geometry, stripeMat, [0.2, 0.034, 0.36], [0, 0.09, 0.3], false), // (high on the flank)
+    tailBand = part(tail, stripe.geometry, stripeMat, [0.172, 0.03, 0.54], [0, 0.082, 0.4], false),
+    // the Tenax 4's colored top
+    deck = part(FIGURE, stripe.geometry, stripeMat, [0.15, 0.06, 0.34], [0, 0.156, 0.3], false),
+    tailDeck = part(tail, stripe.geometry, stripeMat, [0.125, 0.052, 0.54], [0, 0.141, 0.4], false);
   body.add(FIGURE);
   LEGS.pod = [FIGURE.children[0], stripe, tail]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
+  LEGS.stripes = [stripe, tail.children[1]];
+  LEGS.bands = [band, tailBand];
+  LEGS.decks = [deck, tailDeck];
+  for (const m of LEGS.decks) m.name = 'topDeck';
+  // The Tenax 4's long tail: a cone out of the end of the boot, with its tip in the stripe's color
+  const cone = (mat, radius, length, z) => part(tail, new THREE.ConeGeometry(radius, length, 14).rotateX(Math.PI / 2), mat, [1, 1, 1], [0, 0, z], false); // prettier-ignore
+  LEGS.cones = [cone(podMat, 0.1, 0.5, 1.03), cone(stripeMat, 0.037, 0.19, 1.19)];
+  for (const m of LEGS.cones) m.name = 'longTail';
+  for (const m of LEGS.stripes) m.name = 'raceStripe';
+  for (const m of LEGS.bands) m.name = 'sideStripe';
+  dressHarness();
   body.position.set(0, -1.55, 0);
   glider.add(body);
   const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
@@ -446,9 +486,39 @@ function legJoints(P, i, sd) {
     low = l.phi - l.kap,
     apart = lerp(0.2, 1, P.legsOut); // (close together inside the harness)
   _H.set(sd * 0.085 * apart, 0, LEGS.hipZ);
-  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x =
-    sd * lerp(lerp(0.1, 0.075, P.cross) * apart, SW.pilotPose.MONKEY.knee, P.monkey);
-  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart, sd);
+  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * lerp(0.1, 0.075, P.cross) * apart;
+  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart);
+  const { k } = P.feet[i];
+  if (!k) return;
+  _K.lerp(ON_BAR[i].knee, k);
+  _F.lerp(ON_BAR[i].foot, k);
+}
+/* Your legs on the monkey bar, in the figure's frame: the foot of each where the pose has it on the glider (P.feet), and the knee where a thigh and a shin of
+   their own length bend to it, ahead of the body and out to the side (MONKEY.knee). b: the body, as it is drawn. Way: which way the knee points. */
+const ON_BAR = [0, 1].map(() => ({ foot: new V3(), knee: new V3(), way: new V3() })),
+  _back = new THREE.Quaternion();
+function legsOnBar(P, b) {
+  if (!P.monkey) return;
+  const { thigh, shin } = SW.pilotPose.BODY,
+    whole = (thigh + shin) * 0.9995;
+  _back.copy(b.quaternion).conjugate();
+  P.feet.forEach((at, i) => {
+    const sd = i ? -1 : 1,
+      { foot, knee, way } = ON_BAR[i];
+    _H.set(sd * 0.085, 0, LEGS.hipZ);
+    foot.set(at.x, at.y, -at.f).sub(b.position).applyQuaternion(_back).sub(figurePlace(_d));
+    _d.subVectors(foot, _H);
+    const far = Math.min(_d.length(), whole);
+    _d.normalize();
+    foot.copy(_H).addScaledVector(_d, far);
+    way.set(sd * SW.pilotPose.MONKEY.knee, -1, 0);
+    way.addScaledVector(_d, -way.dot(_d)).normalize();
+    const along = (far * far + thigh * thigh - shin * shin) / (2 * far);
+    knee
+      .copy(_H)
+      .addScaledVector(_d, along)
+      .addScaledVector(way, Math.sqrt(Math.max(0, thigh * thigh - along * along)));
+  });
 }
 // Which leg of a pose a side has: the right leg leads.
 const legOf = sd => (sd > 0 ? 0 : 1);
@@ -486,7 +556,9 @@ function placeBody(P, b, pitch, higher, aside = LEVEL) {
     k = 1 - P.up;
   // (all three axes: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   b.quaternion.setFromAxisAngle(ACROSS, Math.PI / 2 - P.lean - pitch); // 0 in line with the glider
-  b.quaternion.premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k)).premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k));
+  b.quaternion
+    .premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k + P.yaw))
+    .premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k + P.roll));
   b.position.set(aside.x * k + P.aside, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
 }
 // The other way round: where a body has the shoulders, as a pose tells it (f, y, lean).
@@ -533,10 +605,15 @@ const _hd = new V3(),
   _ad = new V3();
 /* Where the hand on side sd (-1 left, 1 right) holds the control frame, in the glider's frame. pz: 1 prone, on the base tube; 0 upright, on the
    upright, grip of the way down it (from its top at (0,-0.02,-0.55) to the corner at (+-0.75,-1.8,-1.05)). The frame scales with the glider. */
+const HAND_ARC = 0.07; // m: half way from the one to the other the hand is this far off the tubes, toward the pilot
 function handAt(sd, pz, out, grip = PILOT.grip) {
   const dn = lerp(grip, 1, pz);
   return out
-    .set(sd * 0.75 * lerp(dn, FRAME.hold, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
+    .set(
+      sd * 0.75 * lerp(dn, FRAME.hold, pz) * rig.scale.x,
+      -0.02 - 1.78 * dn,
+      (-0.55 - 0.5 * dn) * rig.scale.z + HAND_ARC * 4 * pz * (1 - pz)
+    )
     .addScaledVector(FRAME.grip, pz);
 }
 /* How the hand on side sd lies on what it holds, as three unit vectors in the glider's frame. x: along it, from the right, with the little finger outward on the
@@ -605,6 +682,7 @@ function elbowWay(sd, up, line, ahead, b, lean, out) {
 /* A limit of the shoulder: turns the elbow's way w (of length 1, square to line, the line from the shoulder to the hand) round that line until no more than
    `most` of it points along axis (of length 1). Changes axis. */
 const _axis = new V3(),
+  _free = new V3(),
   _round = new V3(),
   _lies = new THREE.Matrix4();
 function limitElbow(w, line, axis, most) {
@@ -618,6 +696,20 @@ function limitElbow(w, line, axis, most) {
   const c = clamp(most / far, -1, 1),
     s = Math.sqrt(1 - c * c) * (w.dot(_round) < 0 ? -1 : 1);
   w.copy(axis).multiplyScalar(c).addScaledVector(_round, s);
+}
+/* Where a limit ends, or the arm is all but straight, the way an elbow should go can turn right over in one frame. Yours swings round there instead, about
+   `line` (of length 1, from the shoulder to the hand), at no more than ELBOW_TURN rad/s. at: the arm's joints. */
+const ELBOW_TURN = 8;
+function easeElbow(at, line) {
+  const was = at.wayWas || (at.wayWas = new V3());
+  if (OWN.dt >= 0 && PILOT.set && at.eased) {
+    was.addScaledVector(line, -was.dot(line)).normalize();
+    const by = Math.atan2(_round.crossVectors(was, at.way).dot(line), was.dot(at.way)),
+      most = ELBOW_TURN * OWN.dt;
+    if (Math.abs(by) > most) at.way.copy(was).applyAxisAngle(line, clamp(by, -most, most));
+  }
+  at.eased = PILOT.set;
+  was.copy(at.way);
 }
 /* Draw one arm (a: { arm, fore, hand, sd, glove }) of pose P, from the shoulder of the figure in the body b, over the elbow, to the hand on the control
    frame (handAt). The bones keep their length and the elbow bends as it has to. Close to a straight arm the shoulder joint comes along (pilot-pose.js
@@ -649,11 +741,15 @@ function poseArm(a, b, P) {
   if (up > 0) {
     // (of the upper arm, along / u points to the hand and aside / u the elbow's way)
     const side = Math.max(aside / u, 0.05);
+    _free.copy(way);
     _axis.set(-a.sd, 0, 0).applyQuaternion(b.quaternion);
     limitElbow(way, _ad, _axis, (-ELBOW.ribs / u - (along / u) * _ad.dot(_axis)) / side);
     _axis.set(0, 1, 0).applyQuaternion(b.quaternion); // the back
     limitElbow(way, _ad, _axis, (Math.sin(ELBOW.most) - (along / u) * _ad.dot(_axis)) / side);
+    // (the limits come in as the hand leaves the bar: at once, the elbow would flip over)
+    way.lerpVectors(_free, way, U.smooth(0, 0.6, up)).normalize();
   }
+  if (P === PILOT) easeElbow(at, _ad);
   elbow.copy(shoulder).addScaledVector(_ad, along).addScaledVector(way, aside);
   limbTo(a.arm, shoulder, elbow, 1);
   SW.hands.lay(a.sd, up, !!a.glove, at);
@@ -666,21 +762,39 @@ function poseArm(a, b, P) {
 }
 /* Touchdown, drawn: the flight ends with the hang point about 1.95 m over the ground (src/sim/collision.js), and landing then stands
    the pilot up with it 2.7 m over the ground (src/sim/scoring.js land), a jump of about 0.75 m in one frame. The glider is drawn where it
-   was and rises to its new height over TOUCHDOWN_S, as the pilot stands up out of the crouch (render/pilot-pose.js folds the legs to fit meanwhile).
+   was, runs on for a step or two and rises to its new height over TOUCHDOWN_S, as the pilot stands up out of the crouch (render/pilot-pose.js folds the legs to fit meanwhile).
    Drawing only: S.pos is not touched, so the physics, scoring and helmet cam are as they were. Called each frame after the flare pose. */
 const TOUCHDOWN_S = 0.6, // s: how long the stand-up takes
-  TD = { prev: '', y: 0, dy: 0, k: 1 };
+  STOP_S = 0.22, // s: how soon the speed that the flight ends with at once is gone (a stop over speed x STOP_S metres)
+  TD = { prev: '', y: 0, dy: 0, k: 1, v: 0, slide: 0, t: 0, q: new THREE.Quaternion(), turn: new THREE.Quaternion() };
+const _turn = new THREE.Quaternion();
 function touchdownEase(dt) {
+  const A = S.landAnim,
+    p = glider.position;
   if (state === 'landed' && TD.prev === 'flying') {
     TD.dy = clamp(TD.y - S.pos.y, -1, 0);
     TD.k = 0;
+    TD.slide = A ? Math.max(0, TD.v - (A.v || 0)) : 0;
+    TD.t = 0;
+    TD.turn.copy(glider.quaternion).conjugate().premultiply(TD.q); // (the attitude jumps too: from how it flew to level, nose up a little)
   }
   TD.prev = state;
   TD.y = S.pos.y;
+  TD.q.copy(glider.quaternion);
   if (state !== 'landed') TD.k = 1;
+  if (state === 'landed' && TD.slide && A) {
+    TD.t += dt;
+    const on = TD.slide * STOP_S * (1 - Math.exp(-TD.t / STOP_S)),
+      was = E.groundAt(p.x, p.z);
+    p.x += A.dx * on;
+    p.z += A.dz * on;
+    p.y += E.groundAt(p.x, p.z) - was;
+  }
   if (TD.k >= 1) return;
   TD.k = Math.min(1, TD.k + dt / TOUCHDOWN_S);
-  glider.position.y += TD.dy * (1 - U.smooth(0, 1, TD.k));
+  const left = 1 - U.smooth(0, 1, TD.k);
+  p.y += TD.dy * left;
+  glider.quaternion.premultiply(_turn.identity().slerp(TD.turn, left));
 }
 /* The hang strap st of a glider whose frame is rg, from the hang point on the keel to the back of the harness of the pilot in body b: at the hips
    prone, sliding up toward the shoulders upright. A strap that is longer than it needs to be hangs in a bow behind the pilot (yours only: the
@@ -723,13 +837,19 @@ const UPRIGHT_S = 2.3, // s: how long it takes to come upright on final...
 const OWN = {
   push: 0, // how far the launch run has begun (0..1)
   last: new V3(), // where the glider was a frame ago
+  drawn: new V3(), // ...and where it was drawn, moved as below
+  dt: 0, // s: how long that was
+  ahead: 0, // m: after a landing, how far ahead the glider is drawn, so that the wing turns about a pilot who stands still
   pull: 0, // the bar and the weight shift as the body follows them (-1..1)
   shift: 0,
+  how: {}, // how the body hangs just now, as SW.pilotPose.hang takes it
   hangs: new THREE.Quaternion(0, 0, 0, 2) // how the wing pointed a moment ago: the body hangs from there still (w = 2: not set yet)
 };
 /* Hanging prone from the bar and the strap: SW.pilotPose.hang for your own pilot. The body is heavy: it follows the bar over about FOLLOW.pull, and a wing that
    pitches or banks quickly turns over it first and takes it along over FOLLOW.wing (its heading at once: slerpKeepYaw, camera.js). So a pitch twitch does
    not throw the head about. 1/s: larger is quicker; most: rad, and it never lags farther behind (in a loop the load holds it to the wing). */
+const _way = new V3(),
+  _went = new V3();
 const FOLLOW = { pull: 2.6, shift: 6, wing: 3, most: 0.14 },
   _lag = new THREE.Quaternion(),
   _bar = new V3();
@@ -743,7 +863,7 @@ function hangOwnPilot(dt) {
   _lag.copy(OWN.hangs).conjugate().multiply(glider.quaternion);
   const lag = part => FOLLOW.most * Math.tanh((2 * part * Math.sign(_lag.w || 1)) / FOLLOW.most);
   handAt(1, 1, _bar);
-  return SW.pilotPose.hang({
+  Object.assign(OWN.how, {
     pull: OWN.pull,
     shift: OWN.shift,
     swing: lag(_lag.x),
@@ -752,6 +872,7 @@ function hangOwnPilot(dt) {
     sz: rig.scale.z,
     sink: (0.05 * SW.gf.load - 0.04 * SW.gf.float) * (1 - stallHush()) // (g-force: deeper in the harness under load, lighter over the top)
   });
+  return SW.pilotPose.hang(OWN.how);
 }
 // The same for the other pilots: hanging still, at trim. how: what they do instead (pull, shift, swing, sway: SW.pilotPose.hang; load: g)
 const AT_TRIM = { pull: 0, shift: 0, swing: 0, sway: 0, load: 1 };
@@ -777,6 +898,14 @@ function changePose(prone, dt) {
     by = (dt * hurry) / (prone ? PRONE_S : UPRIGHT_S);
   S.pose = prone ? Math.min(1, S.pose + by) : Math.max(0, S.pose - by);
 }
+// A flight that starts in the air: the pilot is in the pose of that start from the first picture on, prone or (S.upright) hanging upright.
+function poseAtOnce() {
+  S.pose = S.upright ? 0 : 1;
+  S.barK = 0;
+  OWN.pull = OWN.shift = 0;
+  OWN.hangs.w = 2;
+  PILOT.set = false;
+}
 /* Each frame, once the glider is where it is drawn (main-loop.js): moves your pilot on by dt seconds and hangs the body on the glider. The glider
    is then drawn a little lower or higher than it is (PILOT.lower): with the nose high on the ground your hands have to reach it, and on the launch run it
    lifts off your shoulders before your feet leave the ground. thrown: 0..1, a whack throws you forward.
@@ -789,15 +918,23 @@ function poseOwnPilot(dt, thrown, replay) {
   }
   const sway = SW.launchStance.moved, // (the wing swaying over a pilot who stands still)
     went = Math.hypot(p.x - sway.x - OWN.last.x, p.z - sway.z - OWN.last.z);
+  OWN.dt = dt;
   if (went > 6) PILOT.set = false; // (put somewhere else: no swing left over from there)
   OWN.last.copy(p).sub(sway);
+  const landing = replay ? S.landAnim && !hlFlying() && !CRASH.swinging : state === 'landed';
   OWN.push = state === 'launch' ? Math.min(1, OWN.push + dt / 0.15) : Math.max(0, OWN.push - dt / 0.3);
   const speed = dt > 0 && went < 6 ? Math.min(14, went / dt) : 0, // m/s, as drawn
     launching = state === 'ready' || state === 'launch' || (state === 'flying' && S.ldT0 && S.airT < 8),
     pitch = pitchOf(glider),
     near = p.y - E.groundAt(p.x, p.z) < 8,
     prone = hangOwnPilot(dt),
-    at = replay ? shouldersOf(body, pitch) : null;
+    at = replay ? shouldersOf(body, pitch) : null,
+    was = PILOT.f;
+  if (state === 'flying') TD.v = Math.min(speed, S.v);
+  _way.set(0, 0, -1).applyQuaternion(S.q).setY(0).normalize();
+  if (state !== 'landed') OWN.ahead = 0;
+  p.addScaledVector(_way, OWN.ahead);
+  const moved = went < 6 ? _went.subVectors(p, OWN.drawn).dot(_way) : 0;
   SW.pilotPose.step(
     PILOT,
     {
@@ -807,24 +944,35 @@ function poseOwnPilot(dt, thrown, replay) {
       sz: rig.scale.z,
       ground: groundAhead(glider, near),
       speed,
+      moved,
       air: speed + Math.max(0, LW.head),
       push: U.smooth(0, 1, OWN.push),
       final: launching ? 0 : 1,
       rests: launching || state === 'landed',
       flying: replay ? hlFlying() : state === 'flying',
+      down: !!landing,
       runLean: launching ? SW.pilotPose.RUN.lean : 24 * DEG,
       thrown,
       dragged: SW.hillFlight.getUp(dt),
       prone,
-      monkey: { k: S.barK || 0, pull: OWN.pull, shift: OWN.shift, bar: { f: -_bar.z, y: _bar.y, x: _bar.x } },
+      // (up there the hands get only part of the roll: SW.monkey.bar)
+      monkey: { ...OWN.how, k: S.barK || 0, shift: clamp(OWN.shift * Math.max(1, GL.bankMax / SW.monkey.BAR.bank), -1, 1) },
       at
     },
     dt
   );
+  if (replay) legsOnBar(PILOT, body);
   if (SW.apron.on) PILOT.legsOut = 1; // (no pod to hide them in: prone they lie straight out behind)
+  if (state === 'landed' && PILOT.set) {
+    const back = clamp(OWN.ahead + was - PILOT.f, -0.8, 0.8) - OWN.ahead;
+    OWN.ahead += back;
+    p.addScaledVector(_way, back);
+  }
+  OWN.drawn.copy(p);
   if (replay) return;
   p.y -= PILOT.lower;
   placeBody(PILOT, body, pitch, PILOT.lower, prone);
+  legsOnBar(PILOT, body);
   SW.launchStance.drawPilot(body); // (upright while the wing sways)
 }
 const OWN_PARTS = { helmet: PILOT_HELMET, tail: LEGS.tail, legs: LEGS.g, l: LEGS.l };
@@ -887,6 +1035,7 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
     ...Object.values(FRAME.mats).map(m => [m, m.clone()])
   ]);
   m.traverse(o => {
+    if (['raceStripe', 'sideStripe', 'longTail', 'topDeck'].includes(o.name)) o.visible = o.name === 'raceStripe'; // (the other pilots fly the race pod)
     if (o.isMesh) {
       o.material = mats.get(o.material) || o.material;
       o.castShadow = false;
@@ -951,6 +1100,7 @@ function poseRivalPilot(m, how, dt) {
       push: how.push ? 1 : 0,
       final: how.ramp ? 0 : 1,
       flying: how.flying,
+      down: !how.flying && !how.ramp,
       rests: how.ramp || !how.flying,
       runLean: SW.pilotPose.RUN.lean,
       thrown: 0,

@@ -1,5 +1,6 @@
 /* Photos and recordings in flight: the two buttons at the top of the screen (keys K and R). Off until switched on on the DEV screen (RECORDING,
-   saved as clipsOn): off, there are no buttons, keys or MY CLIPS. Both take the picture the game draws, so none of
+   saved as clipsOn): off, there are no buttons, keys or MY CLIPS, except on a career flight at a site with places to find, which has the photo's
+   button and key (modes/discovery.js), and MY CLIPS once a photo was taken there (saved as careerPhotos). Both take the picture the game draws, so none of
    the display is in it: the HUD is page elements over the picture. The floating names of turnpoints and other pilots are part of the drawn
    world, so they are switched off while recording and in a photo (SW.labels: modes/rivals.js, modes/xc.js).
    - A photo is the next picture drawn, at its full size.
@@ -8,7 +9,7 @@
      the game's sound. It stands still while the game is paused or in the background. A second at a time it goes to services/clip-store.js;
      when there is no room left it stops there and keeps what it has.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: services/clip-store.js, util/util.js, app/shared.js (store), app/run-state.js, ui/hud.js (showFlash), input/devices.js (typing), audio/sound-engine.js, world/engine-world.js.
+   Uses: services/clip-store.js, util/util.js, app/shared.js (store), app/run-state.js, ui/hud.js (showFlash), modes/discovery.js, input/devices.js (typing), audio/sound-engine.js, world/engine-world.js.
    Used by: app/main-loop.js (before and frame, round the render), ui/clips-page.js.
 */
 'use strict';
@@ -32,12 +33,17 @@
     made = 0; // clips made since the page loaded
 
   const flightOn = () => result.hidden && FLIGHT.includes(state);
+  // A career flight at a site with places to find has the photo button too (src/modes/discovery.js)
+  const career = () => !!SW.discovery && SW.discovery.here();
+  const mayPhoto = () => on || career();
+  // MY CLIPS is there with the switch on, and for who has taken a photo in career mode
+  const mayShow = () => on || store.get('careerPhotos') === '1';
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const where = () => (E.world && E.world.name) || '';
   const newClip = (type, mime) => ({ id: `${Date.now()}-${type}`, type, mime, at: Date.now(), secs: 0, bytes: 0, where: where() });
   function counted(n) {
     made += n;
-    $('btnResClips').hidden = !on || made <= 0;
+    $('btnResClips').hidden = !mayShow() || made <= 0;
   }
   // A small first picture for a video that hasn't been played yet.
   function poster(cv) {
@@ -188,6 +194,11 @@
 
   /* ---------- photo ---------- */
   function photo() {
+    const found = SW.discovery ? SW.discovery.photo() : '';
+    if (career()) {
+      store.set('careerPhotos', '1');
+      $('btnClips').hidden = false;
+    }
     const src = SW.engine.renderer.domElement,
       cv = document.createElement('canvas');
     cv.width = src.width;
@@ -200,7 +211,10 @@
         meta.bytes = blob.size;
         counted(1);
         const how = await SW.clipStore.put(meta, 0, blob);
-        showFlash(how === 'full' ? 'NO ROOM LEFT: SAVE THE PHOTO BEFORE YOU LEAVE' : 'PHOTO IN MY CLIPS', how === 'full' ? 'bad' : 'trick');
+        showFlash(
+          how === 'full' ? 'NO ROOM LEFT: SAVE THE PHOTO BEFORE YOU LEAVE' : found || 'PHOTO IN MY CLIPS',
+          how === 'full' ? 'bad' : 'trick'
+        );
         SW.clipStore.askToKeep();
       },
       meta.mime,
@@ -215,7 +229,15 @@
     clean = want;
     for (const m of SW.labels || []) m.visible = !want;
   }
+  // The two buttons: both with the switch on; only the photo's on a career flight without it
+  function buttons() {
+    const hide = !mayPhoto();
+    if (box.hidden !== hide) box.hidden = hide;
+    const noRec = !on || !SW.clipStore.videoMime();
+    if (recBtn.hidden !== noRec) recBtn.hidden = noRec;
+  }
   function frame() {
+    buttons();
     if (shot) {
       shot = false;
       if (flightOn()) photo();
@@ -238,19 +260,19 @@
 
   const toggle = () => (job ? stop() : start());
   const snap = () => {
-    if (on && flightOn() && state !== 'paused') shot = true;
+    if (mayPhoto() && flightOn() && state !== 'paused') shot = true;
   };
   function set(to) {
     on = to;
     if (!on) stop();
     store.set('clipsOn', on ? '1' : '0');
     $('optClips').checked = on;
-    box.hidden = $('btnClips').hidden = !on;
+    $('btnClips').hidden = !mayShow();
+    buttons();
     counted(0);
   }
   $('optClips').addEventListener('change', () => set($('optClips').checked));
   set(on);
-  recBtn.hidden = !SW.clipStore.videoMime();
   recBtn.addEventListener('click', () => {
     recBtn.blur(); // (so Space stays the flight's)
     toggle();
@@ -261,7 +283,7 @@
   });
   window.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || hud.hidden || state === 'paused' || typing(e)) return;
-    if (e.code === 'KeyR' && on && !recBtn.hidden && flightOn()) toggle();
+    if (e.code === 'KeyR' && !SW.race.here() && on && !recBtn.hidden && flightOn()) toggle();
     else if (e.code === 'KeyK') snap();
   });
   SW.clips = { before, frame, recording: () => !!job, forget: () => counted(-1) };

@@ -159,7 +159,7 @@ window.addEventListener('pointermove', e => {
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
         if (state === 'setup')
-          gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
+          SW.vanHome.inside() ? SW.vanHome.tap(e.clientX, e.clientY) : gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
         else if (!SW.autopilot.tapped()) launchTap();
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
@@ -221,7 +221,8 @@ window.addEventListener('keydown', e => {
   const card = document.getElementById('careerCard');
   if (card && !card.hidden) {
     const next = document.getElementById('ccBtns').lastElementChild;
-    if (e.code !== 'Space' || !r || r.hidden || !next) return;
+    // (over the results)
+    if (e.code !== 'Space' || !next || !r || r.hidden) return;
     e.preventDefault();
     next.click();
     return;
@@ -282,9 +283,9 @@ const RC = {
   fine: 0.12 // curve slope at centre (bar per unit of stick): lower = finer small inputs
 };
 /* Snap: how fast the
-     stick itself is moving out (touch, tilt, controller; not keys, which always jump) sets input.snapR / snapP (0..1, held ~snapHold s).
-     A quick, hard flick stiffens the move-out spring up to snapW x its full-step value (full roll ~0.17 s instead of ~0.3 s) and lets the
-     sim answer faster (src/sim/flight.js roll / pitch rate caps); a slow, progressive input (under snapV[0]) is exactly as soft as before. */
+     stick itself is moving out (touch and tilt; not keys, which always jump, nor a controller) sets input.snapR / snapP (0..1, held ~snapHold s).
+     A quick, hard flick stiffens the move-out spring up to snapW x its full-step value (full roll ~0.17 s instead of ~0.3 s); a slow,
+     progressive input (under snapV[0]) keeps the soft spring. */
 const snapS = { r: 0, p: 0, tr: null, tp: null };
 function snapOf(ax, t, v, dt) {
   const k = ax === 'r' ? 'tr' : 'tp',
@@ -342,7 +343,25 @@ function relSpring(ax, v, t, dt) {
      - moving out or reversing: the move-out spring (stiffer for big steps and flicks; keys also capped in speed);
      - on the run, or at 5x / 10x: a plain first-order follow (k per frame): direct is true. */
 const EASE_W = 11; // critically damped: 90% of the step in ~0.35 s
-function barFilter(ax, v, t, direct, kb, k, dt, sn) {
+/* The controller's roll. A thumb throws the stick over in a twentieth of a second, which a finger on the glass or a tilted phone can't. So here only
+     how far the stick is over and how long it is held count, not how fast it got there: the bar leans in at a slow, even pace, and a short push
+     is a small roll. Toward the centre it goes faster, so that a bank can be stopped in time. All of it goes by real seconds, so a faster game
+     speed makes the stick no sharper, and neither does flying at 2x to 20x. */
+const PAD_ROLL = {
+  out: 0.5, // bar units/s, leaning in: the whole way takes a little over 2 s
+  soft: 4, // spring W while leaning in: lower starts and ends more gently
+  home: 1.4, // bar units/s, back to the centre with the stick held to the other side
+  back: 5, // spring W with the stick eased back or let go: 95% in about 1 s
+  off: 0.6 // the most roll just off the launch, where hanging upright swings the bar further (UPRIGHT_ROLL_BOOST, src/sim/flight.js)
+};
+function padFilter(v, t, direct, k, dt) {
+  const other = t * v < 0 && Math.abs(v) > 0.02,
+    cap = other ? PAD_ROLL.home : PAD_ROLL.out;
+  if (t * v >= 0 && Math.abs(t) <= Math.abs(v)) return direct ? lerp(v, t, k) : barSpring('r', v, t, PAD_ROLL.back, 0, dt);
+  return direct ? v + clamp((t - v) * k, -cap * dt, cap * dt) : barSpring('r', v, t, PAD_ROLL.soft, cap, dt);
+}
+function barFilter(ax, v, t, direct, kb, k, dt, sn, byPad) {
+  if (byPad) return padFilter(v, t, direct, k, dt);
   if (direct) return lerp(v, t, k);
   if (t === 0) return relSpring(ax, v, t, dt);
   const r = ax === 'r',
@@ -377,6 +396,7 @@ const syncBar2 = () => {
 const handMix = (uL, uR) => ({ r: clamp(uL - uR, -1, 1), p: -(uL + uR) / 2 });
 const pad = {
   on: false,
+  rolls: false, // the stick was the last to roll the wing
   name: '',
   lx: 0,
   ly: 0,
@@ -387,7 +407,9 @@ const pad = {
   prev: [],
   hold: {}, // seconds each PAD_HOLD button has been held
   sens: store.get('padSens') || 'normal',
-  twin: store.get('padTwin') === '1'
+  twin: store.get('padTwin') === '1',
+  // Is a stick being held over? By the stick and not by the bar, because half a stick is still little bar
+  steers: () => pad.on && Math.max(Math.hypot(pad.lx, pad.ly), pad.twin ? Math.hypot(pad.rx, pad.ry) : 0) > 0.15
 };
 const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 },
   PAD_DZ = 0.12;
@@ -627,6 +649,8 @@ function padTick() {
     pad.prev[i] = d;
   }
   if (SW.workshop.pad(press, L, R)) return; // the garage is open (src/workshop/door.js)
+  if (SW.dream.on() && press[9]) SW.dream.wake(); // Start: skip the dream (src/scenes/dream-flight.js)
+  if (SW.alpsArrival.pad(press)) return; // the flight in (src/scenes/alps-arrival.js)
   if (SW.greatDay.pad(press)) return; // a scene to watch (src/scenes/great-day.js)
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (state === 'setup') {
@@ -690,7 +714,8 @@ const PAD_BACK = [
   'btnBoardClose',
   'btnClipsBack',
   'btnResume',
-  'btnStepBack'
+  'btnStepBack',
+  'btnVanOut'
 ];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now
@@ -714,9 +739,9 @@ function padMenu(press, L) {
     else if (state === 'paused' || state === 'flying') togglePause();
     return true;
   } // Start
-  const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])')).filter(
-    e => padVis(e) && !e.disabled
-  );
+  const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])'))
+    .concat((ov.id !== 'tdVeil' && document.getElementById('tdChip')) || []) // (DEV: the playtest run's button lies over the screens: src/testdrive)
+    .filter(e => padVis(e) && !e.disabled);
   if (!items.length) return true;
   // Start where the page put focus (e.g. LAUNCH AGAIN after a flight), else on the option picked, else the first button.
   if (!items.includes(padFoc))
@@ -877,11 +902,9 @@ function padBar() {
   return { r: ex(pad.lx, padRollE()), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
 }
 // A softer roll curve for the stick:
-// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s. Full stick is still full.
-const padRollE = () => {
-  const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0;
-  return lerp(0.8, 0.9, off);
-};
+// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s.
+const justOff = () => (state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0); // 1 just off the launch .. 0
+const padRollE = () => lerp(0.8, 0.9, state === 'ready' || state === 'launch' ? 1 : justOff());
 /* How far the finger has slid for pitch: 0 where it went down, 1 at a full pull-in (DRAG_IN px), below 0 pushed out.
      A finger that slides on past a full pull-in in flight takes the end of the range with it (farIn), and on the way back the whole way counts:
      the bar comes out from the first pixel, and is at trim where the finger went down. It lasts until the finger is back there or lifted. */
@@ -987,9 +1010,11 @@ function readInput(dt) {
     const q = padBar(),
       g = onRun ? 0.85 : 1,
       pp = invertPitch ? -q.p : q.p;
-    r = clamp(r + q.r * g, -1, 1);
+    r = clamp(r + q.r * g * lerp(1, PAD_ROLL.off, justOff()), -1, 1);
+    if (q.r) pad.rolls = true;
     p = clamp(p + pp * g, -1, 1);
   }
+  if (kr || b2key || byDrag || (byTilt && !pad.steers())) pad.rolls = false;
   if (!b2) r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!(pad.lx || (pad.twin && (pad.rx || pad.ly || pad.ry)))));
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
@@ -1009,14 +1034,15 @@ function readInput(dt) {
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
   const kb = keyHold.kb > 0 && !byDrag, // the bar is being flown on the keys (PC)
     direct = onRun || fastSim,
-    // On the controller a small input gets little of the snap, a big one all of it: a quick thumb onto the stick is not a hard flick.
-    padK = pad.on && pad.act ? v => U.smooth(0.05, 0.35, Math.abs(v)) : () => 1,
-    sR = kb ? 0 : snapOf('r', r, input.roll, dt) * padK(r),
-    sP = kb ? 0 : snapOf('p', p, input.pitch, dt) * padK(p);
+    even = kb || (pad.on && pad.act), // no flicks: on the keys, and on the controller, where every quick thumb would be one
+    sR = even ? 0 : snapOf('r', r, input.roll, dt),
+    sP = even ? 0 : snapOf('p', p, input.pitch, dt);
   input.kb = !onRun && kb; // (wingovers need a firmer entry on the keys: src/sim/wingover.js)
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
   if (direct) barV.r = barV.p = 0;
-  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR);
+  const byPad = pad.rolls && !onRun;
+  input.asksR = byPad ? r : 0;
+  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, byPad);
   input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

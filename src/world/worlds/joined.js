@@ -17,8 +17,8 @@
   const TH = (20 * Math.PI) / 180,
     C = Math.cos(TH),
     S = Math.sin(TH),
-    OX = 48860,
-    OZ = -16225; // (from the region file's fitted affine; z: Lookout's brow offset)
+    OX = 48814,
+    OZ = -16268; // (from the region file's fitted affine; z: Lookout's brow offset)
   const L2H = (x, z, o) => {
     const dx = x - OX,
       dz = z - OZ;
@@ -38,7 +38,20 @@
   SW.joined = { L2H, H2L, HW, HA, TH, OX, OZ };
 
   const own = {}; // the sites' own functions (the composites below call these, never each other)
-  const KEYS = ['height', 'surface', 'color', 'treeDensity', 'treeScaleAt', 'canopy', 'landable', 'liftCap', 'turbAt', 'noGrass', 'land'];
+  const KEYS = [
+    'height',
+    'footing',
+    'surface',
+    'color',
+    'treeDensity',
+    'treeScaleAt',
+    'canopy',
+    'landable',
+    'liftCap',
+    'turbAt',
+    'noGrass',
+    'land'
+  ];
   for (const W of [L, H]) {
     own[W.key] = {};
     for (const k of KEYS) own[W.key][k] = W[k];
@@ -60,7 +73,7 @@
     host.height = (x, z) => {
       const k = at(x, z);
       if (k <= 0) return h.height(x, z);
-      const gh = g.height(q.x, q.z);
+      const gh = (g.footing || g.height)(q.x, q.z);
       return k >= 1 ? gh : lerp(h.height(x, z), gh, k);
     };
     host.surface = (x, z) => {

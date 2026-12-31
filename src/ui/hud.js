@@ -84,44 +84,11 @@ function placeMarker(box, arrow, target) {
   box.classList.toggle('edge', !on);
   box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
 }
-// Start on the side of the field where you are when it comes up. Keep the
-// same turn points even if the wind shifts or the pilot overshoots a leg.
-let landingGuide = null;
-function landingMarker() {
-  if (!SW.careerUi.pattern()) {
-    landingGuide = null;
-    return null;
-  }
-  const lz = E.world.lz,
-    d = SW.ferry.approach();
-  if (!landingGuide || landingGuide.d !== d) {
-    const side = (S.pos.x - lz.x) * d.z - (S.pos.z - lz.z) * d.x,
-      offset = Math.sign(side || 1) * clamp(Math.abs(side), 55, 90),
-      end = GL.key === 'alpha' ? 105 : 130; // metres past the spot
-    landingGuide = { d, offset, end, leg: 0 };
-  }
-  const g = landingGuide,
-    { offset, end } = g,
-    dx = S.pos.x - lz.x,
-    dz = S.pos.z - lz.z,
-    along = dx * d.x + dz * d.z,
-    across = (dx * d.z - dz * d.x) * Math.sign(offset);
-  // Lead the turn by roughly two seconds. Cut the pattern short if low.
-  if (!g.leg && ((along >= end - 20 && S.agl < 60) || S.agl < 28)) g.leg = 1; // (still high: hold at the downwind end)
-  if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
-  const out = g.leg === 2 ? 0 : end,
-    over = g.leg === 0 ? offset : 0;
-  return {
-    label: ['DOWNWIND', 'BASE', 'FINAL'][g.leg],
-    x: lz.x + d.x * out + d.z * over,
-    z: lz.z + d.z * out - d.x * over
-  };
-}
 function updatePip() {
   let target = null,
     tp = null;
   const list = gates(),
-    leg = state === 'flying' && landingMarker();
+    leg = state === 'flying' && SW.approachMarks.corner(); // (the turn of the landing pattern you fly to)
   if (leg) target = pipT.set(leg.x, E.groundAt(leg.x, leg.z) + 2, leg.z);
   else if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
   else if (['ready', 'launch', 'flying'].includes(state) && SW.lessons.aim()) {
@@ -131,6 +98,10 @@ function updatePip() {
     tp = tp.mark; // (on the ground, at its landmark)
     target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
   } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  else if (state === 'flying' && (tp = SW.alpsGuide && SW.alpsGuide.target()))
+    target = pipT.set(tp.x, S.pos.y, tp.z); // (ui/alps-guide.js)
+  // a map with place names (worlds/jungfrau-labels.js): the way to the landing field, when nothing else is pointed at
+  else if (state === 'flying' && (tp = SW.mapNames && SW.mapNames.lz())) target = pipT.set(tp.x, E.groundAt(tp.x, tp.z) + 2, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
@@ -258,7 +229,7 @@ function updateHUD(dt) {
   }
   pulse += dt * 5;
   if (!racing()) {
-    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && !pip.hidden) pip.hidden = true;
+    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && (!pip.hidden || (SW.mapNames && SW.mapNames.lz()))) updatePip(); // (a map with place names: the way to the landing field)
     return;
   }
   list.forEach((g, i) => {
@@ -332,6 +303,7 @@ function careerHud() {
 function xcHud() {
   const X = SW.xc,
     tp = X.target(),
+    solo = X.task && X.task.solo, // flown alone: no other pilots to count or to place among (the Jungfrau map's tasks, the level editor's)
     pilots = SW.rivals.count();
   el.score.textContent = fmtN(ffTotal());
   if (!X.started) {
@@ -339,11 +311,11 @@ function xcHud() {
       m = Math.floor(left / 60),
       sec = Math.ceil(left - m * 60);
     el.gate.textContent = `START IN ${sec === 60 ? m + 1 : m}:${String(sec % 60).padStart(2, '0')} · CLIMB!`;
-    el.time.textContent = `PRE-START · ${pilots} PILOTS · GET HIGH`;
+    el.time.textContent = solo ? 'PRE-START · GET HIGH' : `PRE-START · ${pilots} PILOTS · GET HIGH`;
     lastPlace = 0;
   } else {
     const place = xcPlace();
-    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()} · ${ordinal(place)}/${pilots}`;
+    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()}${solo ? '' : ` · ${ordinal(place)}/${pilots}`}`;
     if (state === 'flying') {
       SW.rivals.events.shift(); // (the other pilots' news is not shown: your place is in the time line)
       lastPlace = place;

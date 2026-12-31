@@ -1,5 +1,5 @@
 /* The storage boxes at the set-up area (src/ui/setup-area.js): three containers between the office and the shop, one for each glider you can have.
-   Click or tap a box and its glider comes out and is set up in front of it; click it again and the glider goes back in. All three can stand there at once.
+   Click or tap a box and its glider comes out in front of it (on DEV in its bag: ui/setup-stages.js); click it again and the glider goes back in (on DEV a set-up one is broken down first). All three can stand there at once.
    A click on a glider that stands there: you fly it from now on, and if you do already, it goes back in its box.
 
    Which glider is in which box: in career mode your own (SW.career.boxes: modes/career.js), else the three there are (stock).
@@ -14,6 +14,7 @@
      arrive()         you come to the set-up area: everything stands where the day has it
      spot()           where the glider you fly is parked: { x, z, yaw }
      standing()       the gliders in front of the boxes, for walking round them: [{ x, z, yaw, k (the scale of the rig) }]
+     present(), way(i), sizeOf(key)   for ui/setup-stages.js: what stands there, how far one still is from its place, the scale of a rig
      frame(dt)        once a picture, after the camera is placed: moves gliders and doors, and says what you can press
      tap(x, y), press()   a tap at that place of the page; the button
    The one you fly is the game's own glider, the others are copies (render/parked-gliders.js).
@@ -25,8 +26,12 @@
    Used by: ui/setup-area.js, ui/setup-walk.js, ui/career-ui.js, input/devices.js. */
 'use strict';
 const gliderBoxes = (() => {
-  // Outside career mode, by box. The middle one holds the Gecko when that is the glider you picked last, else the Sport 3
-  const stock = () => ['falcon', store.get('glider') === 'gecko' && GLIDERS.gecko ? 'gecko' : 'sport', 'rx'],
+  // Outside career mode, by box. The first holds the Malibu, and the middle one the Gecko, when that is the glider you picked last, else the Sport 3; the last one the T3 or the Litespeed
+  const stock = () => [
+      store.get('glider') === 'malibu' ? 'malibu' : 'falcon',
+      store.get('glider') === 'gecko' && GLIDERS.gecko ? 'gecko' : 'sport',
+      store.get('glider') === 't3' && GLIDERS.t3 ? 't3' : 'rx'
+    ],
     SHOW_S = 1.7, // s that a glider takes to come out and be set up, or to be put away
     REACH = 16, // m: what the button is about
     FAR = 70, // m: how far away a click still counts
@@ -43,6 +48,7 @@ const gliderBoxes = (() => {
     from = null; // what they were read from: when that changes they are read again (read)
   const out = [0, 0, 0];
   function contents() {
+    if (!places().length) return [];
     const C = SW.career;
     if (!C.on()) return stock().map(key => (GLIDERS[key] ? { id: key, key, wing: null, name: GLIDERS[key].name } : null));
     const alpha = C.current().glider === 'alpha'; // (a school day on the training glider)
@@ -66,7 +72,10 @@ const gliderBoxes = (() => {
     const { id } = holds[i],
       others = SW.fullDay.setUp().filter(q => q !== id);
     SW.fullDay.keepSetUp(on ? [...others, id] : others);
-    if (on) fly(i);
+    if (on) {
+      setupStages.packed(id); // (it comes out in its bag)
+      fly(i);
+    }
     setupArea.refit();
     beep(on ? 440 : 330, 0.08, 0.1);
   }
@@ -84,7 +93,7 @@ const gliderBoxes = (() => {
     SW.fullDay.begin(); // (the other pilots of a Daily comp fly copies of your glider)
     setupArea.refit();
   }
-  const busy = i => i >= 0 && out[i] !== (isOut(i) ? 1 : 0); // (-1: the shop)
+  const busy = i => typeof i === 'number' && i >= 0 && out[i] !== (isOut(i) ? 1 : 0); // (-1: the shop; words: something for sale)
 
   /* ---------- Where they stand ---------- */
   function arrive() {
@@ -112,6 +121,32 @@ const gliderBoxes = (() => {
   }
   const sizes = {}; // glider -> the scale of its rig
   const sizeOf = key => sizes[key] || (sizes[key] = sizeRig(GLIDERS[key], new V3()));
+  /* The gliders that stand at the set-up area: those out of a box, and the one you fly where it waits by the ramp.
+     { id, key, name, box (its number, -1: by the ramp), at: { x, z, yaw }, out (0 in the box .. 1 in its place), yours } */
+  function present() {
+    read();
+    const list = [];
+    holds.forEach((h, i) => {
+      if (h && (isOut(i) || out[i] > 0))
+        list.push({ id: h.id, key: h.key, name: h.name, box: i, at: places()[i].glider, out: out[i], yours: isFlown(i) });
+    });
+    if (!list.some(g => g.yours))
+      list.push({ id: flown(), key: GL.key, name: GL.name, box: -1, at: E.world.setup.glider, out: 1, yours: true });
+    return list;
+  }
+  // On the way out of box i: how far from its place in front of it the glider still is, { x, y, z } m
+  function way(i) {
+    const b = places()[i],
+      left = 1 - U.smooth(0.15, 0.95, out[i]),
+      deep = b.half[1] - FOLDED.in, // m from the middle of the box toward its door
+      x = b.x - Math.sin(b.yaw) * deep,
+      z = b.z - Math.cos(b.yaw) * deep;
+    return {
+      x: (x - b.glider.x) * left,
+      y: (E.gridH(x, z) - E.gridH(b.glider.x, b.glider.z) + 0.4) * left,
+      z: (z - b.glider.z) * left
+    };
+  }
   const standing = () => places().flatMap((b, i) => (isOut(i) ? [{ ...b.glider, k: sizeOf(holds[i].key) }] : []));
 
   /* ---------- Coming out ---------- */
@@ -234,11 +269,27 @@ const gliderBoxes = (() => {
     };
     const { shop } = E.world.setup;
     if (shop) see('shop', -1, toBox(shop));
+    if (SW.vanHome.on()) see('van', -1, toBox(E.world.setup.van));
     places().forEach((b, i) => {
       see('box', i, toBox(b));
-      if (isOut(i)) see('glider', i, toGlider(i, slack));
+      if (isOut(i) && !setupStages.bagged(holds[i].id)) see('glider', i, toGlider(i, slack));
     });
+    for (const p of SW.setupPilots.spots()) see('pilot', p.name, toPilot(p));
+    const mine = setupStages.pointed(ray, near);
+    // (a pilot who stands in front of a bag comes first)
+    if (mine && mine.far < near && !walled(mine.far - 0.8)) return mine;
+    // (the posters and the gear lie close to the office's walls: the look for a wall in the way stops short of them)
+    const sale = SW.setupShop.pointed(ray, near);
+    if (sale && !walled(sale.far - 0.8)) return sale;
     return best && !walled(near) ? best : null;
+  }
+  // How far along the ray a pilot is (an upright post round them), or Infinity
+  function toPilot({ x, z, y }) {
+    const { origin: o, direction: d } = ray,
+      level = d.x * d.x + d.z * d.z,
+      t = level ? ((x - o.x) * d.x + (z - o.z) * d.z) / level : 0,
+      up = o.y + d.y * t - y;
+    return t > 0 && Math.hypot(o.x + d.x * t - x, o.z + d.z * t - z) < 0.8 && up > -0.4 && up < 2.3 ? t : Infinity;
   }
   // The same at a place of the page (px), which the picture fills
   const pointedOnPage = (px, py) => pointed((px / window.innerWidth) * 2 - 1, 1 - (py / window.innerHeight) * 2, FAR, 0.6);
@@ -246,23 +297,40 @@ const gliderBoxes = (() => {
   /* ---------- Pressing ---------- */
   // What a press on it does: { words, name, go } (go: none when there is nothing to do)
   function offer({ what, i }) {
+    if (what === 'stage') return setupStages.offer(i);
+    if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
+    if (what === 'pilot') return { words: 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
+    if (what === 'van') return { words: 'GO IN', name: 'Your van', go: SW.vanHome.enter };
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],
       box = `${places()[i].name} box`;
     if (!glider) return { words: 'EMPTY', name: `The ${box}` };
     const { name } = glider,
-      away = note => ({ words: 'PUT AWAY', name: `${name}, ${note}`, go: () => setUp(i, false) });
-    if (what === 'box') return isOut(i) ? away(box) : { words: 'SET UP', name: `${name}, ${box}`, go: () => setUp(i, true) };
+      // (one that stands set up is broken down first: ui/setup-stages.js)
+      away = note =>
+        setupStages.canBreakDown(glider.id)
+          ? { words: 'BREAK DOWN', name: `${name}, ${note}`, go: () => setupStages.breakDown(glider.id) }
+          : { words: 'PUT AWAY', name: `${name}, ${note}`, go: () => setUp(i, false) };
+    if (what === 'box') {
+      if (!isOut(i)) return { words: 'SET UP', name: `${name}, ${box}`, go: () => setUp(i, true) };
+      return setupStages.downing(glider.id) ? setupStages.offer(glider.id) : away(box);
+    }
     if (isFlown(i)) return away('the one you fly');
     return mayFly(i) ? { words: 'FLY THIS ONE', name, go: () => fly(i) } : away('not flown in this competition');
   }
-  const here = () => state === 'setup' && !SW.careerUi.open() && places().length > 0;
+  // (a set-up area without boxes still has pilots to talk to, and your glider to set up)
+  const here = () =>
+    state === 'setup' &&
+    !SW.vanHome.inside() &&
+    !SW.careerUi.open() &&
+    (places().length > 0 || SW.setupPilots.spots().length > 0 || setupStages.active());
   function use(target) {
-    if (!target || !here() || busy(target.i)) return;
+    if (!target || !here() || (target.what !== 'stage' && busy(target.i))) return;
     const { go } = offer(target);
     if (go) go();
   }
-  const tap = (px, py) => here() && use(pointedOnPage(px, py));
+  // (a tap past an open poster pins it back, and does nothing else)
+  const tap = (px, py) => here() && !SW.setupShop.pinBack() && use(pointedOnPage(px, py));
 
   let mouse = null, // where the mouse is on the picture: [x, y] of the page
     held = false, // it is on the button: that goes on being about the same thing
@@ -284,10 +352,11 @@ const gliderBoxes = (() => {
     else if (!held || !target) {
       const under = mouse && camLook.id === null ? pointedOnPage(...mouse) : null;
       pointing = !!under;
-      target = under || pointed(0, 0, REACH, 1.4);
+      // (with your glider still to set up, the next step is always on offer)
+      target = under || pointed(0, 0, REACH, 1.4) || setupStages.waiting();
     }
     canvas.style.cursor = pointing ? 'pointer' : '';
-    chip.hidden = !target || busy(target.i);
+    chip.hidden = !target || (target.what !== 'stage' && busy(target.i));
     if (chip.hidden) return void (held = false);
     const { words, name, go } = offer(target);
     write(chipDo, words);
@@ -299,7 +368,7 @@ const gliderBoxes = (() => {
   let shown = false; // something of all this is on the screen
   function frame(dt) {
     glider.scale.set(1, 1, 1);
-    if (!SW.day.on || !places().length) {
+    if (!SW.day.on || !(E.world && E.world.setup)) {
       if (!shown) return;
       shown = false;
       out.fill(0);
@@ -312,5 +381,5 @@ const gliderBoxes = (() => {
     move(state === 'setup' ? dt : 0);
     draw();
   }
-  return { arrive, spot, standing, frame, tap, press, pointed, offer, holds: () => holds, out };
+  return { arrive, spot, standing, present, way, sizeOf, frame, tap, press, pointed, offer, holds: () => holds, out };
 })();

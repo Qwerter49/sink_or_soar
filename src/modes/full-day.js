@@ -27,7 +27,7 @@
      fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
                weather (the day's plan, src/sim/day-weather.js), high (how warm it gets, src/sim/temperature.js), forecast (its weather report,
                src/modes/forecast.js), told (you have seen it), next (the next day as drawn for the evening report: its wind, morning, weather, high,
-               forecast, and in career mode `day`, the career day it is for), setUp (the gliders that stand in front of their storage boxes, by the
+               forecast, and in career mode `day`, the career day it is for), built (the gliders that are set up) and had (the one last by your side), both ui/setup-stages.js, setUp (the gliders that stand in front of their storage boxes, by the
                names of ui/glider-boxes.js), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
@@ -200,16 +200,18 @@
   /* ---------- Tomorrow ---------- */
   /* The weather of the next day is drawn when a day ends, for the evening's report, and kept with the day that is over (`next`) until the next one
      begins with it. In career mode it is for one day of the career: after a day off another day is flown, with weather of its own. */
-  const weatherOf = ({ wind, morning, weather, high, forecast }) => ({ wind, morning, weather, high, forecast });
+  const weatherOf = ({ wind, morning, weather, high, forecast, lesson }) => ({ wind, morning, weather, high, forecast, lesson });
   const forecasted = r => !!r.next && (!school() || r.next.day === SW.career.look().day);
   // Is there a next day with weather to tell about? Not after the last day of a competition, nor before the training hills or a comp flown outside this file
   function hasTomorrow(r) {
     if (!r.over || r.closing || (contest() && compOver(r))) return false;
     if (!school()) return true;
     const { site, event } = SW.career.next();
-    return site === 'lookout' && event === (weekend() ? 'wing' : undefined);
+    return !!site && site !== 'hills' && event === (weekend() ? 'wing' : undefined);
   }
   // Draws the next day, with its report. The air on the hill is put back as it was: the results are still seen in it
+  // What the evening tells of the next day: its report, and whether it is one for the tug
+  const forNext = r => ({ forecast: r.next.forecast, tow: hasTug() && SW.dayWeather.towDay(r.next.weather) });
   function drawTomorrow() {
     const t = fresh(),
       was = {
@@ -227,11 +229,11 @@
       const mph = drawWind(),
         level = nearest(mph);
       t.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      t.weather = SW.dayWeather.draw(weatherPick());
+      t.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
     }
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
-    glassDay(t);
+    lessonDay(t);
     blowAs(t);
     day.foggy = t.morning.foggy;
     day.fromBehind = t.morning.fromBehind;
@@ -258,7 +260,7 @@
       const mph = drawWind(),
         level = nearest(mph);
       r.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      r.weather = SW.dayWeather.draw(weatherPick());
+      r.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
       save();
     }
     if (r.wind.mph === undefined) r.wind.mph = speedOf(r.wind.level); // (a day saved by an older build, with a wind picked in the menu)
@@ -281,27 +283,44 @@
     }
     save();
   }
+  // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). In career mode from
+  // the flight the tug pilot takes you (SW.career.mayTow); not in a competition or a Wingman Weekend.
+  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow() && !away()));
+  // A career day away from Lookout (Henson's Gap), where there is no tug
+  const away = () => school() && typeof worldKey !== 'undefined' && worldKey !== SITE;
+  /* A career day that was drawn, or left, at the other site: its weather comes with you, its other pilots and tracks don't. A north or south
+     day is one for the tug, so where there is none the weather is drawn anew. */
+  function moveTo(r) {
+    if (!school() || (r.site || SITE) === worldKey) return void (r.site = worldKey);
+    r.site = worldKey;
+    delete r.others;
+    keepTracks([]);
+    if (away() && r.weather && SW.dayWeather.towDay(r.weather)) {
+      r.weather = SW.dayWeather.draw(weatherPick(), Math.random, false);
+      r.forecast = null;
+    }
+  }
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
     windOf(r);
     highOf(r);
-    if (!r.flights.length && !r.told) glassDay(r);
+    if (!r.flights.length && !r.told) lessonDay(r);
     blowAs(r);
     keepMorning();
   }
-  /* A day of career mode that has a glass-off for sure (SW.career.glassDue): warm enough, no over-development, no wind from the side or behind
-     in the evening, and light enough to launch in. What the DEV screen picked for new days stays. */
-  const GLASS = { high: 74, mph: 9, evening: 17 };
-  function glassDay(r) {
-    if (kind() !== 'career' || !SW.career.glassDue() || weatherPick() !== 'chance' || highPick() === 'cold') return;
-    r.high = Math.max(r.high, GLASS.high);
-    const { wind: was, weather } = r;
-    if (weather) r.weather = { ...weather, kind: 'usual', over: null, spells: weather.spells.filter(s => s.till <= GLASS.evening) };
-    if (was.mph > GLASS.mph) {
-      const level = nearest(GLASS.mph);
-      r.wind = { mph: GLASS.mph, level, cross: level === was.level ? was.cross : wind.rollDay(level) };
-    }
+  /* A day of a new career that is given one kind of weather on purpose (modes/career-weather.js). What the DEV screen picked for new days stays.
+     The cross wind keeps the side it was first drawn from. */
+  function lessonDay(r) {
+    if (kind() !== 'career' || weatherPick() !== 'chance' || highPick() === 'cold') return;
+    const lesson = SW.career.weatherDue();
+    if (!lesson || r.lesson === lesson.key) return;
+    r.lesson = lesson.key;
+    r.high = Math.max(highOf(r), lesson.high || 0);
+    const level = nearest(lesson.mph);
+    r.wind = { mph: lesson.mph, level, cross: 0 };
+    r.weather = SW.careerWeather.plan(lesson);
+    r.forecast = null;
   }
   // The wind, the warmth and the weather of a day that has them
   function blowAs({ wind: { mph, level, cross }, high, weather }) {
@@ -400,7 +419,7 @@
     if (!r.closing) return;
     r.done.push({
       mph: windOf(r).mph,
-      ...(weekend() ? { task: r.glider === 'falcon' ? null : taskOf(r) } : {}),
+      ...(weekend() ? { task: likeOf(r.glider) === 'falcon' ? null : taskOf(r) } : {}),
       rows: rows().map(({ name, you, air, top, n, pts, fly, land, what, where }) => ({
         name,
         ...(you ? { you: true } : {}),
@@ -460,6 +479,13 @@
         store.set('dayTracks.' + k, '');
       }
     },
+    // Career mode's saves were changed from outside (services/career-link.js): read them again
+    rereadCareer() {
+      for (const k of ['career', 'careerWing']) {
+        delete recs[k];
+        delete tracks[k];
+      }
+    },
     // The clock jumps ahead while you are away from the hill (work, in career mode)
     pass(hours) {
       day.start(day.hour + hours);
@@ -467,8 +493,8 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout...
-    offered: () => typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
+    // It exists in free flight at Lookout, and on a career day at Henson's Gap or in the Swiss Alps...
+    offered: () => typeof mode !== 'undefined' && mode === MODE && (worldKey === SITE || (school() && SW.career.mountain(worldKey))),
     // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && (school() ? SW.career.offHours() : ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend
@@ -499,7 +525,8 @@
       delete r.next;
       save();
       if (!r.wind || r.over) return;
-      r.weather = SW.dayWeather.draw(pick);
+      r.weather = SW.dayWeather.draw(pick, Math.random, hasTug());
+      delete r.lesson;
       changed(r);
     },
     highPick,
@@ -519,10 +546,24 @@
       record().setUp = list;
       save();
     },
+    // Which gliders are set up on the day under way, and which was last by your side (ui/setup-stages.js). id: as setUp holds them
+    built: id => [].concat(record().built || []).includes(id),
+    keepBuilt(id, yes) {
+      const others = [].concat(record().built || []).filter(q => typeof q === 'string' && q !== id);
+      record().built = yes ? [...others, id] : others;
+      save();
+    },
+    had: () => record().had || null,
+    keepHad(id) {
+      record().had = id;
+      save();
+    },
+    over: () => !!record().over,
     // How warm the day under way gets, °F, or null
     high: () => record().high || null,
     // Its weather report (src/modes/forecast.js), and whether you still have to see it: told() says so once a day
     forecast: () => forecastOf(record()),
+    heard: () => !!record().told, // (the same, without counting as told)
     told() {
       const r = record();
       if (r.told || r.over) return false;
@@ -539,22 +580,28 @@
         r.next = drawTomorrow();
         save();
       }
-      return { forecast: r.next.forecast };
+      return forNext(r);
     },
     /* The same for the page on which you pick how to rest (career mode), which can be opened from the menu: only a day already drawn is told. */
     restReport() {
       const k = SW.career.event() === 'wing' ? 'careerWing' : 'career',
         r = recs[k] || parsed(KINDS[k]);
-      return r && r.over && r.next && r.next.day === SW.career.look().day ? { forecast: r.next.forecast } : null;
+      return r && r.over && r.next && r.next.day === SW.career.look().day ? forNext(r) : null;
     },
+    // In career mode: the key of the weather day under way (modes/career-weather.js), or null
+    lesson: () => (kind() === 'career' ? record().lesson || null : null),
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,
+    // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)
+    towDay: () => hasTug() && SW.dayWeather.towDay(record().weather),
+    towPrice: () => (kind() === 'career' ? SW.career.TOWS[0].price : 0), // what the cheapest tow costs on this kind of day
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,
     // Start the day, or go on with the one under way. Call it after resetRun(), which stops the clock and rolls the wind.
     begin() {
       nextDay();
+      moveTo(record());
       setAir(record());
       day.start(record().hour);
       forecastOf(record());

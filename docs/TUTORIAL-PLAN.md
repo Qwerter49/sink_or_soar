@@ -1,6 +1,6 @@
 # The training hills tutorial: plan
 
-A plan. Built so far: the morning light (step 1, DEV Build 551) lessons 1 and 2 (step 2, DEV Build 552) lessons 3 to 7 (step 3, DEV Build 553) and lessons 8 and 9 with the cues (step 4, DEV Build 556). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md).
+A plan. Built so far: the morning light (step 1, DEV Build 551) lessons 1 and 2 (step 2, DEV Build 552) lessons 3 to 7 (step 3, DEV Build 553) and lessons 8 and 9 with the cues (step 4, DEV Build 556). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md). Since DEV Build 694 the course is five of these lessons: 1, 3, 6, 7 and 8 (A little wind, 45 left, 45 right and the speed run are gone, at the owner's word).
 
 ## What the owner asked for (2026-12-27)
 

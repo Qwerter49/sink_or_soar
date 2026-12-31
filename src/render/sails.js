@@ -79,7 +79,8 @@
   const UNDER = {
     sport: { front: 'le', stripe: 'body', back: 'te', band: { color: '#17181b', wide: 0.085, tip: 0.951 } },
     gecko: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.075, tip: 0.951 } },
-    rx: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.07, tip: 0.985 } }
+    rx: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.07, tip: 0.985 } },
+    t3: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.07, tip: 0.985 } }
   };
   /* Paints the undersail of wing W (render/wing-shape.js) in the colors sc. w across from tip to tip, h from the front edge to the back edge of the whole
      wing. sc.under: { front, stripe, back } of its own, each if picked, and { paint } for another design (config/glider-setup.js, sail-paint.js); { full } when

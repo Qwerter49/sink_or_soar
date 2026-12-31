@@ -116,15 +116,16 @@
       }
   }
   // The glider or what is on it changed, or this craft was just dressed: its shapes.
-  function shape(C, L) {
+  function shape(C, L, scheme) {
     const key = keyNow(),
       apron = C.own && SW.apron.on, // (the outfit goes by the site: render/lesson-gear.js)
+      model = scheme.harness || '',
       frame = X.frameWork.key(),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));
     L.wire.value = X.frameWork.WIRE[SW.gliderSetup.now.wires];
-    if (L.frame !== frame || L.apron !== apron) {
-      const P = X.pilot.build(apron),
+    if (L.frame !== frame || L.apron !== apron || L.model !== model) {
+      const P = X.pilot.build(apron, model),
         F = X.frameWork.build(key);
       M.body.geometry = P.body;
       M.arms.geometry = P.arms; // (other hands on another bar)
@@ -136,6 +137,7 @@
       sphere(F.wires, 4.5, -0.5);
       L.frame = frame;
       L.apron = apron;
+      L.model = model;
     }
     if (L.key === key && M.sail) return;
     L.key = key;
@@ -164,7 +166,7 @@
       P = L.pose,
       root = C.root,
       locked = C.own && sailLocked;
-    shape(C, L);
+    shape(C, L, scheme);
     if (L.scheme !== scheme) G.paint(L.V, (L.scheme = scheme));
     SW.sails.film(M.sail.material, scheme.film);
     M.sail.material.swMade.value.w = scheme.paint ? 1 : 0; // (a design of its own has no seams along the usual colours)

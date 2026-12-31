@@ -33,6 +33,7 @@ const speedBtns = [
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = (k, lit) => {
+  if (SW.dream && SW.dream.on() && k > 1) return; // (the dream is flown at 1x)
   if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
   if (SW.breakup.on() && k > 1 && (SW.breakup.open() < 1 || SW.chuteRide.room() < 0)) return; // (no hurry while you fall, or close to the ground)
   lit ??= k;
@@ -136,8 +137,11 @@ function slowPart(dt) {
   return landing || slowFor > 0;
 }
 function setPace(dt) {
-  if (IN_AIR.includes(state)) {
-    if (gameSpeed === 'custom') {
+  const own = SW.golden.pace(dt); // Golden Hour flies at its own speed (src/golden/rules.js)
+  if (own) gamePace = airPace = own;
+  else if (IN_AIR.includes(state)) {
+    if (gameSpeed === 'custom' && SW.race.here()) gamePace = airPace = Math.min(SW.race.PACE, airPace + (dt * (SW.race.PACE - 1)) / EASE_S);
+    else if (gameSpeed === 'custom') {
       const { fly, slow, down, up } = CUSTOM,
         to = slowPart(dt) ? slow : fly;
       gamePace = airPace =
@@ -183,8 +187,10 @@ function frame(t) {
   if (state === 'loading') return;
   setPace(dt);
   undrawn = due ? 0 : since;
-  if (state === 'show') return void (due && SW.greatDay.frame(t, since)); // a scene to watch (src/scenes/great-day.js): nobody flies
+  if (state === 'show') return void (due && (SW.alpsArrival.on() ? SW.alpsArrival : SW.greatDay).frame(t, since)); // a scene to watch (src/scenes/): nobody flies
   flyStep(dt, due ? since : 0);
+  SW.flightTalk.step(dt); // (Dusty's cards in the air: src/ui/flight-talk.js)
+  SW.alpsGuide.step(); // (the points of your first flight off a Swiss launch: src/ui/alps-guide.js)
   if (due) drawPicture(t, since);
 }
 // How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x, 10x or 20x, each at the normal step.
@@ -235,19 +241,32 @@ function flyStep(dt, seen) {
         if (SW.breakup.fall(h)) crash(); // it broke in the air, and is down now
         continue;
       }
+      if (SW.aerotow && SW.aerotow.on()) {
+        SW.aerotow.step(h); // on the cart or on the rope behind the tug (src/sim/aerotow.js)
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
       SW.breakup.fly(h); // does the glider bear that? (src/sim/breakup.js)
+      SW.dream.step(h); // (the dream of a new career: src/scenes/dream-flight.js)
+      if (state === 'show') continue; // (it woke you: nothing of this flight goes on, or touches the ground)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
-      if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
+      if (SW.career.on()) {
+        SW.careerTasks.step(h); // (src/modes/career-tasks.js)
+        SW.discovery.step();
+      }
       if (staysUpright()) SW.hillFlight.low(h);
+      SW.golden.step(h); // Golden Hour: what was collected and reached in this step (src/golden/rules.js)
       if (measureProx() < 0) {
+        if (SW.golden.touch()) continue; // (there a gust throws the glider back up)
+        if (SW.scenic && SW.scenic.touch()) continue; // Scenic Route: no crash, it is set down softly (src/scenic/rules.js)
         if (SW.hillFlight.touch()) continue;
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {
+        SW.race.step(); // (the ghost of this run: src/modes/race.js)
         updateScore(h);
         SW.monkey.step(h); // (src/sim/monkey-bar.js)
         checkGates();
@@ -293,6 +312,7 @@ function drawPicture(t, dt) {
     poseOwnPilot(gdt, thrown);
     hlRecord(gdt, reps);
   }
+  if (SW.aerotow) SW.aerotow.draw(gdt); // the tug, the cart and the rope (src/sim/aerotow.js)
   CRASH.step(gdt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
   if (state !== 'replay' && state !== 'paused') SW.breakup.draw(gdt); // broken in the air: the parachute
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
@@ -302,6 +322,7 @@ function drawPicture(t, dt) {
   if (SW.dayRivals.on())
     SW.dayRivals.frame(state === 'paused' ? 0 : gdt * reps); // (the Daily comp: src/modes/day-rivals.js)
   else SW.rivals.update(state === 'paused' ? 0 : gdt * reps, rivalT, rivalsOn);
+  SW.cupPilots.frame(state === 'paused' ? 0 : gdt * reps); // (the Jungfrau Cup's: src/modes/cup-pilots.js)
   // (these look at you from outside, so the whole pilot shows even if you flew in the helmet cam)
   if (['analysis', 'replay', 'watch'].includes(state)) setPilotSelfVisible(true);
   if (state === 'analysis') updateAnalysis(dt);
@@ -313,7 +334,10 @@ function drawPicture(t, dt) {
     SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
   }
+  SW.golden.frame(dt, gdt, t / 1000); // Golden Hour: its clock, its sky and all it draws (src/golden/rules.js)
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
+  SW.approachMarks.frame(); // the arrows of the landing pattern on the ground (src/ui/approach-marks.js)
+  SW.race.frame(); // the ghost of your best run (src/modes/race.js)
   updateStreaks();
   SW.dayLight.frame(); // a Full day: the sun moves on, and the colours of the day with it (src/render/day-light.js)
   updateSun(); // the sun's shadow box and the sky dome follow the pilot
@@ -335,8 +359,10 @@ function drawPicture(t, dt) {
   SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
+  if (SW.scenic) SW.scenic.frame(dt, gdt, t / 1000); // Scenic Route: its rules, its camera and its screens (src/scenic/rules.js)
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
+  SW.vanHome.draw(); // (the inside of the van round you: src/ui/van-home.js)
   SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
   autoQuality(dt);

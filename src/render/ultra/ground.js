@@ -109,8 +109,16 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
       if (X.max) X.country.nearGround(sh);
       if (k) X.quickDepth(sh);
     };
-    X.own(mat, 'sw-ground2' + ['', 'f', 'q'][k]);
+    X.own(mat, () => 'sw-ground2' + ['', 'f', 'q'][k] + (X.alps.on() ? '+alps' : ''));
     return SW.cloudShade.add(mat);
+  };
+
+  // A world of the high mountains came or went (alps.js): the ground's shaders are built again when it is next drawn
+  X.remakeGround = () => {
+    for (const m of mats.filter(Boolean)) {
+      m.dispose();
+      m.needsUpdate = true;
+    }
   };
 
   /* ---------- Standing grass ---------- */

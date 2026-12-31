@@ -21,10 +21,12 @@
   // film: 0 woven, 1 laminate; through: how much light the cloth lets through
   const CLOTH = {
     falcon: { film: 0, through: 0.4 },
+    malibu: { film: 0, through: 0.4 },
     alpha: { film: 0, through: 0.4 },
     sport: { film: 0, through: 0.38 },
     gecko: { film: 0, through: 0.4 },
-    rx: { film: 1, through: 0.46 }
+    rx: { film: 1, through: 0.46 },
+    t3: { film: 1, through: 0.46 }
   };
 
   const shapes = {};
@@ -32,10 +34,10 @@
     if (shapes[key]) return shapes[key];
     const wing = SW.wing.of(key);
     const fine = { step: 8, top: 24, low: 16, scale: rig.scale };
-    return (shapes[key] = wing ? SW.wing.build(wing, fine) : AF.sheet({ ...fine, step: 16 }));
+    return (shapes[key] = wing ? SW.wing.build(wing, fine) : AF.sheet({ ...fine, step: 16, wrap: AF.wraps(key) }));
   }
   // single: a single surface wing
-  const SAIL_GLSL = single => `
+  const SAIL_GLSL = (single, wrap) => `
 varying vec4 vSail; varying vec3 vRib; // u, c, side, where the undersail ends; battens passed, m between two, the chord in m (render/wing-shape.js: build)
 uniform vec4 uMade; // film or woven, light let through, how much the cloth stands up between the battens (m), 1 for a sail without the usual colours' edges
 ${'' /* the pieces of craft-gear.js: the light, lines and stitches */}
@@ -46,7 +48,7 @@ void swCloth(inout vec3 c) {
   float u = vSail.x, s = abs(u), cc = vSail.y, over = step(0.0, vSail.z), film = uMade.x;
   float chord = max(vRib.z, 0.03);
   vec2 m = vec2(u * uWing.x, cc * chord), f = max(fwidth(m), 1e-6); // m along the wing and back from the front edge
-  c = pow(texture2D(tSail, vec2(u * 0.5 + 0.5, ${single ? '1.0 - cc' : '(1.0 - cc) * 0.5 + 0.5 * over'})).rgb, vec3(2.2));
+  c = pow(texture2D(tSail, vec2(u * 0.5 + 0.5, ${single && !wrap ? '1.0 - cc' : '(1.0 - cc) * 0.5 + 0.5 * over'})).rgb, vec3(2.2));
   float bay = max(vRib.y, 0.02), rib = vRib.x, rx = (fract(rib + 0.5) - 0.5) * bay; if (s > 0.985 || rib < 0.5) rx = 1.0; // m to the nearest batten
   float edgeAt = ${single ? '0.1797' : 'over > 0.5 ? 0.1797 : min(0.085 / chord, 1.0)'}; // where the cloth of the front edge ends: on the underside it is a narrow band
   float mylar = smoothstep(edgeAt + 0.001, edgeAt - 0.001, cc); // it is film on every glider
@@ -114,7 +116,7 @@ void swCloth(inout vec3 c) {
         '#define SW_SAIL_SHUTS 0.0\n#define SW_SHADED (vSail.z > 0.0)\n' + // (the frame hangs under the lower skin: only the upper one has anything over it)
           X.BUMP_GLSL +
           sh.fragmentShader
-            .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SAIL_GLSL(single))
+            .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SAIL_GLSL(single, AF.wraps(key)))
             .replace('#include <color_fragment>', 'swCloth(diffuseColor.rgb);')
             .replace('#include <normal_fragment_maps>', 'vec3 swSmooth = normal; normal = swBump(-vViewPosition, normal, swH);'),
         {
@@ -134,7 +136,7 @@ void swCloth(inout vec3 c) {
         }
       );
     };
-    m.customProgramCacheKey = () => 'sw-sail' + (single ? '-single' : '');
+    m.customProgramCacheKey = () => 'sw-sail' + (single ? '-single' : '') + (AF.wraps(key) ? '-wrap' : '');
     return SW.cloudShade.add(m);
   }
   X.sail = { build, material };

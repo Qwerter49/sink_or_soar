@@ -30,6 +30,28 @@ jobs:
         run: node tests/temperature.cjs
       - name: Energy in career mode (what flights and work take, how you rest, tired hands)
         run: node tests/career.cjs energy
+      - name: The used glider posters and the gear shop under the office porch
+        run: node tests/sales.cjs
+      - name: Pilots at the set-up area
+        run: node tests/setup-pilots.cjs
+      - name: The other pilots' gliders at the set-up area, and their line for the ramp
+        run: node tests/launch-line.cjs
+      - name: Living in the van in career mode
+        run: node tests/van-home.cjs
+      - name: The chalk talk at each flying site
+        run: node tests/chalk.cjs
+      - name: Swiss Alps in career mode, your van and first flights
+        run: node tests/career-alps.cjs && node tests/alps-guide.cjs
+      - name: Henson's Gap, what is built there and its career tasks
+        run: node tests/hensons.cjs
+      - name: Setting up your glider from its bag at the first set-up of a day
+        run: node tests/setup-stages.cjs
+      - name: Payment plans
+        run: node tests/pay-plans.cjs
+      - name: The Tour, career mode's season of competitions
+        run: node tests/tour.cjs
+      - name: Aerotow days in career mode (from flight 10, what a tow costs)
+        run: node tests/career.cjs tow
       - name: Launching with the wind from behind on a Full day's morning is as risky as it should be
         run: node tests/tail-launch.cjs
       - name: The thermals and clouds of a Full day by the hour, and midday's as they were
@@ -38,12 +60,16 @@ jobs:
         run: node tests/day-fog.cjs
       - name: The Arcade is the same as on main (work on the simulator must not change it)
         run: node tests/arcade.cjs
+      - name: Controller (a stick thrown over rolls the wing no faster than a thumb can follow)
+        run: node tests/controller.cjs
       - name: Full day (one day played through on a phone's page, from the set-up area to the sunset; Midday stays as it was)
         run: node tests/full-day.cjs
       - name: Daily flying and the Daily comp (the wind's bell curve, repairs, the analyses, five days against the other pilots)
         run: node tests/daily.cjs
       - name: Wingman Weekend (what a flight is worth, three days against ten pilots who launch with you, the tasks, the trophies)
         run: node tests/wingman.cjs
+      - name: What's new (the release card, once, for players who have played before)
+        run: node tests/whats-new.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
       - name: Music transitions, pause and sound mix
@@ -60,12 +86,18 @@ jobs:
         run: node tests/controls.cjs
       - name: Roll (how much roll the bar has at each speed, on every glider)
         run: node tests/roll.cjs
+      - name: Levelling (a small push out and the bar against the bank bring the wings level)
+        run: node tests/levelling.cjs
       - name: Wingovers (bank at the crest, recovery and linked turns)
         run: node tests/wingover.cjs
       - name: Stalls level out and recover, and a small push out settles a rocking glider
         run: node tests/stalls.cjs
       - name: A glider that breaks in the air, the fall and the parachute
         run: node tests/breakup.cjs
+      - name: The race course at Lookout (flown top to bottom, and the woods outside its lane untouched)
+        run: node tests/race-course.cjs
+      - name: Lookout's real cliffs, the ground against the lidar, the rock you see against the rock you hit, and the lift
+        run: node tests/cliff.cjs
       - name: Turns (a thermal circle stays cheap, a steep turn sinks, a hard one slips)
         run: node tests/turns.cjs
       - name: Full VG in a dive is twitchy, 3/4 VG is not
@@ -112,7 +144,13 @@ jobs:
         run: node tests/great-day.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
+      - name: Flights that start in the air (the pilot is prone from the first picture)
+        run: node tests/air-starts.cjs
+      - name: Aerotow from the field (the cart roll, the tow to 2,500 ft, a lockout, too high and too low, a tap)
+        run: node tests/aerotow.cjs
       - name: The shared scoreboard (the server's checks and lists, what the game sends, the ALL PILOTS page)
         run: node tests/scores.cjs
+      - name: One career on several devices (codes, which career wins, offline, two that flew apart, kept careers)
+        run: node tests/career-link.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

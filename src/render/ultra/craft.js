@@ -103,7 +103,7 @@
   function wing(key) {
     const W = SW.wing.of(key),
       fine = { step: W ? 6 : 10, top: 20, low: 12 };
-    return W ? SW.wing.build(W, fine) : SW.airframe.sheet(fine);
+    return W ? SW.wing.build(W, fine) : SW.airframe.sheet({ ...fine, wrap: SW.airframe.wraps(key) });
   }
   // The glider that craft C is (of GLIDERS)
   const kindOfCraft = C => (C && C.root.userData.glider) || SW.baseTube.key;
@@ -186,8 +186,8 @@
     return list;
   }
   const NODES = nodesOf(glider);
-  const [torso, stripe, tail, head] = FIGURE.children,
-    [tailPod, tailStripe] = tail.children;
+  const [torso, stripe, tail, head, band, deck] = FIGURE.children,
+    [tailPod, tailStripe, tailBand, tailDeck] = tail.children;
   let parts = null;
   function build() {
     if (parts) return parts;
@@ -228,6 +228,28 @@
             ])
           )
         ],
+        [
+          band,
+          at(
+            band,
+            strips(TORSO, [
+              [0.05, 0.11],
+              [0.39, 0.45]
+            ])
+          )
+        ],
+        [
+          tailBand,
+          at(
+            tailBand,
+            strips(TAIL, [
+              [0.055, 0.105],
+              [0.395, 0.445]
+            ])
+          )
+        ],
+        [deck, at(deck, strips(TORSO, [[0.165, 0.335]]))],
+        [tailDeck, at(tailDeck, strips(TAIL, [[0.17, 0.33]]))],
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],

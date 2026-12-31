@@ -68,12 +68,13 @@ function checkGates() {
       g.state = 'hit';
       hits++;
       score.banked += 200;
-      showFlash(`GATE ${nextGate + 1}  +200`, false);
+      showFlash(`GATE ${nextGate + 1}  +200${SW.race.gate(nextGate)}`, false);
       beep(880, 0.08, 0.13);
     } else {
       g.state = 'miss';
       penalty += 5;
       showFlash(`${why}  +5 s`, 'bad');
+      SW.race.gate(nextGate);
       beep(220, 0.25, 0.15);
       vibrate(80);
     }
@@ -95,6 +96,7 @@ const youInjured = () =>
     !SAFE_CRASH.includes(crashCause) &&
     !(SAFE_OUT.includes(crashCause) && SW.career.landedOut()));
 function crash() {
+  if (SW.dream.on()) return SW.dream.wake(); // (in the dream you only wake up: scenes/dream-flight.js)
   if (state === 'finished') {
     state = 'landed';
     return;
@@ -118,7 +120,11 @@ function crash() {
   const lost = score.combo;
   score.combo = 0;
   trickReps = {};
-  resultAfter('crash', broke >= 3 ? (SW.breakup.on() ? 4200 : 3600) : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
+  resultAfter(
+    'crash',
+    SW.race.here() ? 1100 : broke >= 3 ? (SW.breakup.on() ? 4200 : 3600) : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900,
+    lost
+  ); // (time to see the WHACK! or the wreck)
 }
 // A gentle touchdown on flattish ground is a landing, not a crash.
 function canLand() {
@@ -134,13 +140,15 @@ function canLand() {
 /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
      decides your placing), right away and a slice a frame (SW.rivals.flyOut), so the game never freezes. */
 function resultAfter(kind, ms, lost) {
+  SW.flightLog.down(kind);
   const t0 = performance.now(),
     go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
-  if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
+  if (ffOn() && xcMode() && SW.xc.task && !SW.xc.solo()) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
   else go(); // (bounded: at most ~1.5 s, or the animation's own time)
 }
 const LAND_FLASH = { perfect: 'PERFECT FLARE!', runout: 'RAN IT OUT', wheels: 'ROLLED IN', flop: 'BELLY FLOP!', loop: 'GROUND LOOP!' };
 function land() {
+  if (SW.dream.on()) return SW.dream.wake();
   const wasFinished = state === 'finished';
   state = 'landed';
   landed = true;

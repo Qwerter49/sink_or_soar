@@ -61,7 +61,9 @@ SW.music = (() => {
     const ctx = SW.audio.ctx();
     if (!ctx) return;
     const mix = SW.feedback.mix;
-    const key = document.hidden || mix.muted || !mix.music ? '' : scene(state, SW.workshop.isOpen);
+    // Golden Hour and Scenic Route play their own music (src/audio/golden-sound.js, calm-sound.js)
+    const own = (SW.goldenSound && SW.goldenSound.on) || (SW.calmSound && SW.calmSound.on);
+    const key = document.hidden || mix.muted || !mix.music || own ? '' : scene(state, SW.workshop.isOpen);
     if (volume !== mix.music) {
       volume = mix.music;
       if (current) current.gain.gain.setTargetAtTime((levels[current.key] * volume) / 100, ctx.currentTime, 0.04);

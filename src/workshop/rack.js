@@ -1,8 +1,10 @@
 /* The workshop's menu: the card rack. Buttons for the parts along the top, and along the bottom a rack with a picture card for every choice; the glider in the
    garage behind it (stage.js) wears what you pick at once. The name of the glider stands over the rack on every page. The cards fold away, so the whole glider is in view.
+   The gliders are sorted by their maker, and the page of gliders shows one maker's at a time.
 
      SW.workshop.rack.begin(root)    fills the workshop's page (door.js) and shows the glider you fly
-     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "fold", "buy", "sail", "back", "done"
+     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "maker:Moyes", "fold", "buy",
+                    "sail", "back", "done"
      key(e), pad(pressed, left, right)    the keyboard and the controller; both return true for what they used
      resize(), end()
 
@@ -26,6 +28,7 @@ SW.workshop.rack = (() => {
     tried = {}, // career mode: { row: choice } that is not yours yet
     folded = false, // the cards are put away: only the name stays, and the camera shows the whole glider
     coming = null, // the glider that the hoist is bringing
+    maker = null, // whose gliders are looked through; null: the maker of the one on the stand
     form = 'wide',
     u = 17, // px: the measure of everything on a computer
     plan = null; // lay()
@@ -42,14 +45,19 @@ SW.workshop.rack = (() => {
   const rows = () => {
     if (closed()) return [];
     const list = setups.rows(partNow().id);
-    return isSchools() ? list.filter(r => ['glider', 'vario', 'varioAt', 'harness', 'stripe', 'helmet'].includes(r.id)) : list;
+    return isSchools()
+      ? list.filter(r => ['glider', 'vario', 'varioAt', 'model', 'harness', 'stripe', 'libero', 'helmet'].includes(r.id))
+      : list;
   };
   // The new sail of the shop, offered on a closed page
   const newSail = () => (closed() && C.offHours() && C.shop().find(i => i.id === 'sail')) || null;
-  // The gliders you can put on the stand: [{ id, name, note, key, off }]
-  function gliders() {
+  const MAKERS = ['Wills Wing', 'Moyes'],
+    makerOf = g => GLIDERS[g.key].maker;
+  // The gliders you can put on the stand, one maker after the other: [{ id, name, note, key, off }]
+  const gliders = () => owned().sort((a, b) => MAKERS.indexOf(makerOf(a)) - MAKERS.indexOf(makerOf(b)));
+  function owned() {
     if (free()) {
-      const keys = ['falcon', 'sport', 'gecko', 'rx'];
+      const keys = ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3'];
       if (!keys.includes(GL.key)) keys.unshift(GL.key); // (the school's Alpha, while the Training Hills are the site)
       return keys.map(key => ({
         id: key,
@@ -74,6 +82,9 @@ SW.workshop.rack = (() => {
       U = SW.sails.UNDER[now.key] || {};
     return { edge: bare.le, main: bare.body, back: bare.te, tip: sc.le, under1: sc[U.front], under2: sc[U.stripe], under3: sc[U.back] };
   }
+  const makerShown = () => maker || makerOf(gliders().find(g => g.id === gliderNow()));
+  // The cards of a row: of the gliders only those of the maker that is shown
+  const cardsOf = r => (r.id === 'glider' ? gliders().filter(g => makerOf(g) === makerShown()) : choices(r));
   const STOCK = 'stock';
   function choices(r) {
     if (r.id === 'glider') return gliders();
@@ -119,6 +130,7 @@ SW.workshop.rack = (() => {
     const to = gliders().find(g => g.id === id);
     if (!to || to.off || id === gliderNow()) return;
     coming = id;
+    maker = null;
     tried = {};
     stage.swap(() => {
       if (coming !== id) return; // (another one was picked meanwhile)
@@ -171,9 +183,14 @@ SW.workshop.rack = (() => {
     part(i) {
       part = (+i + parts().length) % parts().length;
       row = 0;
+      maker = null;
     },
     turn: by => ACTS.part(part + +by),
-    row: i => (row = clamp(+i, 0, Math.max(0, rows().length - 1))),
+    row(i) {
+      row = clamp(+i, 0, Math.max(0, rows().length - 1));
+      maker = null;
+    },
+    maker: name => (maker = name),
     pick(i, id) {
       row = +i;
       pick(rows()[row], id);
@@ -188,9 +205,11 @@ SW.workshop.rack = (() => {
         if (cards.length) cards[(Math.max(i, by > 0 ? -1 : 0) + +by + cards.length) % cards.length].focus();
         return;
       }
-      const list = choices(r).filter(o => !o.off),
+      // (left and right go through every maker's gliders, or through those of another maker that is being looked at)
+      const own = cardsOf(r).some(o => o.id === value(r)),
+        list = (own ? choices(r) : cardsOf(r)).filter(o => !o.off),
         i = list.findIndex(o => o.id === value(r));
-      pick(r, list[(i + +by + list.length) % list.length].id);
+      if (list.length) pick(r, list[i < 0 && by < 0 ? list.length - 1 : (i + +by + list.length) % list.length].id);
     },
     glider(by) {
       const list = gliders().filter(g => !g.off || g.id === gliderNow()),
@@ -258,6 +277,7 @@ SW.workshop.rack = (() => {
       from = Math.floor(row / each) * each;
     return { from, shown: Math.min(each, all - from), next: from + each < all ? from + each : 0 };
   }
+  const makersOpen = () => rows()[row] && rows()[row].id === 'glider';
   /* The places in the rack, px from its corner, for n cards: { tab(i), card(i), stats ('': no room) }. color: small cards of plain cloth. */
   function spots(n, color) {
     const { w: wide, rackHigh: high } = plan,
@@ -285,9 +305,10 @@ SW.workshop.rack = (() => {
     const pad = 10,
       upright = form === 'tall',
       line = 40, // the tabs
+      under = upright && makersOpen() ? 38 : 0, // the makers, between the tabs and the cards
       y0 = upright ? 42 : 2,
       tabWide = Math.min(upright ? Infinity : 104, (wide - 2 * pad - 5 * (tabs - 1)) / tabs),
-      y = y0 + line + 12,
+      y = y0 + line + 12 + under,
       columns = color ? (upright ? 5 : 13) : upright ? 3 : 6,
       lines = Math.ceil(n / columns),
       gap = color ? 6 : 10,
@@ -365,7 +386,7 @@ SW.workshop.rack = (() => {
   }
   /* How it flies, in the glider's own numbers: [name, words, 0..1 of the bar]. Hands off and roll are with the VG that you launch with. */
   function numbers() {
-    const vne = (GL.vgFull && GL.vgFull.vMax) || (GL.pub || GL).vne, // (the Gecko: faster with all the VG pulled, as the glide)
+    const vne = (GL.vgFull && GL.vgFull.vMax) || GL.vMax, // (the top speed that the game flies, not a card's published one)
       glide = bestGlide(),
       roll = GL.rollMax * GL.rollTrim, // rad/s, at the speed it flies by itself
       speed = v => `${spdF(v)} ${spdU()}`,
@@ -411,6 +432,12 @@ SW.workshop.rack = (() => {
     ['View', 'cards'],
     ['B', 'back']
   ];
+  // Whose gliders the cards show. A maker that you have no glider of is greyed
+  function makers(note) {
+    const mine = gliders().map(makerOf),
+      chips = MAKERS.map(name => button(`maker:${name}`, name, { cls: 'maker', on: name === makerShown(), off: !mine.includes(name) }));
+    return `<nav class="makers" aria-label="Maker">${chips.join('')}<span>${esc(note)}</span></nav>`;
+  }
   // The tab on the rack that puts the cards away and brings them back
   const fold = () =>
     button(
@@ -424,7 +451,7 @@ SW.workshop.rack = (() => {
       p = partNow(),
       list = rows(),
       r = list[row],
-      options = r ? choices(r) : [],
+      options = r ? cardsOf(r) : [],
       spot = spots(options.length, r && r.color),
       on = tabPage(),
       now = r && options.find(o => o.id === value(r)),
@@ -439,7 +466,9 @@ SW.workshop.rack = (() => {
       (folded ? '</section>' : cards());
     function cards() {
       return (
-        `<p class="what">${r && r.act ? `<b>${esc(setups.said || p.name)}</b>` : !now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
+        (makersOpen()
+          ? makers((now && now.note) || '')
+          : `<p class="what">${r && r.act ? `<b>${esc(setups.said || p.name)}</b>` : !now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${esc(now.name)}</b> ${esc(now.note || '')}`}</p>`) +
         `<div class="money">${till()}</div>` +
         (list.length
           ? list
@@ -559,6 +588,7 @@ SW.workshop.rack = (() => {
     menu = page.querySelector('.menu');
     tried = {};
     coming = null;
+    maker = null;
     folded = false;
     slide = 0;
     part = Math.max(

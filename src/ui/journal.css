@@ -17,11 +17,15 @@
 }
 
 /* ---------- Career mode's card ---------- */
-#careerCard {
+#careerCard,
+#ctrlCard,
+#whatsNew {
   justify-content: center;
   background: rgba(14, 18, 20, 0.5);
 }
-#careerCard .card {
+#careerCard .card,
+#ctrlCard .card,
+#whatsNew .card {
   position: relative;
   width: 100%;
   max-width: 600px;
@@ -57,6 +61,92 @@
 }
 #ccTabs button[aria-current='page'] {
   background: var(--rust);
+}
+
+/* ---------- What's new (ui/whats-new.js): a picture and two short lines for each highlight, never more than fits ---------- */
+#whatsNewList {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+#whatsNewList li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#whatsNewList svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  fill: none;
+  stroke: #f7efd8;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: var(--olive);
+  border-radius: 8px;
+}
+#whatsNewList li:nth-child(3n + 2) svg {
+  background: #7a5c2e;
+}
+#whatsNewList li:nth-child(3n) svg {
+  background: #3f5566;
+}
+#whatsNewList b {
+  display: block;
+  font: 700 25px/1 var(--f-hand);
+}
+#whatsNewList span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#whatsNewAll {
+  align-self: center;
+  color: var(--j-soft);
+  font-size: 12px;
+}
+html #whatsNew > .card.card,
+html.jBook #whatsNew > .card.card {
+  width: 100%;
+  height: auto; /* (one short page: as tall as its words, not the notebook's whole leaf) */
+  margin: auto;
+}
+#whatsNew h2 {
+  margin: 0;
+}
+#whatsNew .row {
+  justify-content: center;
+}
+#whatsNewList b {
+  margin-bottom: 3px;
+}
+/* (short screens: less air, so that nothing scrolls) */
+@media (max-height: 680px) {
+  html #whatsNew > .card.card {
+    gap: 5px;
+    padding-block: 12px;
+  }
+  #whatsNewList {
+    gap: 6px;
+  }
+  #whatsNewList span {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
+@media (orientation: landscape) {
+  #whatsNew .card {
+    max-width: 780px;
+  }
+  #whatsNewList {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+  }
 }
 
 /* ---------- The first start's question: tilt or touch ---------- */
@@ -120,7 +210,7 @@
 }
 
 /* ---------- What is on the pages ---------- */
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .eyebrow {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .eyebrow {
   background: none;
   padding: 0;
   color: var(--rust);
@@ -128,7 +218,7 @@
   font-size: 13px;
   letter-spacing: 0.08em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) h2 {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) h2 {
   font: 700 clamp(34px, 5vw, 58px) / 0.95 var(--f-hand);
   color: var(--j-ink);
   text-wrap: balance;
@@ -146,7 +236,7 @@
   font-size: 13px;
   letter-spacing: 0.1em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .lede,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .lede,
 #careerCard .ccList {
   color: var(--j-ink);
   font-weight: 400;
@@ -158,7 +248,7 @@
   color: var(--rust);
   font-weight: 400;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .fine {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .fine {
   color: var(--j-soft);
   font-size: 13px;
   line-height: 1.45;
@@ -196,7 +286,7 @@
   color: var(--rust);
   font: 700 19px var(--f-hand);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn {
   font-family: var(--f-hand);
   font-weight: 700;
   font-size: 27px;
@@ -209,10 +299,10 @@
   border-radius: var(--j-round);
   box-shadow: none;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn:hover {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:hover {
   background: rgba(147, 56, 28, 0.12);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn.ghost {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn.ghost {
   border: 2px solid var(--j-ink);
   border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
   font-size: 23px;
@@ -227,8 +317,8 @@
   font-size: 15px;
   padding: 4px 8px;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn:focus-visible,
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .padFocus,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:focus-visible,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .padFocus,
 #ccTabs button:focus-visible {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
@@ -250,14 +340,14 @@
 #careerCard .ccStep {
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats div {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats div {
   background: rgba(110, 95, 64, 0.13);
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats dt {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats dt {
   color: var(--j-soft);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats dd {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats dd {
   color: var(--j-ink);
   font-family: var(--f-hand);
 }
@@ -379,14 +469,14 @@
 }
 
 /* ---------- The other menus: the main menu, pause, results, how to fly and the settings ---------- */
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) {
   justify-content: center;
   background: rgba(14, 18, 20, 0.45);
 }
 #menu {
   background: rgba(14, 18, 20, 0.2);
 }
-:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card,
+:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card,
 #menuCard {
   position: relative;
   margin-inline: auto;
@@ -407,10 +497,10 @@
   max-width: 720px;
   width: 100%;
 }
-:is(#howto, #hudSet, #gfxSet, #board, #clips, #devScreen) .card {
+:is(#howto, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card {
   max-width: 820px;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(.pick > span, .steerLabel) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) :is(.pick > span, .steerLabel) {
   color: var(--rust);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -443,39 +533,40 @@ html #gfxSet .gfxRows .pick {
 html #gfxSet .gfxRows .pick > span {
   letter-spacing: 0;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt {
   color: var(--j-ink);
   background: rgba(255, 255, 255, 0.3);
   border: 2px solid rgba(43, 40, 31, 0.45);
   border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
   outline: none;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen)
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew)
   :is(.opt[aria-checked='true'], .opt[aria-pressed='true']) {
   background: rgba(147, 56, 28, 0.14);
   border: 3px solid var(--rust);
   border-radius: var(--j-round);
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-t {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-t {
   font: 700 21px/1.05 var(--f-hand);
   letter-spacing: 0.02em;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-s {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-s {
   letter-spacing: 0;
   font-family: var(--f-type);
   font-weight: 400;
   opacity: 0.85;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(button, a, input, select):focus-visible,
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .padFocus {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew)
+  :is(button, a, input, select):focus-visible,
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .padFocus {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
 }
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(.toggle, .mut) {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) :is(.toggle, .mut) {
   color: var(--j-ink);
 }
 .paper,
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .toggle input {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .toggle input {
   accent-color: var(--rust);
 }
 #menu :is(.field, select),
@@ -591,7 +682,7 @@ html.jBig #loading .loadBox {
 
 /* (on a phone the results' and pause buttons stay at the foot while the rest scrolls) */
 @media (max-height: 440px), (max-width: 480px) and (orientation: portrait) {
-  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card > .row:last-child {
+  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card > .row:last-child {
     background: var(--paper);
   }
 }
@@ -687,7 +778,7 @@ html.jBig #loading .loadBox {
     font-size: 18px;
     padding: 6px 10px;
   }
-  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card,
+  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card,
   #menuCard {
     padding: 8px 14px 10px;
     border-radius: 10px;
@@ -695,11 +786,11 @@ html.jBig #loading .loadBox {
   #menuCard {
     max-height: calc(100dvh - 26px);
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn {
     font-size: 20px;
     padding: 5px 14px;
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-t {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-t {
     font-size: 18px;
   }
   #ccTabs {
@@ -759,10 +850,10 @@ html.jBig #loading .loadBox {
   :is(#pauseMenu, #result) .lede {
     font-size: 17px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .fine {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .fine {
     font-size: 15px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-s {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-s {
     font-size: 13px;
   }
   #howtoBody ul {
@@ -791,10 +882,10 @@ html:not(.jBook) div.jLeaf:not(#ccBody, #howtoBody, .mpage) {
 .jTurn .btn:disabled {
   opacity: 0.3;
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) {
   overflow: hidden;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -802,14 +893,14 @@ html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #c
   margin: auto;
   overflow: visible;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > #menuCard {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > #menuCard {
   max-width: min(1040px, 100%);
 }
 html.jBook #pauseMenu > .card {
   max-height: 100%;
   overflow: visible;
 }
-html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
+html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
@@ -897,7 +988,7 @@ html.jBook .jLeaf > .jPad {
     align-self: center;
   }
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .jTurn .btn {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
   font-size: 18px;
   padding: 4px 10px;
 }
@@ -909,10 +1000,10 @@ html.jBook #result .restable {
 }
 
 /* ---------- Desktop screens: the book is scaled up to fill the window ---------- */
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
   zoom: var(--j-z);
 }
-html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
+html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard) > .card {
   width: var(--j-w);
   max-width: none;
   height: var(--j-h);
@@ -920,7 +1011,7 @@ html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #cl
 html.jBig .jLeaf .pick > :first-child {
   min-width: 8.6em;
 }
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .jTurn .btn {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
   font-size: 19px;
   padding: 4px 12px;
 }
@@ -960,4 +1051,151 @@ html.jBig #setupCareer {
   #board:has(.board.all) .opt {
     padding-block: 2px;
   }
+}
+
+/* The controls card (ui/controls-card.js): four moves around a picture of what you hold */
+#ctrlCard .card {
+  max-width: 520px;
+  height: fit-content;
+  padding: 14px 22px 16px;
+  gap: 7px;
+}
+#ctrlCard p {
+  margin: 0;
+}
+#ctrlCard h2 {
+  font-size: 32px;
+}
+#ctrlCard .ctrlPad {
+  display: grid;
+  grid-template-columns: 1fr 72px 1fr;
+  grid-template-areas: '. up .' 'left icon right' '. down .';
+  align-items: center;
+  justify-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+#ctrlCard .ctrlPad div {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+#ctrlCard .ctrlPad svg {
+  grid-area: icon;
+  width: 72px;
+  height: 72px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ctrlCard .ctrl-up {
+  grid-area: up;
+}
+#ctrlCard .ctrl-down {
+  grid-area: down;
+}
+#ctrlCard .ctrl-left {
+  grid-area: left;
+}
+#ctrlCard .ctrl-right {
+  grid-area: right;
+}
+
+/* ---------- The end of a day or a comp at a glance (ui/tour-ui.js summary) ---------- */
+/* what follows the summary begins on a new page of the book (on a desktop: the right-hand page) */
+html.jBook .tsBreak {
+  break-before: column;
+}
+/* the results' tables run over pages, which a box that scrolls can't */
+#result .restable.tsRes {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  background: none;
+}
+.tsum {
+  break-inside: avoid;
+  color: var(--j-ink);
+}
+.tsum .tsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tsum .tsTable :is(th, td) {
+  padding: 2px 6px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(110, 95, 64, 0.35);
+}
+.tsum .tsTable th {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--j-soft);
+}
+.tsum .tsTable :is(th, td):nth-child(-n + 2) {
+  text-align: left;
+}
+.tsum .tsTable td:first-child {
+  width: 1.6em;
+  color: var(--j-soft);
+}
+.tsum .tsTable tr.gap td {
+  padding-block: 0;
+  line-height: 0.8;
+  color: var(--j-soft);
+}
+.tsum .tsTable tr.you td {
+  font-weight: 700;
+  color: var(--rust);
+  background: rgba(192, 80, 44, 0.14);
+}
+.tsum .tsTable tr.rival td {
+  font-weight: 700;
+}
+.tsum .tsBoxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.tsum .tsBox {
+  padding: 6px 9px;
+  background: rgba(110, 95, 64, 0.13);
+  border-radius: 6px;
+}
+.tsum .tsBox h3 {
+  margin: 0 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--rust);
+}
+.tsum .tsBox p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tsum .tsBox p b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.tsum .tsBox p.sum {
+  border-top: 1px solid rgba(110, 95, 64, 0.45);
+}
+.tsum .tsBox p.sum + p.sum {
+  border-top: 0;
+}
+.tsNotes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--j-ink);
 }

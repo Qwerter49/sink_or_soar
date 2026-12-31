@@ -1,7 +1,12 @@
 /* Dusty in person: the instructor of career mode (his words: ui/talk-words.js, his face on the cards: ui/talk.js) as a floating bean, for scenes. A cartoon on
    purpose, with few shapes: a bean in his green shirt, long hair, the red headband, amber glasses, a beard and a wide smile. He has no arms and no legs.
+   The other pilots at the set-up area are the same bean with other looks (ui/setup-pilots.js).
 
-     SW.dusty.make()     a new Dusty: { mesh, pose }. mesh goes into the scene; its place is the ground under him
+     SW.dusty.make(look) a new Dusty: { mesh, pose }. mesh goes into the scene; its place is the ground under him. look (none: Dusty himself):
+                           colors   any of COLORS, to change
+                           hair     'long', 'short' or 'none'
+                           hat      'band', 'cap', 'helmet', 'beanie' or 'none' (its color: colors.band)
+                           beard, glasses   true or false
      pose(how)           how he floats at one moment. how:
                            t       s, for the slow floating up and down
                            saw     s since he saw you; below 0: not yet. Then he crouches, jumps, turns to you in the air and lands
@@ -13,7 +18,7 @@
    How it is built: every part of him is a patch of the bean's own surface (patch), a little farther out, so hair, beard and band always fit him. To change
    his shape: BEAN. His colours: COLORS. The jump: JUMP.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html). Used by: scenes/great-day.js. */
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html). Used by: scenes/great-day.js, ui/setup-pilots.js. */
 (function () {
   'use strict';
   const { clamp, lerp, smooth } = SW.util,
@@ -83,11 +88,13 @@
     return new THREE.Vector3(x, y, middle(y) + Math.sqrt(Math.max(0, r * r - x * x)));
   }
 
-  function make() {
-    const mesh = new THREE.Group(), // on the ground
+  const DUSTY = { colors: {}, hair: 'long', hat: 'band', beard: true, glasses: true };
+  function make(look) {
+    const { colors, hair, hat, beard, glasses } = { ...DUSTY, ...look },
+      mesh = new THREE.Group(), // on the ground
       him = new THREE.Group(), // floats over it
       cloth = {};
-    for (const [name, hex] of Object.entries(COLORS))
+    for (const [name, hex] of Object.entries({ ...COLORS, ...colors }))
       cloth[name] = new THREE.MeshLambertMaterial({ color: new THREE.Color(hex).convertSRGBToLinear(), side: THREE.DoubleSide });
     Object.assign(cloth.glass, { transparent: true, opacity: 0.62 });
     const add = (shape, color, to = him) => {
@@ -99,23 +106,31 @@
 
     add(patch(-PI, PI, at(0), at(0.47), 0), 'shirt');
     add(patch(-PI, PI, at(0.47), at(1), 0), 'skin');
-    add(patch(1.35, 2 * PI - 1.35, at(0.6), at(0.9), 0.02), 'hair');
-    add(
-      patch(-PI, PI, a => (0.885 - 0.03 * Math.cos(a)) * high, at(1), 0.018),
-      'hair'
-    );
-    add(patch(-PI, PI, at(0.875), at(0.925), 0.03), 'band');
+    if (hair === 'long') add(patch(1.35, 2 * PI - 1.35, at(0.6), at(0.9), 0.02), 'hair');
+    if (hair !== 'none')
+      add(
+        patch(-PI, PI, a => (0.885 - 0.03 * Math.cos(a)) * high, at(1), 0.018),
+        'hair'
+      );
+    if (hat === 'band') add(patch(-PI, PI, at(0.875), at(0.925), 0.03), 'band');
+    if (hat === 'cap' || hat === 'beanie') add(patch(-PI, PI, at(hat === 'cap' ? 0.885 : 0.865), at(1), 0.035), 'band');
+    if (hat === 'cap') add(patch(-0.55, 0.55, at(0.88), at(0.9), 0.14), 'band'); // the peak
+    if (hat === 'helmet') {
+      add(patch(-PI, PI, at(0.87), at(1), 0.06), 'band');
+      add(patch(1.2, 2 * PI - 1.2, at(0.68), at(0.89), 0.055), 'band');
+    }
     const jaw = 1.05; // rad, how far round the beard goes
-    add(
-      patch(
-        -jaw,
-        jaw,
-        a => (0.4 + 0.24 * (Math.abs(a) / jaw) ** 1.6) * high,
-        a => (0.655 + 0.07 * (a / jaw) ** 2) * high,
-        0.025
-      ),
-      'beard'
-    );
+    if (beard)
+      add(
+        patch(
+          -jaw,
+          jaw,
+          a => (0.4 + 0.24 * (Math.abs(a) / jaw) ** 1.6) * high,
+          a => (0.655 + 0.07 * (a / jaw) ** 2) * high,
+          0.025
+        ),
+        'beard'
+      );
 
     // The smile: a flat shape, laid on the beard
     const smile = new THREE.Shape(),
@@ -144,15 +159,19 @@
       const pupil = add(new THREE.SphereGeometry(LENS * 0.34, 12, 8), 'ink', eye);
       pupil.scale.z = 0.4;
       pupil.position.set(-side * LENS * 0.1, 0, LENS * 0.19);
-      add(new THREE.TorusGeometry(LENS, LENS * 0.13, 8, 24), 'ink', eye).position.z = LENS * 0.36;
-      add(new THREE.CircleGeometry(LENS, 24), 'glass', eye).position.z = LENS * 0.36;
+      if (glasses) {
+        add(new THREE.TorusGeometry(LENS, LENS * 0.13, 8, 24), 'ink', eye).position.z = LENS * 0.36;
+        add(new THREE.CircleGeometry(LENS, 24), 'glass', eye).position.z = LENS * 0.36;
+      }
       const brow = add(new THREE.CylinderGeometry(0.017, 0.017, LENS * 1.1, 6), 'brow');
       brow.rotation.z = PI / 2 - side * 0.18;
       brow.position.copy(front(side * LENS * 1.1, 0.845 * high, 0.05));
     }
-    const bridge = add(new THREE.CylinderGeometry(LENS * 0.1, LENS * 0.1, LENS * 0.6, 6), 'ink');
-    bridge.rotation.z = PI / 2;
-    bridge.position.copy(front(0, eyes, 0.075));
+    if (glasses) {
+      const bridge = add(new THREE.CylinderGeometry(LENS * 0.1, LENS * 0.1, LENS * 0.6, 6), 'ink');
+      bridge.rotation.z = PI / 2;
+      bridge.position.copy(front(0, eyes, 0.075));
+    }
 
     him.traverse(o => o.isMesh && (o.castShadow = true));
     // The soft dark spot on the ground that shows that he floats

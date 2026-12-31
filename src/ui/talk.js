@@ -1,7 +1,9 @@
 /* The people who talk to you: a card with their face, on which their words type themselves out, with a little voice. Short pages, so that
    nothing scrolls. A tap on the card, or the button, shows the rest of a page at once; the button then goes on.
-     SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button }]. done: after the last
+     SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button, act,
+                                 other: [words, act, ends (true: the rest is left unsaid)] }]. done: after the last
      SW.talk.queue(pages, done)  say them when no other card is up (flush)
+     SW.talk.aside(pages)    the same, but not when somebody else already waits: small talk
      SW.talk.flush()             show what waits, if nothing lies over the screen
      SW.talk.clear()             forget what waits
    What they say: ui/talk-words.js. The card itself is career mode's (ui/career-ui.js), so a controller and the notebook's looks work on it.
@@ -38,6 +40,23 @@ SW.talk = (() => {
             line('M57 53Q60 50 63 53', INK) +
             filled('M36 66Q38 98 60 100T84 66Q74 72 68 69Q60 66 52 69Q46 72 36 66Z', '#a58a68') +
             `<ellipse class="talkMouth" cx="60" cy="76" rx="7" ry="2" fill="#5a2a1e"/>`
+        )
+    },
+    jordan: {
+      name: 'Jordan',
+      role: 'Aerotow instructor',
+      pitch: 250,
+      face: () =>
+        face(
+          '#a87352',
+          '#4a5f8a',
+          '',
+          filled('M32 46Q30 20 60 21T88 46L82 38Q60 30 38 38Z', '#2a1c14') +
+            filled('M31 38Q34 16 60 16T89 38Q60 30 31 38Z', '#d8662c') +
+            line('M31 40Q24 54 30 66', INK, 4) +
+            filled('M24 54h10v18h-10Z', '#33302c') +
+            line('M30 72Q36 84 50 80', INK) +
+            line('M43 46L55 45M65 45L77 46', INK)
         )
     },
     willie: {
@@ -83,6 +102,39 @@ SW.talk = (() => {
             `<g fill="#7fb4c8" stroke="${INK}" stroke-width="2.5"><rect x="40" y="30" width="17" height="11" rx="5"/><rect x="63" y="30" width="17" height="11" rx="5"/></g>` +
             line('M82 60L76 70', '#8a4f34', 3) +
             line('M44 47L55 45M65 45L76 47', INK, 3)
+        )
+    },
+    lena: {
+      name: 'Lena',
+      role: 'Pilot and guide from Mürren',
+      pitch: 290,
+      face: () =>
+        face(
+          '#e3b08c',
+          '#b5322c',
+          filled('M31 50Q26 20 60 20T89 50L90 70L82 70L84 40H36L38 70L30 70Z', '#c99a4b') +
+            filled('M30 66Q24 84 30 104L38 102Q36 82 39 68ZM90 66Q96 84 90 104L82 102Q84 82 81 68Z', '#c99a4b'),
+          filled('M33 42Q34 16 60 16T87 42Q60 32 33 42Z', '#f1ece0') +
+            line('M33 41Q60 31 87 41', '#b5322c', 6) +
+            `<circle cx="60" cy="13" r="6" fill="#b5322c" stroke="${INK}" stroke-width="2.5"/>` +
+            line('M42 47Q48 43 55 46M65 46Q72 43 78 47', INK) +
+            `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
+        )
+    },
+    bev: {
+      name: 'Bev',
+      role: 'Flatland pilot, Florida',
+      pitch: 240,
+      face: () =>
+        face(
+          '#c99070',
+          '#3f7f8f',
+          filled('M32 46Q28 68 36 78L44 66ZM88 46Q92 68 84 78L76 66Z', '#b9b4aa'),
+          filled('M34 42Q36 22 60 22T86 42Z', '#e6d5a8') +
+            filled('M14 42Q60 28 106 42Q100 50 60 45T14 42Z', '#d9c48c') +
+            line('M36 36Q60 28 84 36', '#3f7f8f', 5) +
+            line('M42 48Q48 45 54 48M66 48Q72 45 78 48', INK) +
+            line('M38 66Q42 70 46 68M74 68Q78 70 82 66', '#8a4f34', 2)
         )
     },
     greg: {
@@ -148,24 +200,27 @@ SW.talk = (() => {
       last = at === pages.length - 1,
       words = escHtml(page.text);
     SW.audio.init(); // (a press got us here, mostly)
+    // A button of the page: act is its own to do
+    // end: the button leaves the rest of the pages unsaid (SKIP), at the first press
+    const next = (act, end) => {
+      if (finish() && !end) return;
+      if (end) still();
+      if (act) act();
+      if (!last && !end) return show(pages, done, at + 1);
+      // (straight on to what waits: closing first would show what lies under for a moment)
+      const then = !done && waiting.shift();
+      if (then) return show(then.pages, then.done);
+      SW.careerUi.close();
+      if (done) done();
+    };
     SW.careerUi.show({
       tag: who.role,
       title: who.name,
       goal: '',
       html: `<div class="talk">${who.face()}<p class="lede"><span class="talkSaid"></span><span class="talkRest">${words}</span></p></div>${page.html || ''}`,
       buttons: [
-        [
-          page.button || (last ? 'GOT IT' : 'NEXT'),
-          () => {
-            if (finish()) return;
-            if (!last) return show(pages, done, at + 1);
-            // (straight on to what waits: closing first would show what lies under for a moment)
-            const then = !done && waiting.shift();
-            if (then) return show(then.pages, then.done);
-            SW.careerUi.close();
-            if (done) done();
-          }
-        ]
+        [page.button || (last ? 'GOT IT' : 'NEXT'), () => next(page.act)],
+        ...(page.other ? [[page.other[0], () => next(page.other[1], page.other[2]), true]] : [])
       ]
     });
     type(page.who, page.text);
@@ -177,9 +232,14 @@ SW.talk = (() => {
   }
   return {
     PEOPLE,
+    ART: { face, line, filled, INK }, // to draw more of them (ui/rival-words.js)
     show,
     queue(pages, done) {
       if (pages.length) waiting.push({ pages, done });
+    },
+    // ...only when nobody else is waiting to say something
+    aside(pages) {
+      if (!waiting.length) this.queue(pages);
     },
     flush,
     clear: () => (waiting = [])

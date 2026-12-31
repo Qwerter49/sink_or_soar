@@ -1,6 +1,6 @@
 /* A short standard flight that takes pictures of what every build should still look like: the menu, standing on the ramp, the launch run,
    going prone, the helmet cam, final approach, the flare and the landing.
-   Run: xvfb-run -a node look.cjs <game folder> <picture folder> [glider: falcon, sport, gecko or rx]   (set up: PLAYTEST.md)
+   Run: xvfb-run -a node look.cjs <game folder> <picture folder> [glider: falcon, sport, gecko, rx or t3]   (set up: PLAYTEST.md)
    Uses: playtest.cjs. Change the flight by editing the steps at the bottom; camera places are [right, up, ahead] in metres from the hang point. */
 'use strict';
 const { start } = require('./playtest.cjs');

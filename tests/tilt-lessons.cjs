@@ -7,7 +7,7 @@
 const { spawnSync } = require('child_process');
 const { open } = require('./page.cjs');
 
-const LESSONS = [1, 4, 6, 8, 9];
+const LESSONS = [1, 2, 3, 4, 5];
 if (!process.argv[2]) {
   let failed = 0;
   for (const n of LESSONS) failed += spawnSync(process.execPath, [__filename, String(n)], { stdio: 'inherit' }).status ? 1 : 0;

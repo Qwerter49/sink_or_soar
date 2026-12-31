@@ -278,6 +278,11 @@
     v = gridSample(MID, x, z);
     return v === v ? (world.fine ? world.fine(x, z, v) : v) : world.height(x, z);
   }
+  // What a tree stands on: the drawn ground, or what the world lays over it (world.standing(x, z), optional: -1e9 where it lays nothing)
+  function footH(x, z) {
+    const v = drawnH(x, z);
+    return world.standing ? Math.max(v, world.standing(x, z)) : v;
+  }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
   // How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
   function sunVis(x, y, z, from = PAINT_SUN) {
@@ -529,6 +534,7 @@
       addBox(c.x, c.z, c.w * 0.62, c.d * 0.575, c.y - 2, c.y + c.h + c.w * 0.34, c.rot, 'chalet');
     });
     bodies.frustumCulled = roofs.frustumCulled = false;
+    bodies.name = roofs.name = 'chalets'; // (render/ultra/alps-towns.js finds them by it)
     add(bodies, true, true);
     add(roofs, true);
   }
@@ -784,6 +790,37 @@
     [1.2, 3.8, 11.6],
     [0.6, 2.6, 14.4]
   ];
+  /* A hardwood with a bare trunk, for a world whose rowTrees stand where you walk (world.broadleaf): its crown begins 5.5 m up at size 1, of the same
+     height, width and lumps as the one of render/ultra/forest.js. */
+  function hardwood() {
+    const part = (g, x, y, z, hex) => [g.translate(x, y, z), hex],
+      ball = (w, h) => {
+        const g = new THREE.IcosahedronGeometry(1, 1),
+          P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)],
+            k = 1 + 0.17 * Math.sin(5.1 * x + 9.3 * y + 1.7 * h) * Math.cos(6.7 * z - 3.1 * x); // (ragged, not a ball)
+          P.setXYZ(i, x * k * w, y * k * h, z * k * w);
+        }
+        return g;
+      },
+      parts = [part(new THREE.CylinderGeometry(0.14, 0.25, 9, 7, 1, true), 0, 4.5, 0, 0x6d5b49), part(ball(2.5, 4.2), 0, 12, 0, 0x4a7a33)];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.35 * Math.sin(i * 5.1),
+        d = 1.8 + 0.3 * Math.sin(i * 2.7),
+        y = 9.3 + 2 * Math.sin(i * 3.9);
+      parts.push(part(ball(2 + 0.25 * Math.sin(i * 1.9), 2.6), Math.cos(a) * d, y, Math.sin(a) * d, i % 2 ? 0x437230 : 0x528538));
+    }
+    const g = mergeGeos(parts),
+      P = g.attributes.position,
+      C = g.attributes.color;
+    for (let i = 0; i < P.count; i++) {
+      if (P.getY(i) < 9.1 && Math.hypot(P.getX(i), P.getZ(i)) < 0.4) continue; // the trunk
+      const f = (0.62 + 0.5 * clamp((P.getY(i) - 6) / 9, 0, 1)) * (0.88 + 0.24 * Math.abs(Math.sin(i * 0.37))); // (darker underneath)
+      C.setXYZ(i, C.getX(i) * f, C.getY(i) * f, C.getZ(i) * f);
+    }
+    return g;
+  }
   function spruce() {
     const parts = [
       [
@@ -914,7 +951,8 @@
       return new THREE.Color(v * lerp(tint[0], 1, vis), v * lerp(tint[1], 1, vis) * (0.95 + rand() * 0.1), v * lerp(tint[2], 1, vis));
     };
     // world.clearing: a spot without trees. They are drawn and then left out, so that a new clearing does not move the woods everywhere else.
-    const cleared = (x, z) => !!world.clearing && world.clearing(x, z);
+    const cleared = (x, z) => !!world.clearing && world.clearing(x, z),
+      lastKindIsHouse = () => E.lastKind === 'chalet';
     let left = 0;
     if (world.rowTrees)
       for (const q of world.rowTrees(rand)) {
@@ -922,6 +960,7 @@
         const y = gridH(q.x, q.z),
           t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z), wood: q.wood };
         if (!cleared(q.x, q.z)) addTree(t);
+        else if (world.course && world.course.clearing(q.x, q.z)) left++; // (else the scatter below would plant that many more, all over the map)
       }
     for (let k = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
@@ -930,7 +969,7 @@
       if (rand() > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
       if (nearCourse(x, z, 0)) continue;
       probe.set(x, y + 5, z);
-      if (boxClear(probe) < 8 && !cleared(x, z)) continue;
+      if (boxClear(probe) < 8 && (!cleared(x, z) || lastKindIsHouse())) continue; // (a house stood there before the clearing, and no tree beside it)
       probe.y = y + 12;
       if (cableClear(probe) < 12) continue;
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
@@ -940,10 +979,24 @@
       if (cleared(x, z)) left++;
       else addTree(t);
     }
+    // world.edgeTrees(rand): more trees, { x, z, size }, planted last and from their own numbers, so that they too leave the rest as it is
+    if (world.edgeTrees) {
+      const wood = rand;
+      rand = U.makeRand(world.seed * 11 + 5);
+      for (const { x, z, size } of world.edgeTrees(rand)) {
+        const y = gridH(x, z);
+        probe.set(x, y + 5, z);
+        if (boxClear(probe) > 8)
+          addTree({ x, y: y - 0.5, z, s: size, s2: size * (0.9 + rand() * 0.3), rot: rand() * 6.28, col: treeCol(x, y, z) });
+      }
+      rand = wood;
+    }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
       farGeo = mergeGeos([[coneAt(2.8, 15, 1, 5), 0x2c4b26]]);
-    instancedTiles(trees, spruce(), mat, 220, true, farGeo);
+    const broad = t => !!world.broadleaf && t.wood === 'oak';
+    instancedTiles(trees.filter(t => !broad(t)), spruce(), mat, 220, true, farGeo); // prettier-ignore
+    if (world.broadleaf) instancedTiles(trees.filter(broad), hardwood(), mat, 220, true);
     for (let k = 0; k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
         x = (rand() * 2 - 1) * 9000,
@@ -1051,9 +1104,9 @@
       tint: world.shadowTint,
       sunVis,
       height: drawnH,
-      color: (x, y, z, ny, c) => {
+      color: (x, y, z, ny, c, cell) => {
         // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
-        world.color(x, y, z, ny, c);
+        world.color(x, y, z, ny, c, cell);
         const cv = world.canopy ? world.canopy(x, z) : 0;
         if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
         return c;
@@ -1109,6 +1162,7 @@
     },
     sampleH,
     drawnH,
+    footH,
     sunVis,
     setCanopy: fn => {
       canopyTop = fn;
@@ -1148,6 +1202,7 @@
     setMode,
     gridH,
     groundAt: gridH,
+    footH,
     boxClear,
     treeClear,
     cableClear,

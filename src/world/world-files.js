@@ -9,7 +9,8 @@
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley
    (worlds/joined.js), each built on the other's ground, and the thermals between them reach Lookout's Point Park course
-   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast.
+   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast,
+   and so has the Jungfrau region, whose map shares nothing with the others.
    A file that is in both lists is run once.
 
    How get(site) works, and how to change it:
@@ -36,6 +37,10 @@
     'lookout-hidem2.js',
     'lookout-lz.js',
     'lookout-launch.js',
+    'lookout-course.js',
+    'open-data/lookout-cliff-data.js',
+    'rock-face.js',
+    'lookout-cliff.js',
     'open-data/lookout-detail.js',
     'open-data/cloudland-detail.js',
     'open-data/covenant-detail.js',
@@ -50,12 +55,35 @@
     'open-data/hlaunch-detail.js',
     'hensons-data.js',
     'hensons-lz-data.js',
+    'hensons-launch.js',
+    'hensons-site.js',
     'hensons.js',
     'joined.js',
     'valley-thermals.js'
   ].map(f => FOLDER + f);
   const HILLS = ['site-parts.js', 'open-data/hills-detail.js', 'hills-ground.js', 'hills.js'].map(f => FOLDER + f);
   const FILES_OF = { lookout: FILES, hensons: FILES, hills: HILLS };
+  // The Jungfrau region (worlds/jungfrau.js): one map for all of its sites. A phone does without the fine ground of the flying area.
+  const JUNGFRAU = [
+    'site-air.js',
+    'site-parts.js',
+    'jungfrau-data.js',
+    'jungfrau-cover-data.js',
+    ...(SW.PHONE ? [] : ['jungfrau-fine-data.js']),
+    'jungfrau-air.js',
+    'jungfrau-thermals.js',
+    'jungfrau-rock.js',
+    'jungfrau-villages.js',
+    'jungfrau-labels.js',
+    ...(SW.PHONE ? [] : ['jungfrau-rivers-data.js']),
+    'jungfrau.js',
+    'jungfrau-career.js'
+  ].map(f => FOLDER + f);
+  // (on DEV only until the owner has flown it: docs/DEV-ONLY.md. The level editor's packer runs this file without the game's switches.)
+  if ((SW.FEAT || {}).jungfrau) for (const site of ['niederhorn', 'murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;
+  // Florida round the Green Swamp (worlds/florida.js): shares nothing with the others
+  const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
+  if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
   FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,

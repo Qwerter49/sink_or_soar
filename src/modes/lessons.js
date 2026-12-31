@@ -1,9 +1,8 @@
-/* The training hills' lessons (docs/TUTORIAL-PLAN.md): what each one sets, when it is passed, and how far you are. Lessons 1 and 2 on the
-   small hill; 3 to 9 on the big one: straight, 45 and 90 degrees to each side, an S turn and a speed run.
+/* The training hills' lessons (docs/TUTORIAL-PLAN.md): what each one sets, when it is passed, and how far you are. Lesson 1 on the small
+   hill; 2 to 5 on the big one: straight, 90 degrees to each side and an S turn of 45 degrees.
    A lesson sets the hill, the wind, the glider (the Alpha) and the hour. It is flown until it is passed: a try costs nothing.
    To add or change a lesson: LESSONS. To change what passes: passes() and fault(), with the numbers in HOLD.
-   In the air one short cue at a time says what to do (cue()). The help fades: all of it in lessons 1 and 2, the turns only in 3 to 7, none in 8 and
-   9. After FAILS failed tries of a lesson all of it comes back (until the page is closed).
+   In the air one short cue at a time says what to do (cue()). The help fades: all of it in lesson 1, the turns only in 2 to 4, none in 5. After FAILS failed tries of a lesson all of it comes back (until the page is closed).
    The direction of a flight is that of its path over the ground, against the way the launch faces: degrees, minus to the left.
    A turn is judged by its barrel, from wherever you are: are you flying at it? (Its 45 or 90 degrees hold only from the turn point over the foot of the
    hill, and hardly anybody turns just there.)
@@ -15,7 +14,8 @@
      SW.lessons.done()      has the whole course been passed?
      SW.lessons.onPass      set to fn(n, done): called when a flight passes lesson n
 
-   Saved on this device, in the game's store: lessons = how many have been passed, in order from the first.
+   Saved on this device, in the game's store: lessons = how many have been passed, in order from the first; lessonList = how long the list was when
+   that was saved (a count from the old list of nine is turned into one of this list).
    Uses: app/shared.js (store); in the air and once a flight is over: sim/flight-state.js (S, axes), app/run-state.js (state, landed),
      world/engine-world.js, input/input-state.js, sim/hill-flight.js (WHEELS, downhill).
    Used by: app/run-state.js, render/day-light.js, sim/launch.js, sim/hill-flight.js (track), ui/hud.js, ui/menus.js, ui/scoreboard-ui.js. */
@@ -24,7 +24,7 @@
   /* wind: the wind level (0 calm, 1 weak), straight up the slope. hour: on the clock, 8.25 = 8:15. task: what you read before the run.
      feet: only a landing on your feet passes. turn: the barrel to land facing (its angle in world/worlds/hills-ground.js), minus to the left; 0: straight the whole
      way; null: any way. via: the barrel to fly at first. wait: s after take-off before the cue says to turn (the Falcon would cut the
-     corner of the woods). speed: the bar pulled in for some of the flight */
+     corner of the woods). */
   const big = (name, hour, turn, task, more) => ({ name, hill: 'big', wind: 0, hour, turn, task, ...more });
   const LESSONS = [
     {
@@ -35,17 +35,7 @@
       feet: true,
       task: 'Run with wings level. Just above the grass, push right out and land on your feet.'
     },
-    {
-      name: 'A little wind',
-      hill: 'small',
-      wind: 1,
-      hour: 8.25,
-      feet: true,
-      task: 'A light wind up the slope: it lifts you off sooner. Land on your feet again.'
-    },
     big('From the big hill', 8.5, 0, 'Fly straight at the middle barrel, the one with the windsock behind it, and land before it.'),
-    big('45 left', 8.75, -45, 'Turn to the barrel 45 degrees left, level your wings, and land facing it.'),
-    big('45 right', 9, 45, 'Turn to the barrel 45 degrees right, level your wings, and land facing it.'),
     big(
       '90 left',
       9 + 10 / 60,
@@ -54,10 +44,7 @@
       { wait: 2 }
     ),
     big('90 right', 9 + 20 / 60, 90, 'Turn early to the far right barrel, 90 degrees. Level your wings and land facing it.'),
-    big('S turn', 9 + 35 / 60, 45, '45 left, hold it a moment, then 45 right. Land facing that barrel.', { via: -45 }),
-    big('Speed run', 9 + 50 / 60, null, 'Pull the bar in a little for 3 seconds or more, and let it out to land.', {
-      speed: true
-    })
+    big('S turn', 9 + 35 / 60, 45, '45 left, hold it a moment, then 45 right. Land facing that barrel.', { via: -45 })
   ];
   const TOTAL = LESSONS.length;
   const ON_FEET = ['perfect', 'firm', 'runout'],
@@ -66,12 +53,8 @@
      is judged: off, how far off its barrel (half way to the next one is about 22); bank, how far from level the wings. All angles in degrees.
      by: m from the barrel; nearer than that the direction to it says nothing */
   const HOLD = { straight: 15, settle: 0.5, end: 2, off: 22, bank: 20, by: 5 };
-  /* the S turn's first leg: at most `off` short of its barrel, and turned at least `least`, for `time` s. The speed run: the bar at least `bar` in for
-     `time` s, in one go or in pieces, and no belly flop. Seconds, not a share of the flight: a harder pull floats longer over the field, with the bar
-     out. `bar` is a slight pull, on purpose: this low, a lot of it for long flies into the hill, and a tapped arrow key gives no more than a quarter.
-     `much`: from here the cue says to ease out */
-  const VIA = { off: 12, least: 15, time: 1 },
-    FAST = { bar: 0.1, time: 3, much: 0.5 };
+  // the S turn's first leg: at most `off` short of its barrel, and turned at least `least`, for `time` s
+  const VIA = { off: 12, least: 15, time: 1 };
   /* The cues. low: m the wheels over the ground, from where it says push. slope: not over ground steeper than this, rad (a push only slows you there).
      bank: degrees from level that are worth a word. steer: degrees off straight. turn: degrees off the barrel. near: this close to the turn's direction, level out */
   const CUE = { low: 1.8, slope: 9 * DEG, bank: 8, steer: 6, turn: 10, near: 25 };
@@ -83,6 +66,13 @@
     path = []; // the flight under way, while it is in the air: [s after take-off, direction, bank, bar (more than 0: pulled in), x, z]
   const fails = {}; // failed tries, per lesson, since the page was opened
 
+  /* The list was nine lessons until DEV Build 694: a little wind, 45 left, 45 right and the speed run are gone. A count saved then is turned into how many
+     of those still here had been passed, all five if the old S turn had. */
+  if (store.get('lessonList') !== String(TOTAL)) {
+    const old = parseInt(store.get('lessons') || '0', 10) || 0;
+    if (old) store.set('lessons', String([0, 2, 5, 6, 7].filter(n => n < old).length));
+    store.set('lessonList', String(TOTAL));
+  }
   const passedCount = () => Math.min(LESSONS.length, Math.max(0, parseInt(store.get('lessons') || '0', 10) || 0));
   const number = () => flying + 1 - first; // as the pilot reads it
   const lesson = () => (flying === null ? null : LESSONS[flying]);
@@ -117,18 +107,9 @@
     }
     return false;
   }
-  // How long the bar has been in, s
-  const barIn = () => path.reduce((sum, p, i) => (i && p[3] >= FAST.bar ? sum + p[0] - path[i - 1][0] : sum), 0);
-
   // What was wrong with the flying of a big hill lesson, in a sentence; '' when it was as asked
-  function fault({ turn, via, speed }) {
+  function fault({ turn, via }) {
     if (!path.length) return 'Blink and you missed it. That one was too short to count, man.';
-    if (speed) {
-      if (S.landKind === 'flop') return 'Whoa, too much bar and you hit hard. A little is plenty.';
-      return barIn() < FAST.time
-        ? `You had the bar in ${barIn().toFixed(1)} seconds, and we want ${FAST.time}. Ease it in soon after take-off.`
-        : '';
-    }
     if (via && !went(via)) return `Go ${side(via)} first, friend. Point at that barrel, hang there a second, then come back.`;
     if (!turn) {
       const most = path.filter(p => p[0] > HOLD.settle).reduce((m, p) => (Math.abs(p[1]) > Math.abs(m) ? p[1] : m), 0);
@@ -170,15 +151,10 @@
     const l = lesson();
     if (!l || state !== 'flying' || S.rolling) return '';
     const full = l.feet || (fails[flying] || 0) >= FAILS;
-    if (!full && (l.via || l.speed)) return ''; // (the last two are flown without help)
+    if (!full && l.via) return ''; // (the last one is flown without help)
     const [way, bank] = heading(),
       low = S.airT > 2 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) - SW.hillFlight.WHEELS < CUE.low;
     const push = low && SW.hillFlight.downhill(S.vdir.x, S.vdir.z, 3) < CUE.slope; // (near the ground, past the hill)
-    if (l.speed) {
-      if (push) return 'LET IT OUT';
-      if (input.pitch > FAST.much) return 'EASE OUT';
-      return !low && input.pitch < FAST.bar && barIn() < FAST.time ? 'PULL IN A LITTLE' : '';
-    }
     if (full && push) return 'PUSH NOW';
     if (l.feet) return Math.abs(bank) > CUE.bank ? 'LEVEL THE WINGS' : '';
     return steer(l, way, bank);

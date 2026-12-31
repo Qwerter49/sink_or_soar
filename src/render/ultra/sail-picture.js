@@ -9,10 +9,11 @@
      bare: only the colours (Max draws the sewing itself, craft-sail.js). */
   X.sailPicture = function (sc, w, bare, key) {
     const W = SW.wing.of(key),
+      wrap = SW.airframe.wraps(key),
       h = w / 4,
       cv = document.createElement('canvas');
     cv.width = w;
-    cv.height = W ? h * 2 : h;
+    cv.height = W || wrap ? h * 2 : h;
     const g = cv.getContext('2d'),
       k = w / 1024,
       rnd = SW.util.makeRand(5),
@@ -58,11 +59,17 @@
       g.restore();
       if (sc.mylar) SW.sails.mylar(g, W, sc.mylar);
     }
+    if (wrap) {
+      g.save();
+      g.translate(0, h);
+      paintWrap(g, w, h, sc);
+      g.restore();
+    }
     const t = new THREE.CanvasTexture(cv);
     t.encoding = THREE.sRGBEncoding;
     t.anisotropy = 8;
     t.swShared = true;
-    if (!W) topOnly(t);
+    if (!W && !wrap) topOnly(t);
     if (bare) return t;
     const half = W ? W.battens : [...Array(SW.airframe.BAYS - 1).keys()].map(i => (i + 1) / SW.airframe.BAYS), // s of the battens
       battens = [...half.map(s => -s), ...(W ? [] : [0]), ...half].sort((a, b) => a - b).map(u => 512 * (1 + u));
