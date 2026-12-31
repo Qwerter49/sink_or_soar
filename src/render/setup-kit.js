@@ -8,6 +8,7 @@
        battens(k)  the battens on the ground, k 0 all of them .. 1 all in the sail, and the empty bag
        show(part)  'bag', 'wing' or null; the battens and empty bag show with `true` as the second argument
        middle(out) a point to aim at
+       slide(x, y, z)   moves all of it by that much, m (the bag on its way out of a storage box)
        remove()
 
    Everything on the glider is in the frame of its rig (render/glider-model.js): x right, y up, z back.
@@ -390,7 +391,8 @@
         wingAt.visible = part === 'wing';
         loot.visible = lootToo;
       },
-      middle: out => out.copy(onGround(0, 0, 0.8)),
+      middle: out => out.copy(onGround(0, 0, 0.8)).add(root.position),
+      slide: (x, y, z) => root.position.set(x, y, z),
       remove() {
         E.scene.remove(root);
         for (const x of made) x.dispose();

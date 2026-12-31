@@ -279,10 +279,10 @@
     },
     {
       id: 'glider-setup',
-      builds: 'Build 706',
+      builds: 'Builds 706, 724',
       title: 'Set up your glider from the bag',
-      do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Try SKIP SET-UP on another go.',
-      look: 'A closed bag, then up on the control frame, then the wings spread without battens, then ready to fly. Do the bag and the loose sail look right?',
+      do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Then walk to a storage box and open it, and try SKIP SET-UP.',
+      look: 'A closed bag, then up on the control frame, then the wings spread without battens, then ready to fly. Does every glider from a box come out in its bag?',
       run: () =>
         day(10.5, () => {
           noReport();

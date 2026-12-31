@@ -370,7 +370,14 @@ const PARTS = {
       await P.wait(1);
     }
     await P.wait(20, "state === 'setup'");
-    P.run('SW.workshop.open()');
+    // (every card waiting for you is read first: one left over would come up after the next card closes)
+    P.run('SW.careerUi.close()');
+    for (let i = 0; i < 12; i++) {
+      await P.wait(1);
+      if (!P.run('SW.careerUi.open()')) break;
+      P.run(`$('ccBtns').lastElementChild.click()`);
+    }
+    P.run(`SW.career.flyWith('school'); SW.careerUi.refit(); SW.workshop.open()`); // (past the school you also have the free used Falcon)
     await A.in();
     const words = () => P.run(`document.querySelector('#workshop .rack').textContent`),
       money = () => P.run('SW.career.look().money');
@@ -443,6 +450,7 @@ const PARTS = {
       `SW.career.sell('usedFalcon'); SW.career.dev.add('money', 300); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:falcon"]').click()`
     ); // (one of each kind)
     await A.in();
+
     check('a new glider opens the workshop on it', A.name() === 'Falcon' && !P.run('SW.careerUi.open()') && !P.run('SW.gliderSetup.sewn()'), [A.name()]); // prettier-ignore
     await A.act('done');
     P.run('SW.careerUi.leave()');

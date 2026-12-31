@@ -1,19 +1,23 @@
-/* Setting up your glider, at the first set-up of each day (ui/setup-area.js): it lies on the grass in its bag, and three presses set it up:
-   build the control frame and stand the bagged glider on it, unzip it and spread the wings, put in the battens. SKIP SET-UP, going to the ramp, or taking a glider out of a
-   storage box finishes it at once. The shapes are render/setup-kit.js.
+/* Setting up a glider (ui/setup-area.js): a glider that comes out of storage (a box, the van, the start of the day) lies on the grass in its bag,
+   and three presses set it up: build the control frame and stand the bagged glider on it, unzip it and spread the wings, put in the battens.
+   Each glider out there is set up by itself, and one that is set up stays so while others come out. SKIP SET-UP finishes all that lie there;
+   going to the ramp finishes yours. The shapes are render/setup-kit.js.
 
-     arrive()     you come to the set-up area (from stand() in ui/setup-area.js): the bag is there if the day's glider is not set up yet
-     frame(dt)    once a picture: shows the stage and runs its movement
-     hides()      the glider itself is not drawn: it is still being set up
-     pointed(ray, within)   is the ray on it? { what: 'stage', i: -1 } or null (ui/glider-boxes.js, which also asks offer())
-     offer()      the next step: { words, name, go }, or { words, name } while one is under way
-     finish()     the glider stands ready
-     restart()    from the bag again (the DEV test menu)
+     arrive()     you come to the set-up area (from stand() in ui/setup-area.js)
+     frame(dt)    once a picture, after ui/glider-boxes.js: shows each bag's stage and runs its movement
+     packed(id)   that glider comes out of its box: in its bag
+     bagged(id)   is it still to be set up?
+     hides()      your own glider is not drawn: it is still being set up
+     pointed(ray, within)   the bag that the ray is on: { what: 'stage', i: its id, far (m) } or null (ui/glider-boxes.js)
+     waiting()    yours, as the same, while it is still to be set up, or null
+     offer(id)    its next step: { words, name, go }, or { words, name } while one is under way
+     finish()     yours stands ready
+     restart()    yours from the bag again (the DEV test menu)
 
-   On DEV only (SW_FEATURES.setupStages, index.html). The day keeps that it is done (SW.fullDay.built).
+   On DEV only (SW_FEATURES.setupStages, index.html). The day keeps which gliders are set up (SW.fullDay.built).
    To change: STEPS (the words and how long each takes, s).
-   Uses: render/setup-kit.js, modes/full-day.js, ui/glider-boxes.js, render/glider-model.js, config/gliders.js, app/run-state.js, app/shared.js,
-     audio/audio.js (beep), THREE (three.js r128, loaded from index.html).
+   Uses: render/setup-kit.js, parked-gliders.js, modes/full-day.js, ui/glider-boxes.js, ui/van-home.js, ui/career-ui.js, render/glider-model.js,
+     app/run-state.js, app/shared.js, util/util.js, audio/audio.js (beep), THREE (three.js r128, loaded from index.html).
    Used by: ui/setup-area.js, ui/glider-boxes.js, render/ground-shadow.js, testdrive/entries.js. */
 'use strict';
 const setupStages = (() => {
@@ -23,48 +27,57 @@ const setupStages = (() => {
     { words: 'PUT IN THE BATTENS', takes: 2.8 }
   ];
   const skipBtn = $('btnStageSkip');
-  let stage = STEPS.length, // how many of the steps are done
-    going = -1, // 0 .. 1 through the next one, or -1: waiting for a press
-    kit = null,
-    kitFor = '',
-    hidden = false; // we hid your glider
+  const bags = new Map(); // glider id -> { stage (steps done), going (0..1 through the next, or -1), kit, place (what the kit was made for), name, out, yours }
+  let hidden = false; // we hid your glider
 
-  const wanted = () => !!(window.SW_FEATURES || {}).setupStages && !SW.fullDay.built();
-  const active = () => stage < STEPS.length;
-  // (only where the set-up area has its boxes: Lookout)
-  const here = () => active() && SW.day.on && atSetup && !!(E.world.setup && E.world.setup.boxes);
+  const feature = () => !!(window.SW_FEATURES || {}).setupStages;
+  // (where the set-up area has storage boxes: Lookout and Henson's Gap)
+  const here = () => feature() && SW.day.on && atSetup && !SW.fullDay.over() && !!(E.world && E.world.setup && E.world.setup.boxes);
+  const bagged = id => here() && !SW.fullDay.built(id);
+  const yours = () => [...bags].find(([, bag]) => bag.yours) || null;
 
+  function remove(id) {
+    const bag = bags.get(id);
+    if (bag && bag.kit) bag.kit.remove();
+    bags.delete(id);
+  }
+  function show(on) {
+    if (!on && hidden) glider.visible = true;
+    hidden = on;
+  }
   function drop() {
-    if (kit) kit.remove();
-    kit = null;
-    if (hidden) glider.visible = true;
-    hidden = false;
+    for (const id of [...bags.keys()]) remove(id);
+    show(false);
     skipBtn.hidden = true;
   }
-  function arrive() {
-    drop();
-    going = -1;
-    stage = wanted() ? 0 : STEPS.length;
+  function packed(id) {
+    if (!feature() || !SW.day.on) return;
+    SW.fullDay.keepBuilt(id, false);
+    remove(id);
   }
-  function restart() {
-    SW.fullDay.keepBuilt(false);
-    arrive();
+  function ready(id) {
+    SW.fullDay.keepBuilt(id, true);
+    remove(id);
   }
   function finish() {
-    if (!active()) return;
-    stage = STEPS.length;
-    going = -1;
-    SW.fullDay.keepBuilt(true);
-    drop();
+    if (!here()) return;
+    const mine = gliderBoxes.present().find(g => g.yours);
+    if (mine) ready(mine.id);
+    show(false);
   }
-  function next() {
-    if (!here() || going >= 0) return;
-    going = 0;
+  function restart() {
+    const mine = gliderBoxes.present().find(g => g.yours);
+    if (mine) packed(mine.id);
+  }
+  function next(id) {
+    const bag = bags.get(id);
+    if (!bag || bag.going >= 0 || bag.out < 1) return;
+    bag.going = 0;
     beep(440, 0.08, 0.1);
   }
 
-  // The kit at stage, k (0..1) of the way to the next
-  function show(k) {
+  // The kit of a bag at its stage, k (0..1) of the way to the next
+  function draw({ kit, stage }, k) {
     if (stage === 0) {
       kit.show('bag');
       kit.bag(k);
@@ -82,49 +95,97 @@ const setupStages = (() => {
       kit.wing(1, U.smooth(0.45, 1, k));
     }
   }
-  function frame(dt) {
-    if (!here()) return drop();
-    const at = gliderBoxes.spot(),
-      now = `${GL.key} ${at.x} ${at.z}`;
-    if (!kit || kitFor !== now) {
-      if (kit) kit.remove();
-      kit = SW.setupKit.make(at);
-      kitFor = now;
+  // The glider g (as gliderBoxes.present() gives it) in its bag, moved on by dt
+  function step(g, dt) {
+    let bag = bags.get(g.id);
+    if (!bag) bags.set(g.id, (bag = { stage: 0, going: -1, kit: null, place: '' }));
+    Object.assign(bag, { name: g.name, out: g.out, yours: g.yours });
+    const place = `${g.key} ${g.at.x} ${g.at.z}`;
+    if (bag.place !== place) {
+      if (bag.kit) bag.kit.remove();
+      // (one that is not yours wears the sail of its copy, which gliderBoxes has just dressed)
+      bag.kit = SW.setupKit.make(
+        g.at,
+        g.yours ? undefined : { key: g.key, scale: gliderBoxes.sizeOf(g.key), sail: SW.parked.list[g.box].cloth }
+      );
+      bag.place = place;
     }
-    if (going >= 0 && state === 'setup') {
-      going += dt / STEPS[stage].takes;
-      if (going >= 1) {
-        going = -1;
-        if (++stage === STEPS.length) {
+    const way = g.box >= 0 && g.out < 1 ? gliderBoxes.way(g.box) : { x: 0, y: 0, z: 0 };
+    bag.kit.slide(way.x, way.y, way.z);
+    if (bag.going >= 0 && state === 'setup') {
+      bag.going += dt / STEPS[bag.stage].takes;
+      if (bag.going >= 1) {
+        bag.going = -1;
+        if (++bag.stage === STEPS.length) {
           beep(660, 0.12, 0.1);
-          SW.fullDay.keepBuilt(true);
-          return drop();
+          return ready(g.id);
         }
       }
     }
-    show(Math.max(0, going));
-    glider.visible = false;
-    hidden = true;
-    skipBtn.hidden = state !== 'setup' || SW.careerUi.open();
+    draw(bag, Math.max(0, bag.going));
+    if (!g.yours) SW.parked.hide(g.box);
+  }
+
+  function frame(dt) {
+    if (!here()) return drop();
+    const there = gliderBoxes.present(),
+      mine = there.find(g => g.yours);
+    // Another glider is by your side than before, and it did not come from a box that stands open (the van's garage, the workshop, a new one):
+    // it comes in its bag
+    if (mine && SW.fullDay.had() !== mine.id) {
+      if (!SW.fullDay.setUp().includes(mine.id)) packed(mine.id);
+      SW.fullDay.keepHad(mine.id);
+    }
+    const waiting = there.filter(g => bagged(g.id));
+    for (const id of [...bags.keys()]) if (!waiting.some(g => g.id === id)) remove(id);
+    for (const g of waiting) step(g, dt);
+    const own = yours();
+    if (own) glider.visible = false;
+    show(!!own);
+    skipBtn.hidden = !bags.size || state !== 'setup' || SW.careerUi.open() || SW.vanHome.inside();
   }
 
   const _at = new V3();
-  const middle = () => (kit ? kit.middle(_at) : _at);
+  const target = id => ({ what: 'stage', i: id });
   function pointed(ray, within) {
-    if (!here() || !kit) return null;
-    middle();
-    return ray.distanceToPoint(_at) < 1.8 && ray.origin.distanceTo(_at) < within ? { what: 'stage', i: -1 } : null;
+    let best = null;
+    if (here())
+      for (const [id, { kit }] of bags) {
+        const far = ray.origin.distanceTo(kit.middle(_at));
+        if (ray.distanceToPoint(_at) < 1.8 && far < (best ? best.far : within)) best = { ...target(id), far };
+      }
+    return best;
   }
-  const offer = () =>
-    going < 0 && active()
-      ? { words: STEPS[stage].words, name: `${GL.name}, step ${stage + 1} of ${STEPS.length}`, go: next }
-      : { words: 'SETTING UP', name: GL.name };
+  const waiting = () => (here() && yours() ? target(yours()[0]) : null);
+  function offer(id) {
+    const bag = bags.get(id);
+    if (!bag) return { words: 'SET UP', name: 'Ready' };
+    return bag.going < 0 && bag.out >= 1
+      ? { words: STEPS[bag.stage].words, name: `${bag.name}, step ${bag.stage + 1} of ${STEPS.length}`, go: () => next(id) }
+      : { words: 'SETTING UP', name: bag.name };
+  }
 
   skipBtn.addEventListener('click', () => {
-    finish();
+    for (const id of [...bags.keys()]) ready(id);
+    show(false);
+    skipBtn.hidden = true;
     beep(330, 0.08, 0.1);
   });
 
-  return { arrive, restart, finish, frame, pointed, middle, offer, hides: () => hidden, active: here, stage: () => stage };
+  return {
+    arrive: drop,
+    restart,
+    finish,
+    frame,
+    packed,
+    bagged,
+    pointed,
+    waiting,
+    offer,
+    hides: () => hidden,
+    active: () => !!waiting(),
+    // how many steps of yours are done
+    stage: () => (yours() ? yours()[1].stage : STEPS.length)
+  };
 })();
 SW.setupStages = setupStages;

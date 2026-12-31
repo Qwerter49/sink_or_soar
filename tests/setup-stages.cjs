@@ -1,5 +1,5 @@
-/* Setting up your glider (src/ui/setup-stages.js): the bag at the first set-up of a day, three presses to ready, SKIP, the ramp, and that it is
-   not asked for twice in a day. Without SW_FEATURES.setupStages nothing of it shows.
+/* Setting up your glider (src/ui/setup-stages.js): the bag at the start of a day, three presses to ready, SKIP, the ramp, that it is not asked for
+   twice; a bag for each glider out of a storage box; and one chosen in the van's garage. Without SW_FEATURES.setupStages nothing of it shows.
    Run: node tests/setup-stages.cjs
    Uses: page.cjs, three (npm install). What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -33,7 +33,7 @@ async function main() {
   await press();
   check('...then the battens', stage() === 2 && words() === 'PUT IN THE BATTENS', [stage(), words()]);
   await press();
-  check('...and it stands ready', stage() === 3 && shown() && !skip() && P.run('SW.fullDay.built()'), [stage(), shown(), skip()]);
+  check('...and it stands ready', stage() === 3 && shown() && !skip() && P.run('SW.fullDay.built(GL.key)'), [stage(), shown(), skip()]);
 
   P.run('setupStages.restart()');
   await P.wait(1);
@@ -51,10 +51,84 @@ async function main() {
   await P.wait(3, "state === 'setup'");
   await P.wait(1);
   check('back at the set-up area it is not asked for again', stage() === 3 && shown(), [stage(), shown()]);
+
+  /* ---------- Out of the storage boxes ---------- */
+  const box = async (i, on) => {
+      P.run(`gliderBoxes.offer({ what: 'box', i: ${i} }).go()`);
+      await P.wait(3);
+      return P.run(`gliderBoxes.out[${i}]`) === (on ? 1 : 0);
+    },
+    bagged = () => P.run('gliderBoxes.present().filter(g => setupStages.bagged(g.id)).map(g => g.id).join()'),
+    step = async id => {
+      P.run(`setupStages.offer('${id}').go()`);
+      await P.wait(4);
+    };
+  check('a glider out of a box...', await box(1, true));
+  check('...is in its bag, and you fly it', bagged() === 'sport' && P.run('GL.key') === 'sport' && !shown(), [bagged(), shown()]);
+  check('another one out of its box', await box(2, true));
+  check('...is in its bag, the first too', bagged() === 'sport,rx' && !P.run('SW.parked.list[1].mesh.visible'), bagged());
+  for (let k = 0; k < 3; k++) await step('sport');
+  check('one set up by itself, its copy stands there', bagged() === 'rx' && P.run('SW.parked.list[1].mesh.visible'), bagged());
+  check('back in its box', await box(1, false));
+  check('...and out again', await box(1, true));
+  check('...it is in its bag again', bagged() === 'sport,rx' || bagged() === 'rx,sport', bagged());
+  P.run(`$('btnStageSkip').click()`);
+  await P.wait(1);
+  check('SKIP SET-UP stands them all', bagged() === '' && shown() && !skip(), bagged());
   check('nothing failed on the page', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 }
-main().catch(e => {
-  console.error(e.stack || e);
-  process.exit(1);
-});
+// (in a process of its own: two pages in one get in each other's way)
+async function career() {
+  const C = require('./page.cjs').open({
+      van: true,
+      phone: false,
+      saved: { world: 'lookout', mode: 'free', glider: 'falcon', dayWeather: 'steady', windLevel: 2 }
+    }),
+    mine = () => C.run('gliderBoxes.present().find(g => g.yours).id'),
+    inBag = () => C.run('setupStages.bagged(gliderBoxes.present().find(g => g.yours).id)'),
+    cards = async () => {
+      for (let i = 0; i < 20; i++) {
+        await C.wait(2);
+        if (!C.run('SW.careerUi.open()')) return;
+        C.run(`$('ccBtns').lastElementChild.click()`);
+      }
+    };
+  C.run(`SW.pilot.name = () => 'Tester';
+    SW.career.dev.jump('free');
+    {
+      const s = SW.career.progress();
+      for (const k of 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons gift van'.split(' ')) s.seen[k] = 1;
+      store.set('career', JSON.stringify(s));
+    }
+    SW.fullDay.forgetCareer();
+    SW.careerUi.fly();`);
+  await C.wait(60, "state === 'setup'");
+  await C.wait(2);
+  await cards();
+  check('the day begins in the van', C.run('SW.vanHome.inside()'));
+  check('...with no SKIP button in there', C.run(`$('btnStageSkip').hidden`));
+  C.run(`SW.career.flyWith('school')`);
+  C.run('SW.vanHome.leave()');
+  await C.wait(8);
+  await cards();
+  check('the glider picked in the garage lies there in its bag', mine() === 'school' && inBag(), [mine(), inBag()]);
+  C.run(`$('btnStageSkip').click()`);
+  await C.wait(1);
+  check('...and is set up once', !inBag());
+  C.run(`SW.career.flyWith('falcon')`);
+  await C.wait(2);
+  check('another one picked: it comes in its bag', mine() === 'falcon' && inBag(), [mine(), inBag()]);
+  C.run(`SW.career.flyWith('school')`);
+  await C.wait(2);
+  check('...and so does the first, back out of the van', mine() === 'school' && inBag(), [mine(), inBag()]);
+  check('nothing failed on the career page', !C.errors.length, C.errors);
+}
+
+const part = process.argv[2] === 'career' ? career : main;
+part()
+  .then(() => {
+    if (part === main) require('child_process').execFileSync(process.execPath, [__filename, 'career'], { stdio: 'inherit' });
+    process.exit(failed ? 1 : 0);
+  })
+  .catch(e => (console.log(e), process.exit(1)));

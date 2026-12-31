@@ -47,6 +47,12 @@ const act = P => ({
       `new V3(${b}.x - Math.sin(${b}.yaw) * ${b}.half[1], E.gridH(${b}.x, ${b}.z) + 2.2, ${b}.z - Math.cos(${b}.yaw) * ${b}.half[1])`
     );
     await P.wait(2.5);
+    await this.skip();
+  },
+  // On DEV a glider comes out in its bag: SKIP SET-UP stands it there (the bags themselves: tests/setup-stages.cjs)
+  async skip() {
+    P.run(`$('btnStageSkip').click()`);
+    await P.wait(0.3);
   },
   key: code => P.run(`window.dispatchEvent({ type: 'keydown', code: '${code}', key: '', preventDefault() {}, stopPropagation() {} })`),
   flown: () => P.run('SW.career.on() ? SW.career.look().fly : GL.key'),
@@ -158,10 +164,12 @@ const PARTS = {
     await P.wait(0.2);
     A.key('KeyG');
     await P.wait(2.5);
+    await A.skip();
     check('G does what the button says', A.yours(0) < 0.01 && A.setUp() === 'sport,rx,falcon', A.setUp());
     await A.standAt(0, 9);
     P.run('setupArea.pad([false, false, false, true], () => false)');
     await P.wait(2.5);
+    await A.skip();
     check('...and so does Y on the controller', A.setUp() === 'sport,rx', A.setUp());
 
     // What is kept with the day
@@ -284,8 +292,14 @@ const PARTS = {
       };
     await P.click('#btnCareer');
     await read();
-    await jump('six'); // (daily flying on the school's Falcon)
-    check('a new pilot has the school’s Falcon in the first box, and two empty ones', holds() === 'school,,', holds());
+    await jump('six'); // (daily flying)
+    check('past the school you have the free used Falcon, and the school’s beside it', holds() === 'usedFalcon,school,', holds());
+    // The rest is of a pilot who sold it and flies the school's again
+    P.run(
+      `{ const s = SW.career.progress(); delete s.wings.usedFalcon; s.fly = 'school'; s.boxes = []; store.set('career', JSON.stringify(s)); SW.careerUi.refit(); gliderBoxes.arrive(); }`
+    );
+    await P.wait(1);
+    check('without it the school’s Falcon is in the first box, and two empty ones', holds() === 'school,,', holds());
     await A.standAt(1);
     await A.clickBox(1);
     check('an empty box stays shut', A.setUp() === '' && A.doors() === 'shut,shut,shut' && /EMPTY/.test(A.button()), A.button());
