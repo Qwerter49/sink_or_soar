@@ -803,6 +803,8 @@ function showDayTable(final) {
   $('btnAgain').disabled = false;
   delete $('resTitle').dataset.comp;
   delete $('resTitle').dataset.day;
+  el.classList.remove('tsRes');
+  const brief = !!SW.tour.event(); // (a comp of the Tour: its summary comes first, ui/tour-ui.js, so these tables are short)
   if (!xcMode() || !X.task) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
   if (isComp()) {
@@ -827,11 +829,15 @@ function showDayTable(final) {
       .join('')}</tbody></table>`;
   const placePts = r => (rows.length - r.place + 1) * 1000; // (1,000 for each place)
   let html = table(
-      isComp() ? `DAY ${SW.comp.day + 1} · ${X.task.name.replace(/^Lookout /, '')} · PLACE ×1000 + FLIGHT POINTS (UP TO 999)` : 'TODAY',
+      brief
+        ? `EVERYBODY ON DAY ${SW.comp.day + 1}`
+        : isComp()
+          ? `DAY ${SW.comp.day + 1} · ${X.task.name.replace(/^Lookout /, '')} · PLACE ×1000 + FLIGHT POINTS (UP TO 999)`
+          : 'TODAY',
       rows,
       r =>
-        !isComp()
-          ? [r.status, fmtN(r.pts)]
+        !isComp() || brief
+          ? [r.status, r.dnf || r.injured ? '0' : fmtN(r.pts)]
           : r.dnf || r.injured
             ? [r.status, '-', '0']
             : [r.status, `${fmtN(placePts(r))} + ${fmtN(r.pts - placePts(r))}`, fmtN(r.pts)]

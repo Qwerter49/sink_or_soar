@@ -76,7 +76,7 @@ Flown without a player, 6 to 28 days each, so take it as a rough picture. Lookou
 
 - `src/modes/tour.js`: the season, points, money, rivalries, bets. Its header says which list to change for what.
 - `src/ui/rival-words.js`: faces and every line they say.
-- `src/ui/tour-ui.js`: the standings, and the page before each comp day.
+- `src/ui/tour-ui.js`: the standings, the page before each comp day, and the summary after a day, a comp and in the Cup: short standings (`short()`), WHAT CHANGED and MONEY, on one page of the notebook. The full tables and the day's other news are on the pages after it.
 - `src/modes/rivals.js`: how they fly; `towStep` starts them off tow at a site with only aerotow. `src/modes/xc.js`: the race starts 3 minutes after launch, 8 where you are towed.
 - Saved in the career save (`s.tour`), so it goes with LINK A DEVICE.
 - Test: `npm run tour`. To try: five entries in TEST CHANGES.

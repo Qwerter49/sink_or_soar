@@ -3,7 +3,10 @@
      SW.tourUi.quote(line)    a line of ui/rival-words.js on a page, as html
      SW.tourUi.line()         its line for the lists of the phone and the logbook, '' while there is no Tour yet
      SW.tourUi.table()        the Tour standings after a comp, for the results screen
+     SW.tourUi.summary(x)     the end of a day or a comp at a glance: short standings (none for no rows), what changed, the money. As html
+     SW.tourUi.dayResults(x)  puts that first on the results screen after a day of a comp, the full tables and notes on the pages after
      page 'tour'              the season: standings, its comps, your rival and records, NEXT SEASON, seasons before
+   The looks of the summary: ui/journal.css (.tsum).
    Uses: modes/tour.js, modes/comp.js, modes/career.js, ui/career-ui.js, ui/rival-words.js, ui/talk.js, ui/menus.js (twoTaps, escHtml), render/glider-model.js (ordinal).
    Used by: ui/career-ui.js. Test: npm run tour. */
 'use strict';
@@ -118,6 +121,129 @@ SW.tourUi = (() => {
     });
   }
 
+  /* ---------- The end of a day or a comp, at a glance ---------- */
+  const signed = v => `${v < 0 ? '\u2212' : '+'}${money(Math.abs(v))}`;
+  /* The top five, you with whoever is next to you, and your rival; on a short screen (a small phone, or one held sideways) the top three and you.
+     A line of dots stands for the others. rows: best first, [{ name, you, cells: [..] }] */
+  function short(cols, rows) {
+    const low = innerHeight < 700,
+      top = low ? 3 : 5,
+      me = rows.findIndex(r => r.you),
+      rival = T.on() ? T.look().rival : '',
+      is = r => !!rival && r.name.toUpperCase() === rival,
+      keep = rows.map((r, i) => rows.length <= top + 1 || i < top || r.you || (!low && (Math.abs(i - me) < 2 || is(r))));
+    let gap = false;
+    if (!rows.length) return '';
+    return (
+      `<table class="tsTable"><thead><tr><th></th><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+      rows
+        .map((r, i) => {
+          if (!keep[i]) {
+            const dots = gap ? '' : `<tr class="gap"><td></td><td colspan="${cols.length + 1}">\u00b7\u00b7\u00b7</td></tr>`;
+            gap = true;
+            return dots;
+          }
+          gap = false;
+          return `<tr class="${r.you ? 'you' : is(r) ? 'rival' : ''}"><td>${i + 1}</td><td>${escHtml(proper(r.name.toUpperCase()))}</td>${r.cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+        })
+        .join('') +
+      '</tbody></table>'
+    );
+  }
+  // A small box of [label, value] lines; '' with none
+  const box = (title, lines) =>
+    lines.length
+      ? `<div class="tsBox"><h3>${title}</h3>${lines.map(([a, v, c]) => `<p class="${c || ''}"><span>${escHtml(a)}</span><b>${escHtml(v)}</b></p>`).join('')}</div>`
+      : '';
+  // cols and rows: of short(); changed and cash: lines of box()
+  const summary = ({ cols, rows, changed = [], cash = [] }) =>
+    `<div class="tsum">${short(cols, rows)}<div class="tsBoxes">${box('WHAT CHANGED', changed)}${box('MONEY', cash)}</div></div>`;
+  const moved = (now, was) => (was && was !== now ? `${ordinal(now)}, was ${ordinal(was)}` : ordinal(now));
+  /* The money lines of a comp's day. got: all you gained or lost since before the flight; parts: the ones that have a name; the rest is one line */
+  function cashLines(got, parts) {
+    const named = parts.filter(([, v]) => v),
+      rest = got - named.reduce((sum, [, v]) => sum + v, 0);
+    if (rest) named.push([rest > 0 ? 'Other pay' : 'Costs', rest]);
+    const out = named.map(([a, v]) => [a, signed(v)]);
+    if (out.length > 1) out.push(['Today', signed(got), 'sum']);
+    out.push(['In the bank', money(C.look().money), 'sum']);
+    return out;
+  }
+  // Where you stand in the Tour now (in a class), 0 before anybody has points
+  const tourPlace = kind => {
+    const rows = T.table({ ...C.look(), tour: T.look() }, kind);
+    return rows.some(r => r.pts) ? placeOf(rows) : 0;
+  };
+  /* After a day of a comp of the Tour (ui/career-ui.js compDay; the tables of ui/menus.js showDayTable are on the screen).
+     was: { money, xc, tour (your place) } before the flight; kind: the class; done: the comp is over; place: yours on the day, 0 for none;
+     notes: the other things the day brought, as one text */
+  function dayResults({ was, kind, done, place, notes }) {
+    const e = C.look().event,
+      name = T.stopOf(e).name,
+      all = SW.comp.days,
+      flown = all.length,
+      n = SW.comp.nDays(),
+      totals = SW.comp.totals(),
+      at = placeOf(totals),
+      mine = [...all].reverse().find(d => d.rows.some(r => r.name === 'YOU' && !r.sat)),
+      me = mine && mine.rows.find(r => r.name === 'YOU'),
+      last = Object.fromEntries(all[flown - 1].rows.map(r => [r.name, r.pts])),
+      before = SW.comp
+        .totals()
+        .map(r => ({ you: r.you, pts: r.pts - (last[r.name] || 0) }))
+        .sort((a, b) => b.pts - a.pts),
+      res = (done && e.result) || null,
+      over = res && res.season,
+      daily = !done && flown > 1,
+      plan = C.planned();
+    const changed = [
+        ...(res ? [['Tour points', `+${res.points}`]] : []),
+        ...(over
+          ? [
+              ['Your season', ordinal(over.place)],
+              ['Tour champion', proper(over.champ)]
+            ]
+          : res
+            ? [['On the Tour', moved(tourPlace(kind), was.tour)]]
+            : []),
+        ...(!done && flown > 1 ? [['In this comp', moved(at, placeOf(before))]] : []),
+        ...(C.look().xc > was.xc ? [['Recognition', `+${fmtN(C.look().xc - was.xc)}`]] : [])
+      ],
+      cash = cashLines(C.look().money - was.money, [
+        ['Comp prize', res ? res.prize : 0],
+        ['Season prize', over ? over.prize : 0],
+        ['Bet won', res && res.bet && res.bet.won ? 2 * res.bet.stake : 0],
+        ['Day pay', C.paidFor()],
+        ['Payment plan', plan ? -plan.paid : 0]
+      ]);
+    if (res && res.bet && !res.bet.won) changed.push([`Bet with ${proper(res.bet.who)}`, `Lost ${money(res.bet.stake)}`]);
+    const table = $('resTable');
+    $('resTag').textContent = /OUT OF|BACK ON/.test($('resTag').textContent)
+      ? $('resTag').textContent
+      : `${name} \u00b7 ${done ? 'FINAL' : `DAY ${flown} OF ${n}`}`;
+    $('resTitle').textContent = done
+      ? at === 1 && me && me.pts
+        ? 'You won'
+        : `${ordinal(at)} place`
+      : place
+        ? `${ordinal(place)} today`
+        : 'No points';
+    $('resSub').textContent = [me && me.status, me && me.pts ? `${fmtN(me.pts)} day points` : ''].filter(Boolean).join(' \u00b7 ');
+    const also = notes.split(/(?<=[.!?])\s+(?=[A-Z\u2212+$\d-])/).filter(Boolean),
+      top = summary({
+        cols: daily ? ['DAY', 'TOTAL'] : ['POINTS'],
+        rows: totals.map(r => ({ name: r.name, you: r.you, cells: daily ? [fmtN(last[r.name] || 0), fmtN(r.pts)] : [fmtN(r.pts)] })),
+        changed,
+        cash
+      });
+    table.innerHTML =
+      top +
+      table.innerHTML.replace('<h3>', '<h3 class="tsBreak">') +
+      (also.length ? `<h3>ALSO TODAY</h3><ul class="tsNotes">${also.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>` : '');
+    table.classList.add('tsRes');
+    table.hidden = false;
+  }
+
   /* ---------- A day of a comp ---------- */
   const outArm = twoTaps(
     () => page(goOn),
@@ -166,16 +292,40 @@ SW.tourUi = (() => {
   }
   function dropOut() {
     const totals = T.dropOut(C.look()),
+      { kind } = C.look().event,
       name = T.stopOf(C.look().event).name,
       at = placeOf(totals),
-      won = C.eventOver(at, totals[at - 1].pts > 0, totals),
-      after = SW.rivalWords.afterComp(C.look().event.result, totals);
+      was = { money: C.look().money, xc: C.look().xc, tour: tourPlace(kind) };
+    C.eventOver(at, totals[at - 1].pts > 0, totals);
+    const { result, tour } = C.look().event,
+      over = result.season,
+      after = SW.rivalWords.afterComp(result, totals);
     SW.comp.end();
     show({
-      tag: 'YOU DROPPED OUT',
-      title: name,
-      goal: '',
-      html: `<p class="lede">The others flew the rest without you. You came ${ordinal(at)}. ${escHtml(won)}</p>${after.map(quote).join('')}${standings(totals)}`,
+      tag: `${name} \u00b7 YOU DROPPED OUT`,
+      title: `${ordinal(at)} place`,
+      goal: 'The others flew the rest without you.',
+      html:
+        summary({
+          cols: ['POINTS'],
+          rows: totals.map(r => ({ name: r.name, you: r.you, cells: [fmtN(r.pts)] })),
+          changed: [
+            ['Tour points', `+${result.points}`],
+            ...(over
+              ? [
+                  ['Your season', ordinal(over.place)],
+                  ['Tour champion', proper(over.champ)]
+                ]
+              : [['On the Tour', moved(tourPlace(kind), was.tour)]]),
+            ...(C.look().xc > was.xc ? [['Recognition', `+${fmtN(C.look().xc - was.xc)}`]] : []),
+            ...(result.bet && !result.bet.won ? [[`Bet with ${proper(result.bet.who)}`, `Lost ${money(result.bet.stake)}`]] : [])
+          ],
+          cash: cashLines(C.look().money - was.money, [
+            ['Comp prize', result.prize],
+            ['Season prize', over ? over.prize : 0],
+            ['Bet won', result.bet && result.bet.won ? 2 * result.bet.stake : 0]
+          ])
+        }) + after.map(quote).join(''),
       buttons: [['BACK TO LOOKOUT', flyAnew]]
     });
   }
@@ -196,5 +346,5 @@ SW.tourUi = (() => {
     );
   }
   SW.careerUi.addPages({ tour: () => tour(seasonShown(C.look())) });
-  return { morning, quote, line: tourLine, table: resultTable };
+  return { morning, quote, line: tourLine, table: resultTable, summary, dayResults, tourPlace };
 })();

@@ -93,7 +93,7 @@ function check(what, ok, got) {
   check('then the day: one course, FLY and DROP OUT', tag() === 'DAY 1 OF 1' && P.text('#ccBtns').includes('DROP OUT'), tag());
   check('it costs $50', save().money === money - 50, [money, save().money]);
   await flyDay(600);
-  check('a goal in ten minutes wins the day and the comp', P.text('#resTag').startsWith('COMPETITION WINNER'), P.text('#resTag'));
+  check('a goal in ten minutes wins the day and the comp', P.text('#resTitle') === 'You won', P.text('#resTitle'));
   let s = save();
   check(
     '100 Tour points for it, and the others have theirs',
@@ -105,7 +105,12 @@ function check(what, ok, got) {
     Object.values(s.tour.vs).length === 10 && Object.values(s.tour.vs).every(v => v.w === 1 && v.l === 0 && v.run === 1),
     s.tour.vs
   );
-  check('the first prize is $300', /\$300/.test(P.text('#resSub')), P.text('#resSub'));
+  check('the first prize is $300, a line of its own', /Comp prize\+\$300/.test(P.text('#resTable')), P.text('#resTable'));
+  check(
+    '...and the results start with the standings, what changed and the money, not with a paragraph',
+    /WHAT CHANGED.*Tour points\+100.*MONEY.*In the bank/s.test(P.text('#resTable')) && P.text('#resSub').length < 100,
+    P.text('#resSub')
+  );
   check('the results show the Tour', /THE TOUR AFTER 1 OF 3/.test(P.text('#resTable')), P.text('#resTable'));
   const after = await hear(/^$/);
   check('one of them has something to say about it, on one card', after.length === 1, after);
@@ -174,7 +179,7 @@ function check(what, ok, got) {
   s = save();
   check(
     'dropping out: the others fly on, and the comp counts',
-    tag() === 'YOU DROPPED OUT' && s.tour.sport.stop === 2 && s.event.over && !s.tour.bet,
+    /YOU DROPPED OUT/.test(tag()) && s.tour.sport.stop === 2 && s.event.over && !s.tour.bet,
     [tag(), s.event]
   );
   check('the bet is settled', /The bet: you (win|lose)/.test(s.event.over) && s.money >= before, s.event.over);

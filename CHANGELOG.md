@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 766 (DEV only): the end of a comp day on the Tour can be read at a glance, where it was a long paragraph. The first page shows your place, the standings round you, what changed (Tour points, recognition, your place on the Tour) and the money, line by line. TURN OVER has everybody’s flights and the other things the day brought. The end of a comp, dropping out and the Jungfrau Cup look the same; ALL POINTS shows the Cup’s points day by day.
 - DEV Build 765: the gliders from your storage boxes now stand with their noses to the cliff, in the same places. In career mode a used glider you buy keeps its poster on the office wall, stamped BOUGHT, for three days before a new one goes up. DEV only: a stored glider that is set up can be broken down again (BREAK DOWN on it or on its box), and put away once it is back in its bag. On a computer the animated set-up is now the only one, and breaking down plays it backwards; a phone keeps its three presses, both ways.
 - DEV Build 764 (DEV only): on aerotow the tow line always runs over the base tube. It used to dip just under it, most of all when you were high or pushing out. It is now tied to both of your shoulders, as in real life, and the glider no longer points its nose so high behind the tug.
 - DEV Build 763 (DEV only): the Niederhorn has its picture in Custom flight, the same print of the Alps as the other Swiss launches.

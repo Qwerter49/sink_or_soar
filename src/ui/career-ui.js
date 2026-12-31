@@ -201,10 +201,14 @@ SW.careerUi = (() => {
   function judge() {
     const f = C.on() && C.current();
     if (!f) return () => {};
+    // what you had before this flight, for the summary of a day of a comp (ui/tour-ui.js)
+    const tourComp = SW.tour.event(),
+      was = tourComp && { money: C.look().money, xc: C.look().xc, tour: SW.tourUi.tourPlace(tourComp.kind) };
     // A flight at Lookout counts at once; a lesson after the tutorial has had its say (ui/menus.js showResult)
     const early = f.lesson === undefined ? C.judge(state, S.landKind) : null,
       flight = inComp() ? compFlight() : null; // (the results screen goes on to the next day's task)
     return () => {
+      const shown = $('resSub').textContent; // (what stood there before career mode had its say)
       const word = early || C.judge(state, S.landKind, passedLesson === f.tutor);
       passedLesson = null;
       if (word && word.button) {
@@ -230,7 +234,7 @@ SW.careerUi = (() => {
         SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
       }
       $('btnHowRes').hidden = true;
-      if (flight) compDay(flight);
+      if (flight) compDay(flight, was && { ...was, shown });
     };
   }
   const say = words =>
@@ -278,25 +282,35 @@ SW.careerUi = (() => {
       me = day && day.rows.find(r => r.name === 'YOU');
     return me && me.pts > 0 ? 1 + day.rows.filter(r => r.pts > me.pts).length : 0;
   }
-  // A day of a competition is written down
-  function compDay(flight) {
+  // A day of a competition is written down. was (a comp of the Tour): what you had before the flight, and the results' text
+  function compDay(flight, was) {
     const place = flight.air > 0 ? dayPlace() : 0,
       tour = SW.tour.event();
-    if (place) say(C.compDayRec(flight, place));
+    // (a comp of the Tour shows points and money in its summary, not in words)
+    const dayWords = place ? C.compDayRec(flight, place) : '';
     C.dayOver();
-    say(paid());
-    if (!SW.comp.over()) {
-      if (tour) SW.talk.aside(SW.rivalWords.afterDay({ place, goal: flight.goal, hurt: youInjured() }));
-      return;
-    }
-    const { place: at, pts } = SW.comp.info(),
-      totals = SW.comp.totals();
-    say(C.eventOver(at, pts > 0, totals));
+    if (!tour) say(`${dayWords} ${paid()}`);
+    else if ((C.planned() || {}).late) say(planNews());
+    const done = SW.comp.over();
+    if (done) {
+      const { place: at, pts } = SW.comp.info(),
+        totals = SW.comp.totals(),
+        words = C.eventOver(at, pts > 0, totals);
+      if (!tour) say(words);
+      else {
+        SW.talk.aside(SW.rivalWords.afterComp(C.look().event.result, totals));
+        $('resTable').innerHTML += SW.tourUi.table();
+      }
+      $('btnAgain').textContent = 'BACK TO LOOKOUT';
+    } else if (tour) SW.talk.aside(SW.rivalWords.afterDay({ place, goal: flight.goal, hurt: youInjured() }));
     if (tour) {
-      SW.talk.aside(SW.rivalWords.afterComp(C.look().event.result, totals));
-      $('resTable').innerHTML += SW.tourUi.table();
+      const notes = $('resSub').textContent.slice(was.shown.length).trim();
+      SW.tourUi.dayResults({ was, kind: tour.kind, done, place, notes });
+      // (what happened to you stays up front; the rest is on the last page)
+      const why = was.shown.replace(/^Landed safely(, short of goal)?\.\s*/, '').trim();
+      if (why) $('resSub').textContent = `${$('resSub').textContent}\n${why}`;
+      $('resSub').style.whiteSpace = 'pre-line';
     }
-    $('btnAgain').textContent = 'BACK TO LOOKOUT';
   }
   // The results of a whole day: the button flies on instead of starting a new day of your own
   function dayShown() {

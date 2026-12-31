@@ -95,7 +95,9 @@ SW.careerAlpsUi = (() => {
       '</tbody></table>'
     );
   }
-  function results(then) {
+  let words = []; // what one of the Tour's pilots says this evening
+  // After a day of the Cup: the day at a glance first (ui/tour-ui.js summary) and what one of them says; everybody's days on a view of its own
+  function results(then, all) {
     const { cup } = C.alpsOf(),
       rows = Alps.standings(cup),
       n = cup.days.length,
@@ -103,24 +105,40 @@ SW.careerAlpsUi = (() => {
       mine = cup.days[n - 1].rows.find(r => r.you),
       dayAt = cup.days[n - 1].rows.indexOf(mine) + 1,
       last = !!cup.over,
-      ends = ['th', 'st', 'nd', 'rd'],
-      nth = i => `${i}${(i > 10 && i < 14) || i % 10 > 3 ? 'th' : ends[i % 10]}`,
-      tomorrow = last ? null : cup.tasks[n];
-    const words = last
-      ? at === 0
-        ? 'You won the Jungfrau Cup.'
-        : `${nth(at + 1)} in the Jungfrau Cup.`
-      : `${nth(dayAt)} on the day with ${mine.pts} points, ${nth(at + 1)} overall.`;
+      tomorrow = last ? null : cup.tasks[n],
+      was = n > 1 ? Alps.standings({ days: cup.days.slice(0, -1) }).findIndex(r => r.you) + 1 : 0,
+      won = cup.won || {},
+      today = Object.fromEntries(cup.days[n - 1].rows.map(r => [r.name, r.pts])),
+      daily = !last && n > 1;
+    if (!all && !last) words = SW.rivalWords.cupEvening(cup);
+    const cups = last && at < 3, // (on the podium, the cups say who came where)
+      sum = SW.tourUi.summary({
+        cols: daily ? ['DAY', 'TOTAL'] : ['POINTS'],
+        rows: (cups ? [] : rows).map(r => ({
+          name: r.name,
+          you: r.you,
+          cells: daily ? [fmtN(today[r.name]), fmtN(r.pts)] : [fmtN(r.pts)]
+        })),
+        changed: last
+          ? [...(won.points ? [['Tour points', `+${won.points}`]] : []), ...(won.rec ? [['Recognition', `+${fmtN(won.rec)}`]] : [])]
+          : [['In the Cup', was && was !== at + 1 ? `${ordinal(at + 1)}, was ${ordinal(was)}` : ordinal(at + 1)]],
+        cash: last
+          ? [
+              ['Cup prize', won.prize ? `+${money(won.prize)}` : money(0)],
+              ['In the bank', money(C.look().money), 'sum']
+            ]
+          : []
+      });
     Ui.show({
       tag: last ? 'JUNGFRAU CUP \u00b7 PRIZE GIVING' : `JUNGFRAU CUP \u00b7 DAY ${n} OF ${Alps.CUP.days}`,
-      title: words,
-      goal: last ? cup.over : `Tomorrow: ${Alps.SITES[tomorrow[0]].name}.`,
-      html:
-        // (a pilot of the Tour on the day; at the end Lena has the word)
-        (last
-          ? `<div class="podium">${SW.trophies.podium(rows.slice(0, 3))}</div>`
-          : SW.rivalWords.cupEvening(cup).map(SW.tourUi.quote).join('')) + table(rows, n),
+      title: last ? (at === 0 ? 'You won' : `${ordinal(at + 1)} place`) : `${ordinal(dayAt)} today`,
+      goal: last ? '' : `${fmtN(mine.pts)} points. Tomorrow: ${Alps.SITES[tomorrow[0]].name}.`,
+      // the day at a glance, and what a pilot of the Tour says (at the end the cups, and Lena has the word after)
+      html: all
+        ? table(rows, n)
+        : `${cups ? `<div class="podium">${SW.trophies.podium(rows.slice(0, 3))}</div>` : ''}${sum}${last ? '' : words.map(SW.tourUi.quote).join('')}`,
       buttons: [
+        [all ? 'BACK' : 'ALL POINTS', () => results(then, !all), true],
         [
           last ? 'DONE' : 'GO ON',
           () => {

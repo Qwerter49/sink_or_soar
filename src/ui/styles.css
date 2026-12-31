@@ -2205,6 +2205,7 @@ body.bar2.coarse #h2R {
 #careerCard .rivalSays {
   margin: 10px 0;
   cursor: auto;
+  column-span: none; /* (spanning the pages, it was cut off behind the buttons where it didn't fit, instead of going on the next one) */
 }
 #careerCard .rivalSays .talkFace {
   width: 72px;

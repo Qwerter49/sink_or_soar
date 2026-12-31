@@ -512,6 +512,7 @@
     if (scored) a.best = a.best ? Math.min(a.best, at + 1) : at + 1;
     cup.place = at + 1;
     const points = cup.stars ? SW.tour.cupOver(s, cup.cls, table) : 0;
+    cup.won = { prize, rec, points }; // (for its page of the prize giving)
     cup.over = `${prize ? `You win $${fmtN(prize)}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}${points ? ` +${points} Tour points.` : ''}`;
   }
   // The day's results have been read

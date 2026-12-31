@@ -468,7 +468,8 @@ html #gfxSet .gfxRows .pick > span {
   font-weight: 400;
   opacity: 0.85;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard) :is(button, a, input, select):focus-visible,
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard)
+  :is(button, a, input, select):focus-visible,
 :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard) .padFocus {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
@@ -1013,4 +1014,100 @@ html.jBig #setupCareer {
 }
 #ctrlCard .ctrl-right {
   grid-area: right;
+}
+
+/* ---------- The end of a day or a comp at a glance (ui/tour-ui.js summary) ---------- */
+/* what follows the summary begins on a new page of the book (on a desktop: the right-hand page) */
+html.jBook .tsBreak {
+  break-before: column;
+}
+/* the results' tables run over pages, which a box that scrolls can't */
+#result .restable.tsRes {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  background: none;
+}
+.tsum {
+  break-inside: avoid;
+  color: var(--j-ink);
+}
+.tsum .tsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tsum .tsTable :is(th, td) {
+  padding: 2px 6px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(110, 95, 64, 0.35);
+}
+.tsum .tsTable th {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--j-soft);
+}
+.tsum .tsTable :is(th, td):nth-child(-n + 2) {
+  text-align: left;
+}
+.tsum .tsTable td:first-child {
+  width: 1.6em;
+  color: var(--j-soft);
+}
+.tsum .tsTable tr.gap td {
+  padding-block: 0;
+  line-height: 0.8;
+  color: var(--j-soft);
+}
+.tsum .tsTable tr.you td {
+  font-weight: 700;
+  color: var(--rust);
+  background: rgba(192, 80, 44, 0.14);
+}
+.tsum .tsTable tr.rival td {
+  font-weight: 700;
+}
+.tsum .tsBoxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.tsum .tsBox {
+  padding: 6px 9px;
+  background: rgba(110, 95, 64, 0.13);
+  border-radius: 6px;
+}
+.tsum .tsBox h3 {
+  margin: 0 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--rust);
+}
+.tsum .tsBox p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tsum .tsBox p b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.tsum .tsBox p.sum {
+  border-top: 1px solid rgba(110, 95, 64, 0.45);
+}
+.tsum .tsBox p.sum + p.sum {
+  border-top: 0;
+}
+.tsNotes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--j-ink);
 }

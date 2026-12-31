@@ -207,9 +207,9 @@
       group: 'must',
       order: 70,
       mins: 5,
-      builds: 'Build 735',
+      builds: 'Builds 735, 766',
       title: 'The Tour: your first comp',
-      do: 'One day at Lookout. Read the page before the day, fly the course, land, and read what one of them says after it. Then EVENTS on the phone, STANDINGS.',
+      do: 'One day at Lookout. Read the page before the day, fly the course, land, and read what one of them says after it. Then look at the results: your place, the standings, what changed and the money, with no paragraph. TURN OVER has everybody’s flights. Then EVENTS on the phone, STANDINGS.',
       look: 'Are they funny? Is it clear what a season is and what you play for? Is the fee of $50 right?',
       chose:
         'The six pilots and every word they say are made up by Claude. The first comp costs $50 and lasts one day, so that anybody gets in, and you can bet 5% of your money.',
