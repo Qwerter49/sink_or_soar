@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 752 (DEV only): every playtest step starts with the gliders in their boxes. A Full day you had under way left its gliders out, so the set-up steps could show you nothing by the ramp.
 - DEV Build 751 (DEV only): three steps of the playtest run now say what you really see: the Swiss ticket waits at the van's phone, the Jungfrau Cup asks for a launch first, and the clearer-air step opens on Max by itself.
 - DEV Build 750: on a controller the glider rolls much more gradually. How fast you move the stick no longer matters, only how far it is over and how long you hold it: a quick push is a small roll, and a full, held stick leans into the turn over about two seconds. At 10x and 20x the stick used to throw the wing over at once, and that is gone too. Wingovers still work with full stick. Keys, touch and tilt are unchanged.
 - DEV Build 749 (DEV only): the two glider set-up steps of the playtest run no longer sit on BUILDING LOOKOUT. At the set-up area the step button no longer covers the SET-UP switch.

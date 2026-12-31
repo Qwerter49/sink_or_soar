@@ -168,6 +168,18 @@ async function animated() {
   const bagged = P.run('gliderBoxes.present().filter(g => setupStages.bagged(g.id)).map(g => g.id).join()');
   check('one of two from the boxes is set up by itself', bagged === 'rx' && P.run('SW.parked.list[1].mesh.visible'), bagged);
   P.run(`setupStages.setStyle('presses')`);
+  // The two steps of the DEV test list start the day themselves (the loading screen stays up over a step that does not)
+  for (const [id, style] of [
+    ['glider-setup', 'presses'],
+    ['glider-setup-animated', 'keys']
+  ]) {
+    P.run('toMenu()');
+    await P.wait(1);
+    P.run(`TEST_CHANGES.find(t => t.id === '${id}').run()`);
+    await P.wait(20, "state === 'setup'");
+    await P.wait(4);
+    check(`the test list's ${id} puts you by the bag`, P.run('state') === 'setup' && P.run('setupStages.style()') === style && !shown(), [P.run('state'), P.run('setupStages.style()'), shown()]); // prettier-ignore
+  }
   check('nothing failed on the PC page', !P.errors.length, P.errors);
 }
 
