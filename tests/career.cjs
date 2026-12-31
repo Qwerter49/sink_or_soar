@@ -1465,13 +1465,68 @@ const PARTS = {
     // Days with a glass-off for sure, whatever was drawn
     let glass = 0;
     for (let i = 0; i < 12; i++) {
-      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = 12; s.glassFlown = 0; store.set('career', JSON.stringify(s)); }
+      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = 12; s.glassFlown = 0; s.wxDone = { ridge: 1, cross: 1, thermals: 1 }; s.wxDays = {}; store.set('career', JSON.stringify(s)); }
         SW.fullDay.forgetCareer()`);
       await A.fly();
       if (P.run(`SW.forecast.truth().some(h => h.lift === SW.forecast.GLASS && h.mph <= 8)`)) glass++;
     }
     check('from flight ten a day has a glass-off', glass === 12, glass);
-    check('...and Dusty has told of it', P.run(`Object.keys(SW.career.look().seen).some(k => k.startsWith('glass'))`));
+    check('...and Dusty has told of it', P.run(`Object.keys(SW.career.look().seen).some(k => k.startsWith('wx:glass'))`));
+
+    // The weather days of a new career (modes/career-weather.js): one kind at a time, in their order, with room to launch in them
+    const newDay = async (flights, done) => {
+      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = ${flights}; s.glassFlown = 0; s.solo = 0; s.kit = {}; s.fly = 'school'; s.energy = 200;
+          s.wxDone = Object.fromEntries(${JSON.stringify(done)}.map(k => [k, 1])); s.wxDays = {}; store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
+      await A.fly();
+      return P.run('SW.fullDay.lesson()');
+    };
+    const kinds = ['ridge', 'cross', 'thermals', 'glass', 'bumpy'];
+    check('flight five is an ordinary day', (await newDay(4, [])) === null);
+    for (const [i, flights] of [5, 8, 10, 12, 16].entries()) {
+      const got = await newDay(flights, kinds.slice(0, i));
+      check(`${flights} flights behind you: a ${kinds[i]} day`, got === kinds[i], got);
+    }
+    check('...one kind at a time, the first of them first', (await newDay(16, [])) === 'ridge');
+    check('none from flight twenty-one', (await newDay(20, [])) === null);
+    await newDay(5, []);
+    check(
+      'the ridge day: you keep the bar, with a parachute on loan',
+      P.run(`!SW.career.guided() && SW.career.hasChute() && !SW.career.noChute(100)`)
+    );
+    check('...and more wind than a new pilot gets', P.run('SW.career.limits().wind') === 12, P.run('SW.career.limits()'));
+    const ridge = P.run(`SW.forecast.truth().filter(h => h.hour >= 17 && h.hour <= 18).map(h => [h.mph, h.from])`);
+    check(
+      '...that carries along the face in the evening',
+      ridge.every(([mph, from]) => mph >= 7 && mph <= 12 && Math.abs(from) < 30),
+      ridge
+    );
+    await newDay(8, ['ridge']);
+    const cross = P.run(
+      `SW.forecast.truth().filter(h => h.hour >= 17 && h.hour <= 18).map(h => h.mph * Math.abs(Math.sin(h.from * Math.PI / 180)))`
+    );
+    check(
+      'the crosswind day: across the ramp, and not too strong to launch',
+      cross.every(mph => mph >= 2.5 && mph < 6.7),
+      cross
+    );
+    await newDay(10, ['ridge', 'cross']);
+    check(
+      'the thermal day: till 2 PM on rental gear',
+      P.run(`SW.day.start(13), SW.career.timeShut() === null && SW.career.limits().to === 14`)
+    );
+    check('...and not after', P.run(`SW.day.start(14.5), !!SW.career.timeShut()`));
+    P.run(`SW.day.start(12.5); SW.careerWeather.flown(SW.career.progress())`);
+    check(
+      'a flight in thermals puts that kind behind you',
+      P.run(`{ const s = SW.career.progress(); SW.careerWeather.flown(s); s.wxDone.thermals === 1 && s.wxDays.thermals.length === 1 }`)
+    );
+    check(
+      '...and three days flown without it do too',
+      P.run(
+        `{ const s = SW.career.progress(); s.wxDays.thermals = [-3, -2, -1]; SW.careerWeather.due({ ...s, flights: 12 }).key === 'glass' && SW.careerWeather.due(s) === null }`
+      )
+    );
+    await newDay(16, kinds);
 
     // Ridge soarable: said once
     const words = P.run(`{ const s = SW.career.progress(); delete s.seen.ridge; store.set('career', JSON.stringify(s));

@@ -2,7 +2,8 @@
    (docs/FULL-DAY.md, "No two days alike"). The curves in src/sim/day.js are the ordinary day; this file bends them, by a plan that is drawn when the
    day begins and kept with it (src/modes/full-day.js), so that a day stays the same however often you leave it and come back.
 
-   A plan is { kind, spells: [{ at, till, aim }], over: { from, full, clears } or null }, hours on the clock:
+   A plan is { kind, spells: [{ at, till, aim }], over: { from, full, clears } or null, air }, hours on the clock:
+     air      only on the weather days of a new career (modes/career-weather.js): { strength, gusts, edges, field }, any of them, x all day
      spells   the wind swings round to `aim` (deg from the launch heading, + = from the right) between `at` and `till`: a cross wind, which is hard
               to launch in, or one from behind, which nobody launches in. There are more of them as the day goes on (SHARE), and fewer again in the
               evening. Between them the wind is the day's own.
@@ -129,6 +130,7 @@
       out.aim = aim;
       out.all = all ? 1 : 0;
     }
+    for (const k in plan.air) out[k] *= plan.air[k];
     const { over } = plan;
     if (over) out.glass = 0;
     if (!over || hour <= over.from) return out;

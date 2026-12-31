@@ -71,7 +71,6 @@
     CALM = 0.5, // mph
     TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
     VARIO_AT = 15, // ...before he says to get a vario
-    GLASS_BY = 15, // ...and up to which a day has a glass-off for sure, until one is flown (from a flight before TEN_AT: a day holds several)
     FREE_AT = 20, // ...before the open tasks begin, and any hour
     AERO_AT = 12, // ...before Joe comes over and his first wingovers are on the list (FIRST_AERO)
     CREW_AT = 22, // ...before the rest of the aero tasks, and the aerobatics crew flies with you
@@ -310,6 +309,8 @@
     compsOpen: false, // competitions stay open once you had the recognition for them
     seen: {}, // cards read
     glassFlown: 0, // 1 once you were up in a glass-off with TEN_AT flights or more
+    wxDone: {}, // the weather days of a new career that are behind you (modes/career-weather.js): { key: 1 }
+    wxDays: {}, // ...and the career days you flew on each: { key: [days] }
     best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
     bestDay: {}, // the day of the career each of them was flown on
     air: 0, // s, all flights
@@ -398,11 +399,18 @@
   /* ---------- What to fly next ---------- */
   // With TEN_AT flights behind you, the school tasks that are about flying out and finding lift come first
   const FROM_TEN = ['look', 'lift', 'circle', 'six', 'climb150'];
-  const limitsOf = s => LIMITS.find(l => s.flights < l.flights) || null;
+  // What limits you now. A weather day of a new career allows more (modes/career-weather.js)
+  function limitsOf(s) {
+    const l = LIMITS.find(q => s.flights < q.flights) || null,
+      day = SW.careerWeather.today();
+    return l && day ? { ...l, wind: Math.max(l.wind, day.wind), to: Math.max(l.to, day.to) } : l;
+  }
+  // Is it a day on which you keep the bar, however new you are?
+  const barDay = () => !!(SW.careerWeather.today() || {}).bar;
   // Does the instructor fly you to the field on the next flight?
-  const guidedNext = s => s.flights < GUIDE_FLIGHTS && !s.solo;
+  const guidedNext = s => s.flights < GUIDE_FLIGHTS && !s.solo && !barDay();
   // May you tell the instructor to leave the bar alone (or to take it again)? From your fifth mountain flight
-  const soloChoice = s => daily(s) && s.flights >= SOLO_AT && s.flights < GUIDE_FLIGHTS;
+  const soloChoice = s => daily(s) && s.flights >= SOLO_AT && s.flights < GUIDE_FLIGHTS && !barDay();
   // The side jobs that count on the next flight
   const extrasOf = s => (STEPS[s.step].lessons ? [] : SW.careerTasks.EXTRA.filter(t => !s.done[t.key] && !(t.solo && guidedNext(s))));
   // Tasks that the next flight can do
@@ -618,6 +626,7 @@
       s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
       Object.assign(f, { streak: s.streak, logged: s.flights, logAir: s.air });
       if (SW.day.on && SW.day.now.glass > 0.3 && s.flights > TEN_AT) s.glassFlown = 1;
+      if (SW.day.on) SW.careerWeather.flown(s);
       if (s.kit.nav) {
         const was = thermalLevel(s);
         s.navAir += f.air;
@@ -747,6 +756,7 @@
         : 'You need to buy a new one.';
 
   /* ---------- May you launch? ---------- */
+  const lent = () => !!(SW.careerWeather.today() || {}).reserve; // the school's parachute, on some weather days
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
   /* Is it the hour that keeps you on the ground? { words, gear: it is your gear that is missing for midday }, or null. The evening, from
@@ -758,7 +768,9 @@
         gear: false,
         words: `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. Work, or rest until then.`
       };
-    if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
+    const day = SW.careerWeather.today(),
+      signedOff = !!(day && day.midday && l && hour < l.to);
+    if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s) && !signedOff)
       return {
         gear: true,
         words: `Midday air takes your own glider, a pod, a full face helmet and a parachute. Fly before ${SW.day.text(MIDDAY[0])}${l ? '' : ` or after ${SW.day.text(MIDDAY[1])}`}.`
@@ -1629,8 +1641,8 @@
     VARIO_AT,
     WEEKEND_AT,
     KIND_NAME,
-    // Is the day that is being drawn one that has a glass-off for sure? (src/modes/full-day.js)
-    glassDue: () => !!current && !!current.daily && !look().glassFlown && look().flights >= TEN_AT - 1 && look().flights < GLASS_BY,
+    // The kind of weather day to draw next in daily flying, or null (modes/career-weather.js, modes/full-day.js)
+    weatherDue: () => (current && current.daily ? SW.careerWeather.due(look()) : null),
     on: () => !!current,
     current: () => current,
     upright: () => !!(current && current.upright),
@@ -1714,11 +1726,11 @@
     GUIDE_FLIGHTS,
     limits: () => limitsOf(look()),
     // Over the ridge without a parachute? over: m over launch
-    noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,
+    noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute && !lent(),
     fullKit: () => fullKit(look()),
     // For src/sim/breakup.js: what is left of the sail of glider k, 0 bagged out (the school's) .. 1 new, and whether you have a parachute to throw
     sailLeft: (k = look().fly) => (k === 'school' || !look().wings[k] ? 0 : sailPts(look().wings[k]) / SAIL_PTS),
-    hasChute: () => !current || !!look().kit.chute,
+    hasChute: () => !current || !!look().kit.chute || lent(),
     // The warm clothes you wear, for src/sim/cold.js: { gloves, pants, jacket }, 1 for each you own
     clothes: () => look().kit,
     worn,

@@ -209,6 +209,18 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 | Over-develops | 20% | The turns of a usual day, and clouds that shut out the sun |
 | North or south wind | 20% of the days of Daily flying on DEV, taken from the usual ones (Build 686), and of career mode from flight 10 (Build 688; none in competitions and Wingman Weekends) | The wind blows along the landing field all day at every height. The mountain is shut; the start is an aerotow from the field (docs/AEROTOW.md) |
 
+**The weather days of a new career** (`src/modes/career-weather.js`). Before flight 21, days of daily flying are set up on purpose instead of by chance, one new kind at a time, and Dusty says what to expect:
+
+| From (flights behind you) | Kind | The day | What opens up |
+| --- | --- | --- | --- |
+| 5 | Ridge lift | 13 mph up the ramp | To 12 mph; you keep the bar; a reserve on loan |
+| 8 | Crosswind | 8 mph, 60 deg off the launch, all day | To 9 mph |
+| 10 | Gentle thermals | 6 mph, thermals at 0.75 of their strength, less rough | Launch till 2 PM on rental gear; a reserve on loan |
+| 12 | Glass-off | 9 mph, warm | To 9 mph; a reserve on loan |
+| 16 | Bumpy | 10 mph, a third gustier | Launch till 1 PM on rental gear, to 11 mph; a reserve on loan |
+
+A kind is behind you after a flight that met it, or after three days flown on it. All other days come by chance.
+
 **The turns.** The share of the time that the wind is off, on a usual day: none before 9:30, 10% at 10:30, 20% at noon, 35% at 2 PM, 40% at 4, 10% at 7. Some days have half of that, some half as much again. At first one turn in four comes from behind, by 4 PM every second one. A turn takes 12 minutes of the day.
 
 | Medium wind at 2 PM | Launches that fly away, of a simple autopilot that waits up to two minutes for a good moment |

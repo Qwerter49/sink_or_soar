@@ -4,7 +4,7 @@
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
-     (beginCountdown), modes/career.js (SW.career, its DEV jumps), ui/career-ui.js, ui/setup-walk.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
+     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
 (() => {
@@ -138,8 +138,62 @@
       }
     );
 
+  // Career mode on a weather day of a new career (modes/career-weather.js), with `flights` behind you and the days before it flown
+  const weatherDay = (key, flights) =>
+    career('free', s => {
+      read(s, ...ALL_CARDS);
+      s.flights = s.falconFlights = flights;
+      s.kit = { vario: 1 };
+      s.wings = { school: { h: 0, broken: 0 } };
+      s.fly = 'school';
+      for (const l of SW.careerWeather.LESSONS) {
+        if (l.key === key) break;
+        s.wxDone[l.key] = 1;
+      }
+    });
+
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'weather-ridge',
+      builds: 'Build 704',
+      title: 'Career weather: ridge lift on flight 6',
+      do: 'Read Dusty. Fly after 5 PM (rest at the set-up area), along the face in front of the mountain, then to the field yourself.',
+      look: 'Can a new pilot stay up, and get back? Is Dusty clear? Nobody flies you to the field.',
+      run: () => weatherDay('ridge', 5)
+    },
+    {
+      id: 'weather-cross',
+      builds: 'Build 704',
+      title: 'Career weather: a crosswind on flight 9',
+      do: 'Read Dusty, then launch and land in the crosswind.',
+      look: 'Is it enough to feel on the ramp and at the field, without being a crash?',
+      run: () => weatherDay('cross', 8)
+    },
+    {
+      id: 'weather-thermals',
+      builds: 'Build 704',
+      title: 'Career weather: gentle thermals on flight 11',
+      do: 'Read Dusty. Launch between 11 and 2 and find a thermal.',
+      look: 'Are the thermals gentle and findable on the rental Falcon?',
+      run: () => weatherDay('thermals', 10)
+    },
+    {
+      id: 'weather-glass',
+      builds: 'Build 704',
+      title: 'Career weather: the evening glass-off on flight 13',
+      do: 'Read Dusty. Rest till evening, launch about 6 and fly the ridge.',
+      look: 'Smooth and lifty, and home before dark?',
+      run: () => weatherDay('glass', 12)
+    },
+    {
+      id: 'weather-bumpy',
+      builds: 'Build 704',
+      title: 'Career weather: a bumpier day on flight 17',
+      do: 'Read Dusty. Launch around noon or 1 and fly it to the field.',
+      look: 'Bumpy enough to learn from, and still landable?',
+      run: () => weatherDay('bumpy', 16)
+    },
     {
       id: 'hensonsJoin',
       builds: 'Build 703',

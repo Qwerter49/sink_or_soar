@@ -200,7 +200,7 @@
   /* ---------- Tomorrow ---------- */
   /* The weather of the next day is drawn when a day ends, for the evening's report, and kept with the day that is over (`next`) until the next one
      begins with it. In career mode it is for one day of the career: after a day off another day is flown, with weather of its own. */
-  const weatherOf = ({ wind, morning, weather, high, forecast }) => ({ wind, morning, weather, high, forecast });
+  const weatherOf = ({ wind, morning, weather, high, forecast, lesson }) => ({ wind, morning, weather, high, forecast, lesson });
   const forecasted = r => !!r.next && (!school() || r.next.day === SW.career.look().day);
   // Is there a next day with weather to tell about? Not after the last day of a competition, nor before the training hills or a comp flown outside this file
   function hasTomorrow(r) {
@@ -231,7 +231,7 @@
     }
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
-    glassDay(t);
+    lessonDay(t);
     blowAs(t);
     day.foggy = t.morning.foggy;
     day.fromBehind = t.morning.fromBehind;
@@ -303,22 +303,22 @@
   function setAir(r) {
     windOf(r);
     highOf(r);
-    if (!r.flights.length && !r.told) glassDay(r);
+    if (!r.flights.length && !r.told) lessonDay(r);
     blowAs(r);
     keepMorning();
   }
-  /* A day of career mode that has a glass-off for sure (SW.career.glassDue): warm enough, no over-development, no wind from the side or behind
-     in the evening, and light enough to launch in. What the DEV screen picked for new days stays. */
-  const GLASS = { high: 74, mph: 9, evening: 17 };
-  function glassDay(r) {
-    if (kind() !== 'career' || !SW.career.glassDue() || weatherPick() !== 'chance' || highPick() === 'cold') return;
-    r.high = Math.max(r.high, GLASS.high);
-    const { wind: was, weather } = r;
-    if (weather) r.weather = { ...weather, kind: 'usual', over: null, spells: weather.spells.filter(s => s.till <= GLASS.evening) };
-    if (was.mph > GLASS.mph) {
-      const level = nearest(GLASS.mph);
-      r.wind = { mph: GLASS.mph, level, cross: level === was.level ? was.cross : wind.rollDay(level) };
-    }
+  /* A day of a new career that is given one kind of weather on purpose (modes/career-weather.js). What the DEV screen picked for new days stays.
+     The cross wind keeps the side it was first drawn from. */
+  function lessonDay(r) {
+    if (kind() !== 'career' || weatherPick() !== 'chance' || highPick() === 'cold') return;
+    const lesson = SW.career.weatherDue();
+    if (!lesson || r.lesson === lesson.key) return;
+    r.lesson = lesson.key;
+    r.high = Math.max(highOf(r), lesson.high || 0);
+    const level = nearest(lesson.mph);
+    r.wind = { mph: lesson.mph, level, cross: 0 };
+    r.weather = SW.careerWeather.plan(lesson);
+    r.forecast = null;
   }
   // The wind, the warmth and the weather of a day that has them
   function blowAs({ wind: { mph, level, cross }, high, weather }) {
@@ -524,6 +524,7 @@
       save();
       if (!r.wind || r.over) return;
       r.weather = SW.dayWeather.draw(pick, Math.random, hasTug());
+      delete r.lesson;
       changed(r);
     },
     highPick,
@@ -571,6 +572,8 @@
         r = recs[k] || parsed(KINDS[k]);
       return r && r.over && r.next && r.next.day === SW.career.look().day ? { forecast: r.next.forecast } : null;
     },
+    // In career mode: the key of the weather day under way (modes/career-weather.js), or null
+    lesson: () => (kind() === 'career' ? record().lesson || null : null),
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,
     // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)

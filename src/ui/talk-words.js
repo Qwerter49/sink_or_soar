@@ -3,7 +3,7 @@
    Joe leads the aerobatics crew, Greg flies cross-country, Jordan runs the aerotows. A page is one short screen of words: keep it under about 200 letters.
      SW.talkWords.brief(n, glider)  Dusty before lesson n of modes/lessons.js, the first time: pages, or []
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
-     SW.talkWords.today()           Dusty at the set-up area: the first ridge soarable day, a glass-off
+     SW.talkWords.today()           Dusty at the set-up area: a weather day of a new career, the first ridge soarable day, a glass-off
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
@@ -421,8 +421,57 @@ SW.talkWords = (() => {
       ...says('roxy', ...breakdown(report), ...plan, ...bad, 'The report can be wrong, so check the windsock before you run.')
     ];
   }
+  /* ---------- Dusty, before a weather day of a new career (modes/career-weather.js) ---------- */
+  function weatherDay() {
+    const C = SW.career,
+      day = SW.careerWeather.today();
+    if (!day || C.look().wxDone[day.key] || !once(`wx:${day.key}:${C.look().day}`)) return [];
+    const l = C.limits() || day,
+      till = SW.day.text(l.to),
+      evening = SW.day.text(C.MIDDAY[1]),
+      spell = SW.fullDay.weather().spells[0],
+      side = spell && spell.aim < 0 ? 'left' : 'right',
+      loan = C.look().kit.chute ? [] : ['School’s lending you a reserve for today, so you’re covered if you get above the top.'];
+    const words = {
+      ridge: () => {
+        once('ridge'); // (not to be told again)
+        return [
+          'New one today, man: ridge soaring. The wind hits the mountain and has to go up. Fly along the face, out front, and it can hold you up.',
+          `The wind builds all day, so the good stuff for you is after ${evening}. Turn away from the mountain, never toward it.`,
+          'Meet someone head on? Whoever has the mountain on their left turns out. Look before every turn.',
+          'You keep the bar the whole flight today. When you’re sinking toward the top of the red hill, head for the field.',
+          ...loan
+        ];
+      },
+      cross: () => [
+        `Crosswind today, from your ${side}. It’ll try to lift your ${side} wing on the ramp.`,
+        `Hold that wing a touch low, run hard and straight, and once you’re off, point a little ${side} to hold your line.`,
+        'It’s across the field too. Get your wings level before the flare, even if you’re pointed a bit off your track.'
+      ],
+      thermals: () => [
+        `First real thermals, dude. Gentle ones. The sun gets them going about 11, and today you’re signed off till ${till} on whatever you fly.`,
+        'Feel a wing lift? Turn toward it and keep circling. Lose it, widen out and feel around. Stay where you can reach the field.',
+        ...loan
+      ],
+      glass: () => [
+        'Glass-off tonight. When the sun gets low the whole valley breathes out, and the air goes smooth and lifty along the ridge.',
+        'Rest or work till about 6, then go fly along the face. Be on the ground before dark.',
+        ...loan
+      ],
+      bumpy: () => [
+        `Bumpier day, man. The air’s got some shove in it, and you’re signed off till ${till} to go feel it.`,
+        'Keep a little extra speed and relaxed hands. Let the small stuff go and catch the big ones early.',
+        'Fly your final faster than usual. The field’s lumpy too: wings level, then flare.',
+        ...loan
+      ]
+    };
+    return dusty(...words[day.key]());
+  }
+
   // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
   function today() {
+    const lesson = weatherDay();
+    if (SW.careerWeather.today()) return lesson; // (that says it all)
     const C = SW.career,
       s = C.look(),
       l = C.limits(),
