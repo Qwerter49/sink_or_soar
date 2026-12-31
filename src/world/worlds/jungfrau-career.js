@@ -1,12 +1,32 @@
 /* What career mode needs of the Jungfrau map (worlds/jungfrau.js), added to each of its sites (docs/ALPS-TRIP.md): the place where you stand
-   between the flights of a day (setup), the places to find from the air (sights), and a few measures of the ground. All of it follows from
+   between the flights of a day (setup, with your van), the places to find from the air (sights), and a few measures of the ground. All of it follows from
    the site's own launch and landing field, so a launch that is moved takes it along.
-   To change it: where you and your glider stand in STAND, the places in SIGHTS.
+   To change it: where you and your glider stand in STAND, the van in VANS, the places in SIGHTS.
    Uses: world/worlds/jungfrau.js. Used by: ui/setup-area.js, ui/setup-walk.js, ui/glider-boxes.js (setup), modes/discovery.js (sights),
      modes/day-rivals.js (launchAlt), sim/day-wind.js (slopeAt). Loaded with the map: world/world-files.js. */
 (function () {
   'use strict';
   const { height, SITES } = SW.jungfrau;
+
+  // Your van (ui/van-home.js), on the flat spot nearest to each launch: m behind it and to its right
+  const VANS = {
+    niederhorn: { back: 18, right: -10 },
+    murren: { back: 16, right: -14 },
+    mannlichen: { back: 26, right: -6 },
+    schilthorn: { back: 18, right: 0 }
+  };
+  // It stands along the contour there, its door (local +z) toward your glider
+  function vanOf({ start }, spot, glider) {
+    const n = Math.hypot(start.dx, start.dz),
+      fx = start.dx / n,
+      fz = start.dz / n,
+      x = start.x - fx * spot.back - fz * spot.right,
+      z = start.z - fz * spot.back + fx * spot.right,
+      { gx, gz } = slope(x, z, 4);
+    let yaw = Math.atan2(-gx, -gz);
+    if (Math.sin(yaw) * (glider.x - x) + Math.cos(yaw) * (glider.z - z) < 0) yaw += Math.PI;
+    return { x, z, yaw, half: [3.6, 1.15], high: 3.3 };
+  }
 
   // m behind the launch and to its right, seen the way you take off: you, and your glider, and how far you can walk from where you stand
   const STAND = { you: { back: 13, right: 5 }, glider: { back: 7, right: -4 }, walk: 22 };
@@ -83,8 +103,10 @@
     gz: (height(x, z + d) - height(x, z - d)) / (2 * d)
   });
   for (const [key, site] of Object.entries(SITES)) {
+    const setup = setupOf(site);
+    if (SW.FEAT.alpsCareer) setup.van = vanOf(site, VANS[key], setup.glider);
     Object.assign(SW.worlds[key], {
-      setup: setupOf(site),
+      setup,
       sights: SIGHTS,
       launchAlt: Math.max(height(site.start.x, site.start.z), site.ramp ? SW.worlds[key].surface(site.start.x, site.start.z) : 0), // m above sea level, on the planks of a ramp
       slopeAt: slope

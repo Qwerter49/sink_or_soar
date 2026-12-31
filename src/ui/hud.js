@@ -98,6 +98,8 @@ function updatePip() {
     tp = tp.mark; // (on the ground, at its landmark)
     target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
   } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  else if (state === 'flying' && (tp = SW.alpsGuide && SW.alpsGuide.target()))
+    target = pipT.set(tp.x, S.pos.y, tp.z); // (ui/alps-guide.js)
   // a map with place names (worlds/jungfrau-labels.js): the way to the landing field, when nothing else is pointed at
   else if (state === 'flying' && (tp = SW.mapNames && SW.mapNames.lz())) target = pipT.set(tp.x, E.groundAt(tp.x, tp.z) + 2, tp.z);
   pip.hidden = !target;

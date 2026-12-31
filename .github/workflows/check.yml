@@ -40,6 +40,8 @@ jobs:
         run: node tests/van-home.cjs
       - name: The chalk talk at each flying site
         run: node tests/chalk.cjs
+      - name: Swiss Alps in career mode, your van and first flights
+        run: node tests/career-alps.cjs && node tests/alps-guide.cjs
       - name: Henson's Gap, what is built there and its career tasks
         run: node tests/hensons.cjs
       - name: Setting up your glider from its bag at the first set-up of a day

@@ -157,6 +157,7 @@
         SW.career.stop = () => '';
         SW.career.timeShut = () => false;
         SW.fullDay.setHour(14); // (no morning fog over what is to be seen)
+        setupStages.finish();
         setupArea.toRamp();
         when(
           () => state === 'ready',
@@ -620,10 +621,10 @@
       mins: 3,
       phone: true,
       chose: "Five flights at Henson's Gap first, a ticket for every trip, and no aerotow, boxes, office or big jobs over there.",
-      builds: 'Build 729, 747',
+      builds: 'Builds 729, 747, 770',
       title: 'Swiss Alps: the invitation, the ticket, the flight in',
-      do: 'You wake in the van. Open what has a red dot (the PHONE): read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
-      look: '$300 comes off, the peaks have their names, the flight ends over Interlaken at the ramp on the Niederhorn. Does it feel like a big deal?',
+      do: 'You wake in the van. Open the PHONE, buy the ticket, watch the flight in (or SKIP) and read Lena. Then go out, press TO THE RAMP once before you set up, set up your glider and fly Lena’s points down to Lehn.',
+      look: 'Your van by the set-up area, TO THE RAMP saying to set the glider up first, and in the air one point after another that follows Lena. Are the points where she said, and can you reach them?',
       run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps') && k !== 'talk_niederhorn')))
     },
     {
@@ -632,7 +633,7 @@
       order: 280,
       mins: 7,
       chose: 'You start at the Niederhorn. Two Alpine tasks open Mürren, five Männlichen, 14 places found the Schilthorn.',
-      builds: 'Builds 729, 747, 767',
+      builds: 'Builds 729, 747, 770',
       title: 'Swiss Alps: a career day on the Niederhorn',
       do: 'Look at TASKS, SITE and WORK. Go to the ramp, run off it, fly past some places and land at Lehn by the lake.',
       look: 'TASKS lists the courses that open later and what opens them. New places are found, an Alpine task is done, and the day goes on as at Lookout. No aerotow, office or boxes.',

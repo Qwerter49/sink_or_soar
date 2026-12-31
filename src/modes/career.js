@@ -755,7 +755,7 @@
       s.flew = s.day;
       s.flights++;
       if (current.site === 'hensons') s.hensonsFlights++;
-      if (Alps.isSite(current.site)) Alps.of(s).flights++;
+      if (Alps.isSite(current.site)) Alps.flew(s, current.site, f);
       if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
       s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;

@@ -12,7 +12,7 @@ Career mode's home, asked for by the owner on 2026-12-31: a starting menu for th
 - It is the only place for these choices, and you can go in at any time of day.
 - It stands parallel to the road beside the set-up area, with room for the gliders. Outside is the real launch, and you wake up at sunrise.
 - The weather report begins with a simple "When to fly"; the hours come after it.
-- Nobody else is in it. Only as you wake from the great flying day, before the career begins, Dusty stands there (Build 761, `lodge()` in `src/ui/van-home.js`).
+- Nobody else is in it. Only as you wake from the great flying day, before the career begins, Dusty stands there (Build 767, `lodge()` in `src/ui/van-home.js`).
 
 ## What is where
 
@@ -40,6 +40,6 @@ Claude's choices, for the owner to change: breakfast and coffee and what they gi
 
 ## A van at another site
 
-Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this. The view out of its windows is the world itself.
+Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this, and the four Swiss launches (Build 770, `VANS` in `jungfrau-career.js`). The view out of its windows is the world itself.
 
 Test: `npm run van-home`. Without the switch, tests see the old buttons (`open({ van: true })` in `tests/page.cjs` turns it on).

@@ -170,8 +170,11 @@ SW.careerUi = (() => {
   }
   function course() {
     if (!C.daily()) return;
-    const c = C.course();
-    if (c) SW.wingman.enter(c.course, true);
+    const c = C.course(),
+      f = C.current();
+    // (your first flight off a Swiss launch follows Lena's points, ui/alps-guide.js, unless you picked a course yourself)
+    const guided = f && SW.FEAT.alpsGuide && SW.careerAlps.guide(C.look(), f.site) && c && C.look().course !== c.key;
+    if (c && !guided) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
   }
   // Dusty moves the clock on to the hour of a weather day; the other pilots fly on meanwhile
@@ -961,6 +964,18 @@ SW.careerUi = (() => {
     // The map on the wall: where to fly, while the day still lets you choose
     map() {
       if (C.siteOpen()) return PAGES.site();
+      if (C.abroad())
+        return show({
+          tag: 'THE MAP',
+          title: 'Where to fly',
+          html: Object.entries(SW.careerAlps.SITES)
+            .map(([key, { name, about }]) =>
+              line(name, about, key === C.site() ? '<em>YOU ARE HERE</em>' : '', key === C.site() ? 'on' : '')
+            )
+            .join(''),
+          goal: 'You pick the launch in the morning, before your first flight. The way home is there too.',
+          buttons: [CLOSE]
+        });
       const { flights } = C.HENSONS,
         now = C.site() === 'hensons',
         s = C.look();

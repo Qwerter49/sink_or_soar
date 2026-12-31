@@ -35,3 +35,11 @@ prizes $1,500, $750 and $400, recognition 300, 180 and 120, for everybody else 4
 distance, 100 for goal, 300 for speed, 100 for a safe landing. The other pilots' results are worked out by their skill and the day, and
 `src/modes/cup-pilots.js` flies them round the course so on your first flight of the day: they wait in the air by launch and set out as the climb
 window ends. There is no aerotow, storage box, office or big job in the Alps; work by the hour is.
+
+## Your van and your first flights (DEV Build 770)
+
+- The van stands at all four launches (`VANS` in `src/world/worlds/jungfrau-career.js`), and the day begins in it (docs/VAN-HOME.md).
+- You set your glider up from its bag before you fly (`SW_FEATURES.setupFirst`, at every site with a set-up area).
+- The first flight off each launch follows Lena's chalk talk as task points (`GUIDE` in `src/modes/career-alps.js`, shown by `src/ui/alps-guide.js`,
+  `SW_FEATURES.alpsGuide`). They stay until you have landed in a landing field from that launch. No course is flown with them unless you picked one.
+  If a chalk talk's route changes, change `GUIDE` with it.

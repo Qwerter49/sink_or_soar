@@ -1,6 +1,6 @@
 /* Career mode's trip to the Swiss Alps (docs/ALPS-TRIP.md): when the invitation comes, what the ticket costs, which launches are open, the tasks
    there, and the Jungfrau Cup, a competition of three days. The rules only: career.js keeps the save and asks this file, src/ui/career-alps-ui.js
-   puts it on the screen, src/scenes/alps-arrival.js is the flight in.
+   puts it on the screen, src/scenes/alps-arrival.js is the flight in, src/ui/alps-guide.js shows the points of your first flight off each launch.
 
    All of it takes the career's save `s`. Its part of the save is s.alps, see fresh(). Alpine tasks are in s.done like all others, with keys
    that begin with 'alp.'; the places found are in s.sights, with keys that begin with 'ju_' (src/world/worlds/jungfrau-career.js).
@@ -9,10 +9,10 @@
    (closeDay) the other pilots' day is worked out from their skill and the day's luck, drawn from the Cup's own seed. After DAYS days it is over:
    cup.over holds the words on it, and the Cup is put away once its results have been read (read).
 
-   To change it: the numbers in RULE and CUP, the tasks in TASKS, the other pilots in PILOTS. A task's key is saved: do not change it.
+   To change it: the numbers in RULE and CUP, the first flights in GUIDE, the tasks in TASKS, the other pilots in PILOTS. A task's key is saved: do not change it.
    Uses: util/util.js, modes/career-tasks.js; once the game runs: sim/flight-state.js (S), sim/free-score.js (FF), modes/xc.js, sim/day.js,
      config/gliders.js, world/engine-world.js (E).
-   Used by: modes/career.js, modes/career-tasks.js (step, reset, sum), modes/full-day.js, sim/free-score.js, ui/career-ui.js,
+   Used by: modes/career.js, modes/career-tasks.js (step, reset, sum), modes/full-day.js, ui/alps-guide.js, sim/free-score.js, ui/career-ui.js,
      ui/career-alps-ui.js, ui/talk-words.js, testdrive/entries.js. Tests: tests/career-alps.cjs. */
 (function () {
   'use strict';
@@ -58,7 +58,8 @@
     cup: null, // the Cup under way: see enter()
     cupEnd: 0, // the career day the last one ended on
     cups: 0, // flown to the end
-    best: 0 // your best place, 0: none
+    best: 0, // your best place, 0: none
+    guided: {} // site -> 1: you have flown Lena's points there and landed in a field
   });
 
   /* ---------- What is open ---------- */
@@ -140,6 +141,76 @@
     const a = of(s);
     if (a.cup && !a.cup.over) return cupDay(s)[0];
     return a.arrived >= a.trips && open(s, a.site) ? a.site : MAIN; // (the flight in ends at the main one)
+  }
+
+  /* ---------- Your first flight off each launch ---------- */
+  /* The points of Lena's chalk talk (ui/chalk-talk.js), in its order, flown as task points on your first flight there (ui/alps-guide.js).
+     kind: 'climb' (circle within r until up m over launch), 'pass' (fly through within r), 'land' (the field, the last one). say: the line on
+     the screen while it is the next one. They stay until you have landed in a landing field from that launch. */
+  const GUIDE = {
+    niederhorn: [
+      {
+        name: 'THE CLIFF',
+        kind: 'climb',
+        x: -14809,
+        z: -13192,
+        r: 350,
+        up: 150,
+        say: 'Circle in front of the ramp until you are well over the top'
+      },
+      { name: 'THE CORNER', kind: 'pass', x: -14700, z: -11900, r: 400, say: 'Turn left, round the corner' },
+      {
+        name: 'BEATENBERG',
+        kind: 'pass',
+        x: -12762,
+        z: -11921,
+        r: 450,
+        say: 'Along the sunny side over Beatenberg. Downwind of a crest the air sinks'
+      },
+      { name: 'LEHN', kind: 'land', say: 'Land at Lehn, by the lake, into the west wind. Never come in low over the water' }
+    ],
+    murren: [
+      {
+        name: 'THE WALL',
+        kind: 'climb',
+        x: -5117,
+        z: 3798,
+        r: 350,
+        up: 150,
+        say: 'Circle over the sunny rock and climb in steps. Snow gives you nothing'
+      },
+      { name: 'STECHELBERG', kind: 'land', say: 'Keep your height off the crests. Land at Stechelberg, into the north wind' }
+    ],
+    mannlichen: [
+      {
+        name: 'THE SHOULDER',
+        kind: 'climb',
+        x: -1041,
+        z: -2499,
+        r: 350,
+        up: 100,
+        say: 'Circle over the shoulder of the meadow and climb before you go'
+      },
+      { name: 'THE WAY OUT', kind: 'pass', x: 2000, z: -2900, r: 500, say: 'Toward Grindelwald. Take the lift on the way' },
+      { name: 'GRUND', kind: 'land', say: 'Land at Grund, into the west wind' }
+    ],
+    schilthorn: [
+      { name: 'THE BIRG', kind: 'pass', x: -7906, z: 3113, r: 500, say: 'Down past the Birg. Climb on sunny rock, never over snow' },
+      { name: 'THE BIG WALL', kind: 'pass', x: -5400, z: 3600, r: 500, say: 'Over Mürren, then out over the big wall' },
+      { name: 'STECHELBERG', kind: 'land', say: 'There is time. Land at Stechelberg, into the north wind' }
+    ]
+  };
+  // The points still to be flown at `site`, or null. Never on a day of the Cup
+  const guide = (s, site) => {
+    const a = of(s);
+    if (!there(s) || !GUIDE[site] || (a.guided || {})[site] || (a.cup && !a.cup.over)) return null;
+    return GUIDE[site];
+  };
+  // A flight over there is behind you (modes/career.js). f: the flight as careerTasks.sum gives it
+  function flew(s, site, f) {
+    const a = of(s);
+    a.flights++;
+    if (f.landed && f.alps && f.alps.field) a.guided = { ...a.guided, [site]: 1 };
   }
 
   /* ---------- Tasks ---------- */
@@ -568,6 +639,9 @@
   }
 
   SW.careerAlps = {
+    GUIDE,
+    guide,
+    flew,
     RULE,
     SITES,
     CUP,

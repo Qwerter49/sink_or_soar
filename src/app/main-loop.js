@@ -190,6 +190,7 @@ function frame(t) {
   if (state === 'show') return void (due && (SW.alpsArrival.on() ? SW.alpsArrival : SW.greatDay).frame(t, since)); // a scene to watch (src/scenes/): nobody flies
   flyStep(dt, due ? since : 0);
   SW.flightTalk.step(dt); // (Dusty's cards in the air: src/ui/flight-talk.js)
+  SW.alpsGuide.step(); // (the points of your first flight off a Swiss launch: src/ui/alps-guide.js)
   if (due) drawPicture(t, since);
 }
 // How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x, 10x or 20x, each at the normal step.

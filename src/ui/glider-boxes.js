@@ -318,9 +318,12 @@ const gliderBoxes = (() => {
     if (isFlown(i)) return away('the one you fly');
     return mayFly(i) ? { words: 'FLY THIS ONE', name, go: () => fly(i) } : away('not flown in this competition');
   }
-  // (a set-up area without boxes still has pilots to talk to)
+  // (a set-up area without boxes still has pilots to talk to, and your glider to set up)
   const here = () =>
-    state === 'setup' && !SW.vanHome.inside() && !SW.careerUi.open() && (places().length > 0 || SW.setupPilots.spots().length > 0);
+    state === 'setup' &&
+    !SW.vanHome.inside() &&
+    !SW.careerUi.open() &&
+    (places().length > 0 || SW.setupPilots.spots().length > 0 || setupStages.active());
   function use(target) {
     if (!target || !here() || (target.what !== 'stage' && busy(target.i))) return;
     const { go } = offer(target);

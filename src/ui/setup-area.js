@@ -99,12 +99,25 @@ const setupArea = (() => {
       if (state === from) there();
     }, FADE_MS);
   }
+  // Nobody flies a glider that lies in its bag: the ramp button says so for a few seconds (SW_FEATURES.setupFirst; without it the glider is
+  // simply stood up as you leave)
+  const TELL_MS = 3000;
+  let toldUntil = 0;
+  function notSetUp() {
+    if (!SW.FEAT.setupFirst) return (setupStages.finish(), false);
+    const mine = gliderBoxes.present().find(g => g.yours);
+    if (!mine || !setupStages.bagged(mine.id)) return false;
+    toldUntil = performance.now() + TELL_MS;
+    beep(220, 0.15, 0.12);
+    draw();
+    return true;
+  }
   const toRamp = () => {
     if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
     if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
-    setupStages.finish(); // (nobody walks to the ramp with a glider in its bag)
+    if (notSetUp()) return;
     fadeTo(() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
@@ -116,7 +129,7 @@ const setupArea = (() => {
   };
   // Career mode: up behind the tug with tow i of SW.career.TOWS, paid as the cart is set up
   const tow = i => {
-    if (SW.careerUi.open() || SW.career.stop(i)) return;
+    if (SW.careerUi.open() || SW.career.stop(i) || notSetUp()) return;
     fadeTo(() => {
       resetPilot();
       state = 'ready';
@@ -127,6 +140,7 @@ const setupArea = (() => {
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours');
+    if (notSetUp()) return;
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
@@ -575,11 +589,13 @@ const setupArea = (() => {
     rampBtn.classList.toggle('shut', !!shut);
     write(
       rampBtn.firstElementChild,
-      shut
-        ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
-        : towDay
-          ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
-          : 'TO THE RAMP'
+      performance.now() < toldUntil
+        ? 'SET UP YOUR GLIDER FIRST'
+        : shut
+          ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
+          : towDay
+            ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
+            : 'TO THE RAMP'
     );
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);

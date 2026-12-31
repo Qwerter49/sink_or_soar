@@ -899,6 +899,40 @@ body.watching #hud > *:not(#gateBar):not(#speedBar):not(#watchBox):not(#flash) {
 body.watching #gateC {
   display: none;
 }
+/* The next task point on your first flight off a Swiss launch (ui/alps-guide.js): under the bars at the top, out of the view, and it takes no
+   clicks */
+#guideLine {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(440px, 62vw);
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(10, 18, 28, 0.55);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+#guideLine b {
+  display: block;
+  font:
+    700 15px 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #ffc53d;
+}
+#guideLine span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#guideLine[hidden] {
+  display: none;
+}
+
 /* Hidden dev screen: dev items show only with body.dev */
 body:not(.dev) .devOnly {
   display: none !important;

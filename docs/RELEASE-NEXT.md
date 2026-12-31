@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 770: the first flight off each Swiss launch follows Lena’s chalk talk (`GUIDE` in `src/modes/career-alps.js`, `src/ui/alps-guide.js`), the van stands at all four (`VANS` in `src/world/worlds/jungfrau-career.js`), and nobody goes to the ramp or behind the tug with a bagged glider, at every site (`setupFirst`). Try: the Swiss ticket step of the playtest run. Not tried: a whole guided flight by hand, a real phone or graphics card. `node tests/alps-guide.cjs`.
+
 Build 769: an H3 rating at the start of a career (`H3` and `rateH3` in `src/modes/career.js`, `askWing` in `src/scenes/great-day.js`; tests: `npm run great-day`, `node tests/career.cjs h3`). The owner asked for it. Claude's choices, waiting for the owner: the log of 25 flights and 3 hours, which gear counts as all of it, and the $145 of the skipped school, kept as with the other rating. To try: TEST CHANGES, "My rating is H3: pick your wing", on a phone held both ways up. Not tested on a real phone, controller or graphics card.
 
 Build 768: the credits line under More (`src/app/version.js`) names ESA WorldCover, and ©swisstopo where the Jungfrau map is on. swisstopo asks for the source to be named, and career mode and Golden Hour never showed it. Nothing to try. With it, tests that were out of date: `hensons`, and `tour` and `setup-stages` also run on a production tree now.

@@ -565,8 +565,8 @@
 
   /* What stands at the launches and on the landing fields of all the sites: a small windsock beside each run and a full one on each
      field, 60 m north of its middle. They show the wind as the glider feels it there. And the ramps, and what stands on the Niederhorn. */
-  function furnish(api) {
-    const { mat, windsock } = SW.siteParts.builder(api),
+  function furnish(api, world) {
+    const { mat, windsock, parkVan } = SW.siteParts.builder(api),
       pole = mat(0x9a9d9f),
       fields = new Set();
     for (const S of Object.values(SITES)) {
@@ -581,6 +581,8 @@
     }
     for (const D of ramps()) D.draw(api);
     summit(api, mat);
+    const van = world.setup && world.setup.van; // (yours, at the launch of this site: jungfrau-career.js)
+    if (van) parkVan(van, 0.05);
   }
   /* The top of the Niederhorn, at the places OpenStreetMap gives: the transmitter tower 45 m north-east of the ramp, the mountain
      restaurant, and the top station of the gondola from Beatenberg, which the hang gliders ride up. Their places are real; their
@@ -673,7 +675,7 @@
         therm.newFlight();
         north.newFlight();
       };
-      furnish(api);
+      furnish(api, W);
       SW.jungfrauLabels.make(api, { places: PLACES, height });
       SW.jungfrauVillages.make(api, {
         cover: COVER,

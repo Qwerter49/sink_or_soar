@@ -62,6 +62,7 @@
   <div id="pip" hidden><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
   <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
   <div id="flash"></div>
+  <div id="guideLine" aria-live="polite" hidden></div>
   <div id="lessonCue" aria-live="polite"></div>
   <div id="whack" aria-live="assertive"></div>
   <div id="stall" role="alert" hidden>STALL</div>
@@ -559,7 +560,7 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
    fall out of a thermal, aerotow from the field, Florida, the race course, one career on several devices, Henson's Gap and the Alps in career mode, setting up your glider,
    payment plans, Golden Hour, Scenic Route, the Jungfrau map, the Tour, the shared scoreboard and its flight record (with the name asked at the first start); main has the
    scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -722,6 +723,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/talk-words.js"></script>
 <script src="src/ui/approach-marks.js"></script>
 <script src="src/ui/flight-talk.js"></script>
+<script src="src/ui/alps-guide.js"></script>
 <script src="src/ui/rival-words.js"></script>
 <script src="src/ui/tour-ui.js"></script>
 <script src="src/ui/weather-report.js"></script>
