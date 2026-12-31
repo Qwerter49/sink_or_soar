@@ -246,7 +246,7 @@
       mins: 12,
       builds: 'Builds 729, 735',
       title: 'The Tour in the Alps: the Jungfrau Cup',
-      do: 'EVENTS: enter for $100, then fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
+      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. Fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
       chose: 'The Cup counts once a season, whenever you fly it, and for the most points of all: 350.',
       run: () =>
@@ -357,7 +357,7 @@
       max: true,
       builds: 'Build 745',
       title: 'Bluer sky and clearer air on Max',
-      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Look all round from 7,500 ft, then try the Alps and Florida too.',
+      do: 'Opens on Max. Look all round from 7,500 ft, then try the Alps and Florida too.',
       look: 'Is the sky blue enough? Is the distance clear enough, or too clear? Can you see where the map ends?',
       run: () => air('l7500')
     },
@@ -630,7 +630,7 @@
       chose: "Five flights at Henson's Gap first, a ticket for every trip, and no aerotow, boxes, office or big jobs over there.",
       builds: 'Build 729, 747',
       title: 'Swiss Alps: the invitation, the ticket, the flight in',
-      do: 'Read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
+      do: 'You wake in the van. Open what has a red dot (the PHONE): read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
       look: '$300 comes off, the peaks have their names, the flight ends over Interlaken at the ramp on the Niederhorn. Does it feel like a big deal?',
       run: () => career('alps', s => read(s, ...ALL_CARDS.filter(k => !k.startsWith('alps') && k !== 'talk_niederhorn')))
     },
