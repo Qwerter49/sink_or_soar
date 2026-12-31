@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 689: skipping the training hills with a rating (`skipSchool` in `src/modes/career.js`; Dusty's words are `ASK` in `src/scenes/great-day.js`; test: `node tests/great-day.cjs`). To try: start the career over, press SKIP or watch the scene, pick I HAVE A RATING, and check that Dusty's mountain briefing comes and the first flight is off the ramp. Also check the other button still leads to lesson 1. Claude's choices: a skipper gets day 2 and its $40 like a pilot who flew the lessons, all nine lessons are ticked on the hills' own page, and nobody is asked to prove the rating. Not tested on a real phone or controller.
+
 Build 685: the rental can't be totaled (`worst` in `src/modes/career.js`). To try: fly the rental into the ground or a tree as hard as you can. The result should say the control frame broke, and the shop should fix it for free.
 
 Build 684: LEVEL on the GRAPHICS SETTINGS page (`gfxLevels`, `makeMax` in `src/ui/graphics-settings.js`; `#quality` in `index.html`). To try on a computer: fly, pause, GRAPHICS, pick Max, then BACK: the flight goes on. The first Max on a new build stands still for up to a minute. Not tested on a real graphics card.

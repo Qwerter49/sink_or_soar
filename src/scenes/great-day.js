@@ -1,12 +1,13 @@
 /* The scene of a great flying day at Lookout, some 40 s of film: you come to the set-up area, and Dusty (scenes/dusty.js) sees you, jumps, and says hello on a card. You close it, stand
    there by two gliders that are ready to go, and look up at three pilots who hang in the ridge lift over the launch. A fourth on a Litespeed glides in beside them, banks into a dive down the ramp, loops and flies straight out
    into the evening; you follow him out over the valley, the game's name comes up in the sky over him, and there it stays, with a card: sleep till the training
-   hills. It shows a new pilot what a good day looks like. You only watch: nobody flies here, and nothing of it is scored or saved.
+   hills, or, for a pilot who already has a rating, start on the mountain. It shows a new pilot what a good day looks like. You only watch: nobody flies here, and nothing of it is scored or saved.
 
-     SW.greatDay.open({ skip, sleep })   shows it, once the map is there. sleep: what comes after the night, once the scene is put away; none: the next lesson
-                                  at the training hills. skip: true: the button in the corner is SKIP and leads there too; none: it is BACK, to the main menu
+     SW.greatDay.open({ skip, sleep, rated })   shows it, once the map is there. sleep: what comes after the night, once the scene is put away; none: the next
+                                  lesson at the training hills. rated: what comes after the night for a pilot with a rating; with it, Dusty's last card asks
+                                  and has a button for each. skip: true: the button in the corner is SKIP and goes on to that card; none: it is BACK, to the main menu
      SW.greatDay.close()          the button in the corner, as Esc and the controller's B
-     SW.greatDay.sleep()          the last card's button: a fade to black, and on
+     SW.greatDay.sleep()          the last card's first button: a fade to black, and on
      SW.greatDay.frame(t, dt)     one picture (app/main-loop.js), while state is 'show'
      SW.greatDay.restart()        from the start
    Where it shows: a new career opens with it (ui/career-ui.js fly). The DEV screen has it too, GREAT FLYING DAY.
@@ -47,6 +48,10 @@ SW.greatDay = (() => {
   /* Dusty: where he floats (x and z), the way he looks before he sees you (rad, as in scenes/dusty.js), when he does and when his card comes (s), and your view
      of him (degrees). turn: s for your eyes to go from him to OPENING */
   const MEET = { x: -21.2, z: 6.9, away: 2.7, sees: 1.4, card: 2.8, view: { aside: 4, up: -8, fov: 46, tallFov: 58 }, turn: 4 };
+  // The last card: with no question (from the DEV screen), and as a new career asks it
+  const SEE_YOU = 'What a day. Tomorrow it is your turn: first light, on the training hills.',
+    ASK =
+      'Welcome! Lessons are in the morning, down on the training hills. But do you already have a rating? If so, we can start on the mountain.';
   const HELLO = name =>
     `Hey, you made it${name ? `, ${name}` : ''}! I’m Dusty. I teach down on the training hills. Now look up. This is what a great day looks like.`;
   // The first view, of the three in the lift and the glider under them. yaw: degrees to the right of straight out, up: degrees over level, fov: degrees up and down
@@ -68,6 +73,7 @@ SW.greatDay = (() => {
   let stunt = null, // his flight, worked out once
     now = 0, // s
     next = null, // what comes after the night
+    rating = null, // ...and for a pilot with a rating; none: not asked
     skips = false, // the button in the corner is SKIP
     dusty = null,
     hello = 0, // s since you came
@@ -78,12 +84,15 @@ SW.greatDay = (() => {
     shadow = null; // the stunt pilot's, soft, on the ground
   const fliers = []; // the four who fly: { mesh, pose }
 
-  function open({ skip = false, sleep: after = null } = {}) {
+  function open({ skip = false, sleep: after = null, rated = null } = {}) {
     if (state === 'show' || state === 'loading') return;
     before = { world: worldKey, wind: wind.level };
     skips = skip;
     $('btnShowBack').textContent = skip ? 'SKIP' : 'BACK';
     next = after || (() => SW.lessons.start());
+    rating = rated;
+    $('showWho').hidden = $('btnShowRated').hidden = !rated;
+    $('showWords').textContent = rated ? ASK : SEE_YOU;
     if (worldKey !== 'lookout') switchWorld('lookout');
     ensureWorld(begin, () => {
       restore();
@@ -143,6 +152,7 @@ SW.greatDay = (() => {
     now = air = hello = 0;
     meeting = true;
     asleep = false;
+    $('btnShowBack').hidden = false;
     page.classList.remove('named', 'asleep');
     $('showTalk').hidden = $('showCard').hidden = true;
     camLook.id = null;
@@ -152,7 +162,7 @@ SW.greatDay = (() => {
   /* ---------- Leaving ---------- */
   function close() {
     if (state !== 'show' || asleep) return;
-    if (skips) return sleep();
+    if (skips) return skipOn();
     page.hidden = true;
     putAway();
     toMenu();
@@ -170,7 +180,14 @@ SW.greatDay = (() => {
     restore();
   }
   const NIGHT = 1.4; // s of fading to black (#showNight in ui/styles.css)
-  function sleep() {
+  // SKIP: straight to the last picture and its card, which the next picture puts up
+  function skipOn() {
+    if (stuntTime() >= WORDS.card) return;
+    begins();
+    now = air = WORDS.card - stunt.from;
+    hello = 99;
+  }
+  function sleep(then = next) {
     if (state !== 'show' || asleep) return;
     asleep = true;
     // What the next flight asks the browser for has to be asked in the click itself
@@ -181,7 +198,7 @@ SW.greatDay = (() => {
       if (state !== 'show') return;
       putAway();
       toMenu();
-      next();
+      then();
       morning();
     }, NIGHT * 1000);
   }
@@ -403,6 +420,7 @@ SW.greatDay = (() => {
       card = stuntTime() >= WORDS.card && !asleep;
     page.classList.toggle('named', name);
     page.classList.toggle('asleep', asleep);
+    $('btnShowBack').hidden = skips && stuntTime() >= WORDS.card; // (nothing left to skip)
     if ($('showCard').hidden === !card) return;
     $('showCard').hidden = !card;
     if (card) $('btnShowSleep').focus({ preventScroll: true });
@@ -428,7 +446,8 @@ SW.greatDay = (() => {
 
   $('btnShowBack').addEventListener('click', close);
   $('btnShowAgain').addEventListener('click', restart);
-  $('btnShowSleep').addEventListener('click', sleep);
+  $('btnShowSleep').addEventListener('click', () => sleep());
+  $('btnShowRated').addEventListener('click', () => sleep(rating));
   $('btnShowLook').addEventListener('click', begins);
   // The game's keys mean nothing here; Tab and Enter still move to the buttons and press them
   window.addEventListener(
@@ -446,15 +465,19 @@ SW.greatDay = (() => {
     sleep,
     restart,
     frame,
-    // The controller, once a picture (input/devices.js): B or Start is the button in the corner; A is the one on a card, and on the last card X shows it all again
+    // The controller, once a picture (input/devices.js): B or Start is the button in the corner; A is the one on a card. On the last card the D-pad moves
+    // between its buttons and X shows it all again
     pad(press) {
       if (state !== 'show') return false;
       if (press[1] || press[9]) close();
       else if (!$('showTalk').hidden) {
         if (press[0]) begins();
       } else if (!$('showCard').hidden) {
-        if (press[0]) sleep();
+        const buttons = [...$('showCard').querySelectorAll('.btn:not([hidden])')],
+          at = buttons.indexOf(document.activeElement);
+        if (press[0]) (buttons[at] || buttons[0]).click();
         else if (press[2]) restart();
+        else if (press[12] || press[13]) buttons[(at + (press[13] ? 1 : buttons.length - 1)) % buttons.length].focus();
       }
       return true;
     },

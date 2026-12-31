@@ -205,6 +205,29 @@ async function main() {
   P.run('toMenu(); $("btnCareer").click()');
   await P.wait(3);
   check('it plays once', P.run("state !== 'show'"), P.run('state'));
+
+  // A new career with a rating: SKIP, and straight to the mountain
+  P.run("toMenu(); SW.career.restart(); store.set('lessons', '0'); $('btnCareer').click()");
+  await P.wait(3);
+  P.run("$('btnShowBack').click()");
+  await P.wait(1);
+  check(
+    'SKIP goes on to the card that asks for a rating',
+    P.run("state === 'show' && !$('showCard').hidden && $('showTalk').hidden && !$('btnShowRated').hidden && $('btnShowBack').hidden"),
+    P.run("[state, $('showCard').hidden, $('btnShowRated').hidden]")
+  );
+  P.run("$('btnShowRated').click()");
+  await P.wait(4);
+  check(
+    'with a rating, Dusty is at the mountain the next morning',
+    P.run("SW.careerUi.open() && SW.career.card() === 'mountain' && worldKey === 'lookout'"),
+    P.run('[SW.career.card(), worldKey, state]')
+  );
+  check(
+    'and the save is as after the last lesson: day 2, paid, all lessons passed',
+    P.run('SW.career.progress().step === 1 && SW.career.progress().day === 2 && SW.career.progress().money === 40 && SW.lessons.done()'),
+    P.run('SW.career.progress()')
+  );
   console.log(failed ? `${failed} FAILED` : 'All good');
   process.exit(failed ? 1 : 0);
 }

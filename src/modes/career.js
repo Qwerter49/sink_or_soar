@@ -462,6 +462,18 @@
       button: done ? 'TO LOOKOUT' : 'NEXT LESSON'
     };
   }
+  /* A pilot who has a rating skips the training hills (src/scenes/great-day.js asks): the save is as if every lesson there had just been passed */
+  function skipSchool() {
+    change(s => {
+      const step = STEPS[s.step];
+      if (step.site !== 'hills') return;
+      s.lesson = step.lessons.length;
+      advance(s);
+      dayPasses(s);
+      for (const key of ['welcome', 'h1', 'h2']) s.seen[key] = 1; // (cards about the hills)
+      store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
+    });
+  }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
   const OUT_M = 1.3;
   function landedOut() {
@@ -1428,6 +1440,7 @@
       }),
     dev,
     card,
+    skipSchool,
     readCard: key => change(s => (s.seen[key] = 1)),
     progress: read,
     look, // the same, not to be changed

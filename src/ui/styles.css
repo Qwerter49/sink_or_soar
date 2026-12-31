@@ -1777,6 +1777,7 @@ body.noVario #vario {
   background: none;
   box-shadow: none;
 }
+#showCard b,
 #showTalk b {
   display: block;
   margin-bottom: 4px;
@@ -1800,6 +1801,18 @@ body.noVario #vario {
   }
   #showCard p {
     grid-row: 1 / 3;
+  }
+}
+/* The last card with its question about a rating: where there is room across, the two answers side by side, so that the card stays low */
+@media (min-width: 640px) {
+  #showCard:has(#btnShowRated:not([hidden])) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+    width: min(680px, calc(100vw - 32px));
+    text-align: center;
+  }
+  #showCard:has(#btnShowRated:not([hidden])) :is(p, #btnShowAgain) {
+    grid-column: 1 / -1;
   }
 }
 #showNight {
