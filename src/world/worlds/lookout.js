@@ -1,7 +1,7 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js,
+     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js, world/worlds/lookout-course.js, modes/race.js,
      world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
@@ -611,7 +611,13 @@
     return -1e9;
   }
 
+  // The race course down toward Cloudland: a lane through the woods with ground of its own (lookout-course.js); null without its switch
+  const COURSE = SW.lookoutCourse({ rimZ, browTop: x => browTop(x), ground: ownHeight, roadDist });
   function height(x, z) {
+    const h = ownHeight(x, z);
+    return COURSE ? COURSE.carve(x, z, h) : h;
+  }
+  function ownHeight(x, z) {
     const q = demGame(x, z),
       w = q.w,
       hq = q.h;
@@ -856,6 +862,7 @@
     } // the LZ area (photo): pastures, hay, lawns; woods elsewhere
     const rg = redG(uu, vv);
     if (rg > 0.3) out.lerp(C.red, smooth(0.3, 0.7, rg) * 0.9); // red clay, construction-site top (drawn over the LZ area's woods)
+    if (COURSE) out.lerp(C.pasture, 0.75 * COURSE.lawn(x, z));
     const m = lzM(x, z);
     if (m < 1.15) out.lerp(Math.floor(lzUV(x, z)[0] / 22) & 1 ? C.lz : C.lzD, smooth(1.15, 0.95, m));
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
@@ -933,13 +940,14 @@
     const d = clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear);
     if (lzM(x, z) < 1.6) return Math.max(d, 0.7 * re);
     const hedge = PARTS.hedgerow(x, z);
-    const cc = canopyCover(x, z),
+    const cc = woodsCover(x, z), // (as if there were no race course: its lane is a `clearing`, and must not move the trees elsewhere)
       solid = 1 - smooth(0.5, 0.85, cc); // inside the canopy there are no single trees, only along its edges
     // scattered trees, clumps and hedgerows out in the fields
     return Math.max(d * solid, 0.7 * re, clear * Math.max(0.075 * smooth(-0.2, 0.3, fbm(x * 0.012 + 20, z * 0.012, 2)), hedge) * solid);
   }
   // Forest canopy (see canopy.js): where the woods are solid they are one sheet of treetops instead of thousands of trees.
-  function canopyCover(x, z) {
+  const canopyCover = (x, z) => (COURSE ? COURSE.roof(x, z) * woodsCover(x, z) : woodsCover(x, z));
+  function woodsCover(x, z) {
     const [uu, vv] = lzUV(x, z),
       w = LZL.zoneK(uu, vv);
     if (LZL.roadGap(uu, vv) || redG(uu, vv) > 0.25 || (x < -2000 && roadDist(x, z)[0] < 20)) return 0;
@@ -978,7 +986,7 @@
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
   const TGT = lzXZ(10, -5);
-  /* The race: 12 gates, 7.3 km, along the most interesting route close to things:
+  /* The older race (gates() gives the course down toward Cloudland instead where that is on: lookout-course.js): 12 gates, 7.3 km, along the most interesting route close to things:
      off the ramp and down past the Burkhalter Gap Rd cabins and treehouses, back up under the launch deck, along the brow houses, into the
      Burkhalter Gap notch, then north-east along the face in the ridge lift past the houses on the 2 km bend, across the cove and over the
      lip onto Covenant College's lawn: the finish line is in front of Carter Hall (fly it under 25 m). Each ring: [x, metres out in front of
@@ -999,6 +1007,7 @@
   ];
   const browTop = x => Math.max(height(x, rimZ(x) + 60), height(x, rimZ(x) + 40), height(x, rimZ(x) + 20), height(x, rimZ(x)));
   function gates() {
+    if (COURSE) return COURSE.gates();
     const out = RACE.map(([x, d, h, agl, r]) => {
       const z = rimZ(x) - d;
       return { type: 'ring', x, z, y: (agl ? height(x, z) : browTop(x)) + h, r: r || 22 };
@@ -1049,6 +1058,7 @@
     mk(W, 0.07, 0.07, mat(0x2a2c2e), 0, ny - 0.45, nz - H + 0.02); // the outer edge rope
   }
   function build(api) {
+    if (COURSE) COURSE.build(api);
     // landing spot (dev: skip to final): final up the field from its south end (runway 02 direction), 300 m out
     SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 };
     const { THREE, lin, add, addBox, gridH, rand } = api,
@@ -2610,7 +2620,9 @@
     },
     setup: SITE.setup, // the set-up area of a Full day (src/ui/setup-area.js)
     bareGround: SITE.bare,
-    clearing: SITE.clearing,
+    clearing: COURSE ? (x, z) => SITE.clearing(x, z) || COURSE.clearing(x, z) : SITE.clearing,
+    edgeTrees: COURSE ? COURSE.edgeTrees : null,
+    course: COURSE,
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
        Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */
     box: [
@@ -2634,11 +2646,14 @@
         return { ...p, y: height(p.x, p.z) };
       })
     },
-    timeBase: 600, // (the race: 30 points a second under 10 minutes)
-    // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
+    timeBase: COURSE ? SW.race.PAR : 600, // s: every second under it is worth timePoints
+    timePoints: COURSE ? SW.race.POINTS : 30,
+    race: COURSE ? SW.race.CARD : undefined, // its row in the menu (src/modes/race.js)
+    // (the older race to Covenant College, RACE above, is off: SOS-47. Rename raceOff to race, without the course, to bring its menu row back.)
     raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },
     // 3 mph from the N at the valley floor -> 25 mph from the NW at 4,000 ft (launch faces NW, so N is 45 deg to the right of the heading)
     wind: { alt0: 207, alt1: 1219, mph0: 3, mph1: 25, from0: 45, from1: 0, compass: 300 },
+    rimZ,
     noGrass: (x, z) =>
       lzM(x, z) < 1.08 ||
       (Math.abs(x) < BARE_W + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) ||

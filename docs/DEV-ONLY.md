@@ -10,6 +10,7 @@ When a release is made from `dev` (README, Branches), each item below is left ou
 | The test menu: TEST CHANGES shows the new changes one at a time, on a copy of your saves (temporary) | `src/testdrive/`; two script tags near the top of `index.html` | A tool for confirming the changes on DEV | Never: it is removed once everything is confirmed (below) |
 | Page title "Sink or Soar DEV" | `index.html` `<title>` | Tells the two pages apart | Never: production keeps "Sink or Soar" |
 | Aerotow from the field (docs/AEROTOW.md: the cart, the Dragonfly, the tow to 2,500 ft), and with it the north and south wind days of Daily flying and of career mode from flight 10, at $10 a tow (`hasTug` in `src/modes/full-day.js`) | `index.html`: `SW_FEATURES.aerotow = true` on `dev`, not set on `main` (`SW.aerotow.feat()`, `src/sim/aerotow.js`; the LAUNCH choice in `src/ui/menus.js`) | A first version, not flown by the owner | The owner has flown it, and the plan in docs/AEROTOW.md is done |
+| The race down Lookout Mountain, the Cloudland run, and the lane through the woods it flies in (`src/world/worlds/lookout-course.js`, `src/modes/race.js`) | `index.html`: `SW_FEATURES.raceCourse = true` on `dev`, not set on `main` (`SW.race.on`). Off, the map is as before, to the tree | New, not flown by the owner | The owner has flown it and says players get it |
 
 Career mode, the Full day at Lookout, the training hills and the balancing before the launch run went out with 567r, at the owner's word. They have no switches any more (Build 649); a release from an older `dev` than that needs them in `SW_FEATURES`.
 
@@ -28,7 +29,7 @@ Nothing else in the game knows about it. Marks left in a browser (`testdrive.res
 On both branches:
 
 - Dev panels (DEV screen, lift viewer, dev starts) show only with dev mode on. On the DEV page (a plain build number) it is always on; on production five taps on the title switch it. Show thermals and Show ridge lift are DEV screen switches only (since DEV 476; before, every player had them in SETTINGS and the pause menu), and the lift is drawn only with dev mode on. The LOW CLOUD row (how much low cloud: docs/CLOUDS.md) is a DEV screen switch as well; players get what the day brings. So are the panels of buttons that move the helmet cam (DEV > CAMERA) and the instrument on the bar (DEV > VARIO: docs/VARIO.md). Watch other pilots (the WATCH button and V) is a DEV screen switch too, off by default (since DEV 482; before, every player had it in cross-country flights).
-- Lookout race mode is off (`raceOff` in `src/world/worlds/lookout.js`, backlog SOS-47).
+- The older Lookout race, to Covenant College, is off (`raceOff` in `src/world/worlds/lookout.js`, backlog SOS-47).
 - The control rework (Epic 4) is paused; nothing of it is on either branch beyond what production already has.
 
 Tools that live in the repo but are not part of the game: `tests/` (smoke, controls, and `tests/playtest`, which flies the game in Node and saves pictures). They ship with the repo on both branches and change nothing for players.

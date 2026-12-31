@@ -138,7 +138,8 @@ function slowPart(dt) {
 }
 function setPace(dt) {
   if (IN_AIR.includes(state)) {
-    if (gameSpeed === 'custom') {
+    if (gameSpeed === 'custom' && SW.race.here()) gamePace = airPace = Math.min(SW.race.PACE, airPace + (dt * (SW.race.PACE - 1)) / EASE_S);
+    else if (gameSpeed === 'custom') {
       const { fly, slow, down, up } = CUSTOM,
         to = slowPart(dt) ? slow : fly;
       gamePace = airPace =
@@ -254,6 +255,7 @@ function flyStep(dt, seen) {
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {
+        SW.race.step(); // (the ghost of this run: src/modes/race.js)
         updateScore(h);
         SW.monkey.step(h); // (src/sim/monkey-bar.js)
         checkGates();
@@ -321,6 +323,7 @@ function drawPicture(t, dt) {
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
   }
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
+  SW.race.frame(); // the ghost of your best run (src/modes/race.js)
   updateStreaks();
   SW.dayLight.frame(); // a Full day: the sun moves on, and the colours of the day with it (src/render/day-light.js)
   updateSun(); // the sun's shadow box and the sky dome follow the pilot

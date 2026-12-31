@@ -15,6 +15,7 @@
     "ground-effect": "node tests/ground-effect.cjs",
     "free-highlights": "node tests/free-highlights.cjs",
     "stalls": "node tests/stalls.cjs",
+    "race-course": "node tests/race-course.cjs",
     "breakup": "node tests/breakup.cjs",
     "turns": "node tests/turns.cjs",
     "loops": "node tests/loops.cjs",

@@ -254,7 +254,7 @@ function drawModes() {
       pickMode
     );
   }
-  $('windPick').hidden = isComp() || SW.fullDay.picked(); // a competition day brings its own wind, and so does a day of daily flying
+  $('windPick').hidden = isComp() || SW.fullDay.picked() || (SW.race.on && racing()); // a competition day brings its own wind, and so does a day of daily flying
 }
 /* The restart button of the Daily comp and the Wingman Weekend (the last page). The cross-country competitions have END. restart: what clears it. */
 function restartButton(id, arm, restart) {
@@ -386,7 +386,7 @@ function drawDays() {
   const comp = SW.fullDay.comp(),
     d = SW.fullDay.info(),
     under = d.started && !d.over;
-  $('windPick').hidden = isComp() || SW.fullDay.picked();
+  $('windPick').hidden = isComp() || SW.fullDay.picked() || (SW.race.on && racing());
   $('gearTitle').textContent = SW.fullDay.picked() ? 'Your glider' : 'Glider and wind'; // (the day brings its wind)
   $('fogPick').hidden = !SW.fullDay.picked() || comp;
   radioGroup(
@@ -523,6 +523,7 @@ const bestKey = () =>
   `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && SW.aerotow.picked()), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
 function bestSuffix(m, tow, day) {
   if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
+  if (m === 'race' && SW.race.on) return '.course1'; // (the course down toward Cloudland)
   return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
 }
 const getBest = () => {
@@ -546,7 +547,7 @@ function refreshMenu() {
   drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
   $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
-  $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
+  $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
   drawWorlds();
   menuSync();
@@ -922,7 +923,7 @@ function showResult(kind, lost) {
       ? SW.wingman.parts()
       : parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
   } else {
-    const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * 30)) : 0;
+    const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * (E.world.timePoints || 30))) : 0;
     final = Math.round(score.banked + timeBonus);
     if (kind === 'finish') {
       tag = 'FINISH';
@@ -938,6 +939,7 @@ function showResult(kind, lost) {
       sub = lost > 0 ? `${why} Unbanked combo of ${fmtN(lost)} lost.` : why;
     }
   }
+  if (racing()) sub = `${sub} ${SW.race.result(kind, final).words}`.trim(); // (the medal: src/modes/race.js)
   if (freestyle()) {
     sub = `${sub}\n${fsSummary()}`;
   } // (the swoops and tricks: src/modes/freestyle.js)
@@ -1077,7 +1079,7 @@ function menuSync() {
       j = st.indexOf(k);
     if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
   });
-  $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
+  $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
   const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)

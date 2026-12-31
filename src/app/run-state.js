@@ -17,6 +17,7 @@ let landed = false,
   crashCause = '',
   atSetup = false; // standing at the set-up area of a Full day (src/ui/setup-area.js), also while a menu lies over it
 const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
+if (SW.race.on) SW.worlds.lookout.race = SW.race.CARD; // (on the menu's card of the site too, before its map is loaded)
 const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',
@@ -156,14 +157,16 @@ function resetRun() {
           ? SW.comp.wind()
           : SW.fullDay.picked()
             ? SW.fullDay.windLevel()
-            : SW.career.school()
-              ? 0
-              : placeholder
-                ? placeholder.wind
-                : pickedWind();
+            : SW.race.on && racing()
+              ? SW.race.WIND
+              : SW.career.school()
+                ? 0
+                : placeholder
+                  ? placeholder.wind
+                  : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
-    if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;
+    if (SW.lessons.on() || (SW.race.on && racing())) wind.dayCross = wind.dayOff = 0;
   }
   if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
@@ -190,6 +193,7 @@ function resetRun() {
   document.body.classList.remove('watching');
   startBeep = 0;
   landed = false;
+  SW.race.begin();
   gates().forEach(g => {
     g.state = 'todo';
     g.prevS = -1;

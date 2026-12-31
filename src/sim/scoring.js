@@ -68,12 +68,13 @@ function checkGates() {
       g.state = 'hit';
       hits++;
       score.banked += 200;
-      showFlash(`GATE ${nextGate + 1}  +200`, false);
+      showFlash(`GATE ${nextGate + 1}  +200${SW.race.gate(nextGate)}`, false);
       beep(880, 0.08, 0.13);
     } else {
       g.state = 'miss';
       penalty += 5;
       showFlash(`${why}  +5 s`, 'bad');
+      SW.race.gate(nextGate);
       beep(220, 0.25, 0.15);
       vibrate(80);
     }
@@ -119,7 +120,11 @@ function crash() {
   const lost = score.combo;
   score.combo = 0;
   trickReps = {};
-  resultAfter('crash', broke >= 3 ? (SW.breakup.on() ? 4200 : 3600) : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
+  resultAfter(
+    'crash',
+    SW.race.here() ? 1100 : broke >= 3 ? (SW.breakup.on() ? 4200 : 3600) : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900,
+    lost
+  ); // (time to see the WHACK! or the wreck)
 }
 // A gentle touchdown on flattish ground is a landing, not a crash.
 function canLand() {

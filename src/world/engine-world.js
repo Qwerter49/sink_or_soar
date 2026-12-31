@@ -914,7 +914,8 @@
       return new THREE.Color(v * lerp(tint[0], 1, vis), v * lerp(tint[1], 1, vis) * (0.95 + rand() * 0.1), v * lerp(tint[2], 1, vis));
     };
     // world.clearing: a spot without trees. They are drawn and then left out, so that a new clearing does not move the woods everywhere else.
-    const cleared = (x, z) => !!world.clearing && world.clearing(x, z);
+    const cleared = (x, z) => !!world.clearing && world.clearing(x, z),
+      lastKindIsHouse = () => E.lastKind === 'chalet';
     let left = 0;
     if (world.rowTrees)
       for (const q of world.rowTrees(rand)) {
@@ -922,6 +923,7 @@
         const y = gridH(q.x, q.z),
           t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z), wood: q.wood };
         if (!cleared(q.x, q.z)) addTree(t);
+        else if (world.course && world.course.clearing(q.x, q.z)) left++; // (else the scatter below would plant that many more, all over the map)
       }
     for (let k = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
@@ -930,7 +932,7 @@
       if (rand() > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
       if (nearCourse(x, z, 0)) continue;
       probe.set(x, y + 5, z);
-      if (boxClear(probe) < 8 && !cleared(x, z)) continue;
+      if (boxClear(probe) < 8 && (!cleared(x, z) || lastKindIsHouse())) continue; // (a house stood there before the clearing, and no tree beside it)
       probe.y = y + 12;
       if (cableClear(probe) < 12) continue;
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
@@ -939,6 +941,18 @@
       const t = { x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) };
       if (cleared(x, z)) left++;
       else addTree(t);
+    }
+    // world.edgeTrees(rand): more trees, { x, z, size }, planted last and from their own numbers, so that they too leave the rest as it is
+    if (world.edgeTrees) {
+      const wood = rand;
+      rand = U.makeRand(world.seed * 11 + 5);
+      for (const { x, z, size } of world.edgeTrees(rand)) {
+        const y = gridH(x, z);
+        probe.set(x, y + 5, z);
+        if (boxClear(probe) > 8)
+          addTree({ x, y: y - 0.5, z, s: size, s2: size * (0.9 + rand() * 0.3), rot: rand() * 6.28, col: treeCol(x, y, z) });
+      }
+      rand = wood;
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],

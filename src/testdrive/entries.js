@@ -67,6 +67,13 @@
       },
       () => SW.careerUi.page('shop')
     );
+  // A flight of the menu's kind `m`, from the ramp
+  const flight = m =>
+    world(() => {
+      SW.fullDay.pick('mid');
+      pickMode(m);
+      beginCountdown();
+    });
   // A wing of the career save, new, with all three aero parts
   const wing = more => ({ h: 0, broken: 0, ...more });
   const day = (hour, then) => {
@@ -92,6 +99,15 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'race-course',
+      builds: 'Build 696',
+      title: 'Cloudland run: the race down the mountain',
+      do: 'Launch, turn left along the cliff and follow the gates down. The yellow one is next. R (or RESTART in the pause menu) starts again.',
+      look: 'Can you follow the course? Are the gates too tight or too easy? Does it feel fast? Fly it twice: your best run comes along as a ghost.',
+      saved: { world: 'lookout', glider: 'sport' },
+      run: () => flight('race')
+    },
     {
       id: 'level-in-pause',
       builds: 'Build 684',

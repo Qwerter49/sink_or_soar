@@ -15,7 +15,8 @@ function makeCards(H) {
   const cards = {};
   for (const key of ['lookout', 'hensons', 'hills']) {
     const w = H.run(`SW.worlds.${key}`),
-      { name, sub, tag, blurb, only, gliders, cloudBase, race } = w;
+      { name, sub, tag, blurb, only, gliders, cloudBase } = w,
+      race = H.run('SW.race.on && SW.race.CARD') === w.race ? undefined : w.race; // (Lookout's own race: run-state.js puts it on the card, where it is on)
     H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
     const card = (cards[key] = {
       key,

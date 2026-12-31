@@ -261,7 +261,7 @@
   });
   window.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || hud.hidden || state === 'paused' || typing(e)) return;
-    if (e.code === 'KeyR' && on && !recBtn.hidden && flightOn()) toggle();
+    if (e.code === 'KeyR' && !SW.race.here() && on && !recBtn.hidden && flightOn()) toggle();
     else if (e.code === 'KeyK') snap();
   });
   SW.clips = { before, frame, recording: () => !!job, forget: () => counted(-1) };
