@@ -553,6 +553,21 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu :is([data-world='niederhorn'], [data-world='murren'], [data-world='schilthorn'], [data-world='mannlichen']) {
   --site: url(pictures/rack-alps.svg);
 }
+#menu [data-world='rio'] {
+  --site: url(pictures/rack-rio.svg);
+}
+#menu [data-world='moab'] {
+  --site: url(pictures/rack-moab.svg);
+}
+#menu [data-world='wilson'] {
+  --site: url(pictures/rack-wilson.svg);
+}
+#menu [data-world='rodella'] {
+  --site: url(pictures/rack-rodella.svg);
+}
+#menu [data-world='cortina'] {
+  --site: url(pictures/rack-cortina.svg);
+}
 #menu [data-world='paradise'] {
   --site: url(pictures/rack-florida.svg);
 }

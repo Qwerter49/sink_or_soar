@@ -4,6 +4,7 @@
    Run: npm run phone-menu. Each part below opens its own page in its own process. Without three (npm install) only the menu part runs.
    What it can't show: how it looks, real loading times, and memory (try those on a phone). */
 'use strict';
+const fs = require('fs');
 const { spawnSync } = require('child_process');
 const { open } = require('./page.cjs');
 
@@ -66,6 +67,10 @@ const PARTS = {
     );
     check('nothing runs behind it', await nothingRuns(P));
     check('FLY AGAIN names the last flight', /Lookout · Free flight/.test(P.text('#btnFlyLast')), P.text('#btnFlyLast'));
+
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/card-rack.css'), 'utf8'),
+      blank = JSON.parse(P.run('JSON.stringify(Object.keys(SW.worlds))')).filter(k => !css.includes(`[data-world='${k}']`));
+    check('every site has a picture in Custom Flight', !blank.length, blank.join(' '));
 
     await P.click('CUSTOM FLIGHT');
     check('site page: both sites', P.shows('Lookout') && P.shows('Henson'));

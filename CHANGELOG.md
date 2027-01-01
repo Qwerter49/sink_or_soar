@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build @@@: in Custom Flight every place has its picture again: Rio, Antichrist, Wilson Arch, Col Rodella and Duca d’Aosta had none. On a phone held upright the TURN BACK button under a list no longer sticks out off the left of the screen.
 - Build 824: on a steep cliff close by you no longer see a second, see-through edge in front of the real one (the Alps and, on DEV, Rio, Moab and the Dolomites). DEV only: under Wilson Arch the ground is now one low ramp, where a wall of rock filled the lower half of the opening. The flight in to Moab comes round the cliff and ends outside it, looking at the launch.
 - Build 823 (DEV only): the playtest list no longer asks for Golden Hour, the Tour's Final and Rio's skies.
 - Build 823: a new career's first thermal day has a sure thermal over each of the two little hills between launch and the field, one to the right and one to the left, with a cloud on top. Dusty tells you to head for them. On the bumpier day, if you still fly the school's Falcon or the old one you were given, he says it is time for a better glider. A day of the Jungfrau Cup now starts at noon with your glider set up, and the last launch is 4 PM.
