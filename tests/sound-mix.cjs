@@ -133,6 +133,15 @@ const finish = async key => {
   console.log('ok   four loops, crossfades, resume, mixer volume, stale requests and hidden tabs');
   // The second set (SW_FEATURES.music2): its own files and loop points, a piece for competitions and one after the landing
   env.document.hidden = false;
+  // (a release leaves their files out while the switch is off, docs/DEV-ONLY.md: then only that a saved choice of them still plays the first set)
+  if (!fs.existsSync(path.join(__dirname, '../src/audio/music/second'))) {
+    env.window.SW_FEATURES.music2 = false;
+    mix.set = 1;
+    change('menu');
+    await finish('menu');
+    console.log('ok   the two other sets are not here, and a choice of them plays the first set');
+    return;
+  }
   mix.set = 1;
   change('menu');
   await finish('second/menu');
