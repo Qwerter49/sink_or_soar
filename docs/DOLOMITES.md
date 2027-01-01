@@ -90,7 +90,7 @@ side still gives 1.7 m/s from the sun.
 
 The game's wind differs only with height (`src/sim/wind.js`), and here two valleys have different winds at the same height. Proposal for step 4:
 
-- A world may give `localWind(P, out)`, asked in `windHere()`, which the glider, the windsocks and the sound already use. `jungfrau-air.js` takes an optional `opts.wind(P)` instead of
+- (Built for Valle de Bravo in Build 843: docs/VALLE.md, "The air".) A world may give `localWind(P, out)`, asked in `windHere()`, which the glider, the windsocks and the sound already use. `jungfrau-air.js` takes an optional `opts.wind(P)` instead of
   `SW.wind.at(P.y)`. Worlds without one stay as they are: `tests/controls.cjs` and the golden flights must not change.
 - Each valley has an axis, a direction and a strength, blended by distance from the axis. Full strength up to 400 m over the valley floor, fading to the high wind at about 2,800 m. The high wind: light,
   north-west, 10 km/h (**our choice**).

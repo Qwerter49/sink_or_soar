@@ -28,6 +28,9 @@
      opts.house          [[x, z], ...]: where the house thermals start their way up the slope
      opts.front          [[x, z], ...]: house thermals that stay where they are put: the ones in front of a launch. They have just
                          begun to work when a flight starts
+     opts.spots          [{ x, z, S, top, fresh }, ...]: thermals whose place, strength (m/s) and top (m above the sea) are known. They stay where they are put and work
+                         like house thermals; fresh: this one has just begun to work when a flight starts
+     opts.now()          { strong, wide, tall }: the kind of day at the start of a flight (an evening has weak, wide, low ones), each as a share of the above
      opts.strong         how strong its thermals are, as a share of what roll() and HIGH give (1 unless given)
      opts.count          how many thermals at the most (N unless given)
      opts.seed           where its random numbers start (46 unless given): a second field of a map takes another
@@ -98,6 +101,8 @@
       const pts = [],
         near = (x, z) => pts.some(p => Math.hypot(p.x - x, p.z - z) < APART),
         fits = (x, z) => height(x, z) < base - UNDER_BASE && !opts.water(x, z) && !near(x, z);
+      // 0) The ones that are known
+      for (const s of opts.spots || []) if (fits(s.x, s.z)) pts.push({ ...s, house: true, front: s.fresh, known: true });
       // 1) The house thermals: strong, and working for most of their cycle. First the ones in front of the launches, which stay where
       //    they are put (a pilot has to reach them from the launch, so they may not climb to a crest over it), then the others.
       for (const [x, z] of opts.front || []) if (fits(x, z)) pts.push({ x, z, S: 3.2 + 0.3 * rnd(), house: true, front: true });
@@ -114,6 +119,7 @@
         const [x, z] = crest(x0, z0);
         if (fits(x, z)) pts.push({ x, z, S: (2.2 + 1.3 * rnd()) * clamp(0.8 + 0.3 * warm, 0.8, 1.15) });
       }
+      const now = { strong: 1, wide: 1, tall: 1, ...(opts.now && opts.now()) };
       F.forEach((f, i) => {
         const p = pts[i];
         if (!p) {
@@ -124,13 +130,13 @@
         f.x = p.x;
         f.z = p.z;
         f.on0 = p.house ? 0.85 : 0.7;
-        f.R = 130 + 60 * rnd();
+        f.R = (130 + 60 * rnd()) * now.wide;
         f.T = CYCLE[0] + (CYCLE[1] - CYCLE[0]) * rnd();
         // (one in front of a launch has just begun to work when the flight starts: a pilot who runs off into dead air has no way up)
         f.ph = p.front ? ((((0.12 + 0.2 * rnd()) * f.T - (SW.wind ? SW.wind.t : 0)) % f.T) + f.T) % f.T : rnd() * f.T;
         f.g0 = height(f.x, f.z);
-        f.S = (opts.strong || 1) * p.S * lerp(HIGH.k[0], HIGH.k[1], smooth(HIGH.from, HIGH.to, f.g0));
-        f.ceil = Math.min(base, f.g0 + reach);
+        f.S = now.strong * (p.known ? p.S : (opts.strong || 1) * p.S * lerp(HIGH.k[0], HIGH.k[1], smooth(HIGH.from, HIGH.to, f.g0)));
+        f.ceil = Math.min(base, f.g0 + now.tall * (p.known ? p.top - f.g0 : reach));
         f.cloud = f.ceil > base - CLOUDED;
         f.end = f.cloud ? base + 120 : f.ceil + BLUE_FADE;
       });

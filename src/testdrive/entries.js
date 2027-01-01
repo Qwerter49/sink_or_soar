@@ -237,6 +237,36 @@
       run: ramp
     },
     {
+      id: 'valle-evening',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 843',
+      chose:
+        'The evening is a pick beside the afternoon, in free flight only. Its strength is a guess from what pilots tell, because no race track was flown that late. It is meant as the gentle hour for beginners.',
+      title: 'Valle de Bravo: the evening glass-off',
+      do: 'This starts in the evening. Launch from El Peñón and fly slowly along the edge, left and right of the launch, without circling. Then fly to the rock, and land at the Piano when you have seen enough.',
+      look: 'Is it easy to stay up, without being dull? Is the air smooth enough? Does the low light look right? Would a beginner enjoy this as a first flight here?',
+      saved: { world: 'penon', mode: 'free', windLevel: '1', 'sky.penon': 'evening' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'valle-tasks',
+      group: 'world',
+      order: 4,
+      mins: 15,
+      phone: true,
+      builds: 'Build 843',
+      chose:
+        'The thermals stand where the race pilots climbed in 2024, and are gentler than before: about 350 ft a minute, up to 11,800 ft. The wind is from the south-west at the launch and comes off the lake at the lake field, as the landings there showed. No convergence line, because that week had none. The time to beat in a race task is the real winner’s. You fly without other pilots.',
+      title: 'Valle de Bravo: a task of the real race',
+      do: 'This starts task 6 of the El Peñón Classic 2024, sport class, 30 miles. Climb in front of the launch, go west along the edge and climb again at the cliffs past the rock. For a short one, pick Down to the Piano or To the lake in the task list instead.',
+      look: 'Do you find the thermals where you expect them? Is the climb too slow, or right for a real day? Are the turnpoints clear? On the way to the lake: does the wind off the water feel right when you land?',
+      saved: { world: 'penon', mode: 'xs4', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'valle-ground',
       group: 'world',
       order: 4,
@@ -244,7 +274,7 @@
       phone: true,
       builds: 'Builds 836, 840, 842',
       chose:
-        'It is late February at 1:30 pm, the week of the real race, with cloud base at 12,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented. The lake is still only a color: the lake shore is the next step.',
+        'It is late February at 1:30 pm, the week of the real race, with cloud base at 11,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented. The lake is still only a color: the lake shore is the next step.',
       title: 'Valle de Bravo: El Peñón to the Piano',
       do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right and along its face, then land at the Piano, on the straw-colored field with the target. With 20 more minutes: climb high, fly north over the woods and land on the small field at the lake.',
       look: 'Does the run off the slope feel right? Do the rock and the cliffs beside it look like rock, close up and from the launch? Do dry fields, dark woods and the green lake look like Mexico at the end of winter? Is the lake field too small to hit? Does it run smoothly on your phone?',

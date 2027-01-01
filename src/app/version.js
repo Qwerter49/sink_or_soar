@@ -5,7 +5,7 @@
    Used by: dev/dev-tools.js.
 */
 'use strict';
-window.SW_BUILD = { n: 842, at: '2027-01-01 23:18 UTC' };
+window.SW_BUILD = { n: 843, at: '2027-01-01 23:44 UTC' };
 SW_BUILD.name = typeof SW_BUILD.n === 'number' ? `Build ${SW_BUILD.n}` : `v${SW_BUILD.n}`;
 (() => {
   const el = document.getElementById('buildTag');

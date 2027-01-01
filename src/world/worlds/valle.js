@@ -1,10 +1,10 @@
 /* World: Valle de Bravo in Mexico, flown from the hang gliders' launch at El Peñón (docs/VALLE.md): the plateau's edge with its rock, the dry lowland in front of it
-   with the landing field at the Piano, and behind it the green highland with the lake, the town and the small field at the water. Free flight only so far.
+   with the landing field at the Piano, and behind it the green highland with the lake, the town and the small field at the water.
 
    The frame: metres, x to the east, z to the south (-z is north), 0,0 at the launch. Heights are metres above the sea.
-   This file holds the places, the air, the light, and what is built. The ground is valle-ground.js. Its air, thermals, houses and place names are the modules
+   This file holds the places, the air, the light, and what is built. The ground is valle-ground.js. Its air is valle-air.js, its tasks valle-tasks.js; its houses and place names are the modules
    of the Jungfrau map, and its people and gliders on the ground those of the Rio map: they work on any ground.
-   Uses: util/util.js, world/worlds/valle-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, jungfrau-villages.js, jungfrau-labels.js, rio-props.js,
+   Uses: util/util.js, world/worlds/valle-ground.js, valle-air.js, valle-tasks.js; in build(): jungfrau-villages.js, jungfrau-labels.js, rio-props.js,
      site-parts.js, dolomites-rock.js (the look of the rock); valle-bowl.js (what stands in the launch bowl). Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
@@ -42,28 +42,16 @@
   ].map(([name, kind, x, z, y, rank]) => ({ name, kind, x, z, y, rank }));
 
   /* ---------- 2. The day ---------- */
-  /* The last week of February, the week of the race, at 13:30 (docs/VALLE.md, "The weather"): the south-west wind stands on the slope, thermals climb to 3,900 m. */
-  const CLOUD_BASE = 3900, // m
+  /* The last week of February, the week of the race, at 13:30 (docs/VALLE.md, "The weather"): the south-west wind stands on the slope, thermals climb to 3,600 m. */
+  const AIR = SW.valleAir, // the wind, the thermals and the evening's glass-off (valle-air.js)
+    CLOUD_BASE = AIR.BASE, // m
     SUN = { az: 197, elev: 59 },
     BEARING = 225, // the launch faces south-west
     A = (BEARING * Math.PI) / 180,
     START = { x: 14.1, z: -14.1, dx: Math.sin(A), dz: -Math.cos(A) }, // 20 m up the slope from the race's launch point
     START_Y = G.height(START.x, START.z),
-    // (src/sim/wind.js; from0 and from1 are degrees from the way the launch faces, to its right where over 0.) One wind for the whole map: the convergence is step 4
-    WIND = { alt0: 1775, alt1: 2336, mph0: 8, mph1: 8, from0: 10, from1: 5, compass: BEARING };
-  /* Thermals. reach: m, how far over its ground one climbs at the most: those from the high ground of the mesa reach cloud base and carry a cumulus, those from the
-     lowland end in the blue, as most of the real ones do in February.
-     house: where pilots find them; the ones without a known spot wait for step 4. */
-  const THERMALS = {
-    box: { x0: -18000, z0: -19500, x1: 16000, z1: 9000 },
-    count: SW.PHONE ? 140 : 210,
-    seed: 71,
-    reach: 1650,
-    strong: 1.15,
-    front: [[-140, 140]], // 200 m out (the wind leans it back toward the slope): the house thermal, fed by the foothills below
-    // the rock's south-west edge, the Wall, the mesa over it, the Spine, Maguey, Three Kings, Peñitas, San Agustín, Cerro Gordo, Divisadero, Saucos, Monarcas, La Torre, La Pila, the Piano's rim
-    house: [[-2560, 260], [-3300, -480], [-2300, -1000], [-6900, 1750], [-8100, -3070], [-11270, -1730], [2500, -3470], [-430, -5950], [-5770, -6570], [-16650, -7380], [9600, -11240], [13990, -12370], [-2420, -13610], [-16400, 4110], [-900, 1500]] // prettier-ignore
-  };
+    TASKS = SW.valleTasks.make(START),
+    WIND = AIR.windAtLaunch(BEARING);
 
   /* ---------- 3. What is built ---------- */
   // Under 1: on one of the fields
@@ -127,19 +115,16 @@
   const NO_TOWERS = { top: () => -1e9, box: { x0: 0, x1: -1, z0: 0, z1: -1 } }; // (dolomites-rock.js asks what stands on the ground)
   let air = null;
   function build(api) {
-    air = SW.jungfrauAir.make({
-      x0: G.BASE.x0,
-      z0: G.BASE.z0,
-      size: (G.BASE.nx - 1) * G.BASE.step,
+    air = AIR.make(api, {
+      site: W.key,
+      square: { x0: G.BASE.x0, z0: G.BASE.z0, size: (G.BASE.nx - 1) * G.BASE.step },
       height: G.height,
+      water: G.isWater,
       sun: () => SUN,
       cover: (x, z) => 1 - 0.35 * G.share(K.trees, x, z) - G.share(K.water, x, z) // (woods warm less, the lake not at all)
     });
-    api.setLift(P => air.lift(P));
-    const therm = SW.jungfrauThermals.make(api, { ...THERMALS, base: CLOUD_BASE, height: G.height, warmth: air.heatAt, water: G.isWater });
-    api.setLift(P => therm.lift(P));
-    W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
-    W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
+    W.rivalThermals = air.rivalThermals; // (the birds circle in them, and the glide help finds them)
+    W.newFlight = air.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
     furnish(api);
     BOWL.build(api, { height: G.height, field: PIANO });
     SW.jungfrauLabels.make(api, { places: PLACES, height: G.height });
@@ -180,9 +165,14 @@
       'Mexico’s best known launch, a wide grass slope facing south-west on the edge of a high plateau. The rock it is named for, the Devil’s Rock, stands a mile and a half to your right. Climb in the house thermal in front of the launch, then follow the sunny edge west. The Piano, the big open field on the plateau below, is an easy glide. With height to spare turn north instead: over the pine woods, past the round volcano of Cerro Gordo and down to the small field on the shore of the lake, nine miles away.',
     credit:
       'Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline and the houses below it: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
-    only: ['free'],
+    only: ['free', ...Object.keys(TASKS)],
     feature: 'valle', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
-    xcTasks: {},
+    xcTasks: TASKS,
+    skies: AIR.SKIES, // (the pick in the menu: SW.skyOf)
+    get morning() {
+      return AIR.morning('penon'); // (the evening's hour, for its light)
+    },
+    localWind: AIR.localWind,
     cloudBase: CLOUD_BASE,
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 61,

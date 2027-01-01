@@ -88,7 +88,7 @@ function steadyFlight() {
 const FINAL_OUT = 150;
 function skipToFinal() {
   const spot = findLandingSpot(),
-    W = SW.wind.mean(E.groundAt(spot.x, spot.z) + 20, {}); // (the steady wind, not a passing gust)
+    W = SW.wind.meanAt({ x: spot.x, y: E.groundAt(spot.x, spot.z) + 20, z: spot.z }, {}); // (the steady wind, not a passing gust)
   const cmp = E.world.wind && typeof E.world.wind.compass === 'number' ? E.world.wind.compass : 0,
     st = E.world.start; // compass bearing of the start heading
   let h;
@@ -205,7 +205,7 @@ function startAirborne(where) {
   let x, z, base, h;
   if (overLZ) {
     const spot = findLandingSpot(),
-      W = SW.wind.mean(E.groundAt(spot.x, spot.z) + 20, {});
+      W = SW.wind.meanAt({ x: spot.x, y: E.groundAt(spot.x, spot.z) + 20, z: spot.z }, {});
     x = spot.x;
     z = spot.z;
     base = E.groundAt(x, z);

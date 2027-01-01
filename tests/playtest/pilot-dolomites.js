@@ -54,7 +54,9 @@ function fly(run, shot, climb = 450) {
         input.pitch = h > 120 ? 0.35 : 0.1;
         if (h < LOW && ahead < -100 && S.vdir.x * UP.x + S.vdir.z * UP.z > 0.5 && off < 1) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
       } else {
-        head(UP.x * 60 + UP.z * side, UP.z * 60 - UP.x * side, h < 4 ? 0.5 : 0.8);
+        // (to the middle line, and the nose far enough into a wind from the side that it does not carry the glider off it)
+        const air = wind.meanAt(P, { x: 0, z: 0, speed: 0 }), off = side + ((air.z * UP.x - air.x * UP.z) * 60) / Math.max(8, S.v);
+        head(UP.x * 60 + UP.z * off, UP.z * 60 - UP.x * off, h < 4 ? 0.5 : 0.8);
         input.pitch = Math.max(0, clampTo((h - 4 + ahead * 0.14) / 20, 0.6));
         if (h < 13) goUpright();
         if (h < 6) input.pitch = (o.flare = o.flare || h < 2.2) ? -1 : 0; // (once it flares it holds it, also over a dip in the field)

@@ -78,7 +78,7 @@ SW.computer = (() => {
     if (heading !== null) turned += Math.atan2(Math.sin(h - heading), Math.cos(h - heading));
     heading = h;
     // the air carries the bubbles along
-    const W = wind.mean(S.pos.y, steady);
+    const W = wind.meanAt(S.pos, steady);
     for (const b of X.trail)
       if (b.loose) {
         b.x += W.x * CORE.drift * dt;
@@ -223,7 +223,7 @@ SW.computer = (() => {
     return { alt: S.pos.y, atl: S.pos.y - (S.launchG || 0), agl: Math.max(0, S.agl || 0) };
   }
   function windNow() {
-    return wind.mean(S.pos.y, steady);
+    return wind.meanAt(S.pos, steady);
   }
   /* The next point to fly to: { name, dist (m to the edge of its cylinder), x, z, arrive (m above the ground there at your trim speed in this
      wind), more (m still to fly to goal after it), start (s until the race starts, or 0) }, or null. On a free flight it is the landing field. */
