@@ -1,4 +1,5 @@
-/* sinkorsoar.com: a Cloudflare Worker that shows the GitHub Pages site under the game's own address. See README.md beside this file.
+/* A Cloudflare Worker that shows the GitHub Pages site under the game's own address, and sends www.sinkorsoar.com on to sinkorsoar.com. Since
+   2027-01-01 it does only the second: the first is the way back (README.md beside this file).
    GitHub Pages keeps serving the old address as well, so that players' saves can be fetched from it (src/app/move.js). */
 const PAGES = 'https://qwerter49.github.io',
   FOLDER = '/sink_or_soar',
