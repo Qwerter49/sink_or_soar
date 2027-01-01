@@ -1,0 +1,2 @@
+# Windows reads batch files safely only with its own line ends.
+*.bat text eol=crlf

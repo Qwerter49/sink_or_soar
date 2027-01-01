@@ -10,6 +10,20 @@ What to run, when, and what GitHub does by itself.
 3. Green: push to `dev`. That is how the owner gets the build to play, not how it gets tested.
 4. A release goes to a branch `release/v1.2.0` first. Push to `main` only when that branch is green.
 
+## Trying things out on the owner's computer
+
+Feel, looks, menus and words take many small tries. Don't push each one:
+
+1. Work in the folder on the owner's computer (`C:\claude\sink_or_soar`), one thread at a time. A cloud thread works on a copy of its own,
+   which the owner can't see without a push, so ask for a thread on the computer when many tries are likely.
+2. The owner double-clicks `Play local.bat` once. The game opens at http://localhost:8000, and a refresh shows each change. It needs
+   Windows only. Elsewhere: `python3 -m http.server 8000`.
+3. After each change run `npm run test:quick`, nothing more.
+4. When the owner likes it: one build, one push to your own branch for the full check, then `dev`.
+
+The local game has its own saves. A phone can't reach it: for that, push to `dev`; the DEV page follows about 40 seconds later and doesn't
+wait for the tests.
+
 ## Commands
 
 | Command | Runs |
