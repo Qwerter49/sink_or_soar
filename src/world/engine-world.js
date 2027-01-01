@@ -228,9 +228,24 @@
     rand = U.makeRand(1),
     mode = 'race';
   let tiles = null; // streamed terrain tiles, when the world asks for them (world.tiles)
-  const NEAR = {},
-    MID = {},
-    FAR = {}; // MID: an optional middle-detail strip (world.mid), e.g. along a long ridge
+  // (all fields from the start and all of one kind: the browser reads them several times as fast, and they are read millions of times)
+  const grid = () => ({
+    x0: 0.5,
+    x1: 0.5,
+    z0: 0.5,
+    z1: 0.5,
+    gx: 0,
+    gz: 0,
+    under: undefined,
+    sx: 0.5,
+    sz: 0.5,
+    fn: null,
+    rows: 0,
+    known: null
+  });
+  const NEAR = grid(),
+    MID = grid(),
+    FAR = grid(); // MID: an optional middle-detail strip (world.mid), e.g. along a long ridge
   let boxes = [],
     boxHash = new Map(),
     cableSegs = [],
@@ -333,22 +348,27 @@
      Ground shades the place only where it comes near the line to the sun. The height asked for is sampleH's, but its fine detail is left out where the
      40 m grid lies so far below that line that the detail can't reach it (world.fineOver, m: it stands nowhere higher over the grid than that). */
   function sunVis(x, y, z, from = PAINT_SUN) {
-    const over = world.fineOver === undefined ? Infinity : world.fineOver;
+    const over = world.fineOver === undefined ? Infinity : world.fineOver,
+      { fine, maxH } = world,
+      { x: sx, y: sy, z: sz } = from;
+    // (the whole walk is at most SUN_WALK m long: a place whose walk stays clear of a grid need not ask it at every step. Most of a tile's work is here)
+    const near = meets(NEAR, x, z, sx, sz),
+      mid = meets(MID, x, z, sx, sz);
     let vis = 1,
       t = 5;
-    for (let i = 0; i < 46; i++) {
-      const py = y + from.y * t + 2;
-      if (py > world.maxH) break;
-      const px = x + from.x * t,
-        pz = z + from.z * t,
+    for (let i = 0; i < SUN_STEPS; i++) {
+      const py = y + sy * t + 2;
+      if (py > maxH) break;
+      const px = x + sx * t,
+        pz = z + sz * t,
         room = t * 0.05 + 1.5;
-      let g = gridSample(NEAR, px, pz);
+      let g = near ? gridSample(NEAR, px, pz) : NaN;
       if (g !== g) {
-        g = gridSample(MID, px, pz);
+        g = mid ? gridSample(MID, px, pz) : NaN;
         if (g !== g) {
           g = gridSample(FAR, px, pz);
           if (g !== g) g = world.height(px, pz);
-        } else if (world.fine && g + over > py - room) g = world.fine(px, pz, g);
+        } else if (fine && g + over > py - room) g = fine(px, pz, g);
       }
       const k = (py - g) / room;
       if (k < vis) {
@@ -358,6 +378,15 @@
       t = t * 1.13 + 3;
     }
     return vis;
+  }
+  const SUN_STEPS = 46;
+  let SUN_WALK = 5;
+  for (let i = 1; i < SUN_STEPS; i++) SUN_WALK = SUN_WALK * 1.13 + 3;
+  // Does the walk from (x, z) toward the sun come over grid G?
+  function meets(G, x, z, sx, sz) {
+    const tx = x + sx * SUN_WALK,
+      tz = z + sz * SUN_WALK;
+    return Math.max(x, tx) >= G.x0 && Math.min(x, tx) <= G.x1 && Math.max(z, tz) >= G.z0 && Math.min(z, tz) <= G.z1;
   }
 
   /* ---------- Terrain meshes ---------- */
@@ -1489,10 +1518,19 @@
   }
   const view = new THREE.Frustum(),
     viewAt = new THREE.Matrix4();
+  function look(cam) {
+    cam.updateMatrixWorld();
+    view.setFromProjectionMatrix(viewAt.multiplyMatrices(cam.projectionMatrix, viewAt.copy(cam.matrixWorld).invert()));
+  }
+  /* For a scene that knows its way: builds one missing piece of the ground that cam, a camera further along it, will see. Returns true when nothing is missing. */
+  E.readyFor = cam => {
+    if (!tiles) return true;
+    look(cam);
+    return tiles.readyFor(cam.position, view);
+  };
   E.completeView = () => {
     if (!E.world) return;
-    camera.updateMatrixWorld();
-    view.setFromProjectionMatrix(viewAt.multiplyMatrices(camera.projectionMatrix, viewAt.copy(camera.matrixWorld).invert()));
+    look(camera);
     paintMore(view);
     if (tiles) tiles.complete(view);
     for (const fn of viewers) fn(view);

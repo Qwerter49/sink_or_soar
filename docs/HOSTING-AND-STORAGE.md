@@ -49,6 +49,20 @@ What does it, and where:
 - **Heights only where asked for:** the 40 m and the far grid fill in point by point (`startGrid` in `engine-world.js`).
 - **The sun's shadows** (`sunVis`) leave out the fine detail of the ground where it can't reach the line to the sun (`fineOver` in `lookout.js`, held to by `tests/cliff.cjs`).
 
+## The flight in on a career trip (Build 820)
+
+Its camera does some 1,000 m/s. On the slowed phone above, a piece of ground took 28 ms and 4 were made a second, so at Moab the ground was still coarse at the end
+of the 28 s, and up to 217 pieces waited, many for places long passed. Now no picture at Moab, Rio or the Niederhorn is short of a piece, and the first one comes
+0.3 to 1.1 s sooner. What does it:
+
+- **A piece takes 8 to 12 ms.** Most of the time was the walk toward the sun for the hills' shadows (`sunVis` in `engine-world.js`). It gives the same values, but asks only
+  the grids that it comes over, and the grids are laid out so that the browser reads them faster. Every launch and flight gains from it.
+- **The ground is made ahead of the camera** (`prepare` in `src/scenes/alps-arrival.js`, `E.readyFor`, `readyFor` in `terrain-tiles.js`): up to 6 s ahead, with 42% of the time
+  on a phone. A device that can't keep up sees the coarser ground a little longer, as before, not a standstill. A new flight in only needs its path in `WAYS`.
+- **What the camera has passed is no longer built,** in any flight.
+
+Test: `tests/arrival-ground.cjs`. Not measured on a real phone.
+
 ## Files that stay on the device (Build 776)
 
 `src/util/kept-files.js`: a big file is asked for by a mark of its own content (`SW.fileMarks` in `site-cards.js`) and the browser uses its copy however old. The

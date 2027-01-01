@@ -230,7 +230,7 @@
       group: 'career',
       order: 295,
       mins: 12,
-      builds: 'Builds 729, 735, 820',
+      builds: 'Builds 729, 735, 821',
       title: 'The Tour in the Alps: the Jungfrau Cup',
       do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
@@ -287,7 +287,7 @@
       order: 150,
       mins: 6,
       chose: 'Midday without your own gear on the thermal day, until 2 PM.',
-      builds: 'Builds 715, 820',
+      builds: 'Builds 715, 821',
       title: 'Career weather 4. gentle thermals, flight 13',
       do: 'Read Dusty, SKIP TO noon, launch and circle over one of the two little hills on the way to the field.',
       look: 'Is there lift over both hills, and can you climb in it?',
@@ -298,7 +298,7 @@
       group: 'career',
       order: 155,
       mins: 2,
-      builds: 'Builds 715, 813, 820',
+      builds: 'Builds 715, 813, 821',
       chose: 'Dusty says to move up once, and only while you have the school’s Falcon or the old one you were given.',
       title: 'Career weather 5. a bumpier day: Dusty says to move up',
       do: 'Read Dusty in the van.',
@@ -341,12 +341,12 @@
       order: 70,
       mins: 5,
       phone: true,
-      builds: 'Builds 808, 815',
+      builds: 'Builds 808, 815, 820',
       chose:
         'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
       title: 'Career: the trip to Moab',
-      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the flight in, or SKIP. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
-      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the flight in beautiful? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
+      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the whole flight in. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
+      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the ground sharp from the first picture of the flight in, with nothing that changes shape as you watch? Does it run smoothly? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
       run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
     }
   ];

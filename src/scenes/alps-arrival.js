@@ -2,13 +2,22 @@
    north face of the Eiger, the Mönch and the Jungfrau with their names, crosses Interlaken between its lakes and comes down behind the ramp on
    the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek to the cliff. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
      SW.alpsArrival.open(then)   play it on the map that is loaded; then: what comes after it, also when it is skipped
+   The camera does some 1,000 m/s, far faster than the ground is otherwise built. So the ground is made ahead of it (prepare): what the picture a few seconds
+   on needs is there before the camera is (tests/arrival-ground.cjs).
    To change it: WAYS, by world: the path (when, place, what it looks at), the names, and how long it is. The last stop is always behind the ramp.
    Uses: world/engine-world.js (E), render/camera.js (camera, easeFov), render/day-light.js, render/gfx.js, app/run-state.js (state, resetRun),
      app/still-menu.js, audio/music.js, sim/day.js. Used by: ui/career-ui.js, app/main-loop.js, input/devices.js. Its looks: styles.css "The flight in". */
 'use strict';
 SW.alpsArrival = (() => {
   const HOUR = 10.5,
-    FADE = 0.7; // s of black at both ends
+    FADE = 0.7, // s of black at both ends
+    // The ground made ahead: how far ahead (s), in what steps (s) and with what share of the time. Before the first picture: the first FIRST s of the way,
+    // in FIRST_MS ms at most
+    LEAD = 6,
+    STEP = 0.25,
+    WORK = SW.PHONE ? 0.42 : 0.5,
+    FIRST = 2,
+    FIRST_MS = 1200;
   // s, where the camera is and what it looks at, m (x east, y above sea level, z south)
   const ALPS = [
     [0, [9500, 3300, -5200], [3427, 3300, 1373]],
@@ -70,6 +79,9 @@ SW.alpsArrival = (() => {
   const part = id => page.querySelector(`#${id}`),
     eye = new V3(),
     to = new V3();
+  let scout = null, // the camera as it will be
+    ready = 0, // s: up to here the ground is made
+    credit = 0; // ms
   let now = 0,
     then = null,
     way = null, // [{ t, eye, to }]
@@ -114,6 +126,33 @@ SW.alpsArrival = (() => {
       .addScaledVector(b[what], 3 * u2 - 2 * u3)
       .addScaledVector(slope(i + 1), (u3 - u2) * span);
   }
+  // Puts cam where the camera is at t s
+  function place(cam, t) {
+    along('eye', Math.min(t, END), eye);
+    along('to', Math.min(t, END), to);
+    eye.y = Math.max(eye.y, E.groundAt(eye.x, eye.z) + 8); // (never through a crest)
+    cam.up.copy(AY);
+    cam.position.copy(eye);
+    cam.lookAt(to);
+  }
+  // Makes the ground of the pictures up to `till` s, for ms at most
+  function prepare(till, ms) {
+    credit = Math.min(credit + ms, ms); // (a piece can take longer: the next pictures then pay it back)
+    ready = Math.max(ready, now);
+    scout = scout || camera.clone();
+    scout.copy(camera);
+    scout.fov = widened(52) + 4; // (a little more than will be seen)
+    scout.updateProjectionMatrix();
+    while (credit > 0) {
+      const t0 = performance.now();
+      place(scout, ready);
+      if (E.readyFor(scout)) {
+        if (ready >= Math.min(till, END)) break;
+        ready += STEP;
+      }
+      credit -= performance.now() - t0;
+    }
+  }
   function open(after) {
     then = after;
     resetRun();
@@ -130,6 +169,9 @@ SW.alpsArrival = (() => {
     state = 'show';
     SW.day.start(HOUR);
     E.setMode('free'); // (no turnpoints in the picture)
+    ready = credit = 0;
+    place(camera, 0);
+    prepare(FIRST, FIRST_MS);
     stillMenu.wake();
     part('btnArrivalSkip').focus({ preventScroll: true });
   }
@@ -147,12 +189,8 @@ SW.alpsArrival = (() => {
     if (now >= END + 0.3) return close();
     wind.t += dt;
     E.update(dt, dt);
-    along('eye', Math.min(now, END), eye);
-    along('to', Math.min(now, END), to);
-    eye.y = Math.max(eye.y, E.groundAt(eye.x, eye.z) + 8); // (never through a crest)
-    camera.up.copy(AY);
-    camera.position.copy(eye);
-    camera.lookAt(to);
+    prepare(now + LEAD, 1000 * Math.min(dt, 0.033) * WORK);
+    place(camera, now);
     easeFov(widened(52), dt, true);
     SW.dayLight.frame();
     updateSun();
