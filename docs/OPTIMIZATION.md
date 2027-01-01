@@ -2,6 +2,7 @@
 
 Written 2027-01-01 from this project's own threads. The sample is small and the jobs were not alike, so read the model advice as
 judgment with some evidence behind it, not as a measured comparison.
+This page is about what Claude costs. The game's own speed is in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Which model, which effort
 
