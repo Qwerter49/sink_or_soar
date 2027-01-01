@@ -23,6 +23,9 @@ const VIEWS = {
   tow: [-300, 800, -900, 300, 100, 1200, 65], // where the tug lets go: over the field, looking south
   base: [0, 2150, 0, -6000, 900, 9000, 70], // from cloud base over the field, south-west over the Green Swamp
   lakes: [2000, 2150, 1500, 9000, 500, -3500, 65], // from cloud base, north-east to Clermont and its lakes
+  mickey: [-1600, 420, -300, -1270, 28, -1240, 60], // Big Bear Lake, the pilots' Mickey Mouse lake, from low over its south
+  shore: [-1150, 40, -850, -1300, 28, -1240, 65], // its water from a few metres up
+  plan: [6000, 9000, -490, 6000, 0, -500, 60], // the lakes round Clermont straight down, 10 km across, to hold against a photo
   swamp: [-12000, 2100, 12000, -20000, 300, 24000, 65], // over the middle of the swamp
   streets: [-9000, 2000, 16000, -9000, 2150, 0, 65], // along the cloud streets, back north
   down: [-3000, 2150, 9000, -3500, 0, 10500, 65], // the ground from cloud base

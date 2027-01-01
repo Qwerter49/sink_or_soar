@@ -40,6 +40,28 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     return { n, all, warm: warm / all }; })()`);
   console.log('     ' + JSON.stringify(share));
 
+  // The lakes: real ones are there with their shapes, the ground lies under their water, and nothing lands or rises there
+  const LAKES = {
+    'Big Bear Lake (Mickey Mouse)': [-1270, -1240],
+    'Lake Apopka': [21629, -9955],
+    'Lake Minnehaha': [7300, 300],
+    'Lake Minneola': [7500, -4700]
+  };
+  for (const [name, [x, z]] of Object.entries(LAKES)) {
+    const l = get(
+      `{ wet: SW.florida.lakeAt(${x}, ${z}), deep: SW.floridaLakes.level(${x}, ${z}) - SW.florida.height(${x}, ${z}), heat: SW.florida.heat(${x}, ${z}), land: E.world.landable(${x}, ${z}) }`
+    );
+    check(l.wet && l.deep > 0.3 && l.deep < 2 && !l.land, `${name} is water: ${JSON.stringify(l)}`);
+  }
+  const ears = [
+      [-1620, -1360],
+      [-1000, -1360]
+    ].map(([x, z]) => get(`SW.florida.lakeAt(${x}, ${z})`)),
+    between = get('SW.florida.lakeAt(-1250, -1420)');
+  check(ears[0] && ears[1] && !between, 'the Mickey Mouse lake has its two ears, with land between them');
+  const lakes = get('{ n: SW.floridaLakes.count, small: SW.floridaLakes.lakes.filter(l => l.x1 - l.x0 < 60).length }');
+  check(lakes.n > 8000 && lakes.small > 1000, `${lakes.n} lakes, ${lakes.small} of them under 60 m wide`);
+
   // The air: how strong the climbs are at 1,000 m, and how many lie round any place
   const air = get(`(() => { const got = []; SW.wind.level = 1; const F = E.world;
     for (let x = -40000; x <= 28000; x += 8500) for (let z = -10000; z <= 58000; z += 8500) {
@@ -98,9 +120,9 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   const house =
     get(`(() => { const M = SW.florida.MICKEY; SW.florida.setDay('south'); store.set('windLevel', '0'); beginCountdown(); S.pos.set(M.x, 900, M.z);
     const near = E.world.rivalThermals(SW.wind.t).find(f => Math.hypot(f.x - M.x, f.z - M.z) < 1);
-    return { w: near && near.w, lift: SW.florida.air().lift(S.pos), km: Math.hypot(M.x, M.z) / 1000 }; })()`);
+    return { w: near && near.w, water: SW.florida.isWater(M.x, M.z), lift: SW.florida.air().lift(S.pos), km: Math.hypot(M.x, M.z) / 1000 }; })()`);
   check(
-    house.w > 3 && house.lift > 3,
+    house.water && house.w > 3 && house.lift > 3,
     `the house thermal over Mickey Mouse lake, ${house.km.toFixed(1)} km off: ${(house.lift || 0).toFixed(1)} m/s`
   );
 

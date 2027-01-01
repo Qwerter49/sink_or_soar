@@ -10,6 +10,8 @@ v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV on
 
 - DEV Build 837 (Florida stays on DEV): Paradise Airsports has its real landing field. The two crossing runways, the road through the field, the clubhouse, the hangar with the flag on its roof, the trailers and campers, the pool, the two ponds and 1,100 trees stand where a 2025 aerial photo and a laser survey have them. Tows start where the real ones do: at the road, at the south end or in the slot between the trees.
 
+- Build 838 (DEV only): Florida has its real lakes: 8,700 lakes and ponds with their true shapes, checked against air photos of 2025, so you can find your way by them as the pilots there do. The Mickey Mouse lake is north-west of the field. Highways are gray again instead of black.
+
 - DEV Build @@@ (Florida stays on DEV): at Paradise Airsports the tug takes you south from the road, north from the south hangars or east out of the slot, whichever way the wind blows, and there are no west wind days any more. Land on the big target where the runways cross, or on the small one near the clubhouse. The house thermal stands over Mickey Mouse lake, just northwest of the field.
 
 ## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there
