@@ -277,10 +277,23 @@ const PARTS = {
     check('...with a pod, helmet, parachute and vario', Object.keys(s.kit).sort().join() === 'chute,helmet,pod,vario', s.kit);
     check('...past the beginner limits', s.flights === 25 && s.air === 3 * 3600 && !P.run('SW.career.guided()'), s);
     check(
-      '...and no cards stacked',
-      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'sport3'].includes(k)),
+      '...only cards that wait at their thing in the van',
+      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'dayTasks', 'dayRest', 'tow'].includes(k)),
       P.run('SW.career.cards()')
     );
+    check('...without the van no tips that would pile up', !P.run('SW.career.cards()').some(k => /^day(Tasks|Rest)$/.test(k)));
+    P.run('SW.FEAT.vanHome = true');
+    const after = (n, more = {}) =>
+      P.run(`{ const s = SW.career.progress(); s.flights = 25 + ${n}; Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); }
+        SW.career.cards()`);
+    check('...Joe comes over after two flights, not before', !after(1).includes('aero') && after(2).includes('aero'), after(2));
+    check('...the tips of the first days go after five flights', after(4).includes('dayRest') && !after(5).includes('dayRest'), after(5));
+    check(
+      '...the Sport 3 is talked of after three days',
+      !after(0, { day: 6 }).includes('sport3') && after(0, { day: 7 }).includes('sport3'),
+      after(0)
+    );
+    check('...and an old rated save without a head start gets none', !after(0, { headStart: null }).includes('dayRest'), after(0));
   },
 
   // The Falcon you are given once the school's flights are behind you
@@ -322,6 +335,43 @@ const PARTS = {
     check('an older career with a glider gets none', !P.run(`SW.career.progress().wings.usedFalcon`));
     save({ gift: 0, wings: { school: { h: 0, broken: 0 } }, fly: 'school' });
     check('an older career without one gets it', P.run(`SW.career.progress().fly`) === 'usedFalcon');
+  },
+
+  // Suki comes over after the landing of flight 7 and bets on the next one
+  async suki() {
+    const P = open({}),
+      A = act(P),
+      land = async ft => {
+        P.run(`{ const X = E.world.lz.x + ${ft} * 0.3048, Z = E.world.lz.z; S.pos.set(X, E.groundAt(X, Z) + 2.7, Z); S.v = 10; S.vel.set(0, -1, -4);
+          S.landKind = 'firm'; S.injured = false; S.upright = true; S.airT = 60; FF.air = 60; FF.spotD = ${ft} * 0.3048; state = 'flying'; crashCause = ''; land() }`);
+        await P.wait(6);
+        const said = P.run('SW.careerUi.open()') ? P.text('#ccBody') : '';
+        for (let i = 0; i < 6 && P.run('SW.careerUi.open()'); i++) {
+          P.run(`$('ccBtns').lastElementChild.click()`);
+          await P.wait(4);
+        }
+        return said;
+      },
+      offers = () => P.run(`SW.career.extras().some(t => t.key === 'xSuki')`);
+    await A.jump('suki');
+    check('before flight 7 nobody bets', !offers());
+    const hello = await land(200);
+    check('flight 7: Suki says hello', A.save().flights === 7 && /Suki/.test(hello) && offers(), [A.save().flights, hello]);
+    await A.fly('#btnAgain');
+    const no = await land(160);
+    check('not closer: one line on the results, no card', !no && /you 160 ft, she 120 ft/.test(P.text('#resSub')), [no, P.text('#resSub')]);
+    await A.fly('#btnAgain');
+    const { money } = A.save(),
+      won = await land(80);
+    check('closer: she says so and pays once', /80 ft!/.test(won) && A.save().money >= money + 10 && !offers(), [
+      won,
+      A.save().money - money
+    ]);
+    await A.fly('#btnAgain');
+    check('...and that was it', !(await land(60)));
+    await A.jump('ten');
+    await land(60);
+    check('after ten flights she no longer comes', !A.save().seen.suki && !offers());
   },
 
   // Daily flying: when you may launch, tasks, a crash and the shop, work
@@ -687,9 +737,11 @@ const PARTS = {
     check('...with no flight counted yet', A.save().flights === 5, A.save().flights);
     check('nobody flies you to the field after a tow', !P.run('SW.career.guided()'));
     P.run('SW.aerotow.GUST.roll = SW.aerotow.GUST.lift = 0'); // (hands off in still air: off the cart and up behind the tug)
-    for (let i = 0; i < 400 && P.run('SW.aerotow.state.phase') !== 'free'; i++) await P.wait(1);
+    for (let i = 0; i < 400 && !P.run('SW.aerotow.state.top'); i++) await P.wait(1);
     const over = P.run('(S.pos.y - S.launchG) / 0.3048');
-    check('the tug lets go at 1,000 ft over launch', Math.abs(over - 1000) < 60, over);
+    check('the tug signals at 1,000 ft over launch', Math.abs(over - 1000) < 60, over);
+    for (let i = 0; i < 40 && P.run('SW.aerotow.state.phase') !== 'free'; i++) await P.wait(1);
+    check('...and lets go of a pilot who stays on', /TUG PILOT/.test(P.run('SW.aerotow.state.why')), P.run('SW.aerotow.state.why'));
     await P.wait(2);
     const f = P.run(`SW.careerTasks.sum('flying', null)`);
     check('the height it gave you counts for no task', f.towed && f.over < 30 && f.top < P.run('S.launchG') + 30, [f.over, f.top]);
@@ -1576,10 +1628,41 @@ const PARTS = {
       card = (flights, seen = {}) =>
         P.run(`{ const s = SW.career.progress(); s.flights = ${flights}; Object.assign(s.seen, ${JSON.stringify(seen)}); store.set('career', JSON.stringify(s)); }
           SW.career.card()`);
+    // A DEV jump marks as heard only what was due by then
+    const seen = async key => (await A.jump(key), P.run('SW.career.progress().seen'));
+    let s = await seen('weekend');
+    check('a jump to the weekend: nobody has asked you to Rio or the comps yet', !s.rio && !s.xc && !s.comps && !!s.free && !!s.van, s);
+    s = await seen('alps');
+    check('...and to the Alps: no hill instructor and no open class yet', !s.promoted && !s.open && !!s.xc, s);
+    s = await seen('falcon');
+    check('...Dusty goes on talking in the air after a jump', !!s.tour && !!s['tour:land'] && !s['tour:box'], s);
+    check(
+      'the test list takes back what was heard too early',
+      P.run(
+        `(s => !s.seen.xc && !s.seen.alps && !!s.seen.daily)(SW.career.dev.unhear({ ...SW.career.progress(), step: 4, flights: 7, seen: { xc: 1, alps: 1, daily: 1 } }))`
+      )
+    );
+    // Greg sends nobody to the training hills before that task opens, and Willie asks you after him
+    const known = more =>
+      P.run(
+        `{ const s = SW.career.progress(); Object.assign(s, { step: 4, xc: 200 }, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); } SW.career.cards()`
+      );
+    check(
+      'Greg waits for flight 21',
+      !known({ flights: 19 }).includes('xc') && known({ flights: 20 }).includes('xc'),
+      known({ flights: 20 })
+    );
+    check('...and Willie for Greg', !known({}).includes('comps') && known({ seen: { ...s, xc: 1 } }).includes('comps'), known({}));
+    const willie = more => (known(more), P.run(`SW.talkWords.card('weekend')[0].text`));
+    check(
+      'Willie says who he is once',
+      /^Name’s Willie/.test(willie({ sponsor: '' })) && /^Willie again/.test(willie({ sponsor: 'Moyes' }))
+    );
     const ten = await A.jump('ten');
     check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
-    check('...the flight after: thermals', card(12) === 'thermals', card(12));
-    check('...at fifteen: the vario', card(15, { thermals: 1, aero: 1 }) === 'vario', card(15));
+    check('...at twelve: thermals', card(12) === 'thermals', card(12));
+    check('...at fourteen, not before: Joe', card(13, { thermals: 1 }) === null && card(14) === 'aero', [card(13), card(14)]);
+    check('...one thing at a time: Joe two flights later, the vario at eighteen', card(18, { thermals: 1, aero: 1 }) === 'vario', card(18));
     check('...and nothing of it after twenty', card(20, { free: 1 }) === null, card(20));
     card(10);
     check('the task is to look around', P.run(`SW.career.tasks()[0].key`) === 'look', P.run(`SW.career.tasks()[0].key`));
@@ -1606,7 +1689,7 @@ const PARTS = {
     // The weather days of a new career (modes/career-weather.js): one kind at a time, in their order, with room to launch in them
     const newDay = async (flights, done) => {
       P.run(`toMenu(); { const s = SW.career.progress(); s.flights = ${flights}; s.glassFlown = 0; s.solo = 0; s.kit = {}; s.fly = 'school'; s.energy = 200;
-          s.wxDone = Object.fromEntries(${JSON.stringify(done)}.map(k => [k, 1])); s.wxDays = {}; store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
+          s.wxDone = Object.fromEntries(${JSON.stringify(done)}.map(k => [k, 1])); s.wxDays = {}; delete s.done.crossFirst; store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
       await A.fly();
       return P.run('SW.fullDay.lesson()');
     };
@@ -1621,7 +1704,17 @@ const PARTS = {
     const across = hour =>
       P.run(`SW.forecast.truth().filter(h => h.hour === ${hour}).map(h => h.mph * Math.abs(Math.sin(h.from * Math.PI / 180)))[0]`);
     await newDay(5, []);
-    check('the crosswind day is a light one', across(17) >= 2.5 && across(17) < 6, across(17));
+    check('the crosswind day is a light one', across(17) >= 0.7 && across(17) < 3, across(17));
+    check('...with a task of its own', P.run(`SW.career.tasks().map(t => t.key).join()`) === 'crossFirst');
+    // Launches by a pilot who never leans against the wind, in the school's Falcon, without waiting for a good moment
+    const away = P.run(`{ const K = { l: wind.level, c: wind.dayCross, b: SW.day.blow }, read = readInput; let n = 0; readInput = () => {};
+      for (let i = 0; i < 40; i++) { resetRun(); setWind(K.l); wind.dayCross = wind.dayOff = K.c; SW.day.blow = K.b; SW.day.start(17);
+        applyGlider('falcon'); state = 'ready'; wind.t = i * 9.1 + 2; LW.ph = [(i * 7.3) % 100, (i * 13.7) % 100, (i * 3.1) % 100, (i * 29.9) % 100];
+        const fly = () => { input.roll = 0; input.pitch = Math.min(1, SW.launchStance.need()); flyStep(1 / 60, 0); };
+        for (let t = 0; t < 200; t++) fly();
+        startLaunch(); while (state === 'launch') fly(); while (state === 'flying' && S.airT < 4) fly(); if (state === 'flying') n++; }
+      readInput = read; n }`);
+    check('...that a new pilot launches in without leaning', away >= 36, `${away} of 40`);
     // Dusty skips the clock to the hour of it, if you like
     const skip =
       P.run(`{ const s = SW.career.progress(); for (const k in s.seen) if (k.startsWith('wx:')) delete s.seen[k]; store.set('career', JSON.stringify(s));
@@ -1647,6 +1740,34 @@ const PARTS = {
       P.run(`SW.day.start(13), SW.career.timeShut() === null && SW.career.limits().to === 14`)
     );
     check('...and not after', P.run(`SW.day.start(14.5), !!SW.career.timeShut()`));
+    // A house thermal over each of the two little hills between launch and the field, on this day only
+    const HILLS = '[[486, -830], [-226, -1182]]',
+      best = () =>
+        P.run(`SW.day.start(12); ${HILLS}.map(([x, z]) => { let m = -9; for (let dx = -60; dx <= 60; dx += 20) for (let dz = -60; dz <= 60; dz += 20)
+          m = Math.max(m, E.liftAt(new V3(x + dx, E.groundAt(x, z) + 120, z + dz))); return m; })`),
+      marked = () => P.run(`SW.worlds.lookout.rivalThermals(0).filter(q => ${HILLS}.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 8)).length`);
+    const strong = best();
+    check(
+      '...with a thermal to circle in over each little hill',
+      strong.every(l => l > 1.5),
+      strong
+    );
+    check('...that the birds mark', marked() === 2, marked());
+    const dusty = () =>
+      P.run(`{ const s = SW.career.progress(); for (const k in s.seen) if (k.startsWith('wx') || k === 'upgradeTip') delete s.seen[k];
+        store.set('career', JSON.stringify(s)); SW.day.start(12); SW.talkWords.today(() => {}).map(p => p.text).join(' ') }`);
+    const hills = dusty();
+    check('...and Dusty points there', /two little hills/.test(hills), hills);
+    await newDay(16, kinds.slice(0, 4));
+    check('no house thermals on another day', marked() === 0, marked());
+    const old = dusty();
+    check('the bumpier day: on the school’s Falcon Dusty says to move up', /moved up/.test(old), old);
+    P.run(`{ const s = SW.career.progress(); s.wings.malibu = { h: 0, broken: 0 }; store.set('career', JSON.stringify(s)) }`);
+    const own = dusty();
+    check('...not to who has a glider of their own', !/moved up/.test(own), own);
+    P.run(`{ const s = SW.career.progress(); delete s.wings.malibu; store.set('career', JSON.stringify(s)) }`);
+    await newDay(12, ['cross', 'glass', 'ridge']);
+
     P.run(`SW.day.start(12.5); SW.careerWeather.flown(SW.career.progress())`);
     check(
       'a flight in thermals puts that kind behind you',

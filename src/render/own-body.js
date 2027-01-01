@@ -6,7 +6,7 @@
    Drawing only: nothing in the flying reads it.
    To change: NEAR and JOINT.
    Uses: app/shared.js, render/glider-model.js (glider, arms, FRAME, the materials), hands.js, base-tube.js (FAR), THREE.
-   Used by: render/glider-model.js (set, pose), render/camera.js (NEAR), render/ultra/craft-max.js and craft.js (on).
+   Used by: render/glider-model.js (set, pose), render/camera.js (NEAR), sim/aerotow.js (closeUp: the tow line), render/ultra/craft-max.js and craft.js (on).
 */
 'use strict';
 SW.ownBody = (() => {
@@ -17,7 +17,8 @@ SW.ownBody = (() => {
     NEAR,
     on: false, // you look out of the pilot's own eyes
     set: on => (X.on = on), // (setPilotSelfVisible)
-    pose
+    pose,
+    closeUp // (a material drawn whole closer than the near plane)
   };
 
   // Below Ultra an arm just ends at the shoulder: a ball on each side to put its end in, wherever the shoulder joint has been pulled to.

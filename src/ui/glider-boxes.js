@@ -299,7 +299,8 @@ const gliderBoxes = (() => {
   function offer({ what, i }) {
     if (what === 'stage') return setupStages.offer(i);
     if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
-    if (what === 'pilot') return { words: 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
+    if (what === 'pilot')
+      return { words: SW.setupPilots.talking() === i ? 'NEXT' : 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
     if (what === 'van') return { words: 'GO IN', name: 'Your van', go: SW.vanHome.enter };
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],
@@ -330,7 +331,13 @@ const gliderBoxes = (() => {
     if (go) go();
   }
   // (a tap past an open poster pins it back, and does nothing else)
-  const tap = (px, py) => here() && !SW.setupShop.pinBack() && use(pointedOnPage(px, py));
+  // While a pilot talks, a tap anywhere on the picture goes on with them; a tap on another pilot turns to that one
+  function tap(px, py) {
+    if (!here() || SW.setupShop.pinBack()) return;
+    const on = pointedOnPage(px, py);
+    if (SW.setupPilots.talking() && !(on && on.what === 'pilot')) SW.setupPilots.next();
+    else use(on);
+  }
 
   let mouse = null, // where the mouse is on the picture: [x, y] of the page
     held = false, // it is on the button: that goes on being about the same thing

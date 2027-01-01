@@ -142,6 +142,31 @@ function check(what, ok, got) {
     clear
   );
   check('the power line can be flown into', P.run(`(() => { const t = E.world.sights.find(p => p.key === 'hg_wires'); let least = 1e9; for (let h = 5; h < 30; h += 0.5) least = Math.min(least, E.cableClear(new V3(t.x + 60, E.groundAt(t.x, t.z) + h, t.z - 20.6))); return least < 3; })()`)); // prettier-ignore
+  /* ---------- The cliff (src/world/worlds/lookout-cliff.js) ---------- */
+  const cliff = j(`(() => {
+    const w = E.world, out = { n: 0, over: 0, step: 0, high: 0, trees: 0, deck: -1e9 };
+    for (let x = -1400; x < 1340; x += 7) {
+      let lo = 1e9, hi = -1e9;
+      for (let z = -250; z < 420; z += 4) {
+        out.step = Math.max(out.step, Math.abs(E.groundAt(x + 1, z) - E.groundAt(x, z)));
+        const y = w.standing(x, z);
+        if (y < -1e8) continue;
+        out.n++;
+        out.over = Math.max(out.over, E.sampleH(x, z) - y);
+        out.high = Math.max(out.high, (w.standing(x, z + 2) - y) / 2);
+      }
+    }
+    for (const t of E.treeList()) {
+      const rise = Math.abs(w.standing(t.x, t.z + 2) - w.standing(t.x, t.z - 2)) / 4;
+      if (rise > 1.6 && rise < 100) out.trees++;
+    }
+    for (let z = w.ramp.zEnd; z <= w.ramp.zTop; z++) for (const x of [-3, 0, 3]) if (w.standTop(x, z) > -1e8) out.deck = Math.max(out.deck, w.standing(x, z) - w.standTop(x, z));
+    return out; })()`);
+  check('the real cliff is there, with upright rock', cliff.n > 5000 && cliff.high > 3, cliff);
+  check('the terrain grid stays under it', cliff.over < 0.3, cliff.over);
+  check('no step in the ground where it begins and ends', cliff.step < 12, cliff.step);
+  check('no tree on a rock face', cliff.trees < 5, cliff.trees);
+  check('it stays under the boards of the ramp', cliff.deck > -50 && cliff.deck < 0, cliff.deck);
   check('no errors', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 })();

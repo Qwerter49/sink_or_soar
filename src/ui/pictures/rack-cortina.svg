@@ -1,0 +1,15 @@
+<!-- Duca d’Aosta: the Tofana over Cortina site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="192" cy="34" r="24" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 88L30 62 52 58 92 18 108 30 128 24 160 66 186 56 240 86V120H0Z"/>
+ <path fill="#181613" d="M92 18L108 30 112 60 98 90 96 48ZM128 24L160 66 150 92 136 56ZM186 56L240 86V96L200 82Z"/>
+ <path fill="#efe6cf" d="M92 18L76 35l12-2 6 8 8-9 6-2ZM128 24l-9 14 10-2 8 6Z"/>
+ <path fill="#dfa54e" d="M0 94L64 78 150 104 240 90V120H0Z"/>
+ <path fill="#181613" d="M0 102L70 120H0ZM150 120L240 100V120Z"/>
+ <path fill="#efe6cf" d="M98 108v-9l5-4 5 4v9ZM112 110v-22l3-10 3 10v22ZM122 109v-7l5-4 5 4v7Z"/>
+ <path fill="#8c2a1f" d="M96 99l7-6 7 6ZM111 88l4-12 4 12ZM120 102l7-6 7 6Z"/>
+ <g transform="translate(16 8) rotate(9)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

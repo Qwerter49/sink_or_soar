@@ -37,9 +37,12 @@
     LOWEST = Math.sin((8 * Math.PI) / 180), // and is never painted lower than 8 degrees, or shadows would have no end
     ROOM = 0.6, // a Full day is painted with this share of its sunlight, which leaves room for slopes that face a low sun
     READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
-    ALPS = [1024, 48], // in the high mountains (alps.js): at a jump, and in each frame after it until all is there
+    EARLY = 1400, // m: so far round the camera the second level is there before a picture is drawn after a jump
+    FIRST = 128, // blocks painted in each frame before that picture (prepare): some 8 frames, 2 million texels each
+    AFTER = 48, // and in each frame after it until all is there; in the high mountains (alps.js) also later on, when something new has been read
+    AT_ONCE = [1024, 1e9], // without prepare() (tests, tools): in the high mountains and elsewhere, at the jump
     PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
-    JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
+    JUMP = 1500, // m: farther than this from one frame to the next is a new flight: the picture is painted anew
     JUMP_MS = 900; // ms: then this long for reading the land at once
   const WHOLE = LEVELS.length, // the number of the whole map's level
     land = X.countryLand,
@@ -56,7 +59,8 @@
     fresh = true, // there may be something to paint
     behind = false, // after a jump: levels are still being painted, and the coarser ones stand in for them (uPSoft)
     kept = false, // the next jump is only a new coat of paint: what is there may be seen until it is done
-    stopped = -1, // the level at which fill() ran out of blocks, or -1
+    stopped = -1, // the level at which fill() ran out of blocks, or -1...
+    reached = 0, // ...and how far from the camera it had come there (m)
     waited = 0; // frames with new land that is not in the picture yet
   const U = {
     uOff: { value: new THREE.Vector2() },
@@ -71,6 +75,7 @@
     tForm: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 1, 1) },
     uKnown: { value: new THREE.Vector4() },
+    uTrue: X.maxGround.trueColours,
     tGround: { value: null },
     tHard: { value: null },
     tPine: { value: null },
@@ -180,11 +185,12 @@
      the one before. */
   const sun = { n: 0, day: false, late: false },
     next = new THREE.Vector3();
+  const otherDay = () => !sun.n || !!SW.dayLight.now !== sun.day; // the light of an hour has come or gone
   // Moves it on when it is time. Returns true when the light of an hour has come or gone.
   function moveSun() {
     const day = !!SW.dayLight.now,
       now = U.uSun.value,
-      other = !sun.n || day !== sun.day;
+      other = otherDay();
     if (!other && (!day || sun.late)) return false;
     next.copy(day ? E.SUN_DIR : E.PAINT_SUN);
     if (day) next.setY(Math.max(next.y, LOWEST)).normalize();
@@ -238,6 +244,7 @@
         list.length = Math.max(0, left);
         left = -1;
         stopped = k;
+        reached = list.length ? list[list.length - 1].d : 0;
         if (!list.length) return left;
       } else left -= list.length;
       paintBlocks(l, list, all || jump);
@@ -246,7 +253,9 @@
     }
     return left;
   }
-  function update(x, z) {
+  // first: the blocks to paint before the first picture after a jump (prepare); left out: paint what is needed all at once
+  let begun = false; // such a picture is being prepared
+  function update(x, z, first) {
     yards.follow(x, z); // (first: the paint reads it)
     const jump = moveSun() || Math.hypot(x - lastX, z - lastZ) > JUMP;
     if (jump) land.update(x, z, JUMP_MS);
@@ -268,16 +277,26 @@
     }
     if (!fresh && !moved.some(Boolean) && !sun.late) return;
     const alps = X.alps.on(); // (its paint is heavier: spread over the frames)
-    let left = jump ? (alps ? ALPS[0] : 1e9) : alps && fresh ? ALPS[1] : sun.late ? A_DAY : A_FRAME;
+    const start = jump && !kept;
+    let left = first || (start ? AT_ONCE[alps ? 0 : 1] : behind || jump || (alps && fresh) ? AFTER : sun.late ? A_DAY : A_FRAME);
     if (fresh || moved.some(Boolean)) {
-      fresh = (left = fill(x, z, left, false, jump)) < 0;
-      if (jump && !kept) behind = true;
+      fresh = (left = fill(x, z, left, false, jump || !!first)) < 0;
+      if (start) behind = true;
       behind = behind && fresh;
       kept = false;
       SHOWN.uPSoft.value = behind ? Math.min(stopped + 1, 2) : 0;
     }
     if (sun.late && left > 0) sun.late = fill(x, z, left, true) < 0;
     E.renderer.setRenderTarget(null);
+  }
+  /* Before the first picture after a jump: paints a part of what it needs, and returns true while there is more. Then the levels from the third on are
+     whole, and the second is there as far as EARLY (the shaders keep to that: uPSoft). The rest follows while you fly (behind). */
+  const ENOUGH = EARLY * 1.5 + 600; // m: the corner of that square, and half a group of blocks (fill)
+  function prepare(x, z) {
+    if (!begun && (kept || (!otherDay() && Math.hypot(x - lastX, z - lastZ) <= JUMP))) return false;
+    update(x, z, FIRST);
+    begun = fresh && !(stopped === 0 || (stopped === 1 && reached > ENOUGH));
+    return begun;
   }
 
   /* ---------- What the world built, from above ---------- */
@@ -503,7 +522,6 @@ ${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}${k < 2 ? ` && 
 `;
   /* The same for the ground close by, from the two finest levels alone: a shader can read 16 textures at most, and that one has many of its own.
      They reach to 3.9 km; the near grid is drawn with the far ground's material from farther off (nearGrid). */
-  const EARLY = 1400; // m: so far round the camera the second level is there from the first frame after a jump (ALPS[0])
   const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt; uniform float uPSoft;
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0); if (uPSoft > 0.5) t = 1.0;
@@ -588,6 +606,7 @@ vec4 swAmong(vec3 at, vec3 n, out float top) {
     // For tests: read all the land round the camera and paint all of it now (ms at most), so that a picture does not depend on how long it waited.
     settle(ms = 6000) {
       if (!levels) return;
+      X.work.finish();
       const p = E.camera.matrixWorld.elements,
         t0 = performance.now();
       do land.update(p[12], p[14], 200);
@@ -605,6 +624,12 @@ vec4 swAmong(vec3 at, vec3 n, out float top) {
       for (const l of levels) l.have.clear();
       fresh = true;
       lastX = 1e9;
+    },
+    // For the frame loop (X.prepare in core.js)
+    prepare() {
+      if (!levels) return false;
+      const p = E.camera.matrixWorld.elements;
+      return prepare(p[12], p[14]);
     },
     FROM,
     levels: () => levels,
@@ -723,6 +748,8 @@ ${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
     U.uMap.value.copy(r.map);
     const F = E.world.far;
     U.uKnown.value.set(F.x0, F.z0, F.x1, F.z1);
+    U.uTrue.value = E.world.trueColours ? 1 : 0;
+    X.maxGround.redRock.value = E.world.redRock ? 1 : 0;
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;
@@ -733,7 +760,7 @@ ${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
     makeLevels();
     findGrid();
     lastX = 1e9;
-    kept = behind = false;
+    kept = behind = begun = false;
   }
   /* The world's fixed grid of fine ground round launch and LZ (some 4 x 3 km). From more than FROM[1] m away all it shows is the picture, so it can
      have the far ground's material then: cheaper, and good at any distance. */

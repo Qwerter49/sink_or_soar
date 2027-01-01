@@ -16,7 +16,8 @@ if (!part) {
   return;
 }
 Date.now = () => 1766600000000; // (the same sky every run)
-const H = require('./harness.cjs')(undefined, 3);
+// (own ids: a new object in the world draws no other sky. `levels` counts on the sky it was written for)
+const H = require('./harness.cjs')(undefined, 3, part !== 'levels');
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 let bad = H.errors.length;
 const check = (ok, what) => {

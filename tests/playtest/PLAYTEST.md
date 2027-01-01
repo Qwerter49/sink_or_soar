@@ -1,6 +1,6 @@
 # Play-test: see a build before anyone plays it
 
-This runs the real game page in Node with a software 3D picture. A script presses the menu buttons and flies with the keys, as a player does, and saves pictures of what the game draws. Use it on every new build, after `npm run check`, `npm run smoke` and `npm run controls`.
+This runs the real game page in Node with a software 3D picture. A script presses the menu buttons and flies with the keys, as a player does, and saves pictures of what the game draws. Use it on every new build, after `npm test`.
 
 ## Set up once
 

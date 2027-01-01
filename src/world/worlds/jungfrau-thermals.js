@@ -28,6 +28,7 @@
      opts.house          [[x, z], ...]: where the house thermals start their way up the slope
      opts.front          [[x, z], ...]: house thermals that stay where they are put: the ones in front of a launch. They have just
                          begun to work when a flight starts
+     opts.strong         how strong its thermals are, as a share of what roll() and HIGH give (1 unless given)
      opts.count          how many thermals at the most (N unless given)
      opts.seed           where its random numbers start (46 unless given): a second field of a map takes another
      opts.shadows        the list of another field of the same map: this field adds its clouds' shadows to it, and that field hands
@@ -128,7 +129,7 @@
         // (one in front of a launch has just begun to work when the flight starts: a pilot who runs off into dead air has no way up)
         f.ph = p.front ? ((((0.12 + 0.2 * rnd()) * f.T - (SW.wind ? SW.wind.t : 0)) % f.T) + f.T) % f.T : rnd() * f.T;
         f.g0 = height(f.x, f.z);
-        f.S = p.S * lerp(HIGH.k[0], HIGH.k[1], smooth(HIGH.from, HIGH.to, f.g0));
+        f.S = (opts.strong || 1) * p.S * lerp(HIGH.k[0], HIGH.k[1], smooth(HIGH.from, HIGH.to, f.g0));
         f.ceil = Math.min(base, f.g0 + reach);
         f.cloud = f.ceil > base - CLOUDED;
         f.end = f.cloud ? base + 120 : f.ceil + BLUE_FADE;

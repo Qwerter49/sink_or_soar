@@ -5,11 +5,12 @@
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
      SW.talkWords.today(skipTo)     Dusty at the set-up area: a weather day of a new career, the first ridge soarable day, a glass-off
      SW.talkWords.morning(skipTo), radio(skipTo), outside(pick)   in the van: as you wake up, before the report, as you step out. One page each, mostly
+     SW.talkWords.suki(what, off)   Suki after a landing of flights 7 to 9: her bet ('hello'), and when you won it ('beaten')
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
      SW.talkWords.towLesson()       Jordan before the first aerotow: pages, or []. afterTow(why, tows): a word after one of the first few
-     SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours
+     SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours, in other words for a pilot with a rating
      SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
      SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
    Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js, app/shared.js.
@@ -108,6 +109,22 @@ SW.talkWords = (() => {
       box: { text: 'Too high for downwind? Circle the field in a box first: windsock, houses, road, creek. Then follow the arrows.' }
     }[id];
   }
+  // Suki, who started a little before you: a bet on your next landing, and when you won it. off: ft from the target you landed
+  function suki(what, off) {
+    const { SUKI_FT } = SW.careerTasks;
+    return what === 'hello'
+      ? says(
+          'suki',
+          'Hi! I’m Suki. I’m new too! I saw you land, and it looked SO good. I write all of mine in my notebook.',
+          `Today I got ${SUKI_FT} ft from the target. My best ever! Bet you can’t land closer. If you do, I owe you $10. I’ll be watching!`
+        )
+      : what === 'beaten'
+        ? says(
+            'suki',
+            `${off} ft! That’s closer than me! Here’s your $10. I’m writing it all down. And I’m going to practice, so watch out!`
+          )
+        : [];
+  }
   // After one of the first mountain flights, if the landing went wrong (on your feet, the results say it all)
   const DOWN_WORDS = {
     tree: 'Trees don’t move, man. Stay high over them and keep the field in front of you.',
@@ -129,10 +146,11 @@ SW.talkWords = (() => {
     const pages = jordan(
       'Right, your first tow. You sit on a little cart, and the Dragonfly pulls us down the field. Tap when you’re ready to go.',
       'On the cart, do nothing clever. Wings level and leave the bar alone. It flies off by itself. Push out early and you drop back hard.',
-      'In the air, keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out.',
-      'Drift to one side and lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
-      'Turns: the tug circles left. Cheat a little to the inside as it starts, and the rope pulls you round. Never swing to the outside.',
-      'Release is one tap, any time. If the tug pilot waves an arm, there’s lift right there. Otherwise I wave you off at your height.'
+      'In the air your job is height: keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out. Small moves, early.',
+      'Side to side, the rope does most of it. If you do drift, lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
+      'Turns: the tug circles left, and the rope pulls you round. Just don’t roll yourself to the outside.',
+      'RELEASE ROPE at the bottom lets go of the tug; so does Space, or A on a controller. It counts down the feet to your height. Tapping the picture won’t do it. If I wave on the way up, there’s lift there.',
+      'At your height I rock my wings and the button turns red: release. Still on the rope ten seconds later, and I drop you.'
     );
     pages[pages.length - 1].button = 'TO THE CART';
     return pages;
@@ -148,10 +166,14 @@ SW.talkWords = (() => {
           ? 'You ballooned up over the tug. When it starts to drop below the horizon, pull in a little and hold it there.'
           : /^TOO LOW/.test(why)
             ? 'You got down under the tug. Ease the bar out early, before it has climbed away from you.'
-            : 'Clean release. That height is yours to use: go looking for lift while you have plenty of air under you.'
+            : /TUG PILOT/.test(why)
+              ? 'You hung on till I dropped you. When I rock my wings, press RELEASE yourself.'
+              : 'Clean release. That height is yours to use: go looking for lift while you have plenty of air under you.'
     );
   }
 
+  // Did Willie tell you about this already? (he says who he is the first time only)
+  const met = key => (key === 'sponsor' ? !!SW.career.look().sponsor : !!SW.career.look().seen[key]);
   function card(key) {
     const C = SW.career,
       list = {
@@ -169,6 +191,39 @@ SW.talkWords = (() => {
           dusty(
             `The school wants you instructing at the training hills, dude, like me. $${C.DAILY.hill} for every day you fly now, and work pays $${C.WAGE.hill} an hour.`
           ),
+        rio: () => {
+          const [first, card, last] = says(
+            'dusty',
+            'Dude, mail. From Rio! Bia, my old wing buddy. I told her you fly a real glider now.',
+            '“Run off our ramp in the forest and land on the beach. Water is warm. Come! Bia”',
+            `$${SW.careerRio.RULE.price}, there and back, gliders on board. Buy the ticket any morning: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerRioUi.POSTCARD;
+          return [first, card, last];
+        },
+        moab: () => {
+          const [first, card, last] = says(
+            'dusty',
+            'Another postcard, dude. Red dust came out of it. Cody flies the desert at Moab, and heard what you fly now.',
+            '“Got a cliff here they call Antichrist. No ramp, no trees, big air. Bring a real wing, no Falcons. Cody”',
+            `$${SW.careerMoab.RULE.price}, there and back. Buy the ticket any morning: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerMoabUi.POSTCARD;
+          return [first, card, last];
+        },
+        moabDone: () =>
+          says(
+            'cody',
+            'Cliff to town! That’s the flight we all talk about out here. Stay as long as you like. The way home is under SITE.'
+          ),
+        rioRun: () =>
+          says(
+            'bia',
+            'You came back from Rocinha! Then you are ready for our big one, the Christ Run.',
+            'Rocinha, Leblon, turn at the statue and home to the beach. Leave Leblon high: the next climb is far. It is under TASKS.'
+          ),
+        rioDone: () =>
+          says('bia', 'To the Christ and back! Pilots here wait years for that day. Stay as long as you like. The way home is under SITE.'),
         alps: () => {
           const [, second, ...rest] = says(
             'greg',
@@ -231,7 +286,7 @@ SW.talkWords = (() => {
           ),
         gift: () =>
           dusty(
-            `The club had an old Falcon in the rafters, dude, and now it’s yours. Free. Bagged out, but sell her any time for $${C.sellPrice('usedFalcon')}. The school’s Falcon stays too, and you can’t total that one.`
+            `The club had an old Falcon in the rafters, dude, and now it’s yours. Free. She’s bagged out, but she flies. The school’s Falcon stays too, and you can’t total that one.`
           ),
         tow: () =>
           jordan(
@@ -271,10 +326,18 @@ SW.talkWords = (() => {
             'You drop twice as fast and only get slow, flat rolls. The longer you hold it, and the closer to things, the more it’s worth. Crash out of it and you get nothing.',
             `Start high, on a calm day, and get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
           ),
+        dayTasks: () =>
+          dusty(
+            'There’s always something to fly for in here. A task pays a little and gets you known, and with enough XC recognition they ask you to the comps. Have a look before you go out.'
+          ),
+        dayRest: () =>
+          dusty(
+            `Flying and work take energy. Breakfast, a nap or a night gives it back. The day’s clock only runs outside. Done? Turn in here, and a day you flew on pays $${C.DAILY.odd}.`
+          ),
         weekend: () =>
           says(
             'willie',
-            'Name’s Willie. I run the events round here, and you’re ready for Wingman Weekend. Three days, ten other pilots, and only your best flight of each day counts.',
+            `${met('sponsor') ? 'Willie again. You’re' : 'Name’s Willie. I run the events round here, and you’re'} ready for Wingman Weekend. Three days, ten other pilots, and only your best flight of each day counts.`,
             'Bring your own Falcon or Sport 3, pod, full face helmet and parachute. You’ll get a mentor, and everyone earns XC recognition. Sign up under EVENTS.'
           ),
         xc: () =>
@@ -286,6 +349,7 @@ SW.talkWords = (() => {
         comps: () =>
           says(
             'willie',
+            ...(met('sponsor') || met('weekend') ? [] : ['Name’s Willie. I run the events round here.']),
             SW.tour.on()
               ? `Greg wants you on the Tour: ${SW.tour.STOPS.sport.length} comps a season, a task a day through the turnpoints to goal. The next one waits for you. Enter under EVENTS.`
               : `Greg wants you in the sport class competition: five days, a task a day, through the turnpoints to goal. Entry $100, first prize $${C.PRIZE[0]}. With a Litespeed, open class is yours too. Enter under EVENTS.`
@@ -300,7 +364,8 @@ SW.talkWords = (() => {
       pages = [];
     const flew = names('aero'),
       went = names('xc');
-    if (flew.length && aero >= JOE_AT) pages.push(...says('joe', `Ha! ${flew.join(' and ')}. The whole crew saw that. Nicely done.`));
+    if (flew.length && aero >= JOE_AT && SW.career.look().seen.aero)
+      pages.push(...says('joe', `Ha! ${flew.join(' and ')}. The whole crew saw that. Nicely done.`));
     if (aero >= JOE_COMP_AT && once('joeSpot'))
       pages.push(
         ...says('joe', 'You’re one of us now. There’s no aero comp on the calendar yet, but when there is, your spot is saved. Stay sharp.')
@@ -315,6 +380,12 @@ SW.talkWords = (() => {
     const C = SW.career,
       l = C.limits(),
       evening = SW.day.text(C.MIDDAY[1]);
+    if (C.ratedNew())
+      return dusty(
+        l
+          ? `Hear this every morning. Calm early, thermals around midday, smooth by evening. For now you launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. Shut out? SPEED UP THE DAY, or nap.`
+          : `Hear this first every morning. Calm early, thermals around midday, smooth again in the evening. Any hour is fine with your gear. Not good yet? Hold SPEED UP THE DAY outside, or nap.`
+      );
     return dusty(
       l
         ? `New pilots fly the mellow air: launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. It opens up as you fly. Shut out? Work, or rest till evening.`
@@ -436,10 +507,14 @@ SW.talkWords = (() => {
         `First new kind of air, man, and an easy one: a light crosswind from your ${side}.`,
         `Crosswind from your ${side}: hold that wing a touch low, run hard and straight, then point a little ${side} to hold your line. At the field, wings level before the flare.`
       ],
-      thermals: () => [
-        `First real thermals today, dude. Gentle ones, from about 11. You’re signed off till ${till} on whatever you fly.${loan}`,
-        'Feel a wing lift? Turn toward it and keep circling. Lose it, widen out and feel around. Stay where you can reach the field.'
-      ],
+      thermals: () => {
+        // (at Lookout there is a house thermal over each of the two little hills: world/worlds/lookout.js)
+        const hills = worldKey === 'lookout';
+        return [
+          `First real thermals today, dude. Gentle ones, from about 11.${hills ? ' There’s always one over each of the two little hills on the way down to the field, left and right.' : ''} You’re signed off till ${till} on whatever you fly.${loan}`,
+          `${hills ? 'Head for a hill. ' : ''}Feel a wing lift? Turn toward it and keep circling. Lose it, widen out and feel around. Stay where you can reach the field.`
+        ];
+      },
       glass: () => [
         `Glass-off tonight. When the sun gets low, about 6, the air goes smooth and lifty along the ridge.${loan}`,
         'Fly along the face in front of the mountain. You keep the bar the whole flight tonight, so save some height for the field, and be down before dark.'
@@ -455,8 +530,11 @@ SW.talkWords = (() => {
   function weatherDay(skipTo) {
     const day = lessonDay();
     if (!day || !once(`wx:${day.key}:${SW.career.look().day}`)) return [];
-    const words = lesson(day),
-      pages = dusty(...(SW.vanHome.on() ? words.slice(0, 1) : words));
+    const words = lesson(day);
+    // The bumpier day: time for a glider of your own, said once, to who still flies the school's or the first one they were given
+    if (day.key === 'bumpy' && SW.career.firstWingOnly() && once('upgradeTip'))
+      words[0] += ' And dude, it’s time you moved up from that tired old Falcon. Get yourself a better glider in the SHOP.';
+    const pages = dusty(...(SW.vanHome.on() ? words.slice(0, 1) : words));
     // (too early in the day for it: he can skip the clock there)
     if (skipTo && SW.day.hour < day.at - 0.25)
       Object.assign(pages[pages.length - 1], {
@@ -470,7 +548,7 @@ SW.talkWords = (() => {
   // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
   function today(skipTo) {
     const lesson = weatherDay(skipTo);
-    if (SW.careerWeather.today() || SW.career.abroad()) return lesson; // (that says it all; and Dusty stays at home when you go to the Alps)
+    if (SW.careerWeather.today() || SW.career.abroad()) return lesson; // (that says it all; and Dusty stays at home when you travel)
     const C = SW.career,
       s = C.look(),
       l = C.limits(),
@@ -547,7 +625,7 @@ SW.talkWords = (() => {
     const C = SW.career;
     return says(
       'willie',
-      `Hey! The ${maker} rep watched that flight and wants you flying their wings. I told them you’re all right.`,
+      `${met('weekend') || met('comps') ? 'Hey!' : 'Hey! I’m Willie, I run the events round here.'} The ${maker} rep watched that flight and wants you flying their wings. I told them you’re all right.`,
       `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
     );
   }
@@ -569,7 +647,7 @@ SW.talkWords = (() => {
     if (SW.career.event() === 'wing') return roxy();
     if (once('van'))
       return dusty(
-        'Nice van, dude. Sort your day out in here: tap anything you want to use. A red dot has news for you. Then step outside and fly.'
+        'Nice van, dude. This is home now. Have a look around! A red dot means there’s something new at that thing, so tap it. Then go out and fly, as often as you like till dark.'
       );
     return today(skipTo).slice(0, 1);
   }
@@ -597,6 +675,7 @@ SW.talkWords = (() => {
     startTour,
     flight,
     afterFlight,
+    suki,
     hill,
     card,
     tasks,

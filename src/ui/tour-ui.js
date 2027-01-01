@@ -297,7 +297,7 @@ SW.tourUi = (() => {
       at = placeOf(totals),
       was = { money: C.look().money, xc: C.look().xc, tour: tourPlace(kind) };
     C.eventOver(at, totals[at - 1].pts > 0, totals);
-    const { result, tour } = C.look().event,
+    const { result } = C.look().event,
       over = result.season,
       after = SW.rivalWords.afterComp(result, totals);
     SW.comp.end();

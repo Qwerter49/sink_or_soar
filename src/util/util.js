@@ -36,9 +36,10 @@
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
+  // 0 up to e0, 1 from e1 on, eased between. (Asked for some 50 million times while a mountain is built, so it calls nothing itself.)
   const smooth = (e0, e1, x) => {
-    const t = clamp((x - e0) / (e1 - e0), 0, 1);
-    return t * t * (3 - 2 * t);
+    const t = (x - e0) / (e1 - e0);
+    return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   };
   // 1 inside [a,b], easing to 0 over `edge` metres outside.
   const bump = (x, a, b, edge) => smooth(a - edge, a, x) * smooth(b + edge, b, x);
@@ -49,29 +50,32 @@
     h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
   }
-  // The last steps of hash(), for corners whose two products are already known.
-  function mix(h) {
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  }
   // Smooth noise, -1..1: hash() at the four corners of the cell, eased between them. The ground asks for it millions of times while a world
-  // is built, so the products inside hash() are worked out once for the two columns and the two rows.
+  // is built, so hash() is written out here, its products worked out once for the two columns and the two rows.
   function vnoise(x, z) {
     const ix = Math.floor(x),
       iz = Math.floor(z),
       fx = x - ix,
-      fz = z - iz;
-    const ux = fx * fx * (3 - 2 * fx),
-      uz = fz * fz * (3 - 2 * fz);
-    const x0 = Math.imul(ix | 0, 374761393),
-      x1 = Math.imul((ix + 1) | 0, 374761393),
-      z0 = Math.imul(iz | 0, 668265263),
-      z1 = Math.imul((iz + 1) | 0, 668265263);
-    const a = mix((x0 + z0) | 0),
-      b = mix((x1 + z0) | 0),
-      c = mix((x0 + z1) | 0),
-      d = mix((x1 + z1) | 0);
-    return (a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz) * 2 - 1;
+      fz = z - iz,
+      ux = fx * fx * (3 - 2 * fx),
+      uz = fz * fz * (3 - 2 * fz),
+      x0 = Math.imul(ix, 374761393),
+      x1 = (x0 + 374761393) | 0,
+      z0 = Math.imul(iz, 668265263),
+      z1 = (z0 + 668265263) | 0;
+    let a = (x0 + z0) | 0,
+      b = (x1 + z0) | 0,
+      c = (x0 + z1) | 0,
+      d = (x1 + z1) | 0;
+    a = Math.imul(a ^ (a >>> 13), 1274126177);
+    b = Math.imul(b ^ (b >>> 13), 1274126177);
+    c = Math.imul(c ^ (c >>> 13), 1274126177);
+    d = Math.imul(d ^ (d >>> 13), 1274126177);
+    const A = ((a ^ (a >>> 16)) >>> 0) / 4294967296,
+      B = ((b ^ (b >>> 16)) >>> 0) / 4294967296,
+      C = ((c ^ (c >>> 16)) >>> 0) / 4294967296,
+      D = ((d ^ (d >>> 16)) >>> 0) / 4294967296;
+    return (A + (B - A) * ux + (C - A) * uz + (A - B - C + D) * ux * uz) * 2 - 1;
   }
   function fbm(x, z, oct) {
     let s = 0,
@@ -90,6 +94,47 @@
       s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
       return s / 4294967296;
     };
+  }
+  /* The normals of a mesh with an index, as three.js's computeVertexNormals() works them out, to the last digit, but on the plain numbers: the ground, the
+     woods and the cliffs have some 200,000 points, and three.js makes each a vector several times over. */
+  function normals(geo) {
+    const P = geo.attributes.position.array,
+      I = geo.index.array,
+      N = new Float32Array(P.length);
+    for (let i = 0; i < I.length; i += 3) {
+      const a = 3 * I[i],
+        b = 3 * I[i + 1],
+        c = 3 * I[i + 2],
+        bx = P[b],
+        by = P[b + 1],
+        bz = P[b + 2],
+        ux = P[c] - bx,
+        uy = P[c + 1] - by,
+        uz = P[c + 2] - bz,
+        vx = P[a] - bx,
+        vy = P[a + 1] - by,
+        vz = P[a + 2] - bz,
+        x = uy * vz - uz * vy,
+        y = uz * vx - ux * vz,
+        z = ux * vy - uy * vx;
+      N[a] += x;
+      N[a + 1] += y;
+      N[a + 2] += z;
+      N[b] += x;
+      N[b + 1] += y;
+      N[b + 2] += z;
+      N[c] += x;
+      N[c + 1] += y;
+      N[c + 2] += z;
+    }
+    for (let i = 0; i < N.length; i += 3) {
+      const k = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1);
+      N[i] *= k;
+      N[i + 1] *= k;
+      N[i + 2] *= k;
+    }
+    geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    return geo;
   }
   const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
 
@@ -114,27 +159,46 @@
      near(x, z): the points of the cell that holds (x, z) and of the 8 cells round it, always in the same order. It holds every point within
      `size` metres, and some farther ones. */
   function pointGrid(points, size) {
-    const cells = new Map(),
-      around = new Map(),
-      cell = v => Math.floor(v / size),
-      key = (i, j) => i * 1048576 + j; // one number for a pair of cell numbers up to half a million either way
+    const cell = v => Math.floor(v / size);
+    // The cells from one before the first that holds a point to one after the last, row by row; outside them nothing is near
+    let i0 = Infinity,
+      i1 = -Infinity,
+      j0 = Infinity,
+      j1 = -Infinity;
     for (const p of points) {
-      const k = key(cell(p.x), cell(p.z));
+      i0 = Math.min(i0, cell(p.x) - 1);
+      i1 = Math.max(i1, cell(p.x) + 1);
+      j0 = Math.min(j0, cell(p.z) - 1);
+      j1 = Math.max(j1, cell(p.z) + 1);
+    }
+    const wide = j1 - j0 + 1,
+      cells = new Map(),
+      around = new Map(),
+      none = [];
+    for (const p of points) {
+      const k = (cell(p.x) - i0) * wide + cell(p.z) - j0;
       if (!cells.has(k)) cells.set(k, []);
       cells.get(k).push(p);
     }
+    let lastK = -1,
+      last = none; // (the same cell is mostly asked for many times in a row)
     return {
       near(x, z) {
-        const i = cell(x),
-          j = cell(z),
-          k = key(i, j);
+        const i = Math.floor(x / size),
+          j = Math.floor(z / size);
+        if (!(i >= i0 && i <= i1 && j >= j0 && j <= j1)) return none;
+        const k = (i - i0) * wide + j - j0;
+        if (k === lastK) return last;
         let found = around.get(k);
         if (!found) {
           found = [];
-          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) found.push(...(cells.get(key(i + a, j + b)) || []));
+          for (let a = -1; a <= 1; a++)
+            for (let b = -1; b <= 1; b++)
+              if (i + a >= i0 && i + a <= i1 && j + b >= j0 && j + b <= j1) found.push(...(cells.get(k + a * wide + b) || []));
           around.set(k, found);
         }
-        return found;
+        lastK = k;
+        return (last = found);
       }
     };
   }
@@ -311,6 +375,7 @@
     monotone,
     makePath,
     memo,
+    normals,
     pointGrid,
     nearestOf
   };

@@ -28,7 +28,6 @@
 <link rel="stylesheet" href="src/ui/flight-hud.css">
 <link rel="stylesheet" href="src/ui/clips.css">
 <link rel="stylesheet" href="src/golden/golden.css">
-<link rel="stylesheet" href="src/scenic/scenic.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -51,6 +50,7 @@
   <div id="woaLabel" hidden></div>
   <button id="btnCine" aria-label="Cinematic camera" aria-pressed="false" title="Film this launch or landing from the side" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4z"/></svg><span>CINEMATIC</span></button>
   <button id="btnMonkey" type="button" aria-label="Monkey bar" aria-pressed="false" title="Monkey bar: feet on the bar, hands on the down tubes (M). Again: back to prone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21h16zM8.5 11.5h7M9 21v-4m6 4v-4"/></svg><span>MONKEY BAR</span></button>
+  <button id="btnRelease" type="button" title="Let go of the tow rope (Space, or A on a controller)" hidden><b id="relDoes">RELEASE ROPE</b><small id="relWhen"></small></button>
   <div id="monkeyTape" hidden aria-hidden="true"><b></b><span></span></div>
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
   <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><span id="capBtns"><button id="btnPhoto" type="button" aria-label="Take a photo" title="Photo without the display (K). See it in MY CLIPS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="3.5"/></svg></button><button id="btnRec" type="button" aria-label="Record video" aria-pressed="false" title="Record a video without the display, until you tap again (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="dot" cx="12" cy="12" r="5"/><rect class="halt" x="8.5" y="8.5" width="7" height="7"/></svg><span id="recTime"></span></button></span><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
@@ -68,6 +68,8 @@
 
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
+  <!-- Career mode: tags on the windsock and your van (src/ui/setup-tags.js) -->
+  <div id="setupTags"></div>
   <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button><button class="btn ghost" id="careerShow" hidden>SHOW CARD</button><button class="btn ghost" id="btnChalk" hidden>CHALK TALK</button></div>
   <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
   <div id="setupCareer" hidden>
@@ -123,8 +125,8 @@
   </div>
   <div id="showCard" class="showCard" role="dialog" aria-labelledby="showWords" hidden>
     <p><b id="showWho" hidden>DUSTY</b><span id="showWords"></span></p>
-    <button class="btn" id="btnShowSleep">SLEEP TILL THE TRAINING HILLS</button>
-    <button class="btn" id="btnShowRated" hidden>I HAVE A RATING: SKIP THE HILLS AND 4 FLIGHTS</button>
+    <button class="btn" id="btnShowSleep">TO THE HILLS</button>
+    <button class="btn" id="btnShowRated" hidden>I’M AN H2</button>
     <button class="btn" id="btnShowSoaring" hidden>I’M SOARING RATED</button>
     <button class="btn ghost" id="btnShowAgain">WATCH IT AGAIN</button>
   </div>
@@ -221,6 +223,7 @@
       <h2 id="gearTitle">Glider and wind</h2>
       <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
       <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
+      <div class="pick" id="skyPick" hidden><span>SKY</span><div class="row" id="skies" role="radiogroup" aria-label="Sky" style="gap:8px"></div></div>
       <div class="pick" id="fogPick" hidden><span>FOG</span><div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap:8px"></div></div>
       <div class="pick" id="hillPick" hidden><span>HILL</span><div class="row" id="hills" role="radiogroup" aria-label="Hill" style="gap:8px"></div></div>
       <div class="pick" id="lessonPick" hidden><span>LESSONS</span><div class="row" id="lessons" style="gap:8px"></div></div>
@@ -359,6 +362,7 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row" id="devSummitRow" hidden><span class="eyebrow">ALPS SUMMIT</span><label class="toggle"><input type="checkbox" id="optSummit"> Aerotow release 800 ft over the Jungfrau: FLY (free flight, freestyle) goes to the Alps and starts at the release, no tow up</label></div>
     <div class="row"><span class="eyebrow">SCENES</span><button class="btn ghost" id="btnGreatDay" title="Lookout's set-up area on a great flying day. You only watch">GREAT FLYING DAY</button></div>
     <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. Custom slows down for wingovers and landing. The launch keeps the original speed.</span></div>
     <div class="row"><span class="eyebrow">ASSISTS IN CUSTOM FLIGHTS</span><div class="row" id="devTry"></div></div>
@@ -491,7 +495,16 @@
       <button class="opt" data-kit="2">Buckle</button>
     </div>
     <div id="mixLevels"></div>
+    <div id="mixSet" hidden>
+      <div class="row" role="group" aria-label="Music">
+        <button class="opt" data-set="1">Mix</button>
+        <button class="opt" data-set="2" hidden>Lime</button>
+        <button class="opt" data-set="0">Classic</button>
+      </div>
+      <p id="mixCredit"></p>
+    </div>
     <div class="row">
+      <button class="btn ghost" id="mixFlight" aria-pressed="true">Flight music: on</button>
       <button class="btn ghost" id="mixMute" aria-pressed="false">Mute all</button>
       <button class="btn" id="mixDone">Done</button>
     </div>
@@ -563,9 +576,12 @@
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* What this page offers beside the basic game, one switch each. dev switches on more: docs/DEV-ONLY.md. */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { online: true, aerotow: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, jungfrau: true, tour: true, chalkTalk: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { online: true, aerotow: true, rio: true, moab: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, jungfrau: true, tour: true, chalkTalk: true, music2: true });</script>
 <script src="src/util/util.js"></script>
+<script src="src/util/kept-files.js"></script>
+<script src="src/services/save-room.js"></script>
 <script src="src/util/unpack.js"></script>
+<script src="src/util/away.js"></script>
 <script src="src/sim/day-weather.js"></script>
 <script src="src/sim/temperature.js"></script>
 <script src="src/sim/day.js"></script>
@@ -619,6 +635,8 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/app/tryouts.js"></script>
 <script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career-alps.js"></script>
+<script src="src/modes/career-rio.js"></script>
+<script src="src/modes/career-moab.js"></script>
 <script src="src/modes/cup-pilots.js"></script>
 <script src="src/modes/career.js"></script>
 <script src="src/modes/discovery.js"></script>
@@ -666,7 +684,6 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/audio/music.js"></script>
 <script src="src/audio/feedback.js"></script>
 <script src="src/audio/golden-sound.js"></script>
-<script src="src/audio/calm-sound.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
 <script src="src/modes/lessons.js"></script>
@@ -674,6 +691,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/sim/flight.js"></script>
 <script src="src/sim/wingover.js"></script>
 <script src="src/sim/settle.js"></script>
+<script src="src/sim/snap-push.js"></script>
 <script src="src/sim/breakup.js"></script>
 <script src="src/sim/vg-twitch.js"></script>
 <script src="src/sim/launch.js"></script>
@@ -715,6 +733,8 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/career-cards.js"></script>
 <script src="src/ui/career-ui.js"></script>
 <script src="src/ui/career-alps-ui.js"></script>
+<script src="src/ui/career-rio-ui.js"></script>
+<script src="src/ui/career-moab-ui.js"></script>
 <script src="src/scenes/alps-arrival.js"></script>
 <script src="src/ui/career-link-ui.js"></script>
 <script src="src/ui/setup-shop.js"></script>
@@ -755,6 +775,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-stages.js"></script>
 <script src="src/ui/van-home.js"></script>
+<script src="src/ui/setup-tags.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <!-- Golden Hour, the arcade mode (docs/GOLDEN-HOUR.md). Its rules load before the main loop, which calls them; its screens and its door after. -->
 <script src="src/golden/core.js"></script>
@@ -787,28 +808,6 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/golden/hud.js"></script>
 <script src="src/golden/boot.js"></script>
 <!-- Scenic Route, the calm mode: a slow day out, planned from cloud to cloud (docs/SCENIC-ROUTE.md). core.js first, boot.js last. -->
-<script src="src/scenic/core.js"></script>
-<script src="src/scenic/routes/lookout.js"></script>
-<script src="src/scenic/air.js"></script>
-<script src="src/scenic/flight.js"></script>
-<script src="src/scenic/rules.js"></script>
-<script src="src/scenic/view.js"></script>
-<script src="src/scenic/hud.js"></script>
-<script src="src/scenic/album.js"></script>
-<script src="src/scenic/boot.js"></script>
 <script src="src/services/flight-log-modes.js"></script>
-<!-- Scenic Route, what is drawn in the world: the field, the line, the lift, the sights, the dusk (src/scenic/fx/stage.js wires it to the mode) -->
-<script src="src/scenic/fx/core.js"></script>
-<script src="src/scenic/fx/fire.js"></script>
-<script src="src/scenic/fx/birds.js"></script>
-<script src="src/scenic/fx/camp.js"></script>
-<script src="src/scenic/fx/ground.js"></script>
-<script src="src/scenic/fx/field.js"></script>
-<script src="src/scenic/fx/line.js"></script>
-<script src="src/scenic/fx/lift.js"></script>
-<script src="src/scenic/fx/puff.js"></script>
-<script src="src/scenic/fx/dusk.js"></script>
-<script src="src/scenic/fx/sights.js"></script>
-<script src="src/scenic/fx/stage.js"></script>
 
 </body></html>

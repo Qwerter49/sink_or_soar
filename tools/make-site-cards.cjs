@@ -1,11 +1,13 @@
 /* Writes src/world/worlds/site-cards.js: what the phone menu needs to know about Lookout, Henson's Gap and the training hills before their maps are loaded
-   (names, texts, launch point and cross-country courses), and the size of each world file, for the loading screen's progress.
+   (names, texts, launch point and cross-country courses), the size of each world file, for the loading screen's progress, and the marks of the files
+   that stay on a player's device through an update (tools/file-marks.cjs).
    Run it after changing a site's texts or courses, or any world file:  node tools/make-site-cards.cjs   (needs `npm install` first)
    tests/phone-menu.cjs fails when the file no longer matches the real sites.
    Uses: tests/harness.cjs (loads the real sites in Node). */
 'use strict';
 const fs = require('fs'),
   path = require('path');
+const { marks, published } = require('./file-marks.cjs');
 const root = path.join(__dirname, '..');
 
 /* The cards, read from the loaded sites. H: the page from tests/harness.cjs. */
@@ -13,7 +15,21 @@ function makeCards(H) {
   const metres = v => Math.round(v * 10) / 10;
   const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
   const cards = {};
-  for (const key of ['lookout', 'hensons', 'hills', 'paradise', 'niederhorn', 'murren', 'schilthorn', 'mannlichen']) {
+  for (const key of [
+    'lookout',
+    'hensons',
+    'hills',
+    'paradise',
+    'niederhorn',
+    'murren',
+    'schilthorn',
+    'mannlichen',
+    'rio',
+    'moab',
+    'wilson',
+    'rodella',
+    'cortina'
+  ]) {
     const w = H.run(`SW.worlds.${key}`);
     if (!w) continue; // (a site behind a switch that is off on this page)
     const { name, sub, tag, blurb, credit, only, feature, towOnly, gliders, cloudBase } = w,
@@ -39,16 +55,13 @@ function makeCards(H) {
   }
   return JSON.parse(JSON.stringify(cards)); // (drops what is undefined, as the file does)
 }
-// (as they are downloaded: a copy checked out on Windows has longer line ends)
-const fileSizes = H =>
-  Object.fromEntries(
-    H.run('SW.worldFiles.list').map(f => [f, fs.readFileSync(path.join(root, f), 'latin1').replace(/\r\n/g, '\n').length])
-  );
+const fileSizes = H => Object.fromEntries(H.run('SW.worldFiles.list').map(f => [f, published(f).length]));
 
 const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run it again instead.
    On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the sites: what the
    menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js, hills.js)
    take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
+   SW.fileMarks: what each big file holds, in short, so that an update downloads only the ones that changed (src/util/kept-files.js).
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 `;
 module.exports = { makeCards, fileSizes };
@@ -57,7 +70,7 @@ const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util
 for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
 
 if (require.main === module) {
-  global.SW_FEATURES = { florida: true, jungfrau: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
+  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true, dolomites: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
@@ -73,7 +86,7 @@ if (require.main === module) {
     cards = Object.entries(makeCards(H)).map(([k, card]) => `  ${k}: ${lines(card)}`);
   fs.writeFileSync(
     file,
-    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n${SWITCHED}\n`
+    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nSW.fileMarks = ${JSON.stringify(marks(H.run('SW.worldFiles.list')), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n${SWITCHED}\n`
   );
   console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
 }

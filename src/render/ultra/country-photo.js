@@ -60,8 +60,9 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
   let crowns = null, // { hard, pine }: the pictures
     heights = null; // the same: how high the crowns stand. Only kept in a Full day, whose sun moves: 64 MB on the graphics card
   const lit = new THREE.Vector3(); // the sun they are lit for now
-  // Lights the treetops for a sun (toward it). keep: it will move again.
-  function light(sun, keep) {
+  /* Lights the treetops for a sun (toward it). keep: it will move again. how: in pieces at once, as in flight, or over the next frames (X.drawInPieces
+     in textures.js) */
+  function light(sun, keep, how = X.now) {
     if (lit.equals(sun)) return;
     lit.copy(sun);
     if (!heights) {
@@ -69,18 +70,17 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
       for (const kind in KINDS) {
         const m = X.pass(KINDS[kind] + X.NOISE + HEIGHTS);
         heights[kind] = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, type: THREE.HalfFloatType });
-        X.draw(m, heights[kind]);
-        m.dispose();
+        X.drawInPieces(m, heights[kind], 8, how, () => m.dispose());
       }
     }
     for (const kind in KINDS) {
       const m = X.pass(LIT, { tH: { value: heights[kind].texture }, uSun: { value: sun } });
-      X.draw(m, crowns[kind]);
-      m.dispose();
+      X.drawInPieces(m, crowns[kind], 4, how, () => m.dispose());
     }
     if (!keep) {
-      free(heights);
+      const used = heights;
       heights = null;
+      how.last(() => free(used));
     }
     E.renderer.setRenderTarget(null);
   }
@@ -90,7 +90,7 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
       new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
     crowns = { hard: picture(), pine: picture() };
     lit.set(0, 0, 0);
-    light(E.PAINT_SUN);
+    light(E.PAINT_SUN, false, X.later('country', 0.5));
   }
   const free = targets => targets && Object.values(targets).forEach(t => t.dispose());
   function freeCrowns() {
@@ -102,7 +102,7 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
   /* ---------- The paint ---------- */
   const PAINT = `uniform vec2 uOff; uniform float uPix; // the place (m) of the target's first corner, and the size of a texel (m)
 uniform sampler2D tLand; uniform sampler2D tOwn; uniform vec4 uAt; uniform vec2 uLandN; uniform float uCell;
-uniform sampler2D tSun; uniform sampler2D tForm; uniform vec4 uMap; uniform vec4 uKnown; // uKnown: the scanned land, x z of two corners (country-land.js makes up what lies past it)
+uniform sampler2D tSun; uniform sampler2D tForm; uniform vec4 uMap; uniform vec4 uKnown; uniform float uTrue; // uTrue: world.trueColours; uKnown: the scanned land, x z of two corners (country-land.js makes up what lies past it)
 uniform sampler2D tGround; uniform sampler2D tHard; uniform sampler2D tPine; uniform vec3 uSun; uniform vec2 uDay; // uDay (only in a Full day): how much of the midday sun level ground gets; what is painted of it
 ${X.NATURAL_GLSL}
 ${X.countryYards.GLSL}
@@ -251,7 +251,10 @@ void main() {
     float who = d == o.x ? r.x : d == o.y ? r.y : d == o.z ? r.z : r.w, k = max(smoothstep(0.2, 0.5, open), smoothstep(0.2, 0.45, built)) * (1.0 - smoothstep(0.14, 0.26, steep)) * (1.0 - smoothstep(0.02, 0.2, own.a)) * (1.0 - smoothstep(0.1, 0.4, wet));
     if (k > 0.0) { vec3 verge = vec3(0.115, 0.12, 0.052), road = who < 0.36 ? vec3(0.125, 0.123, 0.12) : vec3(0.23, 0.19, 0.14); float w = who < 0.36 ? 2.9 : 2.1; col = mix(col, verge, cover(d, w + 3.0) * 0.8 * k); float c = cover(d, w) * k; col = mix(col, road, c); sun = mix(sun, 1.0, max(c, 0.6 * cover(d, w + 3.0) * k)); }
   }
-  if (own.a > 0.01) { // laid out by hand: the world's own colour
+  if (own.a > 0.01 && uTrue > 0.5) { // the whole world's own colours as they are: sand, granite and roofs are no clay that grass creeps over
+    vec3 c = own.rgb / own.a; c *= c; float g = swGreen(c); // (green is turf and brush, in the muted green of the ground near by)
+    c = mix(0.66 * c, 0.95 * swNatural(c, g, 0.25 + 0.5 * nz(p, 90.0)), g); col = mix(col, c * (0.78 + 0.24 * nz(p, 13.0) + 0.2 * nz(p, 3.0)), smoothstep(0.0, 0.5, own.a)); sun = mix(sun, 1.0, own.a);
+  } else if (own.a > 0.01) { // laid out by hand: the world's own colour
     vec3 c = own.rgb / own.a; c *= c;
     if (c.r > c.g) { vec4 o = soft4(tOwn, (p + 38.0 * (vec2(nz(p, 40.0), nz(p.yx + 70.0, 40.0)) - 0.5)) * uAt.xy + uAt.zw); c = o.rgb / max(o.a, 0.01); c *= c; } // (bare clay has no even edge)
     float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));

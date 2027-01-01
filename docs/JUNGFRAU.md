@@ -1,7 +1,7 @@
 # The Jungfrau map
 
 A real piece of the Swiss Alps to fly in: the Lauterbrunnen valley and the mountains round it, 41 km square, from lidar.
-It is on DEV only, behind `SW_FEATURES.jungfrau` (docs/DEV-ONLY.md).
+Live since v1.1.0, behind `SW_FEATURES.jungfrau`.
 
 ## Why this place
 

@@ -142,6 +142,7 @@ const PARTS = {
       for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - 12000, p.getZ(i) + 3000); if (d < best) { best = d; y = p.getY(i); } }
       return y;
     })()`;
+    R(`E.siteParts().tiles.settle()`); // (what the camera doesn't see is built later: here all of it at once)
     const f0 = R(far);
     R(`place('mountain', 12000, -3000); SE.items[1].h`);
     ok('far away it shows in the streamed ground', R(far) > f0 + 20, [f0, R(far)]);

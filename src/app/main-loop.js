@@ -177,6 +177,13 @@ function startFrames() {
   requestAnimationFrame(frame);
 }
 function frame(t) {
+  if (SW.gfx.preparing && state !== 'menu') {
+    // (Max is painting its big pictures, a piece in each frame: nobody flies until they are there)
+    requestAnimationFrame(frame);
+    last = t;
+    if (pictureDue(t)) SW.gfx.prepare();
+    return;
+  }
   if (stillMenu.rest()) return; // the main menu: nothing runs until the next launch
   requestAnimationFrame(frame);
   if (SW.workshop.isOpen) return void (last = t); // you are in the garage (src/workshop/door.js): out here everything waits
@@ -360,12 +367,13 @@ function drawPicture(t, dt) {
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
   if (SW.scenic) SW.scenic.frame(dt, gdt, t / 1000); // Scenic Route: its rules, its camera and its screens (src/scenic/rules.js)
+  if (SW.gfx.prepare()) return; // (Max is not ready to draw yet)
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
   SW.vanHome.draw(); // (the inside of the van round you: src/ui/van-home.js)
   SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
-  autoQuality(dt);
+  autoQuality(dt, t);
 }
 
 /* ---------- Start-up ---------- */

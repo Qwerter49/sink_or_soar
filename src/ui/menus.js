@@ -127,7 +127,9 @@ let fpsT = 0,
   fpsN = 0,
   fpsGoes = 0,
   autoDone = false;
-function autoQuality(dt) {
+function autoQuality(dt, t) {
+  const phone = SW.gfxOptions.phoneAuto; // a phone has one level, and lowers its resolution instead
+  if (phone.on()) return phone.frame(t, simSpeed === 1, state !== 'flying');
   if (autoDone || quality === 'low' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
   fpsT += dt;
   fpsN++;
@@ -195,6 +197,11 @@ const kmSpan = L => {
   return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : '';
 }; // from the world's own tasks (Henson's Gap has its own)
 const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
+// The task of a site that has just one and says what it is (help): the menu shows it by its own name (Rio's Christ Run)
+const onlyTask = () => {
+  const b = !classes() && SW.xc.tasks.xc;
+  return b && b.task.help ? b.task : null;
+};
 const lastIn = c => {
   const C = CLS[c],
     v = store.get(C.last);
@@ -215,7 +222,10 @@ const modeList = () => {
       name: 'Cross country',
       sub: `${SW.SPORT.filter(modeOK).length} sport and ${SW.OPEN.filter(modeOK).length} open class tasks`
     });
-  else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
+  else if (modeOK('xc'))
+    rows.push(
+      onlyTask() ? { key: 'xc', name: MODE_NAME('xc'), sub: taskSub('xc') } : { key: 'xc', name: 'Cross country', sub: 'turnpoints' }
+    );
   return rows;
 };
 function pickTop(k) {
@@ -299,21 +309,37 @@ function drawWinds() {
   });
 }
 drawWinds();
+/* The skies that the picked site offers (a world's `skies`: [{ key, name, sub }], the first is its usual one; Rio has a sunset and a sea of cloud).
+   The pick is kept for each site as 'sky.<site>', and the world reads it itself (SW.skyOf). Only in free flight and freestyle. */
+SW.skyOf = key => {
+  const w = SW.worlds[key],
+    picked = store.get('sky.' + key);
+  return !w || !w.skies || !skyOffered() ? null : (w.skies.find(s => s.key === picked) || w.skies[0]).key;
+};
+const skyOffered = () => (mode === 'free' || mode === 'trick') && !SW.fullDay.picked() && !SW.career.on();
+function drawSkies() {
+  const w = SW.worlds[worldKey],
+    has = !!(w && w.skies) && skyOffered();
+  $('skyPick').hidden = !has;
+  if (!has) return;
+  radioGroup($('skies'), w.skies, 'sky', SW.skyOf(worldKey), k => {
+    store.set('sky.' + worldKey, k);
+    if (E.world) resetRun(); // (the flight's hour is picked anew)
+  });
+}
+drawSkies();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () =>
-  (mode === 'free' || mode === 'trick') &&
-  worldKey !== 'hills' &&
-  !SW.worlds[worldKey].towOnly &&
-  store.get('launchKind') === 'tow' &&
-  !SW.fullDay.picked() &&
-  !SW.career.on();
+// The tug flies at Lookout only (and at Paradise Airsports, where every flight starts behind it: towOnly). A start on tow picked at Lookout is
+// remembered, and counts for nothing at another site.
+SW.towChoice = () => worldKey === 'lookout' && (mode === 'free' || mode === 'trick') && !SW.fullDay.picked();
+SW.towOn = () => SW.towChoice() && store.get('launchKind') === 'tow' && !SW.career.on();
 radioGroup(
   $('launchKinds'),
   [
     { key: 'ramp', name: 'From launch', sub: 'run off the ramp' },
-    { key: 'tow', name: 'Aerotow', sub: 'tap to release, 2000 ft over launch' },
+    { key: 'tow', name: 'Aerotow', sub: 'let go any time, 2000 ft over launch' },
     // (DEV, Lookout only: from the cart in the landing field, src/sim/aerotow.js)
     ...(SW.aerotow && SW.aerotow.feat()
       ? [{ key: 'field', name: 'Aerotow from the field', sub: 'Lookout: off the cart behind the tug' }]
@@ -526,7 +552,7 @@ applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
 const bestKey = () =>
-  `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && SW.aerotow.picked()), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
+  `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && (SW.aerotow.picked() || SW.aerotow.dropPicked())), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
 // world: whose task it is. A task that got another course under its old key (rev) starts afresh
 function bestSuffix(m, tow, day, world = worldKey) {
   const t = ((SW.worlds[world] || {}).xcTasks || {})[m];
@@ -564,9 +590,10 @@ function refreshMenu() {
   drawDays();
   drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
-  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills' || !!w.towOnly; // (no tow at the hills, nothing else in Florida)
+  $('launchPick').hidden = !SW.towChoice();
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
+  drawSkies();
   drawWorlds();
   menuSync();
 }
@@ -1108,7 +1135,8 @@ function menuSync() {
       j = st.indexOf(k);
     if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
   });
-  $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
+  $('typeHelp').textContent =
+    (topOf(mode) === 'xc' && onlyTask() && onlyTask().help) || TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
   const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)

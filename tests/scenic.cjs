@@ -10,13 +10,18 @@
    The page's own frame loop is stopped and the flight is stepped by hand, so the test runs as fast as the machine can and the same way
    every time. Nothing is looked at: the pictures are for tests/playtest and the eye.
    Run: node tests/scenic.cjs   (about 2 minutes)
-   Needs Playwright with Chromium (as tests/playtest does); not part of the GitHub check. */
+   Needs Playwright with Chromium (as tests/playtest does); GitHub runs it with the other browser tests. Where index.html has
+   the mode switched off, as on main, there is nothing to test and it passes. */
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
+if (!/SW_FEATURES = [^\n]*\bscenic: true/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))) {
+  console.log('ok   Scenic Route is switched off here: nothing to test');
+  process.exit(0);
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' }; // prettier-ignore
 const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');

@@ -1,6 +1,6 @@
 /* Takes a player's saves along from the old web address (qwerter49.github.io/sink_or_soar/) to sinkorsoar.com.
    A browser keeps saves per web address, so the new address starts empty. The old address stays up, and this file does the two halves:
-     old address   asks the new one whether it is open for this copy (/move.json, served by tools/domain/worker.js). If it is, the page goes
+     old address   asks the new one whether it is open for this copy (/move.json, written by .github/workflows/pages.yml). If it is, the page goes
                    there with the saves in the address, after the #, which is never sent to a server.
      new address   writes the saves down before the game reads them. It asks first if this address already has progress of its own, or
                    if the player did not come from the old address, and takes them only once.
@@ -8,7 +8,7 @@
    services/clip-store.js) are too big for an address and do not move.
    Must be the first script in index.html, before app/dev-site.js, so that it sees the keys as they are stored.
    Uses: nothing. Used by: index.html. Test: tests/move.cjs.
-   To change: whether players are sent on is set in tools/domain/worker.js (MOVE), not here. */
+   To change: whether players are sent on is set in .github/workflows/pages.yml (move.json), not here. */
 'use strict';
 (() => {
   const OLD_HOST = 'qwerter49.github.io',

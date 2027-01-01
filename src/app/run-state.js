@@ -77,6 +77,7 @@ function resetPilot() {
   S.v = 0;
   S.runD = 0;
   S.airT = 0;
+  SW.ferry?.reset();
   S.schoolApproach = null;
   S.vario = 0;
   S.lift = 0;
@@ -104,7 +105,8 @@ function resetPilot() {
   S.spinRec = 0;
   S.spinAcc = 0;
   S.diveT = 0;
-  S.pushT = 0;
+  S.pushT = S.deepT = S.outMem = 0;
+  S.snapDown = 0; // (src/sim/snap-push.js)
   S.dvMem = 0;
   S.deepK = 0;
   S.vhRel = 0;
@@ -117,8 +119,6 @@ function resetPilot() {
   S.lightSt = 0;
   S.lightStall = false;
   S.swoopDive = false;
-  S.acroT = 0;
-  S.rkK = 0;
   S.ldT = 0;
   S.lwK = 0;
   S.rollOn = false;

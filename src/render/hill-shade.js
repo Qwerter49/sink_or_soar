@@ -136,8 +136,13 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
     if (map) map.dispose();
     map = parts = null;
     ready = 0;
-    work = SW.hillShadows.walk(
-      [far, mid, near].filter(grid => grid.h), // (not every site has the middle grid: the training hills have two)
+    work = allOf([far, mid, near].filter(grid => grid.known)); // (not every site has the middle grid: the training hills have two)
+  }
+  // The heights of the whole map first (the engine has only those that were asked for), then the shadows
+  function* allOf(grids) {
+    for (const grid of grids) while (!SW.engine.fillRow(grid)) yield;
+    yield* SW.hillShadows.walk(
+      grids,
       hour => SW.dayLight.sunDirection(hour, new THREE.Vector3()),
       { sunrise: SW.day.SUNRISE, noon: NOON, sunset: SW.day.SUNSET },
       keep

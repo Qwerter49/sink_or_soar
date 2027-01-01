@@ -291,6 +291,8 @@ SW.vgRope = (() => {
     _m = new V3(),
     _dir = new V3();
   // The smooth line through the points (Catmull-Rom) at s, 0 the cleat .. 1 the end.
+  const between = (p0, p1, p2, p3, t) =>
+    0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
   function along(s, out) {
     const P = X.points,
       f = s * (N - 1),
@@ -300,19 +302,18 @@ SW.vgRope = (() => {
       p1 = P[i].p,
       p2 = P[i + 1].p,
       p3 = P[Math.min(N - 1, i + 2)].p;
-    for (const k of ['x', 'y', 'z'])
-      out[k] =
-        0.5 *
-        (2 * p1[k] +
-          (p2[k] - p0[k]) * t +
-          (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t +
-          (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t);
-    return out;
+    return out.set(between(p0.x, p1.x, p2.x, p3.x, t), between(p0.y, p1.y, p2.y, p3.y, t), between(p0.z, p1.z, p2.z, p3.z, t));
   }
+  const COS = Array.from({ length: SIDES }, (_, i) => Math.cos((i / SIDES) * Math.PI * 2)),
+    SIN = Array.from({ length: SIDES }, (_, i) => Math.sin((i / SIDES) * Math.PI * 2));
+  // Asking for innerHeight makes the browser lay out the whole page first, so it is kept.
+  let high = innerHeight;
+  addEventListener('resize', () => (high = innerHeight));
+  // Runs for 726 corners in every picture, so it makes no arrays or objects.
   function draw() {
     // From far off it is drawn a little thicker, or it would break up into dots.
     const away = camera.position.distanceTo(_anchor),
-      pixel = (2 * Math.tan((camera.fov * DEG) / 2) * away) / Math.max(1, innerHeight),
+      pixel = (2 * Math.tan((camera.fov * DEG) / 2) * away) / Math.max(1, high),
       r = clamp(pixel * 0.7, ROPE.r, 0.011);
     _n.set(0.3, 1, 0.2);
     for (let j = 0; j <= RINGS; j++) {
@@ -324,18 +325,15 @@ SW.vgRope = (() => {
       _m.crossVectors(_dir, _n);
       const c = marked(X.length * (1 - s)) ? cMark : cRope;
       for (let i = 0; i < SIDES; i++) {
-        const w = (i / SIDES) * Math.PI * 2,
-          x = Math.cos(w),
-          y = Math.sin(w),
+        const x = COS[i],
+          y = SIN[i],
           o = (j * SIDES + i) * 3;
-        for (const [k, a, n, m] of [
-          [0, _a.x, _n.x, _m.x],
-          [1, _a.y, _n.y, _m.y],
-          [2, _a.z, _n.z, _m.z]
-        ]) {
-          nor[o + k] = n * x + m * y;
-          pos[o + k] = a + nor[o + k] * r;
-        }
+        nor[o] = _n.x * x + _m.x * y;
+        nor[o + 1] = _n.y * x + _m.y * y;
+        nor[o + 2] = _n.z * x + _m.z * y;
+        pos[o] = _a.x + nor[o] * r;
+        pos[o + 1] = _a.y + nor[o + 1] * r;
+        pos[o + 2] = _a.z + nor[o + 2] * r;
         col[o] = c.r;
         col[o + 1] = c.g;
         col[o + 2] = c.b;

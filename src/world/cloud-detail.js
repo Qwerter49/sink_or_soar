@@ -22,7 +22,7 @@
 (function () {
   'use strict';
   const E = SW.engine,
-    { clamp, lerp, smooth, hash, vnoise, lin } = SW.util,
+    { clamp, lerp, smooth, hash, vnoise } = SW.util,
     { scene, camera } = E;
 
   /* ---------- Numbers to tune ----------
@@ -109,6 +109,10 @@
     };
     grounds.clear();
     setLevel(wanted()); // (the textures are made here, behind the loading screen)
+  });
+  (SW.whileLoading = SW.whileLoading || []).push(() => {
+    const next = LEVELS[wanted()];
+    return next && SW.cloudPuffs.ahead(next.fine); // (or earlier still)
   });
 
   /* ---------- Cumulus close up ----------

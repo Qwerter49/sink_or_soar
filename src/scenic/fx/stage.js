@@ -1,6 +1,6 @@
 /* Scenic Route, things drawn in the world: the wiring. Listens to the mode's events (SW.scenic.on), builds the pieces of this folder,
    moves them each picture and takes them away when the mode goes off. The mode needs nothing but this folder's script tags.
-   Uses: SW.scenic (N: active, phase, leg, air.thermals, route.sights, view, on), every other file in this folder (FX = SW.scenicFx),
+   Uses: SW.scenic (N: active, phase, leg, air.thermals, route.sights, on), every other file in this folder (FX = SW.scenicFx),
      SW.engine (scene, camera, renderer, groundAt), SW.gfx.level(), and the game's globals S (flight state) and windHere (sim/wind.js).
    Load order: last of this folder, after the mode's own files. Loads without doing anything when SW.scenic is not there.
 
@@ -15,8 +15,7 @@
    A sight may carry water: false (a pond where the map has water already: no water of ours is laid there).
    The time of day comes from the leg's hour (N.leg.hour, 24 h): mist in the morning, dusk in the evening (tune.hours), and dusk after
    dayEnd. A leg without an hour: mist on the first leg, dusk on the last (N.route.legs gives the number of legs).
-   The mode can also set it itself: SW.scenicFx.stage.setDusk(0..1) and
-   setMist(0..1) override that until the next legStart. Numbers to tune: SW.scenicFx.tune. */
+   Numbers to tune: SW.scenicFx.tune. */
 (() => {
   'use strict';
   const FX = SW.scenicFx,
@@ -62,7 +61,6 @@
       mist: FX.mist(o),
       flies: FX.fireflies(o)
     };
-    if (N.view) N.view.plain = false; // the mode's stand-in shapes are not needed any more
     return P;
   }
 
@@ -227,12 +225,6 @@
     },
     get dusk() {
       return dusk;
-    },
-    setDusk(k) {
-      duskWant = Math.max(0, Math.min(1, k));
-    },
-    setMist(k) {
-      mistWant = Math.max(0, Math.min(1, k));
     }
   };
 })();

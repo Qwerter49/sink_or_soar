@@ -97,8 +97,17 @@
         [-9.4, 9.4]
       ],
       corners = FENCE.map(([x, d]) => [x, rimZ(x) + d]);
+    // The way from the office's side to the line's far end: in front of the van, then behind the ramp and past the other gliders
+    const OFFICE_WAY = [
+      [-28, 16],
+      [-12, 16],
+      [-3, 14.5],
+      [2, 14],
+      [53, 14],
+      [53, 19.5]
+    ];
     const setup = {
-      you: { x: -28.7, z: rimZ(-28.7) + 23.4, look: 0.48, up: 0.19 },
+      you: { x: -28.7, z: rimZ(-28.7) + 19.4, look: 0.48, up: 0.19 },
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       boxes: boxPlaces(),
       pilots: [
@@ -107,34 +116,36 @@
         [-33.5, 21.5]
       ].map(([x, d]) => ({ x, z: rimZ(x) + d })), // where other pilots stand (ui/setup-pilots.js) // prettier-ignore
       // the other pilots' gliders (modes/pilot-gliders.js), the best place first: in two rows right of the ramp; and when there are many, in rows in front of the office (with room to walk along its wall, where the posters hang).
-      // Each with the way its pilot carries it, between the others and out to the road, to where the line's way passes; those by the office go along the road's far side
+      // Each with the way its pilot carries it, between the others to where the line's way passes; those by the office pass in front of the van (a carried wing is 10 m wide) and behind the ramp.
+      // Nobody steps onto the road (it begins at d 24), so the ways and the line stay under that.
+      // The ways meet the line past the tenth place in it (x 53), or the last pilot finds no gap
       rigs: [
-        [31, 10.3, [31, 14.8], [36, 16], [41, 20], [44, 26]],
-        [20.5, 10.3, [21, 13.6], [36, 15.6], [41, 20], [44, 26]],
-        [41, 10.3, [41.2, 16], [42, 20], [44, 26]],
-        [25.7, 5.6, [25.7, 13.8], [36, 15.8], [41, 20], [44, 26]],
-        [36.2, 5.6, [36.2, 13.5], [41, 20], [44, 26]],
-        [-32, 15.2, [-30, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
-        [-37.3, 19.1, [-35, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
-        [-42.1, 15.6, [-42.6, 27], [-34, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
-        [-48, 19.4, [-46, 27.5], [-34, 28.5], [-12, 30.3], [42, 30.3], [47, 26]],
-        [-36, 22.7, [-33, 28.5], [-12, 30.3], [42, 30.3], [47, 26]]
+        [31, 10.3, [31, 14], [53, 14], [53, 19.5]],
+        [20.5, 10.3, [21, 13.6], [53, 14], [53, 19.5]],
+        [41, 10.3, [41.2, 14], [53, 14], [53, 19.5]],
+        [25.7, 5.6, [25.7, 13.8], [53, 14], [53, 19.5]],
+        [36.2, 5.6, [36.2, 13.5], [53, 14], [53, 19.5]],
+        [-32, 15.2, ...OFFICE_WAY],
+        [-37.3, 19.1, [-34, 17], ...OFFICE_WAY],
+        [-42.1, 15.6, [-40, 17], ...OFFICE_WAY],
+        [-48, 19.4, [-46, 17], ...OFFICE_WAY],
+        [-37.5, 22.7, [-33, 18], ...OFFICE_WAY] // (its wing tip just clears the van)
       ].map(([x, d, ...way]) => ({ x, z: rimZ(x) + d, yaw: 0, way: way.map(([x, d]) => [x, rimZ(x) + d]) })), // prettier-ignore
-      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb; its end lies on the road, and that is how they walk to it
+      // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb on the grass and gravel beside the road
       line: [
         [0, 21],
-        [3.5, 20.2],
-        [8, 18.9],
-        [14, 18.4],
-        [21, 18.6],
-        [26, 21.8],
-        [31, 25.4],
-        [37, 26],
-        [46, 26],
-        [58, 26]
+        [3.5, 20.4],
+        [8, 19.4],
+        [14, 19],
+        [21, 19.1],
+        [26, 19.4],
+        [31, 19.5],
+        [37, 19.5],
+        [46, 19.5],
+        [62, 19.5]
       ].map(([x, d]) => [x, rimZ(x) + d]),
       // your van (render/van.js), on the shoulder beside the set-up area and along the road: its middle, and the way its front points (rad to the left of +x)
-      van: { x: -19.2, z: rimZ(-19.2) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
+      van: { x: -28.35, z: rimZ(-28.35) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
       shop: { ...shopPlace(), yaw: 0, half: SHOP.size.map(m => m / 2), high: SHOP.wall + SHOP.roof }, // a click on it opens the workshop
       walk: {
         x: [-85.6, 44],

@@ -265,10 +265,18 @@ SW.vario = (() => {
   FRAME.base.add(plain.root);
 
   /* ---------- Every frame ----------
-     The screen is drawn again only as often as it can be read: closely while you look at it, now and then from the chase cam. */
-  const HZ = { look: 12, helmet: 6, far: 1, phone: 3 }; // times a second
+     The screen is drawn again only as often as it can be read: closely while you look at it, and not at all where its glass is a speck, as from the
+     chase cam: drawing it and sending it to the graphics chip makes that frame a slow one on a phone. */
+  const HZ = { look: 12, helmet: 6, far: 1, phone: 3 }, // times a second
+    SPECK = 0.03; // part of the view's height: a glass smaller than this is left as it is
   let sinceDrawn = 9,
     face = '';
+  // Is its glass large enough in the view to see what it shows?
+  function seen() {
+    const P = place();
+    _at.setFromMatrixPosition(P.m).applyMatrix4(glider.matrixWorld);
+    return P.h > SPECK * 2 * Math.tan((camera.fov * DEG) / 2) * camera.position.distanceTo(_at);
+  }
   function frame(dt) {
     const own = !(SW.ultra && SW.ultra.on);
     plain.root.visible = own;
@@ -288,10 +296,10 @@ SW.vario = (() => {
     if (helmet && X.kind === 'thermal' && state !== 'paused') SW.varioScreen.work();
     sinceDrawn += dt;
     const hz = X.looking > 0.1 ? HZ.look : !helmet ? HZ.far : SW.PHONE ? HZ.phone : HZ.helmet;
-    if (sinceDrawn < 1 / hz && face === X.kind) return;
+    if (face === X.kind && (sinceDrawn < 1 / hz || !(helmet || seen()))) return;
     sinceDrawn = 0;
     face = X.kind;
-    SW.varioScreen.draw(X.kind);
+    SW.varioScreen.draw(X.kind, SW.PHONE && !X.looking ? 0.5 : 1); // (half the size is still finer than a phone shows it before you look)
   }
 
   /* ---------- The look ---------- */

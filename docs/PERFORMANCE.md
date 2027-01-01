@@ -8,6 +8,8 @@ Target for pilot builds: **30 fps or better** at Lookout on a mid-range laptop a
 2. Lookout Mountain, Free flight, Falcon 4, Medium wind, default graphics for the device (full on PC, phone profile on phones).
 3. Launch, fly the ridge to the right for 60 s, then turn back over launch. Read the meter every ~15 s; note the lowest average and the lowest 1% low.
 4. Repeat once with 5x sim speed on for 20 s (the heaviest case).
+   On a phone with a 120 Hz screen, keep a finger moving on the screen while you read it. Left alone such a screen can fall back to 60 Hz, and the average then sinks toward
+   60 whatever the game does.
 5. Note the device, browser, screen size and whether it was plugged in.
 
 Pass: average 30 or more throughout; 1% low 20 or more.
@@ -16,7 +18,12 @@ Pass: average 30 or more throughout; 1% low 20 or more.
 
 | Date | Build | Device | Browser | Graphics | Avg (worst) | 1% low (worst) | Pass |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
+| 2027-01-01 | before 783 | Samsung phone, 120 Hz screen | not noted | PHONE (AUTO) | 97 and 73, standing on the ramp | 27 and 48 | the ramp only, not a whole run |
+| 2027-01-01 | 783 | the same | not noted | PHONE (AUTO) | 66 and 62, standing on the ramp | 51 and 51 | the same; the screen was at 60 Hz (below) |
+
+Why 62 to 97 on one phone: Builds 780, 781 and 783 do the same work on that ramp once the map is filled in (cloud test, 25 s in: 1.72, 1.69 and 1.69 million triangles a frame,
+272 to 275 draw calls, 2.6 to 2.8 ms of script). All four averages lie between 60 and 120, as a screen gives that spends part of the five seconds at each, and the same phone model is known
+to run web games at 60 until it is touched. The owner has since seen it happen: 60 without a finger on the screen, up to 120 with one.
 
 Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ultra goes to High when a flight's first 6 s run under 24 fps, or its third 6 s under 42; High goes to Low when 6 s run under 28. Record the graphics the meter run ended on, and set everything in GRAPHICS SETTINGS back to the level first.
 
@@ -26,7 +33,7 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 
 | Of the level | Choices | What it does | What it costs |
 | --- | --- | --- | --- |
-| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late | The most of all: 50% is a quarter of the pixels |
+| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late, on a phone when a flight runs slowly (below) | The most of all: 50% is a quarter of the pixels |
 | Shadows | Off, Low, Medium, on computers High | The size of the shadow picture: 1024, 2048 or 4096. Off leaves the soft shadow under the glider. The phone graphics and Low have Low, High has Medium, Ultra and Max have High | Everything near is drawn once more for it, so Off helps the processor too |
 | Tree distance | Near, Normal, Far | How far trees are drawn, and drawn in detail: half, as the level has it, or 1.6 times. On Ultra and Max 320, 640 or 1,024 m of single trees | More with every step, most on Ultra and Max |
 | Ambient occlusion, Sunbeams | on, off (Ultra, Max) | Shade in corners and under things; light shafts under the clouds | Some, on the graphics card |
@@ -36,11 +43,25 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 
 | Of the player | Choices | What it does |
 | --- | --- | --- |
-| Frame rate | No limit, 30, 60, 120 | The most pictures a second (`pictureDue`, src/app/main-loop.js). The flight is worked out at every tick of the screen as before, so the limit changes nothing about the flying |
+| Frame rate | No limit, 30, 60, 120 | The most pictures a second (`pictureDue`, src/app/main-loop.js). The flight is worked out at every tick of the screen as before, so the limit changes nothing about the flying. Not picked by hand it is 60 on Max and No limit on the others (Build 828) |
 | Brightness | 60 to 140% | Ultra and Max: the exposure. Below them: the page's own filter over the picture |
 | Field of view | 40 to 80 degrees, 60 as built | Added to what each camera has; the widening with speed stays |
 
 **With the game's own steps down:** while one of the first table is picked by hand, the game leaves the level alone. When a flight runs slowly it says so once and the page says what helps most. With only the player's own settings changed it steps down as above; with a frame rate limit, it counts as slow only what is under 85% of the limit too.
+
+### Auto resolution on a phone (Build 799)
+
+Until Build 798 a phone always drew one pixel for each of the page's, whatever its screen: 25% each way (1 pixel in 16) on the owner's. The owner found 100% better looking and more responsive there. `phoneAuto` in src/render/gfx-options.js now does this:
+
+- It starts at 100%; at 50% where the browser says the phone has 4 GB of memory or less (Chrome only, iPhones don't say), because the picture at 100% takes up to 16 times the graphics memory of before.
+- Every 6 s of flying under 40 pictures a second (or under 85% of the player's own limit) take it down: to 75%, 50%, or the old one pixel for one, as far as the speed asks for. 40 is well under the 60 that a 120 Hz screen falls to when nobody touches it.
+- Not counted: everything but flying at 1x, the first 8 s in the air (the map is still filling in), and a tab in the background (a gap of over a second).
+- If the lowest is not at least 15% faster than where it began, the pixels are not the cause (a phone that saves power shows 30 whatever it draws): back up, and no more steps until the page is loaded again.
+- What a flight then ran well on is kept for a week (`groundhorny.phoneRes`). After that, or when Auto or the level is picked again, it starts at the top. A resolution picked by hand is never changed.
+
+What lies flat on the ground (the glider's shadow, roads) is held above it by a distance that shrinks with the pixels; `steadyOffsets` in src/world/engine-world.js keeps it the same at every resolution, or the shadow sinks into the ramp.
+
+Computers and the Arcade draw as before. Not measured: graphics memory and heat on a real phone.
 
 ## Ultra graphics on a computer (DEV Build 488)
 

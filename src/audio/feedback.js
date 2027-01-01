@@ -3,12 +3,14 @@
 'use strict';
 SW.feedback = (() => {
   const labels = { music: 'Music', menu: 'Buttons', wind: 'Wind', gear: 'Gear', vario: 'Vario' };
-  const mix = { music: 42, menu: 75, wind: 85, gear: 78, vario: 100, kit: 0, muted: false };
+  const mix = { music: 42, menu: 75, wind: 85, gear: 78, vario: 100, kit: 0, tracks: 1, flight: true, muted: false };
   try {
     const saved = JSON.parse(store.get('soundMix') || '{}');
     for (const key of Object.keys(labels)) if (Number.isFinite(saved[key])) mix[key] = clamp(saved[key], 0, 100);
     if ([0, 1, 2].includes(saved.kit)) mix.kit = saved.kit;
     mix.muted = saved.muted === true;
+    mix.flight = saved.flight !== false;
+    if ([0, 1, 2].includes(saved.tracks)) mix.tracks = saved.tracks; // (not saved.set, which DEV wrote as 0 before anybody picked)
   } catch {
     /* keep defaults for a damaged save */
   }
@@ -175,9 +177,15 @@ SW.feedback = (() => {
     showLevel('vario');
     mute.textContent = mix.muted ? 'Unmute' : 'Mute all';
     mute.setAttribute('aria-pressed', String(mix.muted));
+    $('mixFlight').textContent = 'Flight music: ' + (mix.flight ? 'on' : 'off');
+    $('mixFlight').setAttribute('aria-pressed', String(mix.flight));
     $('clickKits')
       .querySelectorAll('button')
       .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kit === mix.kit)));
+    const tracks = mix.tracks === 2 && !window.SW_FEATURES?.musicLime ? 1 : mix.tracks;
+    $('mixSet')
+      .querySelectorAll('button')
+      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.set === tracks)));
   }
   function save() {
     store.set('soundMix', JSON.stringify(mix));
@@ -204,6 +212,21 @@ SW.feedback = (() => {
     refresh();
     save();
     play('open');
+  });
+  // The music sets: which one plays, and who Mix is by. Lime is DEV only.
+  $('mixSet').hidden = !window.SW_FEATURES?.music2;
+  $('mixSet').querySelector('[data-set="2"]').hidden = !window.SW_FEATURES?.musicLime;
+  $('mixSet').addEventListener('click', e => {
+    if (e.target.dataset.set === undefined) return;
+    mix.tracks = Number(e.target.dataset.set);
+    refresh();
+    save();
+  });
+  $('mixCredit').textContent = SW.music?.credit ? 'Mix music by ' + SW.music.credit : '';
+  $('mixFlight').addEventListener('click', () => {
+    mix.flight = !mix.flight;
+    refresh();
+    save();
   });
   mute.addEventListener('click', () => {
     mix.muted = !mix.muted;

@@ -54,7 +54,7 @@ Measured on the Lookout ramp with the Falcon: 90 s standing, then 24 launches pe
 
 1. Space starts the run with the nose, bank and pressure you have at that moment.
 2. Keep the pressure for about the first second, then ease off. On the ramp that second goes on past lift-off, because the run is so short.
-3. Let go too early and the nose rises. In calm and weak wind that is a slow launch that sinks 4 to 5 m deeper. From Medium up it can stall, and in High it mostly ends in the trees.
+3. Let go too early and the nose rises. In calm and weak wind that is a slow launch that sinks 4 to 5 m deeper. From Medium up it could stall, and in High it mostly ended in the trees; since Build 813 the nose drops for speed by itself, so it costs height and is no stall (docs/PHYSICS.md, "A launch with the bar let go").
 4. Start with a wing low and you have to correct it on the run. Far over in wind, the wing lifts and the launch is blown.
 
 ## The movement before launching
@@ -84,7 +84,7 @@ The help on the hills fades over the lessons: full in lesson 1, no cues in lesso
 | --- | --- | --- |
 | Keyboard | S or down, A and D or left and right. A held key settles in the band instead of running to full | Space |
 | Controller | Stick | A |
-| Phone, tilt | Tilt. Level is taken once the phone is held still after you step onto the launch, no longer at the start of the run. At the training hills the wing stands level until then (DEV Build 667) | Tap |
+| Phone, tilt | Tilt. Level is taken once the phone is held still after you step onto the launch, no longer at the start of the run. The wing stands level until then: at the training hills (DEV Build 667) and on the mountains (DEV Build 779) | Tap |
 | Phone, touch | First finger is the bar, as in flight | Tap with a second finger |
 
 - On touch, one finger looks around today while standing. That moves to a second finger that slides.

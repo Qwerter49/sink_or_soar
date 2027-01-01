@@ -50,6 +50,7 @@ SW.vanHome = (() => {
     bed: {
       name: 'SLEEP',
       open: page('bed'),
+      cards: ['dayRest'],
       dot: () => C.look().energy < C.ENERGY.flight || SW.day.hour >= 18,
       at: [0.04, -0.01],
       tallAt: [0, 0]
@@ -67,7 +68,7 @@ SW.vanHome = (() => {
       name: 'WHERE TO FLY',
       short: 'MAP',
       open: page('map'),
-      cards: ['alps'],
+      cards: ['rio', 'moab', 'alps'],
       dot: () => C.siteOpen() && !C.look().seen.hensons,
       at: [0.04, -0.06],
       tallAt: [0, -0.04]
@@ -76,7 +77,7 @@ SW.vanHome = (() => {
       name: 'TASKS & LOGBOOK',
       short: 'TASKS',
       open: () => SW.careerUi.page(C.event() ? 'log' : 'tasks'),
-      cards: ['ten', 'aero', 'monkey', 'free', 'xc'],
+      cards: ['dayTasks', 'ten', 'aero', 'monkey', 'free', 'xc'],
       at: [0, -0.015],
       tallAt: [-0.03, 0.02]
     },
@@ -274,11 +275,13 @@ SW.vanHome = (() => {
     using = key === 'door' ? null : key;
     // A site you have not flown: its guru draws it on the chalk board before you go out (ui/chalk-talk.js)
     const site = key === 'door' && C.talkDue();
-    if (site) return SW.chalk.show(site, () => (C.readTalk(site), go()));
+    if (site && site !== 'lookout') return SW.chalk.show(site, () => (C.readTalk(site), go()));
     // What somebody has to say about it comes first, one thing each time you use it
     if (due) return SW.careerUi.tell(due, go);
     const words = say ? say() : [];
     if (words.length) SW.talk.show(words, go);
+    // (Lookout's own board can wait for a time out of the door when nobody has anything else to say)
+    else if (site) SW.chalk.show(site, () => (C.readTalk(site), go()));
     else go();
   }
   const ray = new THREE.Raycaster();

@@ -11,17 +11,18 @@ const check = (name, ok, got = '') => {
 };
 
 H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode = 'free'; worldKey = 'lookout'; readInput = () => {}; store.set('launchKind', 'field'); applyGlider('sport');
-  var A = SW.aerotow.state, T = SW.aerotow.tug;
+  var A = SW.aerotow.state, T = SW.aerotow.tug, AIR = { ...SW.aerotow.GUST };
   // One tow. pilot(a): sets input.roll and input.pitch each step. wind: its level in the menu. Returns what happened.
   var tow = (pilot, windLevel = 1, most = 260) => {
     store.set('windLevel', String(windLevel)); A.why = ''; beginCountdown();
     const out = { started: A.phase, from: E.world.places.gazebos.map(g => Math.hypot(S.pos.x - g.x, S.pos.z - g.z)), cartAgl: S.pos.y - E.groundAt(S.pos.x, S.pos.z),
       side: 0, high: 0, low: 0, tugLow: 1e9, rollM: 0, popV: 0, waves: 0, climb: [], lean: 0, turnS: 0 };
-    const start = S.pos.clone(); let waving = false, t = 0;
+    const start = S.pos.clone(); let waving = false, t = 0; out.fast = 1;
     launchTap();
     for (; t < most && state === 'flying' && SW.aerotow.on(); t += 1 / 60) {
       pilot(A); flyStep(1 / 60, 0);
       if (A.phase === 'tow') {
+        out.fast = Math.max(out.fast, simSpeed);
         if (!out.popV) { out.popV = S.v; out.rollM = S.pos.distanceTo(start); }
         out.side = Math.max(out.side, Math.abs(A.x)); out.high = Math.max(out.high, A.y); out.low = Math.min(out.low, A.y);
         if (T.air && T.pos.y - T.lz > 100) { out.tugLow = Math.min(out.tugLow, T.pos.y - E.groundAt(T.pos.x, T.pos.z)); out.climb.push(T.vy); }
@@ -33,13 +34,14 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
         waving = A.waveT > 0;
       }
     }
-    return Object.assign(out, { t, state, phase: A.phase, cause: crashCause, over: S.pos.y - T.lz, agl: S.pos.y - E.groundAt(S.pos.x, S.pos.z), v: S.v,
+    return Object.assign(out, { speed: simSpeed, t, state, phase: A.phase, cause: crashCause, over: S.pos.y - T.lz, agl: S.pos.y - E.groundAt(S.pos.x, S.pos.z), v: S.v,
       bank: A.bank, flash: A.why || '', turned: Math.abs(Math.atan2(T.h.x, T.h.z)) });
   };
   var steady = a => { input.roll = clamp(-a.bank * 3 - a.x * 0.08, -1, 1); input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); };`);
 const tow = (pilot, more = '') => H.run(`tow(${pilot}${more})`);
 
-const good = tow('steady');
+const OFF = 'if (a.top && a.held > 1) launchTap();'; // (lets go at the tug pilot's signal)
+const good = tow(`a => { steady(a); ${OFF} }`);
 check(
   'the start is on the cart in the field, by a pavilion',
   good.started === 'wait' && Math.min(...good.from) < 45 && good.cartAgl > 1.8 && good.cartAgl < 3.2,
@@ -63,22 +65,40 @@ check(
 );
 check('the tug stays well clear of the ground on its circle', good.tugLow > 80, good.tugLow.toFixed(0) + ' m');
 check(
-  'the tug pilot lets go at 2,500 ft over the field',
-  good.phase === 'free' && Math.abs(good.over - 762) < 25 && /2,500/.test(good.flash),
+  'the signal comes at 2,500 ft over the field, and the pilot lets go',
+  good.phase === 'free' && Math.abs(good.over - 762) < 25 && good.flash === 'RELEASED',
   `${good.over.toFixed(0)} m, "${good.flash}"`
+);
+check(
+  'out of the field the tow goes to 2x by itself, and it is 1x again at the release',
+  good.fast === 2 && good.speed === 1,
+  `${good.fast}x, then ${good.speed}x`
 );
 check('the glider flies on by itself after that', good.state === 'flying' && good.v > 9, good.v.toFixed(1));
 
-const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); }, 1, 330)`);
+const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); ${OFF} }, 1, 330)`);
 check(
   'the $20 tow goes to 3,500 ft over the field',
-  twenty.phase === 'free' && Math.abs(twenty.over - 1066.8) < 25 && /3,500 FT/.test(twenty.flash),
+  twenty.phase === 'free' && Math.abs(twenty.over - 1066.8) < 25 && twenty.flash === 'RELEASED',
   `${twenty.over.toFixed(0)} m, "${twenty.flash}"`
+);
+
+const stay = H.run(
+  `tow(a => { steady(a); if (a.top && !a.sigAt) { a.sigAt = T.pos.y; a.real = 0; SW.setSimSpeed(2); } if (a.top) a.real += 1 / 60; })`
+);
+check(
+  'stayed on after the signal: the tug pilot lets go 10 s of real time later, also at 2x',
+  stay.phase === 'free' && /THE TUG PILOT/.test(stay.flash) && Math.abs(H.run('A.real') - 10) < 0.3,
+  `${H.run('A.real').toFixed(2)} s, "${stay.flash}"`
+);
+check(
+  'a tap on the picture is swallowed on the rope, not on the cart',
+  H.run(`(() => { beginCountdown(); const cart = SW.aerotow.pictureTap(); A.phase = 'tow'; return !cart && SW.aerotow.pictureTap(); })()`)
 );
 
 const tap = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 200) launchTap(); }');
 check(
-  'a tap releases',
+  'Space or A releases',
   tap.phase === 'free' && tap.over > 195 && tap.over < 230 && tap.flash === 'RELEASED',
   `${tap.over.toFixed(0)} m, "${tap.flash}"`
 );
@@ -103,6 +123,35 @@ check(
   lock.phase === 'free' && /LOCKOUT/.test(lock.flash) && lock.side >= 30 && Math.abs(lock.bank) > 0.6,
   `${lock.side.toFixed(0)} m, "${lock.flash}"`
 );
+
+// The work on tow is mostly height. A pilot like a person: 0.3 s late, moves the bar only once off the place, and not at once. part: what they steer with
+const person = (roll, pitch) =>
+  tow(`(() => { const seen = []; PART = { roll: 0, pitch: 0 }; return a => {
+    if (a.phase !== 'tow') { input.roll = clamp(-a.bank * 3, -1, 1); input.pitch = 0; return; }
+    seen.push([a.x + 1.2 * a.vx, a.y + 0.6 * a.vy]); const [x, y] = seen[Math.max(0, seen.length - 19)];
+    const r = ${roll} && Math.abs(x) > 3 ? clamp(-x * 0.1, -0.7, 0.7) : 0, p = ${pitch} && Math.abs(y) > 1.5 ? clamp(y * 0.16, -0.7, 0.7) : 0;
+    input.roll += clamp(r - input.roll, -0.05, 0.05); input.pitch += clamp(p - input.pitch, -0.05, 0.05);
+    PART.roll += Math.abs(input.roll); PART.pitch += Math.abs(input.pitch); if (a.top && a.held > 1) launchTap(); }; })()`);
+H.run('var PART');
+let pitchWork = 0,
+  work = 0,
+  both = 0,
+  noRoll = 0;
+for (let i = 0; i < 6; i++) {
+  if (person(true, true).flash === 'RELEASED') both++;
+  pitchWork += H.run('PART.pitch');
+  work += H.run('PART.pitch + PART.roll');
+  if (person(false, true).flash === 'RELEASED') noRoll++;
+}
+check('a person stays on to the top', both === 6, `${both} of 6`);
+check(
+  'most of the work on the bar is pitch',
+  pitchWork / work > 0.65 && pitchWork / work < 0.97,
+  `${((100 * pitchWork) / work).toFixed(0)}%`
+);
+check('without any roll most tows get there too', noRoll >= 5, `${noRoll} of 6`);
+const noPitch = [1, 2, 3, 4].map(() => person(true, false).flash);
+check('without any pitch they end too high or too low', noPitch.filter(f => /TOO (HIGH|LOW)/.test(f)).length >= 2, noPitch.join(', '));
 
 // Drifting off to a side: rolled out until 14 m off (past the start of the lockout), then nothing, or the weight thrown to the other side as slowly as the
 // controller's stick moves the bar at the usual game speed. In straight flight and in the tug's turn (out of the turn: to the right).
@@ -172,7 +221,7 @@ const hard = way =>
     input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); }`),
   rolledIn = (H.run('SW.aerotow.TURN.easy = 6 * DEG'), hard(1)), // (T.turn is more than 0 in a left turn, a roll to the left less)
   rolledOut = hard(-1),
-  gusty = (H.run('SW.aerotow.GUST.roll = 0.09; SW.aerotow.GUST.lift = 0.7'), hard(1));
+  gusty = (H.run('SW.aerotow.GUST.roll = AIR.roll; SW.aerotow.GUST.lift = AIR.lift'), hard(1));
 check(
   'the bar held hard into the turn: the rope holds you, no lockout',
   rolledIn.phase === 'free' && /2,500/.test(rolledIn.flash) && rolledIn.side < 13,
@@ -200,6 +249,19 @@ for (const key of ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3', 'alpha']) {
     `${level.toFixed(2)} m and ${high.toFixed(2)} m over it at the least`
   );
 }
+
+// The tug flies at Lookout, and at the sites where every flight starts behind it. A tow picked at Lookout does not follow you anywhere else.
+const towed = JSON.parse(
+  H.run(`(() => { const was = worldKey, on = { tow: [], field: [], choice: [] }; mode = 'free';
+  for (const key of Object.keys(SW.worlds)) { if (SW.worlds[key].towOnly) continue; worldKey = key; if (SW.towChoice()) on.choice.push(key);
+    for (const kind of ['tow', 'field']) { store.set('launchKind', kind); if (SW.towOn() || SW.aerotow.picked()) on[kind].push(key); } }
+  worldKey = was; return JSON.stringify({ ...on, sites: Object.keys(SW.worlds).length }); })()`)
+);
+check(
+  'a start on tow is offered and remembered at Lookout only',
+  towed.sites >= 3 && [towed.tow, towed.field, towed.choice].every(l => l.join() === 'lookout'),
+  `${towed.sites} sites: ${JSON.stringify(towed)}`
+);
 
 check('the tug waved at lift on the way up', good.waves >= 1, good.waves);
 check('no script errors', H.errors.length === 0, H.errors.join(' | '));

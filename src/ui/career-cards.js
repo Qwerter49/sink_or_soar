@@ -18,6 +18,8 @@ SW.careerCards = (() => {
     mountain: 'READY',
     gift: 'NO WAY, THANKS',
     tow: 'THANKS, JORDAN',
+    dayTasks: 'LET\u2019S SEE',
+    dayRest: 'GOT IT',
     ten: 'THANKS, DUSTY',
     thermals: 'GOT IT',
     vario: 'GOOD TO KNOW',

@@ -7,7 +7,8 @@
    and the ground itself shows, so the skin has no edge to see. That is for the plain graphics levels, Low and High. Ultra and Max paint
    the ground their own way (render/ultra/ground.js), close up too, and the skin would stand out on it: there it is not made.
 
-   The skin is the engine's own triangles, each corner OUT m in front of the ground, so the ground never shows through it. That holds where the
+   The skin is the engine's own triangles, each corner a little in front of the ground (OUT), so the ground never shows through it. Close by it is a few centimetres
+   only: a skin that stands out is seen past the edge of a cliff as a second, see-through edge. That holds where the
    ground is drawn at its finest, which is why the skin reaches only REACH m from the camera (the tiles of world/terrain-tiles.js are at
    their finest within world.tiles.k times their size: REACH must stay under that). Round the launch the engine draws a finer grid
    (world.near): there the skin follows that grid.
@@ -27,7 +28,7 @@
   const { clamp, lerp, smooth } = SW.util;
   const STEEP = [0.78, 0.66], // flat() from which the picture shows, and where it shows whole: 39 and 49 degrees
     FAINT = 0.02, // a cell gets the skin when this much of the picture shows at one of its corners
-    OUT = 0.5, // m: how far the skin lies in front of the ground
+    OUT = { least: 0.03, by: 0.0015, most: 0.5 }, // m: how far the skin lies in front of the ground: `least`, and `by` more for each metre from the camera
     REACH = 800, // m from the camera to a square: nearer, the square is made and shown
     DROP = 300, // m: a square this far past REACH is taken down
     HOLLOW = 24, // m: how far round a point of the near grid the engine looks for higher ground (HOLLOW_R in world/engine-world.js)
@@ -168,12 +169,20 @@
       polygonOffsetUnits: -2
     });
     m.onBeforeCompile = sh => {
+      // (three.js gives a Lambert material no cameraPosition: the distance comes out of the view's own matrix)
       sh.vertexShader = sh.vertexShader
         .replace(
           '#include <common>',
           '#include <common>\nattribute float rock;\nvarying float vRock;\nvarying vec3 vRockAt;\nvarying vec3 vRockUp;'
         )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = rock;\nvRockAt = position;\nvRockUp = normal;'); // (the skin is not moved or turned: these are the world's)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vRock = rock;
+vRockAt = position;
+vRockUp = normal;
+transformed += normal * min(${OUT.most}, ${OUT.least} + ${OUT.by} * length((modelViewMatrix * vec4(position, 1.0)).xyz));`
+        ); // (the skin is not moved or turned: these are the world's)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vRock;\nvarying vec3 vRockAt;\nvarying vec3 vRockUp;')
         .replace(
@@ -289,8 +298,8 @@
             c = h[k + W],
             d = h[k + W + 1],
             alongX = Math.abs(b - a + d - c) >= Math.abs(c - a + d - b); // the face looks east or west: the picture runs along it to the south
-          // A corner of the skin: the cell's corner (u, w), moved OUT along the ground's normal there (the same for every cell that
-          // shares the corner, so the skin has no gaps)
+          // A corner of the skin: the cell's corner (u, w), which the shader moves OUT along the ground's normal there (the same for
+          // every cell that shares the corner, so the skin has no gaps)
           const put = (u, w) => {
             const q = k + u + w * W,
               x = xa + u * s,
@@ -300,7 +309,7 @@
               nx = -slope[q * 3] * nl,
               nz = -slope[q * 3 + 1] * nl;
             shaded(q, x, y, z);
-            to.pos.push(x + nx * OUT, y + nl * OUT, z + nz * OUT);
+            to.pos.push(x, y, z);
             to.cols.push(paint[q * 3], paint[q * 3 + 1], paint[q * 3 + 2]);
             to.nor.push(nx, nl, nz);
             to.rock.push(shows[q]);

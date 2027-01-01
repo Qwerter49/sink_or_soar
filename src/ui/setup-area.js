@@ -61,6 +61,7 @@ const setupArea = (() => {
     SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
     state = 'setup';
+    if (SW.career.compHours()) setupStages.finish(); // (on a competition day your glider stands ready)
   }
   // The camera: your eyes, where you stand, rocking as you walk. The view stays where you leave it.
   function look(dt) {
@@ -112,24 +113,32 @@ const setupArea = (() => {
     draw();
     return true;
   }
-  const toRamp = () => {
+  // anyway: you have read that the wind is bad there, and go all the same
+  const toRamp = anyway => {
     if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
     if (SW.career.stop()) return SW.careerUi.page('hours'); // (career mode: not now, not in this air or not with this gear: why, and when)
-    if (notSetUp()) return;
+    if (!anyway && SW.career.warned()) return SW.careerUi.page('hours'); // (...or the air there is bad)
+    const towDay = SW.fullDay.towDay(); // (the tow needs no setting up: your glider goes on the cart ready)
+    if (!towDay && notSetUp()) return;
     fadeTo(() => {
+      if (towDay) setupStages.finish();
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
       // a north or south day of Daily flying: down in the landing field, on the cart behind the tug (sim/aerotow.js)
       if (SW.fullDay.towDay()) SW.aerotow.start();
-      else SW.career.takeOff(null);
+      else {
+        SW.career.takeOff(null);
+        SW.controlsCard.due(); // (a rated pilot's first launch: how to steer)
+      }
     });
   };
   // Career mode: up behind the tug with tow i of SW.career.TOWS, paid as the cart is set up
   const tow = i => {
-    if (SW.careerUi.open() || SW.career.stop(i) || notSetUp()) return;
+    if (SW.careerUi.open() || SW.career.stop(i)) return;
     fadeTo(() => {
+      setupStages.finish(); // (no setting up for a tow)
       resetPilot();
       state = 'ready';
       if (SW.aerotow.start(SW.career.TOWS[i])) SW.career.takeOff(i);
@@ -139,11 +148,10 @@ const setupArea = (() => {
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
     if (SW.career.timeShut() || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
-    if (notSetUp()) return;
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
-  const ramp = () => (SW.fullDay.towDay() && SW.career.towOpen() ? toTow() : toRamp());
+  const ramp = () => (SW.fullDay.towDay() && SW.career.towOpen() ? toTow() : toRamp(false));
   const toSetup = () => fadeTo(stand);
   // Start the day or go on with it. `flying`: a DEV start puts the glider in the air itself (dev/dev-tools.js), so only the clock starts.
   function enter(flying) {
@@ -296,6 +304,7 @@ const setupArea = (() => {
     hurt: 'You are hurt, and that ends the day.',
     repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
     school: 'You did what this school day was for.',
+    window: 'The competition’s flying window is shut for today.',
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const why = d => WHY[d.out ? 'out' : d.why] || '';
@@ -506,7 +515,8 @@ const setupArea = (() => {
     if (speed < 0.4) return 'calm';
     const way =
       off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
-    const strong = off <= 90 && !SW.dayWind.launchable() ? ", too much across, don't launch" : '';
+    const strong =
+      off > 90 ? '' : !SW.dayWind.launchable() ? ", too much across, don't launch" : speed > 9 ? ", too strong, don't launch" : '';
     return `${spdF(speed)} ${spdU()} ${way}${strong}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
   // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
@@ -549,6 +559,17 @@ const setupArea = (() => {
         ? ` \u00b7 ${flightsWord(n)}, ${inAir(d.air)}`
         : ''
       : `${SW.wingman.task() ? ` \u00b7 task: ${SW.fullDay.course().sub}` : ''}${n ? ` \u00b7 ${flightsWord(n)}, best ${d.bestFlight.pts}` : ''}`;
+  // Career mode's line under the time, mostly empty: the day of a comp, the weekend's task, being tired, and (with the card gone into the van) why
+  // you may not go to the ramp.
+  function leanWords(comp, d, n, why) {
+    const tired = SW.career.look().energy < SW.tired.FROM ? 'Tired' : '',
+      hours = SW.career.compHours(),
+      task = SW.wingman.on() ? todayWords(d, n) : hours ? ` \u00b7 launch by ${SW.day.text(hours.to)}` : '';
+    return [comp + task, tired, why || '']
+      .map(s => s.replace(/^ \u00b7 /, ''))
+      .filter(Boolean)
+      .join(' \u00b7 ');
+  }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
   const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
@@ -561,41 +582,52 @@ const setupArea = (() => {
     backBtn.hidden = !(SW.day.on && state === 'ready');
     document.body.classList.toggle('atSetup', atSetup);
     if (box.hidden) return;
-    const home = SW.vanHome.on(); // (career mode: the report, the rest and the end of the day are in the van)
+    const home = SW.vanHome.on(), // (career mode: the report, the rest and the end of the day are in the van)
+      // career mode has no box at the top: the time, and what stands around you says the rest (ui/setup-tags.js)
+      lean = SW.career.on();
+    box.classList.toggle('lean', lean);
     $('btnWeather').hidden = endBtn.hidden = home;
-    vanBtn.hidden = !home;
+    // (career mode: the ramp and the van are tags in the scene, ui/setup-tags.js)
+    rampBtn.hidden = lean;
+    vanBtn.hidden = !home || lean;
     write(vanBtn.lastElementChild, pad.on ? 'B' : coarseUI() ? '' : 'V');
     const h = SW.day.hour,
       d = SW.fullDay.info(),
       n = d.flights.length,
       [rush, rampHint, end] = hints();
-    write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
-    write(
-      $('setupLine'),
-      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
-    );
+    const comp = SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : '';
+    write($('setupTime'), `${SW.day.text(h)}${lean ? '' : comp}`);
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
+    write(rampBtn.lastElementChild, rampHint);
     const why = SW.careerUi.setupLine(), // (career mode: its own line and buttons)
       shut = SW.career.timeShut(),
-      no = why && SW.career.blocked(); // (the ramp then says why, and a press when you can)
+      no = why ? SW.career.blocked() : SW.career.warned(); // (the ramp then says why, and a press when you can)
+    write(
+      $('setupLine'),
+      lean
+        ? leanWords(comp, d, n, home && why)
+        : `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
+    );
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;
     towBtn.disabled = !shut && !!SW.career.stop(0);
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
     rampBtn.classList.toggle('shut', !!no);
-    write(rampBtn.lastElementChild, no && coarseUI() ? 'tap to see why' : rampHint);
+    const words =
+      performance.now() < toldUntil
+        ? 'Set up your glider first'
+        : no
+          ? SW.careerUi.launchWords(no, SW.career.opensAt())
+          : towDay
+            ? `Aerotow from the field${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
+            : 'To the ramp';
     write(
       rampBtn.firstElementChild,
-      performance.now() < toldUntil
-        ? 'SET UP YOUR GLIDER FIRST'
-        : no
-          ? SW.careerUi.launchWords(no, SW.career.opensAt()).toUpperCase()
-          : towDay
-            ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
-            : 'TO THE RAMP'
-    );
+      words.replace(/^[^\u00b7]*/, head => head.toUpperCase())
+    ); // (the price stays small)
+    SW.setupTags.frame(lean, airWords, laterWords, { words, shut: !!no });
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);
@@ -651,6 +683,7 @@ const setupArea = (() => {
     again,
     backToResults,
     toRamp: ramp,
+    anyway: () => toRamp(true),
     tow,
     toSetup,
     pad: padHere

@@ -88,6 +88,21 @@ SW.talk = (() => {
             `<g fill="#8a4f34"><circle cx="43" cy="63" r="1.5"/><circle cx="48" cy="66" r="1.5"/><circle cx="77" cy="63" r="1.5"/><circle cx="72" cy="66" r="1.5"/></g>`
         )
     },
+    suki: {
+      name: 'Suki',
+      role: 'New pilot, like you',
+      pitch: 370,
+      face: () =>
+        face(
+          '#e8b88c',
+          '#5aa85a',
+          filled('M33 46Q28 70 36 82L46 78V54ZM87 46Q92 70 84 82L74 78V54Z', '#1c1418'),
+          filled('M31 44Q30 14 60 14T89 44Q60 33 31 44Z', '#f2c230') +
+            line('M33 46Q38 72 54 86M87 46Q82 72 66 86', INK, 2) +
+            line('M43 44Q49 40 55 43M65 43Q71 40 77 44', INK, 2.5) +
+            '<g fill="#d98a6a" fill-opacity=".6"><circle cx="43" cy="65" r="4"/><circle cx="77" cy="65" r="4"/></g>'
+        )
+    },
     joe: {
       name: 'Joe',
       role: 'Leader of the aerobatics crew',
@@ -119,6 +134,36 @@ SW.talk = (() => {
             `<circle cx="60" cy="13" r="6" fill="#b5322c" stroke="${INK}" stroke-width="2.5"/>` +
             line('M42 47Q48 43 55 46M65 46Q72 43 78 47', INK) +
             `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
+        )
+    },
+    cody: {
+      name: 'Cody',
+      role: 'Desert pilot, Moab',
+      pitch: 210,
+      face: () =>
+        face(
+          '#b87a52',
+          '#a8452c',
+          '',
+          filled('M20 42Q60 26 100 42Q92 48 60 44Q28 48 20 42ZM38 38Q38 16 60 18T82 38Q60 32 38 38Z', '#d9c08c') +
+            line('M38 37Q60 31 82 37', '#7a3a22', 5) +
+            line('M43 52Q49 49 55 52M65 52Q71 49 77 52', INK) +
+            line('M46 76Q60 84 74 76', INK, 4)
+        )
+    },
+    bia: {
+      name: 'Bia',
+      role: 'Pilot from São Conrado, Rio',
+      pitch: 310,
+      face: () =>
+        face(
+          '#9c6444',
+          '#e0a526',
+          filled('M28 62Q16 40 32 24Q46 8 64 12Q92 10 96 36Q106 56 94 74Q98 92 84 98L36 98Q22 90 28 62Z', '#2b1a12'),
+          filled('M33 46Q32 22 60 22T87 46Q74 36 60 38T33 46Z', '#2b1a12') +
+            line('M34 39Q60 26 86 39', '#1f8f6a', 6) +
+            line('M42 47Q48 43 55 46M65 46Q72 43 78 47', INK) +
+            `<g fill="#e0a526" stroke="${INK}" stroke-width="2"><circle cx="32" cy="70" r="4"/><circle cx="88" cy="70" r="4"/></g>`
         )
     },
     bev: {
@@ -239,7 +284,9 @@ SW.talk = (() => {
     },
     // ...only when nobody else is waiting to say something
     aside(pages) {
-      if (!waiting.length) this.queue(pages);
+      if (waiting.length) return false;
+      this.queue(pages);
+      return true;
     },
     flush,
     clear: () => (waiting = [])

@@ -1,6 +1,8 @@
 /* The separate graphics settings (src/render/gfx-options.js, the page in src/ui/graphics-settings.js, the frame rate limit in src/app/main-loop.js):
      phone, computer   what the page offers, a pick by hand and the way back to the level, what is saved, and that untouched settings change nothing
+     phoneAuto         a phone's Auto resolution: starts at 100%, what counts as slow and what doesn't; phoneKept, phoneWeek: what a later visit starts at
      slow              a slow computer: the level steps down by itself, but not over settings picked by hand, and a limit is not taken for slowness
+     ready             Max paints its big pictures a piece in each frame: how they are shared out, and that nobody flies meanwhile
      flight            the same flight, step by step, with and without a frame rate limit
    Run: npm run graphics. The parts run side by side, each in a process of its own, because a page needs the whole global scope. Needs three (npm install).
    What it can't show: the pictures (tests/playtest/graphics.cjs draws them), the page's layout (src/dev/hud-sizes.html) and real frame rates. */
@@ -13,6 +15,7 @@ function check(what, ok, got) {
   console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
 }
 const openPage = o => require('./page.cjs').open({ saved: { world: 'lookout', mode: 'free', flights: 1, ...o.saved }, phone: o.phone });
+const PAGE_DATE = 1766600000000; // ms: when every page of page.cjs starts
 const launched = P => P.click('#btnFlyLast').then(() => P.wait(20, "state === 'ready'"));
 // The settings page's lines and switches that show, by name.
 const offers = P =>
@@ -143,6 +146,89 @@ const PARTS = {
     check('brightness is no such pick', P.run('flying(15, 7)') === 'low');
   },
 
+  async phoneAuto() {
+    const P = openPage({ phone: true });
+    P.run('window.devicePixelRatio = 4; SW.gfxPage.sync()');
+    const says = P.run("$('gfxRows').querySelector('.opt-s').textContent");
+    check('a phone starts at 100%', says === '100%', says);
+    check('launches', await launched(P), P.errors);
+    // so many seconds at so many pictures a second. fps: a number, or f(share) for a phone whose speed goes with the pixels
+    P.run(`var auto = SW.gfxOptions.phoneAuto, at = 1e6, picture = dt => autoQuality(Math.min(dt, 0.05), (at += 1000 * dt)), other = s => { state = s; picture(0.05); },
+      flying = (fps, seconds) => { const was = state; state = 'flying';
+        for (let t = 0; t < seconds; ) { const dt = 1 / (fps.call ? fps(auto.share()) : fps); picture(dt); t += dt; }
+        state = was; return auto.share(); };`);
+    check('and the picture is drawn that way', P.run('SW.gfx.autoRatio()') === 4, P.run('SW.gfx.autoRatio()'));
+    check('60 a second is not slow, on a screen that can do 120', P.run('flying(60, 60)') === 1);
+    check('nor are the first seconds of a flight', P.run("other('launch'); flying(20, 7)") === 1);
+    check('nor is standing on the ramp', P.run("for (let i = 0; i < 900; i++) other('ready'); auto.share()") === 1);
+    check('nor is 10x', P.run('simSpeed = 10; flying(20, 60); simSpeed = 1; auto.share()') === 1);
+    check('nor is one long gap', P.run('flying(60, 9); picture(600); flying(60, 7)') === 1);
+    P.run("SW.gfxOptions.set('fps', 30)");
+    check('nor is a limit of 30', P.run('flying(29, 30)') === 1);
+    P.run("SW.gfxOptions.set('fps', 0)");
+    check('a phone that shows 30 whatever it draws goes back up', P.run('flying(30, 60)') === 1, P.run('auto.share()'));
+    check('and nothing is kept of it', !P.store.get('groundhorny.phoneRes'), P.store.get('groundhorny.phoneRes'));
+    P.run("SW.gfxOptions.set('resolution', 'auto')");
+    check('a bit slow: one step', P.run('flying(s => 35 / s / s, 60)') === 0.75, P.run('auto.share()'));
+    check('which is kept', /^0.75 /.test(P.store.get('groundhorny.phoneRes')), P.store.get('groundhorny.phoneRes'));
+    P.run("SW.gfxOptions.set('resolution', 'auto')");
+    check('picking Auto again starts at the top', P.run('auto.share()') === 1 && !P.store.get('groundhorny.phoneRes'));
+    check('very slow: straight to the lowest', P.run('flying(s => 5 / s / s, 30)') === 0.25, P.run('auto.share()'));
+    P.run("SW.gfxOptions.set('resolution', 1)");
+    P.run('flying(15, 60)');
+    check('a pick by hand stays', P.run("SW.gfxOptions.get('resolution')") === 1 && !P.store.get('groundhorny.phoneRes'));
+    check('no errors', !P.errors.length, P.errors);
+  },
+
+  async phoneKept() {
+    const P = openPage({ phone: true, saved: { phoneRes: `0.5 ${PAGE_DATE - 3600 * 1000}` } });
+    P.run('window.devicePixelRatio = 3');
+    check('the next visit starts at what worked', P.run('SW.gfx.autoRatio()') === 1.5, P.run('SW.gfx.autoRatio()'));
+  },
+
+  async phoneWeek() {
+    const P = openPage({ phone: true, saved: { phoneRes: `0.5 ${PAGE_DATE - 8 * 24 * 3600 * 1000}` } });
+    P.run('window.devicePixelRatio = 3');
+    check('a week later it tries 100% again', P.run('SW.gfx.autoRatio()') === 3, P.run('SW.gfx.autoRatio()'));
+  },
+
+  async ready() {
+    const P = openPage({ phone: false, saved: { gfx: 'high', gfxUltra: '1' } });
+    check('launches', await launched(P), P.errors);
+    // the queue (X.work in render/ultra/core.js)
+    P.run(require('fs').readFileSync(require('path').join(__dirname, '../src/render/ultra/core.js'), 'utf8'));
+    P.run(`var W = SW.ultra.work, did = [], E0 = SW.engine.renderer;
+      SW.engine.renderer = { getContext: () => ({ flush() {} }), setRenderTarget() {} };
+      for (const n of [1, 2, 3, 4]) W.add('a', () => did.push(n), 0.5); W.last('a', () => did.push('end')); W.add('b', () => did.push('b'));`);
+    const step = () => P.run('did.length = 0; [W.step(), did.join()].join(" ")');
+    check('a frame paints its share', step() === 'false 1,2' && step() === 'false 3,4,end' && step() === 'true b' && step() === 'true ');
+    P.run(
+      "W.add('a', () => did.push('no'), 1); W.last('a', () => did.push('given back')); W.add('b', () => did.push('b')); did.length = 0; W.drop('a')"
+    );
+    check(
+      'what is dropped is not painted, only given back',
+      P.run('W.finish() + " " + did.join()') === 'true given back,b',
+      P.run('did.join()')
+    );
+    // the frame loop while there is more to come
+    P.run(`SW.engine.renderer = E0; SW.ultra = null; freshRun(); placeFlying(new THREE.Vector3(0, 0, -1), 0, 900, -900);
+      var left = 5, drawn = 0, clock = last; SW.gfx.prepare = () => (SW.gfx.preparing = --left > 0); SW.gfx.render = () => drawn++;
+      requestAnimationFrame = () => 0; nextPicture = 0;`);
+    const air = () => P.run('frame(clock += 1000 / 60); [drawn, S.airT, S.pos.y].join(" ")'),
+      first = air(),
+      held = [air(), air(), air()];
+    check('nobody flies and nothing is drawn while Max gets ready', /^0 /.test(first) && held.every(h => h === first), [first, held]);
+    air();
+    air();
+    check('then the flight goes on', P.run('drawn > 0') && P.run('S.airT') > +first.split(' ')[1], [P.run('drawn'), P.run('S.airT')]);
+    // the limit Max starts with
+    const fps = l => P.run(`SW.gfx.level = () => '${l}'; SW.gfxOptions.get('fps')`);
+    check('FRAME RATE starts at 60 on Max, without a limit below it', fps('max') === 60 && fps('ultra') === 0 && fps('high') === 0);
+    P.run("SW.gfx.level = () => 'max'; SW.gfxOptions.set('fps', 0)");
+    check('and No limit can be picked there', P.run("SW.gfxOptions.get('fps')") === 0);
+    check('no errors', !P.errors.length, P.errors);
+  },
+
   /* One flight for each limit and screen: launch, prone, turns, pulling in and pushing out, with the same chance numbers. What is drawn takes
      its chance numbers from another list, since fewer pictures would take fewer of them. */
   async flight(limit, screen) {
@@ -190,7 +276,7 @@ if (part) {
       [0, 75],
       [30, 75]
     ]; // limit, the screen's own rate
-    const pages = ['phone', 'computer', 'slow'],
+    const pages = ['phone', 'phoneAuto', 'phoneKept', 'phoneWeek', 'computer', 'slow', 'ready'],
       [flights, results] = await Promise.all([
         Promise.all(FLIGHTS.map(([limit, screen]) => start('flight', limit, screen))),
         Promise.all(pages.map(name => start(name)))

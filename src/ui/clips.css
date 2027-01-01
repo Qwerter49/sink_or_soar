@@ -73,6 +73,25 @@
     top: 46px;
     right: 0;
   }
+  /* (WATCH and SET-UP stand to the left of them, and the time takes what is left) */
+  #hud #gateBar {
+    --caps: 52px;
+  }
+  #hud #gateBar:has(#capBtns #btnRec:not([hidden])) {
+    --caps: 98px;
+  }
+  #hud #gateBar :is(#btnWatch, #btnSetup) {
+    right: var(--caps);
+  }
+  #hud #gateBar #btnWatch:not([hidden]) + #btnSetup {
+    right: calc(var(--caps) + 64px);
+  }
+  #hud #gateBar:has(:is(#btnWatch, #btnSetup):not([hidden])) #gateC {
+    max-width: calc(100% - var(--caps) - 58px);
+  }
+  #hud #gateBar:has(#btnWatch:not([hidden])):has(#btnSetup:not([hidden])) #gateC {
+    max-width: calc(100% - var(--caps) - 122px);
+  }
 }
 
 /* ---------- MY CLIPS ---------- */

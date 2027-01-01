@@ -15,7 +15,7 @@
   'use strict';
   SW.worldHooks = SW.worldHooks || [];
   const U = SW.util,
-    { smooth, clamp, lerp, vnoise, fbm, hash } = U;
+    { smooth, vnoise } = U;
 
   // A tiling treetop texture: round crowns lit from the sun side, dark gaps between them.
   let crownTex = null;
@@ -59,6 +59,8 @@
     t.swShared = true;
     return t;
   }
+
+  (SW.whileLoading = SW.whileLoading || []).push(() => (crownTex = crownTex || makeCrownTex(THREE)));
 
   SW.worldHooks.push((api, world) => {
     if (!world.canopy) return;
@@ -199,7 +201,7 @@
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       if (skirt) g.setAttribute('skirt', new THREE.Float32BufferAttribute(skirt, 1));
       g.setIndex(idx);
-      g.computeVertexNormals();
+      U.normals(g);
       g.computeBoundingSphere();
       return g;
     }
@@ -289,6 +291,7 @@
           job.S[job.lod] = r.value;
           show(job.S, job.lod);
           job = null;
+          lastX = 1e9; // (the next frame looks for the next one)
           break;
         }
       }
@@ -315,7 +318,34 @@
           S.mesh.castShadow = S.lod === 'near' && !ultra();
         }
     };
-    update(true);
+    /* The woods in front of the camera, right before a picture (E.completeView in engine-world.js). The first time, behind the loading screen, as fine as they
+       are near; later only what would be a hole: woods that come into view before update() got to them get their coarse tile on the spot. */
+    const box = new THREE.Box3(),
+      REACH_Y = 800; // m up and down from the camera: woods stand at no other height
+    let begun = false,
+      holes = true; // is there a tile with nothing to show yet
+    api.onView(view => {
+      const k = ultra() ? 1 : SW.gfxOptions.treeReach(),
+        { x, y, z } = cam.position;
+      if (!holes && Math.hypot(x - lastX, z - lastZ) < 40) return;
+      holes = false;
+      for (const S of subs) {
+        if (S.lod) continue;
+        const d = dist(S.x0, S.z0, SUB, x, z);
+        if (d >= MID_D * k) continue;
+        box.min.set(S.x0, y - REACH_Y, S.z0);
+        box.max.set(S.x0 + SUB, y + REACH_Y, S.z0 + SUB);
+        if (!view.intersectsBox(box)) {
+          holes = true;
+          continue;
+        }
+        const lod = !begun && d < NEAR_D * k ? 'near' : 'mid';
+        if (job && job.S === S) job = null;
+        if (S[lod] === undefined) S[lod] = runAll(buildTile(S.x0, S.z0, SUB, lod === 'near' ? 8 : 25));
+        show(S, lod);
+      }
+      begun = true;
+    });
     const step = () => update(false);
     step.whilePaused = true; // (so that a new TREE DISTANCE shows behind the pause menu: engine-world.js updatePaused)
     api.onUpdate(step);

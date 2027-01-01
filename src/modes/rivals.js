@@ -225,7 +225,6 @@
   }
   function launchStep(r, dt) {
     const L = r.lp,
-      E = SW.engine,
       W = windNow(r.pos.y),
       n = Math.ceil(dt / 0.05),
       h = dt / n,

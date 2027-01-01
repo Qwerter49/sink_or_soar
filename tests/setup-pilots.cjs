@@ -33,14 +33,15 @@ function page() {
       await P.wait(1);
     }
   };
-  // The two pages a pilot says, as the card types them: what is on their mind, then the day
+  // The two things a pilot says in the bubble over their head: what is on their mind, then the day
+  const words = () => P.run(`$('pilotBubble').children[1].textContent`);
   const listen = async name => {
     P.run(`SW.setupPilots.talk('${name}')`);
     const said = [];
     for (let i = 0; i < 2; i++) {
-      await P.wait(12);
-      said.push(P.run(`$('ccBody').querySelector('.talkSaid').textContent`));
-      P.run(`$('ccBtns').lastElementChild.click()`);
+      await P.wait(1);
+      said.push(words());
+      P.run(`$('pilotBubble').click()`);
     }
     console.log(said.map(s => `       "${s}"`).join('\n'));
     check(
@@ -48,14 +49,14 @@ function page() {
       said.every(s => s.length > 10 && !/undefined|NaN|null|[{}]/.test(s)),
       said
     );
-    check('the card closes after the second', !P.run('SW.careerUi.open()'));
+    check('the bubble closes after the second, and no card came up', P.run(`$('pilotBubble').hidden && !SW.careerUi.open()`));
   };
-  return { P, j, read, listen, spots: () => j('SW.setupPilots.spots()') };
+  return { P, j, read, words, listen, spots: () => j('SW.setupPilots.spots()') };
 }
 
 const PARTS = {
   async daily() {
-    const { P, j, read, listen, spots } = page();
+    const { P, j, read, words, listen, spots } = page();
     for (const button of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying']) await P.click(button);
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
@@ -70,6 +71,24 @@ const PARTS = {
       free
     );
     await listen(spots()[0].name);
+    // A tap on the picture goes on with the talk, and walking off ends it
+    const { name, x, z } = spots()[0],
+      hidden = () => P.run(`$('pilotBubble').hidden`),
+      stand = far => P.run(`Object.assign(setupWalk.at, { x: ${x + far}, z: ${z} })`);
+    stand(2);
+    P.run(`SW.setupPilots.talk('${name}')`);
+    const first = words();
+    P.run(`gliderBoxes.tap(5, 5)`); // (the sky, in a corner)
+    check('a tap off the bubble goes on', !hidden() && words() !== first, [first, words()]);
+    P.run(`gliderBoxes.tap(5, 5)`);
+    check('...and after the last line closes it', hidden());
+    P.run(`SW.setupPilots.talk('${name}')`);
+    stand(4);
+    await P.wait(1);
+    check('two steps away they are still talking', !hidden());
+    stand(6);
+    await P.wait(1);
+    check('walking off closes it', hidden());
     P.run(`SW.day.start(19.5)`);
     await P.wait(2);
     check(
@@ -100,12 +119,10 @@ const PARTS = {
       P.run(`SW.dayWind.atLaunch = o => Object.assign(o || {}, ${JSON.stringify(air)}); Object.assign(SW.day.now, ${JSON.stringify(sky)})`);
       const { name } = spots()[0];
       P.run(`SW.setupPilots.talk('${name}')`);
-      await P.wait(12);
-      P.run(`$('ccBtns').lastElementChild.click()`);
-      P.run(`Object.assign(SW.day.now, ${JSON.stringify(sky)})`);
-      await P.wait(12);
-      const text = P.run(`$('ccBody').querySelector('.talkSaid').textContent`);
-      P.run(`$('ccBtns').lastElementChild.click()`);
+      P.run(`SW.setupPilots.talk('${name}')`); // (a second press: the day)
+      await P.wait(1);
+      const text = words();
+      P.run(`$('pilotBubble').click()`);
       return { text, words: j(`SW.setupPilotWords['${name}']`) };
     };
     const has = ({ text }, line) => line.split(/\{\w+\}/).every(bit => text.includes(bit.trim()));

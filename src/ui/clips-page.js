@@ -53,7 +53,15 @@
     older.disabled = at === all.length - 1;
     save.disabled = true;
     title.textContent = c.type === 'photo' ? 'Photo' : `Video · ${clock(c.secs)}`;
-    note.textContent = [c.where, when(c.at), size(c.bytes), `${at + 1} of ${all.length}`].filter(Boolean).join(' · ');
+    note.textContent = [
+      c.where,
+      when(c.at),
+      size(c.bytes),
+      `${at + 1} of ${all.length}`,
+      all.length > 1 && `${size(all.reduce((sum, a) => sum + a.bytes, 0))} in all`
+    ]
+      .filter(Boolean)
+      .join(' · ');
     if (c.temp) say.textContent = 'This one is only kept until you close the game: save it now.';
     else if (c.cut) say.textContent = 'The recording stopped here: there was no room left.';
     const got = await SW.clipStore.blob(c);

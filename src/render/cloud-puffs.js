@@ -1,7 +1,7 @@
 /* Cloud puffs: draws the clouds near the camera. One mesh, one draw: up to `max` soft, sunlit billboards, sorted from far to near every
    frame, so that they blend correctly over one another. What to draw and where is decided in src/world/cloud-detail.js; how the whole cloud
    system fits together is in docs/CLOUDS.md.
-   Uses: util/util.js, world/engine-world.js, render/glory.js (your shadow and the rings round it), THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, util/away.js, world/engine-world.js, render/glory.js (your shadow and the rings round it), THREE (three.js r128, loaded from index.html).
      On Ultra also render/ultra/core.js (the air), clouds.js (HIDE_GLSL) and post.js (SW.ultra.small).
    Used by: world/cloud-detail.js.
 
@@ -34,30 +34,116 @@
     ULTRA = { LIT: [2.3, 2.25, 2.16], SHADE: [0.62, 0.74, 0.92] }; // the same two on Ultra, to match its volumetric clouds
 
   /* ---------- Textures ---------- */
-  // Smooth noise that repeats every p cells, 0..1; salt picks another pattern.
-  function tileNoise(x, y, p, salt) {
-    const ix = Math.floor(x),
-      iy = Math.floor(y),
-      fx = x - ix,
-      fy = y - iy,
-      ux = fx * fx * (3 - 2 * fx),
-      uy = fy * fy * (3 - 2 * fy),
-      at = (i, j) => hash((((i % p) + p) % p) * 7 + salt, (((j % p) + p) % p) * 11 + salt * 3);
-    return lerp(lerp(at(ix, iy), at(ix + 1, iy), ux), lerp(at(ix, iy + 1), at(ix + 1, iy + 1), ux), uy);
-  }
-  // Layers of that noise, each twice as fine and half as strong. ridged: thin bright lines instead of blobs.
-  function layers(x, y, p, n, salt, ridged) {
-    let sum = 0,
-      a = 0.5,
-      total = 0;
-    for (let i = 0, f = 1; i < n; i++, f *= 2, a *= 0.5) {
-      const v = tileNoise(x * f, y * f, p * f, salt + i);
-      sum += a * (ridged ? 1 - Math.abs(2 * v - 1) : v);
-      total += a;
+  // The dots of a texture, four bytes each: the fibres' (what: 'fibres') or the shapes', size px to a side (of a tile). Uses nothing but its arguments, for
+  // a worker gets its text (util/away.js).
+  function dots({ clamp, lerp, smooth, hash, makeRand }, what, size) {
+    // Smooth noise that repeats every p cells, 0..1; salt picks another pattern.
+    function tileNoise(x, y, p, salt) {
+      const ix = Math.floor(x),
+        iy = Math.floor(y),
+        fx = x - ix,
+        fy = y - iy,
+        ux = fx * fx * (3 - 2 * fx),
+        uy = fy * fy * (3 - 2 * fy),
+        at = (i, j) => hash((((i % p) + p) % p) * 7 + salt, (((j % p) + p) % p) * 11 + salt * 3);
+      return lerp(lerp(at(ix, iy), at(ix + 1, iy), ux), lerp(at(ix, iy + 1), at(ix + 1, iy + 1), ux), uy);
     }
-    return sum / total;
+    // Layers of that noise, each twice as fine and half as strong. ridged: thin bright lines instead of blobs.
+    function layers(x, y, p, n, salt, ridged) {
+      let sum = 0,
+        a = 0.5,
+        total = 0;
+      for (let i = 0, f = 1; i < n; i++, f *= 2, a *= 0.5) {
+        const v = tileNoise(x * f, y * f, p * f, salt + i);
+        sum += a * (ridged ? 1 - Math.abs(2 * v - 1) : v);
+        total += a;
+      }
+      return sum / total;
+    }
+    const byte = v => clamp(Math.round(v * 255), 0, 255);
+    // Fibres: red = soft lumps, green = long curling threads, blue = fine fuzz.
+    function drawFibres(FIBRE) {
+      const data = new Uint8Array(FIBRE * FIBRE * 4);
+      for (let y = 0, i = 0; y < FIBRE; y++)
+        for (let x = 0; x < FIBRE; x++, i += 4) {
+          const u = (x / FIBRE) * 4,
+            v = (y / FIBRE) * 4,
+            bend = 1.1 * layers(u, v, 4, 3, 41);
+          data[i] = byte(layers(u + 0.6 * bend, v, 4, 5, 3));
+          data[i + 1] = byte(Math.pow(layers(u + bend, v * 3 + 2 * bend, 12, 3, 17, true), 1.6));
+          data[i + 2] = byte(layers(u * 4 + bend, v * 4, 16, 3, 29));
+          data[i + 3] = 255;
+        }
+      return data;
+    }
+    /* A round billow: a heap of soft balls, big ones in the middle and small ones round the edge, bent out of shape by noise so that no circle
+       shows. Writes its height (its thickness as seen from the front) at every pixel into H. */
+    function heapHeights(H, TILE, rnd, salt) {
+      const balls = [];
+      for (let k = 0; k < 40; k++) {
+        const out = Math.sqrt(k / 40) * 0.3, // how far from the middle, as a share of the tile
+          a = k * 2.4 + rnd() * 1.2; // (2.4 rad: the balls spiral out evenly)
+        balls.push({ x: 0.5 + out * Math.cos(a), y: 0.5 + out * Math.sin(a), r: lerp(0.2, 0.09, k / 40) * (0.75 + 0.5 * rnd()) });
+      }
+      for (let y = 0; y < TILE; y++)
+        for (let x = 0; x < TILE; x++) {
+          const u = (x + 0.5) / TILE,
+            v = (y + 0.5) / TILE,
+            bu = u + 0.1 * (layers(u * 6, v * 6, 64, 3, salt) - 0.5),
+            bv = v + 0.1 * (layers(u * 6 + 20, v * 6, 64, 3, salt + 5) - 0.5);
+          let sum = 0;
+          for (const b of balls) {
+            const dx = bu - b.x,
+              dy = bv - b.y,
+              q = 1 - (dx * dx + dy * dy) / (b.r * b.r);
+            if (q > 0) sum += Math.pow(q * b.r, 3); // (cubes: the highest ball rules, and where two meet they flow into each other)
+          }
+          H[y * TILE + x] = Math.cbrt(sum) * smooth(0.5, 0.22, Math.hypot(u - 0.5, v - 0.5));
+        }
+    }
+    // A torn wisp: loose lumps pulled out along the tile's x, thinning away at the ends.
+    function wispHeights(H, TILE, salt) {
+      for (let y = 0; y < TILE; y++)
+        for (let x = 0; x < TILE; x++) {
+          const u = (x + 0.5) / TILE - 0.5,
+            v = (y + 0.5) / TILE - 0.5,
+            curl = layers(u * 4 + 5, v * 4 + 5, 64, 4, salt) - 0.5,
+            lump = layers(u * 4 + 9 + curl * 1.1, v * 8 + 9 + curl * 1.6, 64, 5, salt + 7),
+            edge = smooth(0.5, 0.04, Math.hypot(u + curl * 0.12, (v + curl * 0.45) * 1.3));
+          H[y * TILE + x] = 0.26 * edge * smooth(0.22, 0.8, lump * (0.7 + 0.5 * edge));
+        }
+    }
+    // The 8 shape tiles: 0..3 round billows, 4..7 wisps.
+    function drawShapes(TILE) {
+      const w = TILE * 4,
+        data = new Uint8Array(w * TILE * 2 * 4),
+        H = new Float32Array(TILE * TILE);
+      for (let k = 0; k < 8; k++) {
+        const wisp = k >= 4;
+        if (wisp) wispHeights(H, TILE, 50 + k * 31);
+        else heapHeights(H, TILE, makeRand(11 + k * 7), 70 + k * 13);
+        const at = (x, y) => H[clamp(y, 0, TILE - 1) * TILE + clamp(x, 0, TILE - 1)],
+          steep = wisp ? 3 : 4,
+          e = TILE / 85; // px: how far to either side the slope is measured
+        for (let y = 0; y < TILE; y++)
+          for (let x = 0; x < TILE; x++) {
+            // which way the surface faces: from the heights a little to either side, so that it stays soft
+            const s = Math.round(e),
+              nx = ((at(x - s, y) - at(x + s, y)) * TILE * steep) / (8 * s),
+              ny = ((at(x, y - s) - at(x, y + s)) * TILE * steep) / (8 * s),
+              len = Math.sqrt(nx * nx + ny * ny + 1),
+              rim = smooth(0.5, 0.42, Math.hypot((x + 0.5) / TILE - 0.5, (y + 0.5) / TILE - 0.5)), // nothing at the tile's border
+              i = (((k >> 2) * TILE + y) * w + (k & 3) * TILE + x) * 4;
+            data[i] = byte(rim * (1 - Math.exp(-at(x, y) * (wisp ? 8 : 7))));
+            data[i + 1] = byte(0.5 + (0.5 * nx) / len);
+            data[i + 2] = byte(0.5 + (0.5 * ny) / len);
+            data[i + 3] = 255;
+          }
+      }
+      return data;
+    }
+    return what === 'fibres' ? drawFibres(size) : drawShapes(size);
   }
-  const byte = v => clamp(Math.round(v * 255), 0, 255);
   function dataTexture(data, w, h, repeat) {
     const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
     t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -68,91 +154,22 @@
     t.swShared = true;
     return t;
   }
-  // Fibres: red = soft lumps, green = long curling threads, blue = fine fuzz.
-  function drawFibres() {
-    const data = new Uint8Array(FIBRE * FIBRE * 4);
-    for (let y = 0, i = 0; y < FIBRE; y++)
-      for (let x = 0; x < FIBRE; x++, i += 4) {
-        const u = (x / FIBRE) * 4,
-          v = (y / FIBRE) * 4,
-          bend = 1.1 * layers(u, v, 4, 3, 41);
-        data[i] = byte(layers(u + 0.6 * bend, v, 4, 5, 3));
-        data[i + 1] = byte(Math.pow(layers(u + bend, v * 3 + 2 * bend, 12, 3, 17, true), 1.6));
-        data[i + 2] = byte(layers(u * 4 + bend, v * 4, 16, 3, 29));
-        data[i + 3] = 255;
-      }
-    return dataTexture(data, FIBRE, FIBRE, true);
-  }
-  /* A round billow: a heap of soft balls, big ones in the middle and small ones round the edge, bent out of shape by noise so that no circle
-     shows. Writes its height (its thickness as seen from the front) at every pixel into H. */
-  function heapHeights(H, TILE, rnd, salt) {
-    const balls = [];
-    for (let k = 0; k < 40; k++) {
-      const out = Math.sqrt(k / 40) * 0.3, // how far from the middle, as a share of the tile
-        a = k * 2.4 + rnd() * 1.2; // (2.4 rad: the balls spiral out evenly)
-      balls.push({ x: 0.5 + out * Math.cos(a), y: 0.5 + out * Math.sin(a), r: lerp(0.2, 0.09, k / 40) * (0.75 + 0.5 * rnd()) });
-    }
-    for (let y = 0; y < TILE; y++)
-      for (let x = 0; x < TILE; x++) {
-        const u = (x + 0.5) / TILE,
-          v = (y + 0.5) / TILE,
-          bu = u + 0.1 * (layers(u * 6, v * 6, 64, 3, salt) - 0.5),
-          bv = v + 0.1 * (layers(u * 6 + 20, v * 6, 64, 3, salt + 5) - 0.5);
-        let sum = 0;
-        for (const b of balls) {
-          const dx = bu - b.x,
-            dy = bv - b.y,
-            q = 1 - (dx * dx + dy * dy) / (b.r * b.r);
-          if (q > 0) sum += Math.pow(q * b.r, 3); // (cubes: the highest ball rules, and where two meet they flow into each other)
-        }
-        H[y * TILE + x] = Math.cbrt(sum) * smooth(0.5, 0.22, Math.hypot(u - 0.5, v - 0.5));
-      }
-  }
-  // A torn wisp: loose lumps pulled out along the tile's x, thinning away at the ends.
-  function wispHeights(H, TILE, salt) {
-    for (let y = 0; y < TILE; y++)
-      for (let x = 0; x < TILE; x++) {
-        const u = (x + 0.5) / TILE - 0.5,
-          v = (y + 0.5) / TILE - 0.5,
-          curl = layers(u * 4 + 5, v * 4 + 5, 64, 4, salt) - 0.5,
-          lump = layers(u * 4 + 9 + curl * 1.1, v * 8 + 9 + curl * 1.6, 64, 5, salt + 7),
-          edge = smooth(0.5, 0.04, Math.hypot(u + curl * 0.12, (v + curl * 0.45) * 1.3));
-        H[y * TILE + x] = 0.26 * edge * smooth(0.22, 0.8, lump * (0.7 + 0.5 * edge));
-      }
-  }
-  // The 8 shape tiles: 0..3 round billows, 4..7 wisps.
-  function drawShapes(TILE) {
-    const w = TILE * 4,
-      data = new Uint8Array(w * TILE * 2 * 4),
-      H = new Float32Array(TILE * TILE);
-    for (let k = 0; k < 8; k++) {
-      const wisp = k >= 4;
-      if (wisp) wispHeights(H, TILE, 50 + k * 31);
-      else heapHeights(H, TILE, makeRand(11 + k * 7), 70 + k * 13);
-      const at = (x, y) => H[clamp(y, 0, TILE - 1) * TILE + clamp(x, 0, TILE - 1)],
-        steep = wisp ? 3 : 4,
-        e = TILE / 85; // px: how far to either side the slope is measured
-      for (let y = 0; y < TILE; y++)
-        for (let x = 0; x < TILE; x++) {
-          // which way the surface faces: from the heights a little to either side, so that it stays soft
-          const s = Math.round(e),
-            nx = ((at(x - s, y) - at(x + s, y)) * TILE * steep) / (8 * s),
-            ny = ((at(x, y - s) - at(x, y + s)) * TILE * steep) / (8 * s),
-            len = Math.sqrt(nx * nx + ny * ny + 1),
-            rim = smooth(0.5, 0.42, Math.hypot((x + 0.5) / TILE - 0.5, (y + 0.5) / TILE - 0.5)), // nothing at the tile's border
-            i = (((k >> 2) * TILE + y) * w + (k & 3) * TILE + x) * 4;
-          data[i] = byte(rim * (1 - Math.exp(-at(x, y) * (wisp ? 8 : 7))));
-          data[i + 1] = byte(0.5 + (0.5 * nx) / len);
-          data[i + 2] = byte(0.5 + (0.5 * ny) / len);
-          data[i + 3] = 255;
-        }
-    }
-    return dataTexture(data, w, TILE * 2, false);
-  }
   // Made once, while a site is loading (about 0.4 s on a computer for the fine ones, a fifth of that for the plain ones), then kept.
   const made = {};
-  const shapeTex = fine => made[fine] || (made[fine] = drawShapes(fine ? TILES.fine : TILES.plain)),
-    fibreTex = () => made.fibres || (made.fibres = drawFibres());
+  const tile = fine => (fine ? TILES.fine : TILES.plain),
+    keepShapes = (fine, data) => (made[fine] = dataTexture(data, tile(fine) * 4, tile(fine) * 2, false)),
+    keepFibres = data => (made.fibres = dataTexture(data, FIBRE, FIBRE, true)),
+    shapeTex = fine => made[fine] || keepShapes(fine, dots(U, 'shapes', tile(fine))),
+    fibreTex = () => made.fibres || keepFibres(dots(U, 'fibres', FIBRE));
+  // Have a worker do it beforehand
+  async function ahead(fine) {
+    const [shapes, fibres] = await Promise.all([
+      !made[fine] && SW.away.run(dots, 'shapes', tile(fine)),
+      fine && !made.fibres && SW.away.run(dots, 'fibres', FIBRE)
+    ]);
+    if (shapes && !made[fine]) keepShapes(fine, shapes);
+    if (fibres && !made.fibres) keepFibres(fibres);
+  }
 
   /* ---------- Shader ---------- */
   const VERT = `
@@ -447,5 +464,5 @@ void main() {
     return { mesh, start, put, finish, dispose, max, fine, count: () => n, puffs, SIZE };
   }
 
-  SW.cloudPuffs = { make, LIT, SHADE };
+  SW.cloudPuffs = { ahead, make, LIT, SHADE };
 })();

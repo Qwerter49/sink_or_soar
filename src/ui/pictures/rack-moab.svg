@@ -1,0 +1,14 @@
+<!-- Antichrist (Moab): the red rim over the Colorado river site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="178" cy="36" r="25" fill="#dfa54e"/>
+ <path fill="#a88755" d="M0 70H96V58h22v12h30V50h14v20H240V120H0Z"/>
+ <path fill="#8c2a1f" d="M0 46H62L68 62 78 64 86 120H0Z"/>
+ <path fill="#8c2a1f" d="M240 74H188L180 92 168 96 160 120H240Z"/>
+ <path fill="#181613" d="M62 46L68 62 78 64 86 120H64L58 74 48 70 50 46ZM188 74L180 92 168 96 160 120H180L188 100 200 96 204 74Z"/>
+ <path fill="#efe6cf" d="M0 46H62l2 5H0ZM240 74H188l-3 5h55Z"/>
+ <path fill="none" stroke="#efe6cf" stroke-width="7" d="M128 76q24 8-2 18t-4 30"/>
+ <g transform="translate(92 8) rotate(-8)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

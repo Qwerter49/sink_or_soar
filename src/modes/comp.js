@@ -89,7 +89,7 @@
     try {
       localStorage.setItem(key, text);
     } catch (e) {
-      /* private mode */
+      SW.saveRoom.make(key, text, e); // (or private mode: nothing is saved)
     }
   };
   // A saved competition, or null.

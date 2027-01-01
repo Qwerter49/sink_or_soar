@@ -482,8 +482,7 @@ ${X.TREE_AIR_GLSL}`;
 
   let group = null,
     woods = null,
-    far = [], // far patches of single trees: { p, fine: [patch] }
-    sheetOn = true;
+    far = []; // far patches of single trees: { p, fine: [patch] }
   function build() {
     picked = wanted();
     reach.value = picked * (X.max ? LOW : 1);

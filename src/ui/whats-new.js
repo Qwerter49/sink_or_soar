@@ -11,25 +11,20 @@
    Automated browsers don't get it by itself, so that tests can click the menu; a test sets SW.whatsNew.force to have it. */
 'use strict';
 SW.whatsNew = (() => {
+  // v1.1.0 and v1.2.0 on one card: they came out a day or so apart (the owner, 2027-01-01: "only highlight the biggest things")
   const RELEASE = {
-    id: '2027-01',
+    id: 'v1.2.0',
     items: [
       {
-        feat: 'jungfrau',
-        title: 'The Swiss Alps',
-        text: 'A huge new map around the Eiger.',
+        feat: 'rio',
+        title: 'Rio, Moab, Swiss Alps',
+        text: 'Three huge new places to fly.',
         icon: '<path d="M2 20 9 7l4 6 3-4 6 11zM7 11l2 2 2-1"/>'
       },
       {
-        feat: 'golden',
-        title: 'Golden Hour',
-        text: 'Race the sunset, on its own tab.',
-        icon: '<path d="M2 18h20M6 18a6 6 0 0 1 12 0M12 5v3M4 9l2 2M20 9l-2 2"/>'
-      },
-      {
         feat: 'vanHome',
-        title: 'Life in the van',
-        text: 'Your career days start in your own van.',
+        title: 'A career on the road',
+        text: 'Live in your van and travel to all three.',
         icon: '<path d="M2 17V7h13l5 5h2v5h-2M16 17H9M5 17H2M13 7v5h7"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/>'
       },
       {
@@ -39,15 +34,22 @@ SW.whatsNew = (() => {
         icon: '<path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/>'
       },
       {
+        feat: 'golden',
+        title: 'Golden Hour',
+        text: 'Race the sunset, on its own tab.',
+        icon: '<path d="M2 18h20M6 18a6 6 0 0 1 12 0M12 5v3M4 9l2 2M20 9l-2 2"/>'
+      },
+      {
         feat: 'aerotow',
         title: 'Aerotow',
         text: 'Get towed into the sky behind a tug plane.',
         icon: '<path d="M3 8h9M7 4v10M12 6v4M13 9l6 7M14 20l5-4 3 3z"/>'
       },
       {
-        title: 'New wings, real cliffs',
-        text: 'Fly the T3 and Malibu 2 past Lookout’s true rock.',
-        icon: '<path d="M2 15 12 5l10 10q-10-5-20 0zM12 5v9"/>'
+        feat: 'music2',
+        title: 'New music',
+        text: 'By Static Music. Classic is under Sound.',
+        icon: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
       }
     ]
   };

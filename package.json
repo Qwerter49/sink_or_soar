@@ -4,12 +4,21 @@
   "description": "Sink or Soar: a 3D hang gliding game for the browser",
   "license": "MIT",
   "scripts": {
+    "test": "node tools/test.mjs",
+    "test:quick": "node tools/test.mjs --quick",
+    "test:all": "node tools/test.mjs --all",
+    "test:browser": "node tools/test.mjs --browser",
+    "land": "node tools/land.mjs",
+    "side-by-side": "node tools/side-by-side.mjs",
+    "test:map": "node tools/test.mjs --map",
     "check": "node tools/check.mjs",
     "tour": "node tests/tour.cjs",
     "smoke": "node tests/smoke.cjs",
     "controls": "node tests/controls.cjs",
     "roll": "node tests/roll.cjs",
     "levelling": "node tests/levelling.cjs",
+    "push-out": "node tests/push-out.cjs",
+    "snap-push": "node tests/snap-push.cjs",
     "wingover": "node tests/wingover.cjs",
     "top-speed": "node tests/top-speed.cjs",
     "pull-in": "node tests/pull-in.cjs",
@@ -54,7 +63,9 @@
     "sound-mix": "node tests/sound-mix.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "graphics": "node tests/graphics-settings.cjs",
-    "site-cards": "node tools/make-site-cards.cjs",
+    "save-room": "node tests/save-room.cjs",
+    "kept-files": "node tests/kept-files.cjs",
+    "site-cards": "node tools/make-tree-plan.cjs && node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
     "move": "node tests/move.cjs",
     "arcade": "node tests/arcade.cjs",
@@ -74,6 +85,7 @@
     "hensons": "node tests/hensons.cjs",
     "launch-line": "node tests/launch-line.cjs",
     "van-home": "node tests/van-home.cjs",
+    "rated-start": "node tests/rated-start.cjs",
     "chalk": "node tests/chalk.cjs",
     "setup-pilots": "node tests/setup-pilots.cjs",
     "setup-stages": "node tests/setup-stages.cjs",
@@ -89,6 +101,7 @@
     "editor": "node level-editor/tests/editor.cjs"
   },
   "devDependencies": {
+    "acorn": "8.14.0",
     "three": "0.128.0"
   }
 }

@@ -2,6 +2,25 @@
 
 The version or build in play is shown on the main menu. The live game has version numbers since v1.1.0 (build numbers ending in r before that); DEV has build numbers.
 
+## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there
+
+DEV Builds 775 to 833 on top of v1.1.2, at the owner's word. Held back on DEV: the Dolomites (not finished), the Lime music set, Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit adc0235.
+
+- Rio de Janeiro: run off the ramp at Pedra Bonita, 1,710 ft over the sea, and land on the beach of São Conrado. The mountains have their real shape, 30,000 buildings stand where the real ones do, and Christ the Redeemer stands on Corcovado. Pick a morning, a sunset or a sea of cloud, and fly the Christ Run, 18 km past the statue and back.
+- Moab, Utah: run off the cliff at Anticline Overlook, which pilots call Antichrist, 1,800 ft over the Colorado River, or aim for the opening of Wilson Arch and fly through it. For the Sport 3, Gecko, Litespeed RX and T3.
+- Career mode, two trips: Bia invites you to Rio after five flights on a Sport 3 or a Gecko, and Cody to Moab once you fly a Gecko, a Sport 3, a Litespeed or a T3 well enough. Each has its own tasks and places to find.
+- Career mode, the first weeks: Dusty explains the van and the day in short tips, also to pilots who start with a rating. The first crosswind is gentle, the first thermal day has a sure thermal near launch, and Suki bets you can't land closer than she does.
+- Career mode, the set-up area: the ramp and your van are tags you tap in the scene. You hear that the wind is too strong before you walk to the ramp. Jungfrau Cup days start at noon.
+- Launching: the glider no longer stalls off the ramp because you let the bar go or push out a little. On a phone with tilt, mountain launches first wait for you to hold the phone still.
+- Flying: pushing out part of the way slows you down and no longer ends in a dive. New, the snap push-out: push all the way out and at once pull all the way in, and the nose snaps down into a steep dive.
+- Aerotow: it is mostly about your height now, as the rope keeps your wings level. Only the RELEASE button, Space or A lets go, and it says how many feet are left. Aerotow starts are at Lookout only; the start in the air at Henson's Gap and in the Alps is gone.
+- Faster: the game opens in fewer, larger files, a mountain is ready in about half the time, and maps, photos and music stay on your device through an update. The flight in to a new place looks finished from the first picture.
+- Phones: the picture starts sharp and goes down only if a flight runs slowly. A hitch that came back every second should be gone, and several maps in one visit no longer fill the memory.
+- New music by Static Music plays from the start, with its own pieces for the set-up area, competitions and the moment after you land. Under SOUND you can go back to Classic, or turn the music off while you fly.
+- Max graphics go easier on your graphics card: big pictures are made a piece at a time, and FRAME RATE starts at 60.
+- Henson's Gap has its real cliff, measured by laser. Lookout's ramp has no more gray stripes, and cliffs close by no longer show a second edge.
+- When your browser has no room left to save, old flight drawings make way for your career, and the game tells you.
+
 ## v1.1.2 (2027-01-01): the ramp says why you can't launch
 
 One fix, from DEV Build 805. A new pilot could be stuck at the set-up area with a TO THE RAMP button that did nothing.

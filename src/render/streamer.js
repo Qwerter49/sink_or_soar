@@ -97,6 +97,8 @@ let sockYaw = null,
   sockFill = 0,
   sockT = 0,
   sockLast = 0;
+// Where the ring of the launch sock is, for a tag on it (ui/setup-tags.js); null where there is none
+const sockAt = out => (sockGrp.visible ? out.copy(sockGrp.position).setY(sockGrp.position.y + sockPivot.position.y) : null);
 /* On a ramp: the streamers just past the red line at its two sides, the sock left of the ramp half way up. Elsewhere (a cliff edge) one
      streamer beside the start, level with the pilot. */
 function placeStreamer() {

@@ -216,15 +216,10 @@
     base,
     setDay,
     setThermals,
-    clearThermals,
     thermalAt,
-    thermalLift,
     share,
     begin,
     end,
-    frame,
-    makeCloud,
-    showCloud,
-    removeCloud
+    frame
   };
 })();

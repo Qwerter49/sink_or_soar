@@ -194,11 +194,13 @@
       g.computeVertexNormals();
       return g;
     };
-    // One level-sided piece of ramp deck from z0 to z1: half widths w0, w1 and heights y0, y1 at its two ends; off as in decal
+    /* One level-sided piece of ramp deck from z0 to z1: half widths w0, w1 and heights y0, y1 at its two ends; off as in decal.
+       Its front is always up, whichever end comes first: the sun's shadows are moved off a surface along its normal, and a deck that
+       looks down lies striped in its own shadow. */
     const quad = (z0, z1, w0, w1, y0, y1, hex, off) =>
       add(
         new THREE.Mesh(
-          surface([-w0, y0, z0, w0, y0, z0, -w1, y1, z1, w1, y1, z1], [0, 2, 1, 1, 2, 3]),
+          surface([-w0, y0, z0, w0, y0, z0, -w1, y1, z1, w1, y1, z1], z1 > z0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]),
           mat(hex, { side: THREE.DoubleSide, ...decal(off) })
         ),
         false,

@@ -157,12 +157,21 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     const hi = X.terrainMaterial(which);
     swaps.push({ mesh, lo: mesh.material, hi });
     if (X.quality === 'high') mesh.material = ultraGround() || hi;
+    return hi;
   };
   /* A mesh that a world built, with a material of its own (hi) for High. Ultra dresses it from its Low one (ultra/surface.js), as it does everything that
      a world builds. */
   X.applyOwn = (mesh, hi) => {
     swaps.push({ mesh, lo: mesh.material, hi, own: true });
     if (X.quality === 'high' && !ultraGround()) mesh.material = hi;
+  };
+  // Called when a world is thrown away (group: the world's), so that its meshes, and the whole map behind them, leave the memory.
+  X.forget = group => {
+    for (let i = swaps.length - 1; i >= 0; i--) {
+      let o = swaps[i].mesh;
+      while (o && o !== group) o = o.parent;
+      if (o) swaps.splice(i, 1);
+    }
   };
   const ultraGround = () => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial() : null);
   function swapAll() {
@@ -232,7 +241,12 @@ void main() {
   }
   window.addEventListener('resize', resize);
 
+  /* Before render(), once the camera has its place: Max paints the big pictures it needs a piece at a time. True: there is more to come, so draw nothing
+     and ask again in the next frame (render/ultra/core.js). preparing: what it said last. */
+  X.preparing = false;
+  X.prepare = () => (X.preparing = !!(SW.ultra && SW.ultra.on) && SW.ultra.prepare());
   X.render = () => {
+    if (E.completeView) E.completeView(); // what is in front of the camera and not built yet (src/world/engine-world.js; the Arcade has none)
     if (SW.glory) SW.glory.frame(); // where the glider's shadow and its rings fall on the clouds (src/render/glory.js; the Arcade has none)
     if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
     if (SW.ultra && SW.ultra.on) SW.ultra.render();
@@ -244,8 +258,11 @@ void main() {
   const own = (name, plain) => (SW.gfxOptions ? SW.gfxOptions.get(name) : plain);
   const SHADOW_PX = { low: 1024, medium: 2048, high: 4096 }; // the shadow picture's side: 260 m of ground round the glider
   const pixels = () => window.devicePixelRatio || 1; // the screen's own pixels to one of the page's
-  // The level's own resolution, in drawn pixels to one of the page's.
-  X.autoRatio = () => Math.min(pixels(), X.level() === 'low' ? 1 : 1.5);
+  // The level's own resolution, in drawn pixels to one of the page's. A phone finds its own (phoneAuto in render/gfx-options.js; not in the Arcade).
+  X.autoRatio = () => {
+    const phone = SW.gfxOptions && SW.gfxOptions.phoneAuto;
+    return phone && phone.on() ? pixels() * phone.share() : Math.min(pixels(), X.level() === 'low' ? 1 : 1.5);
+  };
   // The level in use: 'max', 'ultra', 'high' or 'low'. The phone graphics are always Low; a computer that can't do Ultra gets High.
   X.level = () => {
     if (X.picked === 'low' || !SW.FEAT.highGfx) return 'low';
@@ -277,8 +294,14 @@ void main() {
       for (const w of swaps) if (w.own && w.mesh.material === w.hi) w.mesh.material = w.lo;
       if (SW.ultra) ultra = SW.ultra.set(q === 'ultra' || q === 'max', q === 'max');
       const share = own('resolution', 'auto');
-      E.renderer.setPixelRatio(share === 'auto' ? X.autoRatio() : pixels() * share);
-      E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      const ratio = share === 'auto' ? X.autoRatio() : pixels() * share,
+        now = E.renderer.getSize(new THREE.Vector2());
+      // (only when it changes: it empties the picture, which has to stay on the screen while Max gets ready)
+      if (E.renderer.getPixelRatio() !== ratio || now.x !== window.innerWidth || now.y !== window.innerHeight) {
+        E.renderer.setPixelRatio(ratio);
+        E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+      if (SW.PHONE && SW.gfxOptions && E.renderer.resetState) E.renderer.resetState(); // (the offsets on the ground go by the resolution: steadyOffsets, world/engine-world.js)
     }
     setShadows(own('shadows', ultra ? 'high' : high ? 'medium' : 'low'));
     if (high && E.renderer) buildComposer();

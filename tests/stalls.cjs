@@ -53,7 +53,7 @@ for (const key of ['falcon', 'sport', 'rx']) {
     for (const dive of [0, 2])
       for (const lead of [0, 1])
         for (const push of [-0.5, -1])
-          for (const hold of [1.5, 3, 5, 8]) {
+          for (const hold of [1.5, 3, 5, 6, 7, 8]) {
             start(key, speed);
             fly(3, () => [0, 0]);
             fly(dive, () => [1, 0]);

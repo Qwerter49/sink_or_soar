@@ -592,11 +592,14 @@
     const nk = r < 110 ? nearK(x) : 1;
     let h = r < 110 ? (nk < 1 ? lerp(profG(r), prof(r), nk) : prof(r)) : prof2(t); // (no cliff in the NEAR_GAPS: a wooded slope)
     h = LZY + (h - LZY) * (1 + CREST(x) / (PADY - LZY)); // the ridge is lower to the north-east
-    h += smooth(40, -60, r) * smooth(-30, -90, r) * 6 * fbm(x * 0.004, z * 0.004, 3);
-    const rid = 1 - Math.abs(fbm(x * 0.006 + 3, z * 0.006, 4));
-    h += fl * U.bump(r, 60, 700, 60) * (5 * (rid * rid - 0.55) + 3 * fbm(x * 0.02, z * 0.02, 3));
-    h += U.bump(r, 5, 60, 15) * 4 * fbm(x * 0.03 + 1, z * 0.03, 3);
-    h += fl * U.bump(r, 560, 1350, 200) * 6 * Math.max(0, fbm(x * 0.005 + 11, z * 0.005, 3) + 0.2);
+    // (the noise is the slowest part of building the mountain, so it is only worked out where it counts)
+    if (r < -30) h += smooth(40, -60, r) * smooth(-30, -90, r) * 6 * fbm(x * 0.004, z * 0.004, 3);
+    if (fl > 0 && r > 0 && r < 760) {
+      const rid = 1 - Math.abs(fbm(x * 0.006 + 3, z * 0.006, 4));
+      h += fl * U.bump(r, 60, 700, 60) * (5 * (rid * rid - 0.55) + 3 * fbm(x * 0.02, z * 0.02, 3));
+    }
+    if (r > -10 && r < 75) h += U.bump(r, 5, 60, 15) * 4 * fbm(x * 0.03 + 1, z * 0.03, 3);
+    if (fl > 0 && r > 360 && r < 1550) h += fl * U.bump(r, 560, 1350, 200) * 6 * Math.max(0, fbm(x * 0.005 + 11, z * 0.005, 3) + 0.2);
     for (const q of HILLS) h += q.H * Math.exp(-(((x - q.x) ** 2 + (z - q.z) ** 2) / (q.s * q.s))) * fl;
     h += HILL_S.H * Math.exp(-(((x - HILL_S.x) ** 2 + (z - HILL_S.z) ** 2) / (HILL_S.s * HILL_S.s)));
     {
@@ -607,7 +610,7 @@
         h += 13 * Math.exp(-((dx / 120) ** 2)) * smooth(90, 280, r) * smooth(rq + 650, rq + 120, r) * fl;
       }
     } //  the north hill is the foot of a low wooded spur running down from the cliff
-    {
+    if (r > 1300) {
       const [uu, vv] = lzUV(x, z);
       h += 3 * fbm(x * 0.004, z * 0.004, 2) * smooth(1300, 1700, r) * smooth(-halfW(uu) - 5, -halfW(uu) - 120, vv);
     } // valley swell, but never on the flat approach or the LZ
@@ -681,7 +684,9 @@
     let bw = 0;
     deepest.S = null;
     for (const S of sets) {
-      const w = boxK(S[key], a, c, fade);
+      const b = S[key];
+      if (a <= b.a0 || a >= b.a1 || c <= b.c0 || c >= b.c1) continue;
+      const w = boxK(b, a, c, fade);
       if (w > bw) {
         bw = w;
         deepest.S = S;
@@ -723,7 +728,16 @@
     return demAt(_frD[0], _frD[1]);
   };
   // The real cliffs from 1 mile out on both sides of launch (lookout-cliff.js), laid over the ground above
-  const CLIFF = SW.lookoutCliff.make({ rimZ, browC, base: baseHeight, color: (...a) => color(...a), woods: (x, z) => canopyCover(x, z) });
+  const CLIFF = SW.lookoutCliff.make({
+    world: 'lookout',
+    data: SW.lookoutCliffData,
+    // (the hand-made brow lies 34 m farther back than the real one, as launch does: the strip comes back to it near launch)
+    shift: x => rimZ(x) - browC(x) + 34 * smooth(2700, 1700, Math.abs(x)),
+    starts: [1700, 1800], // a wooded gap in the brow
+    base: baseHeight,
+    color: (...a) => color(...a),
+    woods: (x, z) => canopyCover(x, z)
+  });
   function realToGame(a, c) {
     let lo = -16000,
       hi = 9000;
@@ -871,11 +885,13 @@
         smooth(0.9, 0.97, (r - 110) / Math.max(300, footR(x, z) - 110)) *
         smooth(-halfW(uu) + 10, -halfW(uu) + 40, vv) *
         smooth(1300, 900, Math.abs(uu));
-    const d = clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear);
-    if (lzM(x, z) < 1.6) return Math.max(d, 0.7 * re);
-    const hedge = PARTS.hedgerow(x, z);
+    const single = () => (clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear));
+    if (lzM(x, z) < 1.6) return Math.max(single(), 0.7 * re);
     const cc = woodsCover(x, z), // (as if there were no race course: its lane is a `clearing`, and must not move the trees elsewhere)
       solid = 1 - smooth(0.5, 0.85, cc); // inside the canopy there are no single trees, only along its edges
+    if (solid <= 0) return Math.max(0, 0.7 * re);
+    const d = single(),
+      hedge = PARTS.hedgerow(x, z);
     // scattered trees, clumps and hedgerows out in the fields
     return Math.max(d * solid, 0.7 * re, clear * Math.max(0.075 * smooth(-0.2, 0.3, fbm(x * 0.012 + 20, z * 0.012, 2)), hedge) * solid);
   }
@@ -1198,14 +1214,16 @@
         eu = new THREE.Euler();
       // One rock: a rough ball of radius rad at (x, z), its centre `sit` radii over the ground. Returns how many corners it added: paint() them
       // with the colour in cc. skipDraws(n) passes over n random draws, so that leaving a rock out does not move the ones after it.
+      const ball = new THREE.IcosahedronGeometry(1, 0).toNonIndexed().attributes.position.array;
       const rock = (x, z, rad, sit) => {
-        const g = new THREE.IcosahedronGeometry(1, 0);
         eu.set(wr() * 6, wr() * 6, wr() * 6);
         sc.set(rad * (0.8 + wr() * 0.5), rad * (0.55 + wr() * 0.4), rad * (0.8 + wr() * 0.5));
-        g.applyMatrix4(m4.compose(v3.set(x, gridH(x, z) + rad * sit, z), q.setFromEuler(eu), sc));
-        const pa = g.toNonIndexed().attributes.position.array;
-        for (let i = 0; i < pa.length; i++) BP.push(pa[i]);
-        return pa.length / 3;
+        m4.compose(v3.set(x, gridH(x, z) + rad * sit, z), q.setFromEuler(eu), sc);
+        for (let i = 0; i < ball.length; i += 3) {
+          v3.fromArray(ball, i).applyMatrix4(m4);
+          BP.push(Math.fround(v3.x), Math.fround(v3.y), Math.fround(v3.z));
+        }
+        return ball.length / 3;
       };
       const paint = n => {
         for (let i = 0; i < n; i++) BC.push(cc.r, cc.g, cc.b);
@@ -1798,6 +1816,32 @@
       f.hk = heatK(f.x, f.z);
     });
     rollFoothills();
+    /* The house thermals of a new career's first thermal day (modes/career-weather.js): one over each of the two little hills between launch
+       and the field, HILLS[0] to the right and HILL_S to the left. They don't cycle, so a new pilot always finds them, from 11 AM into the
+       evening. Only on that day: every other flight has the air it had. Their clouds are made the first time they are wanted (a new object draws
+       from Math.random for its id), with numbers of their own. */
+    const HOUSE_S = 2.4, // m/s in the core: a climb of about 200 ft a minute on a Falcon
+      schoolPuffs = U.makeRand(1311),
+      school = [HILLS[0], HILL_S].map(q => {
+        const f = { x: q.x, z: q.z, g0: gridH(q.x, q.z), R: 120, S: HOUSE_S, a: 0.3, done: 0.5, on: true, life: 1, top: 1, bot: 0 };
+        return { f, c: null };
+      });
+    // 0 when it is not that day or that hour, 1 when they work
+    const schoolWorks = () => {
+      const day = SW.day.on && SW.careerWeather && SW.careerWeather.today();
+      return day && day.key === 'thermals' ? smooth(10.5, 11, SW.day.hour) * smooth(18.5, 17.5, SW.day.hour) : 0;
+    };
+    const schoolWind = windBox();
+    function schoolLift(P, agl) {
+      const k = schoolWorks(),
+        top = colTop();
+      if (!k || P.y > top || agl < 6) return 0;
+      const Vm = meanWind(P.y, schoolWind),
+        capY = smooth(6, 45, agl) * smooth(top, top - 220, P.y);
+      let L = 0;
+      for (const { f } of school) if (inColumn(f, P, Vm, top, 0.55, 0.25, 2.8)) L += f.S * k * col.core * capY * col.lo * col.hi;
+      return L;
+    }
     // Lift at P from a list of cycling columns.
     const colWind = windBox();
     function columnsLift(list, P, t, agl) {
@@ -2054,6 +2098,11 @@
       };
       show(footVis, () => true);
       show(routeVis, inReach);
+      const schooled = schoolWorks();
+      for (const h of school) {
+        if (schooled > 0 && !h.c) h.c = cloudGroup(8, 240, 160, 260, 90, 220, 0.58, schoolPuffs);
+        if (h.c) air.showColumnCloud(h.c, h.f, schooled, Vc, 2.8, 380, COL_K[level()]);
+      }
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -2157,6 +2206,7 @@
       const out = [],
         wl = level();
       for (const f of [...roTherms, ...fhTherms]) air.seeColumn(out, cycle(f, t), COL_K[wl], 2.8);
+      if (schoolWorks()) for (const { f } of school) air.seeColumn(out, f, 1, 2.8); // (the birds mark them)
       eachRidge(t, o => air.seeColumn(out, o, RT_K[wl], 2.5));
       air.seeCloudsAndBig(out, t, cloudBase() - 230);
       if (ST.ST.list.length && ST.wind())
@@ -2281,6 +2331,7 @@
       const columns =
         ridgeThermLift(P, t, agl) + columnsLift(fhTherms, P, t, agl) + (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, P, t, agl));
       L += columns;
+      L += schoolLift(P, agl);
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       // The glass-off, in the evening of a Full day (it counts as ridge lift: it is no thermal to circle in)
       if (SW.day.now.glass > 0) {
@@ -2684,6 +2735,7 @@
       const q = demGame(x, z);
       return q.w > 0 ? lerp(v, q.h, q.w) : v;
     },
+    fineOver: 45, // m: no place of it stands higher than that over the mid grid (31 m at most: tests/cliff.cjs)
     tileFiner: (x0, z0, s) => {
       if (CLIFF.over(x0, z0, s)) return true;
       if (x0 + s < DEMX[0] || x0 > DEMX[1]) return false;

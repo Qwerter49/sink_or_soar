@@ -468,7 +468,7 @@ SW.vanInside = (() => {
     const spk = cyl(0.062, 0.062, 0.014, 0x3a2f24, -0.075, -0.008, 0.055, rg);
     spk.rotation.x = Math.PI / 2;
     for (let i = 0; i < 4; i++) box(0.11, 0.004, 0.004, 0x8a7a5e, -0.075, -0.045 + i * 0.025, 0.065, rg);
-    const dial = box(0.1, 0.045, 0.012, 0xffd98a, 0.075, 0.03, 0.055, rg, { glow: 0.8 });
+    box(0.1, 0.045, 0.012, 0xffd98a, 0.075, 0.03, 0.055, rg, { glow: 0.8 });
     box(0.004, 0.04, 0.004, 0xb02a1a, 0.09, 0.03, 0.064, rg);
     for (const x of [0.045, 0.105]) {
       const k = cyl(0.017, 0.017, 0.025, 0x3a2f24, x, -0.04, 0.062, rg);
@@ -476,7 +476,7 @@ SW.vanInside = (() => {
     }
     const ant = cyl(0.003, 0.004, 0.36, 0xd0d4d6, 0.13, 0.25, -0.02, rg);
     ant.rotation.z = -0.35;
-    const hnd = add(new THREE.TorusGeometry(0.1, 0.008, 6, 20, Math.PI), 0x3a2f24, 0, 0.09, 0, rg);
+    add(new THREE.TorusGeometry(0.1, 0.008, 6, 20, Math.PI), 0x3a2f24, 0, 0.09, 0, rg);
     // cupboards over the window
     for (let i = 0; i < 4; i++) {
       const z = -1.98 + i * 0.45;
@@ -485,7 +485,7 @@ SW.vanInside = (() => {
       box(0.018, 0.016, 0.1, 0xb98650, 0.765, 1.635, z, inside);
     }
     for (let i = 0; i < 3; i++) {
-      const m = cyl(0.033, 0.03, 0.065, [0xe9dcc0, 0x3f6470, 0xd9a441][i], 0.83, 1.525, -1.7 + i * 0.14, inside);
+      cyl(0.033, 0.03, 0.065, [0xe9dcc0, 0x3f6470, 0xd9a441][i], 0.83, 1.525, -1.7 + i * 0.14, inside);
     }
     // a plant in the doorway corner, string lights
     const plant = new THREE.Group();
@@ -512,7 +512,7 @@ SW.vanInside = (() => {
       p.rotation.z = (i - 1) * -0.09;
       box(0.1, 0.12, 0.004, 0xfbf8ee, 0, 0, 0, p);
       box(0.084, 0.078, 0.006, c, 0, 0.013, 0, p);
-      const hill = box(0.084, 0.03, 0.007, 0x35582f, 0, -0.01, 0, p);
+      box(0.084, 0.03, 0.007, 0x35582f, 0, -0.01, 0, p);
     }
 
     /* ---------- The swing table: notebook, phone, mug ---------- */
@@ -601,7 +601,7 @@ SW.vanInside = (() => {
     mug.position.set(-0.03, TY + 0.06, -0.93);
     cyl(0.04, 0.036, 0.085, 0x3f6470, 0, 0, 0, mug);
     cyl(0.034, 0.034, 0.004, 0x3a2213, 0, 0.042, 0, mug);
-    const mh = add(new THREE.TorusGeometry(0.024, 0.006, 6, 14), 0x3f6470, 0.045, 0, 0, mug);
+    add(new THREE.TorusGeometry(0.024, 0.006, 6, 14), 0x3f6470, 0.045, 0, 0, mug);
 
     spots.door = { g: null, at: new THREE.Vector3(-1.25, 1.02, -1.02), cam: new THREE.Vector3(-0.3, 1.4, -0.3) };
     Object.assign(moving, { flames, steam, eggs });

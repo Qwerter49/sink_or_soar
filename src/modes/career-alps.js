@@ -112,11 +112,15 @@
     const t = togo(s);
     return !!t && !t.flights && !t.hensons;
   };
-  // Why you can't fly there now, '' when you can
-  function noTicket(s) {
+  // Why you can't fly there now, '' when you can. price: another trip's ticket (modes/career-rio.js)
+  function noTicket(s, price = RULE.price) {
     const own = Object.keys(s.wings).some(k => k !== 'school' && s.wings[k].broken < 3);
     if (!own || !s.kit.pod || !s.kit.helmet || !s.kit.chute) return 'You need your own glider, a pod, a full face helmet and a parachute';
-    return s.money < RULE.price ? `$${RULE.price - s.money} short` : '';
+    return s.money < price ? `$${price - s.money} short` : '';
+  }
+  // On a trip you fly a glider of your own that is in one piece
+  function pack(s) {
+    if (s.fly === 'school' || s.wings[s.fly].broken >= 3) s.fly = Object.keys(s.wings).find(k => k !== 'school' && s.wings[k].broken < 3);
   }
   // Off to Switzerland, or home. Both ways you sleep on the plane and fly the next morning
   function travel(s, out) {
@@ -128,7 +132,7 @@
       a.trips++;
       a.site = MAIN;
       a.siteDay = s.day + 1;
-      if (s.fly === 'school' || s.wings[s.fly].broken >= 3) s.fly = Object.keys(s.wings).find(k => k !== 'school' && s.wings[k].broken < 3);
+      pack(s);
     } else {
       if (!a.there || a.cup) return false;
       s.site = 'lookout';
@@ -440,6 +444,7 @@
       prize: [1500, 750, 400],
       rec: [300, 180, 120], // XC recognition for the first three, and `rest` for everybody else
       rest: 40,
+      hours: Object.freeze({ from: 12, to: 16 }), // a Cup day is the best soaring hours alone: your clock starts at `from`, no launch after `to`
       longest: 4000, // s: no course that takes a good pilot longer (the long ones over the high peaks), unless its class has no shorter one there
       again: 7 // days from the end of one to the next
     },
@@ -472,7 +477,7 @@
     return {
       name: `${CUP.name}, ${classOf(s)} class`,
       price: CUP.entry,
-      sub: `Three days, three launches, a course a day. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
+      sub: `Three days, three launches, a course a day, noon to 4 PM. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
       why: wait
         ? `The next one is in ${wait} day${wait === 1 ? '' : 's'}.`
         : !bigWing(s.fly)
@@ -653,7 +658,6 @@
     of,
     there,
     tasksDone,
-    coursesDone,
     places,
     open,
     early,
@@ -663,6 +667,7 @@
     togo,
     invited,
     noTicket,
+    pack,
     travel,
     siteOf,
     todo,

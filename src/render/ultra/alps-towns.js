@@ -7,7 +7,7 @@
    SEEN is not drawn. Farther off the air photo on the ground has the roofs. None stands at a launch or on a landing field.
    To change: SEEN, OVER (m a roof hangs over), the colours.
    Uses: render/ultra/core.js, alps.js (X.alps.on, X.alps.with), country.js (X.country.rebuild), world/engine-world.js (siteParts), render/cloud-shade.js,
-     util/util.js, THREE. Used by: nobody by name; through X.parts, and before country.js looks for houses (index.html's order). */
+     util/util.js, util/kept-files.js, THREE. Used by: nobody by name; through X.parts, and before country.js looks for houses (index.html's order). */
 (function () {
   'use strict';
   const X = SW.ultra,
@@ -233,14 +233,22 @@
     (loading =
       loading ||
       new Promise((ok, no) => {
-        const s = document.createElement('script');
-        s.src = FILE + SW.fresh;
-        s.onload = ok;
-        s.onerror = () => {
-          loading = null;
-          no(new Error(FILE + ' did not load'));
-        };
-        document.head.append(s);
+        const s = document.createElement('script'),
+          asTag = () => {
+            // (a page opened from the disk, where a browser lets no page fetch files)
+            s.src = FILE + SW.fresh;
+            s.onload = ok;
+            s.onerror = () => {
+              loading = null;
+              no(new Error(FILE + ' did not load'));
+            };
+            document.head.append(s);
+          };
+        SW.keptFile(FILE).then(bytes => {
+          s.textContent = new TextDecoder().decode(bytes);
+          document.head.append(s);
+          ok();
+        }, asTag);
       }));
   function follow() {
     free();

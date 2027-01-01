@@ -116,6 +116,11 @@ $('c').addEventListener('pointerdown', e => {
   }
   if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
+  // While the instructor has the bar (sim/school-ferry.js), one finger looks around.
+  if (SW.ferry?.on() && !isMouse && flyByTouch) {
+    startLook(e, true);
+    return;
+  }
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
     const h = hands[e.clientX < (window.innerWidth || 1) / 2 ? 'L' : 'R'];
@@ -139,6 +144,12 @@ $('c').addEventListener('pointerdown', e => {
   } else if (e.pointerId !== touch.id) startLook(e);
 });
 window.addEventListener('pointermove', e => {
+  // (a finger that was on the bar when the instructor took it looks around from where it is)
+  if (e.pointerId === touch.id && camLook.id === null && SW.ferry?.on()) {
+    touch.id = null;
+    touch.active = false;
+    startLook(e);
+  }
   if (e.pointerId === hands.L.id) hands.L.y = e.clientY;
   else if (e.pointerId === hands.R.id) hands.R.y = e.clientY;
   if (e.pointerId === touch.id) {
@@ -160,7 +171,7 @@ window.addEventListener('pointermove', e => {
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
         if (state === 'setup')
           SW.vanHome.inside() ? SW.vanHome.tap(e.clientX, e.clientY) : gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
-        else if (!SW.autopilot.tapped()) launchTap();
+        else if (!SW.autopilot.tapped() && !(SW.aerotow && SW.aerotow.pictureTap())) launchTap(); // (on a rope only RELEASE lets go)
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
     else if (e.pointerId === hands.R.id) hands.R.id = null;
@@ -1021,11 +1032,22 @@ function readInput(dt) {
     r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
     p = fast.pitch(clamp(p, -1, 1));
   }
+  // The bar thrown right out and pulled in (src/sim/snap-push.js). It goes by the way of the finger, the phone or the stick, before the curves above
+  const way = byDrag
+      ? dragPitch()
+      : pad.on && pad.act
+        ? (pad.twin ? (pad.ly + pad.ry) / 2 : pad.ly) * (invertPitch ? -1 : 1)
+        : byTilt && tilt.levelled
+          ? (tiltTip() / 24) * (invertPitch ? -1 : 1)
+          : 0,
+    snap = SW.snapPush.watch(p, clamp(way, -1, 1), b2 ? 0 : kp, dt);
+  p = snap.p;
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;
   // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead. On the way out of a full
   // dive (S.deepK, src/sim/flight.js) that fades toward a full pull, so the bar answers there from the start as well.
-  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1);
+  // A push gets less of it from 0.4 to 0.8 of the travel, so that the stall is as far out as with the VG loose.
+  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1 - U.smooth(0.4, 0.8, -p));
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   [r, p] = SW.monkey.bar(r, p, dt); // feet on the bar: not much of it is left
@@ -1036,7 +1058,7 @@ function readInput(dt) {
     direct = onRun || fastSim,
     even = kb || (pad.on && pad.act), // no flicks: on the keys, and on the controller, where every quick thumb would be one
     sR = even ? 0 : snapOf('r', r, input.roll, dt),
-    sP = even ? 0 : snapOf('p', p, input.pitch, dt);
+    sP = snap.fast ? 1 : even ? 0 : snapOf('p', p, input.pitch, dt);
   input.kb = !onRun && kb; // (wingovers need a firmer entry on the keys: src/sim/wingover.js)
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
@@ -1044,5 +1066,5 @@ function readInput(dt) {
   const byPad = pad.rolls && !onRun;
   input.asksR = byPad ? r : 0;
   input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, byPad);
-  input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
+  input.pitch = barFilter('p', input.pitch, p, direct, kb && !snap.fast, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

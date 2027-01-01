@@ -193,15 +193,6 @@ async function animated() {
     P.run(`setupStages.bagged('sport') && !setupStages.downing('sport')`),
     P.run(`setupStages.offer('sport').words`)
   );
-  // The step of the DEV test list starts the day itself (the loading screen stays up over a step that does not). Production has no list
-  if (P.run(`typeof TEST_CHANGES !== 'undefined'`)) {
-    P.run('toMenu()');
-    await P.wait(1);
-    P.run(`TEST_CHANGES.find(t => t.id === 'glider-setup').run()`);
-    await P.wait(20, "state === 'setup'");
-    await P.wait(4);
-    check('the test list’s step puts you by the bag', P.run('state') === 'setup' && !shown(), [P.run('state'), shown()]);
-  }
   check('nothing failed on the PC page', !P.errors.length, P.errors);
 }
 

@@ -106,8 +106,8 @@ SW.careerUi = (() => {
     if (!C.on() && !back) back = { world: worldKey, mode, glider: GL.key };
     const f = C.begin();
     apply(f, C.freshEvent());
-    // (the first morning in Switzerland: over the peaks first, src/scenes/alps-arrival.js)
-    const arriving = C.abroad() && C.alpsOf().arrived !== C.alpsOf().trips;
+    // (the first morning of a trip: the flight in first, src/scenes/alps-arrival.js)
+    const arriving = C.abroad() && C.trip().arrived !== C.trip().trips;
     const go = () => {
       close();
       ensureWorld(arriving ? arrive : towAway, toMenu); // (BACK on the loading screen)
@@ -172,8 +172,8 @@ SW.careerUi = (() => {
     if (!C.daily()) return;
     const c = C.course(),
       f = C.current();
-    // (your first flight off a Swiss launch follows Lena's points, ui/alps-guide.js, unless you picked a course yourself)
-    const guided = f && SW.FEAT.alpsGuide && SW.careerAlps.guide(C.look(), f.site) && c && C.look().course !== c.key;
+    // (your first flight off a launch on a trip follows the points of its chalk talk, ui/alps-guide.js, unless you picked a course yourself)
+    const guided = f && SW.FEAT.alpsGuide && C.guide(f.site) && c && C.look().course !== c.key;
     if (c && !guided) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
   }
@@ -232,6 +232,8 @@ SW.careerUi = (() => {
         C.towDone();
         SW.talk.queue(SW.talkWords.afterTow(SW.aerotow.state.why, C.look().tows)); // (Jordan, after the first few)
       }
+      // (Suki: only when nobody else has something to say; her hello then waits for the next landing)
+      if (word && SW.talk.aside(SW.talkWords.suki(word.suki, word.off)) && word.suki === 'hello') C.readCard('suki');
       if (C.event() === 'wing' && SW.wingman.on()) {
         const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
         SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
@@ -361,6 +363,8 @@ SW.careerUi = (() => {
     return (
       list('lookout', 'PLACES FOUND') +
       (s.hensons ? list('hensons', 'FOUND AT HENSON\u2019S GAP') : '') +
+      (C.rioTrips() ? list('rio', 'FOUND IN RIO') : '') +
+      (C.moabTrips() ? list('moab', 'FOUND AT MOAB') : '') +
       (C.alpsOf().trips ? list('murren', 'FOUND IN THE ALPS') : '') +
       `<p class="fine">Fly over a place for discovery points. A photo of one (the button at the top, or K) pays $${C.PHOTO_PAY} once.</p>`
     );
@@ -441,13 +445,16 @@ SW.careerUi = (() => {
   }
 
   /* ---------- At the set-up area ---------- */
-  // What the ramp says when you may not launch: no: SW.career.blocked(), at: the hour it opens today, or null
+  // What the ramp says when you may not launch, or should not: no: SW.career.blocked() or warned(), at: the hour it opens today, or null
   function launchWords({ kind }, at) {
     const till = at ? `until ${SW.day.text(at)}` : 'today';
     return {
       hours: at ? `No launch ${till}` : 'No more launches today',
       wind: `Too windy ${till}`,
       behind: `Wind from behind ${till}`,
+      tail: `Wind from behind ${till}`,
+      cross: `Strong crosswind ${till}`,
+      strong: `Too windy ${till}`,
       tired: 'Too tired to fly',
       wing: 'Your glider can\u2019t fly',
       grounded: 'You are grounded',
@@ -464,9 +471,10 @@ SW.careerUi = (() => {
   function setupLine() {
     const on = C.on(),
       s = on && C.look();
-    $('setupCareer').hidden = !on || cardShut;
-    $('careerShow').hidden = !on || !cardShut;
-    $('btnChalk').hidden = !on || !SW.chalk.has(C.site());
+    const van = on && SW.vanHome.on(); // (the card's matter is in the van: its notebook, map and job board)
+    $('setupCareer').hidden = !on || van || cardShut;
+    $('careerShow').hidden = !on || van || !cardShut;
+    $('btnChalk').hidden = !on || van || !SW.chalk.has(C.site());
     if (!on) return '';
     const f = C.current(),
       daily = C.daily(),
@@ -484,10 +492,6 @@ SW.careerUi = (() => {
     $('careerNow').classList.toggle('stop', !!stop);
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
-      if (page !== 'dev' && SW.vanHome.on()) {
-        b.hidden = true; // (they are in the van: ui/van-home.js)
-        continue;
-      }
       b.hidden = ['work', 'shop', 'workshop'].includes(page)
         ? !free
         : page === 'site'
@@ -836,7 +840,8 @@ SW.careerUi = (() => {
     },
     // Why you can't launch, and when you can: what a press on the ramp button brings then
     hours() {
-      const no = C.blocked();
+      const rough = C.warned(),
+        no = C.blocked() || rough;
       if (!no) return close();
       const s = C.look(),
         now = C.limits(),
@@ -846,6 +851,21 @@ SW.careerUi = (() => {
         van = SW.vanHome.on(),
         toVan = ['TO THE VAN', () => (close(), SW.vanHome.enter())],
         title = launchWords(no, at);
+      // (nothing forbids it, but the ramp would say: don't launch)
+      if (rough)
+        return show({
+          tag: 'THE WIND AT LAUNCH',
+          title,
+          goal: '',
+          html:
+            `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${rough.words} ${from ? `It is better from about ${from}.` : 'That lasts until dark. Sleep, and try in the morning.'}</p>` +
+            `<p class="fine">You have the flights to decide for yourself.${from ? ` Resting gives ${C.NAP} energy an hour, same day.` : ''}</p>`,
+          buttons: [
+            ['BACK', close, true],
+            ['TO THE RAMP ANYWAY', () => (close(), setupArea.anyway()), true],
+            ...(at ? [[`REST UNTIL ${from}`, () => restTill(at)]] : van ? [toVan] : [])
+          ]
+        });
       // (the clock doesn't help: a tired pilot, a broken glider, no parachute)
       if (!['hours', 'wind', 'behind'].includes(no.kind))
         return show({
@@ -900,7 +920,7 @@ SW.careerUi = (() => {
 
     // Where to fly today. A membership at Henson's Gap is bought here, once
     site() {
-      if (C.abroad()) return SW.careerAlpsUi.site();
+      if (C.abroad()) return (C.inRio() ? SW.careerRioUi : C.inMoab() ? SW.careerMoabUi : SW.careerAlpsUi).site();
       const s = C.look(),
         { flights, price } = C.HENSONS,
         member = !!s.hensons,
@@ -914,7 +934,7 @@ SW.careerUi = (() => {
         };
       show({
         tag: 'WHERE TO FLY',
-        title: member ? 'Which hill today?' : 'Henson\u2019s Gap',
+        title: member || C.rioOpen() || C.moabOpen() ? 'Which hill today?' : 'Henson\u2019s Gap',
         goal: `You have ${money(s.money)}.`,
         html:
           (member
@@ -929,6 +949,8 @@ SW.careerUi = (() => {
                   : `Membership ${money(price)}, paid once. New places to find, and a short, punchy ridge`,
                 member ? button('go:hensons', 'FLY HERE') : button('join:1', `JOIN \u00b7 ${money(price)}`, s.money < price)
               )) +
+          SW.careerRioUi.ticket() +
+          SW.careerMoabUi.ticket() +
           SW.careerAlpsUi.ticket() +
           (member
             ? ''
@@ -936,6 +958,8 @@ SW.careerUi = (() => {
         act: {
           go,
           ticket: SW.careerAlpsUi.go,
+          rio: SW.careerRioUi.go,
+          moab: SW.careerMoabUi.go,
           join() {
             if (C.joinHensons()) PAGES.site();
           }
@@ -1008,17 +1032,26 @@ SW.careerUi = (() => {
     // The map on the wall: where to fly, while the day still lets you choose
     map() {
       if (C.siteOpen()) return PAGES.site();
+      // (the chalk board of the site you are on, to see again)
+      const again = SW.chalk.has(C.site()) ? [['CHALK TALK', () => SW.chalk.show(C.site(), PAGES.map), true]] : [];
       if (C.abroad())
         return show({
           tag: 'THE MAP',
           title: 'Where to fly',
-          html: Object.entries(SW.careerAlps.SITES)
-            .map(([key, { name, about }]) =>
-              line(name, about, key === C.site() ? '<em>YOU ARE HERE</em>' : '', key === C.site() ? 'on' : '')
-            )
-            .join(''),
-          goal: 'You pick the launch in the morning, before your first flight. The way home is there too.',
-          buttons: [CLOSE]
+          html: C.inRio()
+            ? SW.careerRioUi.map()
+            : C.inMoab()
+              ? SW.careerMoabUi.map()
+              : Object.entries(SW.careerAlps.SITES)
+                  .map(([key, { name, about }]) =>
+                    line(name, about, key === C.site() ? '<em>YOU ARE HERE</em>' : '', key === C.site() ? 'on' : '')
+                  )
+                  .join(''),
+          goal:
+            C.inRio() || C.inMoab()
+              ? 'The way home is here in the morning, before your first flight.'
+              : 'You pick the launch in the morning, before your first flight. The way home is there too.',
+          buttons: [CLOSE, ...again]
         });
       const { flights } = C.HENSONS,
         now = C.site() === 'hensons',
@@ -1038,6 +1071,12 @@ SW.careerUi = (() => {
             now ? '<em>YOU ARE HERE</em>' : '',
             now ? 'on' : ''
           ) +
+          (C.rioOpen()
+            ? line('Rio de Janeiro', C.event() ? 'Not during an event' : 'You have flown today. The plane to Rio leaves in the morning', '')
+            : '') +
+          (C.moabOpen()
+            ? line('Moab', C.event() ? 'Not during an event' : 'You have flown today. The plane to Moab leaves in the morning', '')
+            : '') +
           (C.tripOpen()
             ? line(
                 'The Swiss Alps',
@@ -1045,7 +1084,7 @@ SW.careerUi = (() => {
                 ''
               )
             : ''),
-        buttons: [CLOSE]
+        buttons: [CLOSE, ...again]
       });
     },
 
@@ -1129,7 +1168,16 @@ SW.careerUi = (() => {
         more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
         list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
       const T = SW.careerTasks,
-        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, ...T.EXTRA, T.HILLS_TASK, ...SW.careerAlps.all()].filter(t => s.done[t.key]),
+        done = [
+          ...T.SCHOOL,
+          ...T.GUIDED,
+          ...T.OPEN,
+          ...T.EXTRA,
+          T.HILLS_TASK,
+          ...SW.careerAlps.all(),
+          ...SW.careerRio.all(),
+          ...SW.careerMoab.all()
+        ].filter(t => s.done[t.key]),
         extras = C.extras();
       const open = s.flights >= C.FREE_AT;
       show({
@@ -1201,7 +1249,7 @@ SW.careerUi = (() => {
         goal: '', // (it stands on the set-up card, TASKS and the LOGBOOK)
         title: 'Work',
         html:
-          `<p class="lede">${C.abroad() ? 'Lena knows everybody in the village: hay to turn, chalets to paint, bags to carry to the cable car.' : C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
+          `<p class="lede">${C.inRio() ? 'Bia knows everybody on the beach: chairs to carry, boards to wax, coconuts to open.' : C.inMoab() ? 'Cody knows everybody in town: bikes to fix, rafts to load, sand to sweep.' : C.abroad() ? 'Lena knows everybody in the village: hay to turn, chalets to paint, bags to carry to the cable car.' : C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
           (big.length ? head('BIG JOBS') : '') +
           big
             .map(g =>
@@ -1355,6 +1403,8 @@ SW.careerUi = (() => {
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}${cell('DISCOVERY', s.disc)}</dl>` +
           (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
+          SW.careerRioUi.inTheLog(s) +
+          SW.careerMoabUi.inTheLog(s) +
           SW.careerAlpsUi.inTheLog(s) +
           SW.tourUi.line() +
           assistantWords(s) +
@@ -1363,7 +1413,7 @@ SW.careerUi = (() => {
           `<dl class="stats">${bests()
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
-          '<p class="fine">Flights at Lookout Mountain, Henson\u2019s Gap and in the Alps. Altitude is above sea level.</p>',
+          `<p class="fine">Flights at Lookout Mountain, Henson\u2019s Gap${C.rioTrips() ? ', in Rio' : ''}${C.moabTrips() ? ', at Moab' : ''} and in the Alps. Altitude is above sea level.</p>`,
         act: { name: () => PAGES.name(PAGES.log), tour: () => PAGES.tour() },
         buttons: SW.vanHome.inside() && !C.event() ? [CLOSE, ['TASKS', PAGES.tasks, true]] : [CLOSE]
       });

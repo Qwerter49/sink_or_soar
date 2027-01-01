@@ -4,6 +4,7 @@
    Run: npm run phone-menu. Each part below opens its own page in its own process. Without three (npm install) only the menu part runs.
    What it can't show: how it looks, real loading times, and memory (try those on a phone). */
 'use strict';
+const fs = require('fs');
 const { spawnSync } = require('child_process');
 const { open } = require('./page.cjs');
 
@@ -66,6 +67,10 @@ const PARTS = {
     );
     check('nothing runs behind it', await nothingRuns(P));
     check('FLY AGAIN names the last flight', /Lookout · Free flight/.test(P.text('#btnFlyLast')), P.text('#btnFlyLast'));
+
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/card-rack.css'), 'utf8'),
+      blank = JSON.parse(P.run('JSON.stringify(Object.keys(SW.worlds))')).filter(k => !css.includes(`[data-world='${k}']`));
+    check('every site has a picture in Custom Flight', !blank.length, blank.join(' '));
 
     await P.click('CUSTOM FLIGHT');
     check('site page: both sites', P.shows('Lookout') && P.shows('Henson'));
@@ -142,7 +147,7 @@ const PARTS = {
     P.net.mode = 'offline';
     P.net.partly = 5;
     await P.click('#btnFlyLast');
-    await P.wait(2);
+    await P.wait(5); // (each file is tried again by itself first)
     check(
       'no signal: the loading screen says so',
       /did not finish downloading/.test(P.text('#loadStep')) && P.shows('TRY AGAIN') && P.shows('#btnLoadBack')
@@ -160,7 +165,7 @@ const PARTS = {
     );
     await P.click('#btnLoadBack');
     await P.click('#btnFlyLast');
-    await P.wait(25);
+    await P.wait(45);
     check('it is given up after a while', P.shows('TRY AGAIN'));
     if (!P.has3D) return;
 
@@ -214,13 +219,13 @@ const PARTS = {
     check('the glider flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
     check('launch card clears after takeoff', !P.shows('#launchCard'));
     check('with sound', P.sound.state === 'running');
-    check('flight music requested', P.net.files.includes('src/audio/music/air.mp3'));
+    check('flight music requested', P.net.files.includes('src/audio/music/second/air.mp3'));
     await quitToMenu(P);
     check('MENU: the still picture again', onStillMenu(P));
     check('nothing runs behind it', await nothingRuns(P));
     check(
       'menu music requested with sound running',
-      P.sound.state === 'running' && P.net.files.includes('src/audio/music/menu.mp3'),
+      P.sound.state === 'running' && P.net.files.includes('src/audio/music/second/menu.mp3'),
       P.sound.state
     );
 

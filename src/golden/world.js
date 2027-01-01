@@ -5,7 +5,6 @@
      the thermals     the course's columns of fast lift (cfg.thermal), flat in the middle and fading at the edge and under their top
      the valley       gently sinking air beyond the band (cfg.sink): the valley is not a place to cruise
      a burst, a boost a few seconds of strong lift after an updraft burst, and a little with every boost
-   SW.golden.liftBand(x, y, z) gives the ridge band's share there, 0 .. 1, for whatever draws it.
    Uses: golden/core.js, course.js, world/engine-world.js (SW.engine.liftAt, which this file wraps). Used by: sim/flight.js through
    SW.engine.liftAt, golden/fx/. */
 'use strict';
@@ -46,13 +45,6 @@
     if (run.boostT > 0) up += cfg.boost.lift;
     return up;
   }
-  GH.liftBand = (x, y, z) => {
-    const C = GH.course;
-    if (!C) return 0;
-    C.locate(x, z, _l, GH.run && GH.run.at);
-    return band(_l.off, y - _l.y) * alive(C, _l.s, y - _l.y);
-  };
-  GH.airAt = airAt;
   const siteAir = E.liftAt;
   E.liftAt = p => (GH.arcade && GH.course ? airAt(p) : siteAir(p));
 })();

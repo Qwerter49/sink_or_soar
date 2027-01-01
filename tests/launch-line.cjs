@@ -91,8 +91,7 @@ function check(what, ok, got) {
     last = all;
   }
   check('they walk there, nobody jumps', jump > 0.3 && jump < 1.2, jump);
-  check('all five walk on the road on their way', road.size === 5, [...road]);
-  check('nobody goes into the woods across it', far < 31, far);
+  check('nobody steps onto the road', road.size === 0 && far < 23, [far, ...road]);
   check('and nobody walks through anybody: they stay 4 m apart', close > 4, close);
   check(
     'five in line, one behind the other',

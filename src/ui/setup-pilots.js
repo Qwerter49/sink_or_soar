@@ -1,5 +1,5 @@
 /* Other pilots at the set-up area (src/ui/setup-area.js): on some days a few of them stand about, beans like Dusty (scenes/dusty.js), each with looks
-   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk: first whatever is on their mind, then the wind, where the
+   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk, in a small bubble over their head (a press on them, the bubble or anywhere on the picture for the next line; walking off ends it): first whatever is on their mind, then the wind, where the
    lift is and when they mean to fly, each in their own way (ui/setup-pilot-words.js). Which line is said is read from the day under way, so it is worth asking.
 
    Who is there: by the day's weather report, so it is the same however often you leave the day and come back (count, chosen). No random numbers
@@ -14,12 +14,14 @@
      frame(dt)          once a picture: puts them where they stand, moves them
      spots()            who stands there now: [{ name, x, y, z }] (y: the ground), empty when you are not at the set-up area
      title(name)        their name and glider, for the button
-     talk(name)         say it
+     talk(name)         say it; again: the next line
+     next()             the next line, or the end of the talk
+     talking()          the name of who is speaking, or ''
      blocks(x, z, from) is (x, z) too close to one of them to walk to, from `from`?
    To change: how often anybody is there in COUNT, their looks in PILOTS, what they say in ui/setup-pilot-words.js, where they stand in the world's
    file (`setup.pilots`). The store's 'setupPilots' (1 to 3) puts that many there on any day, for the DEV test list and tests.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: ui/setup-pilot-words.js, ui/rival-words.js (faces), scenes/dusty.js, ui/talk.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/pilot-gliders.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
+   Uses: ui/setup-pilot-words.js, scenes/dusty.js, audio/sound-engine.js, modes/career.js, modes/full-day.js, modes/day-rivals.js, modes/pilot-gliders.js, modes/forecast.js, sim/day.js, sim/day-wind.js,
      ui/setup-walk.js, config/gliders.js, world/engine-world.js, app/run-state.js, app/shared.js, THREE (three.js r128, loaded from index.html).
    Used by: ui/setup-area.js, ui/glider-boxes.js, ui/setup-walk.js. */
 'use strict';
@@ -28,6 +30,9 @@ SW.setupPilots = (() => {
     NEAR = 7, // m: come this close and they turn to you
     BODY = 0.75, // m: how close you can walk up
     WALK = 1.1, // m/s round their glider
+    AWAY = 5, // m: walk farther off than this, and they stop talking...
+    LEAVE = 2.5, // ...or, where the talk began farther off, this much farther than that
+    HEAD = 2, // m: the top of a pilot, for the bubble
     MPH = 0.44704;
 
   // Looks: shirt, skin, hair color, hair, hat and its color, size. glider: what they fly outside career mode. pitch: of the voice, Hz
@@ -216,56 +221,68 @@ SW.setupPilots = (() => {
     return words.chat[t.n++ % words.chat.length];
   }
 
-  /* ---------- The card ---------- */
-  const hex = n => `#${n.toString(16).padStart(6, '0')}`;
-  // Their face for the card: the same bean, drawn flat
-  function face({ look: { colors, hair, hat, beard, glasses } }) {
-    const ink = '#2b2118',
-      shape = 'M60 10C88 10 98 45 96 70C94 100 80 112 60 112S26 100 24 70C22 45 32 10 60 10Z',
-      part = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
-    const hats = {
-      band: part('M31 30Q60 20 89 30L91 38Q60 28 29 38Z', hex(colors.band)),
-      cap: part('M31 36Q32 8 60 9T89 36Q60 28 31 36Z', hex(colors.band)) + part('M38 33Q60 24 82 33L80 40Q60 32 40 40Z', hex(colors.band)),
-      beanie: part('M29 42Q28 6 60 8T91 42Q60 32 29 42Z', hex(colors.band)),
-      helmet: part('M24 62Q16 4 60 4T96 62L86 66Q88 36 60 32T34 66Z', hex(colors.band)),
-      none: ''
-    };
-    return `<svg class="talkFace" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" fill="#cdbd94"/>${
-      hair === 'long' ? part('M30 36Q10 80 26 108L44 96V40ZM90 36Q110 80 94 108L76 96V40Z', hex(colors.hair)) : ''
-    }${part(shape, hex(colors.skin))}${part('M25 76Q60 90 95 76C92 102 80 112 60 112S28 102 25 76Z', hex(colors.shirt))}${
-      hair === 'none' ? '' : part('M33 34Q36 10 60 10T87 34Q72 24 60 26T33 34Z', hex(colors.hair))
-    }${beard ? part('M32 60Q34 90 60 92T88 60Q74 70 60 66Q46 70 32 60Z', hex(colors.beard)) : ''}
-    <g fill="${ink}"><circle cx="48" cy="48" r="3.5"/><circle cx="72" cy="48" r="3.5"/></g>${
-      glasses
-        ? `<g fill="none" stroke="${ink}" stroke-width="2.5"><circle cx="48" cy="48" r="9"/><circle cx="72" cy="48" r="9"/><path d="M57 48H63"/></g>`
-        : ''
-    }<ellipse class="talkMouth" cx="60" cy="70" rx="8" ry="2.5" fill="#5a2a1e"/>${hats[hat]}</svg>`;
-  }
+  /* ---------- What they say, in a bubble over their head ---------- */
   const gliderName = key => (GLIDERS[key] ? GLIDERS[key].name : '');
   function title(name) {
     const p = present().find(p => p.name === name),
       wing = p && gliderName(p.glider);
     return wing ? `${proper(name)}, ${wing}` : proper(name);
   }
-  let speaking = '';
+  let speaking = '',
+    lines = [], // the two things they say
+    line = 0,
+    within = 0; // m: as far as you may be, from where the talk began
+  const bubble = document.createElement('button');
+  bubble.id = 'pilotBubble';
+  bubble.hidden = true;
+  bubble.innerHTML = '<b></b><span></span><small></small>';
+  $('setup').append(bubble);
+  const hush = () => {
+    speaking = '';
+    bubble.hidden = true;
+  };
+  // Show line n, with a little of their voice
+  function say(n) {
+    line = n;
+    const [who, words, more] = bubble.children;
+    who.innerHTML = `${proper(speaking)} <i>${escHtml(SW.setupPilotWords[speaking].trait)}</i>`;
+    words.textContent = lines[line];
+    more.textContent = `${line + 1 < lines.length ? 'Tap \u25b8' : 'Tap to close'} ${line + 1} of ${lines.length}`;
+    SW.audio.init(); // (a press got us here)
+    const { pitch } = BY[speaking];
+    for (let i = 0; i < 4; i++) setTimeout(() => SW.audio.beep(pitch * (0.92 + 0.16 * Math.random()), 0.05, 0.05, 'square'), i * 90);
+  }
+  const next = () => (speaking && line + 1 < lines.length ? say(line + 1) : hush());
+  bubble.addEventListener('click', next);
+  // The first press says hello, each one after it the next line
   function talk(name) {
+    if (speaking === name) return next();
     const p = present().find(p => p.name === name);
     if (!p) return;
-    const who = `pilot ${name}`,
-      { pitch } = BY[name],
-      star = SW.talk.PEOPLE[name.toLowerCase()], // (one of the Tour's has a face already)
-      { trait } = SW.setupPilotWords[name];
-    SW.talk.PEOPLE[who] = {
-      name: proper(name),
-      role: p.glider ? `${trait} · ${gliderName(p.glider)}` : trait,
-      pitch,
-      face: star ? star.face : () => face(BY[name])
-    };
     speaking = name;
-    SW.talk.show(
-      [chat(name, p), dayTalk(name, p)].map(text => ({ who, text })),
-      () => (speaking = '')
-    );
+    within = Math.max(AWAY, away(standing.find(s => s.name === name)) + LEAVE);
+    lines = [chat(name, p), dayTalk(name, p)];
+    bubble.hidden = false;
+    say(0);
+  }
+  // The bubble stays over their head as you look about and walk; walking off ends the talk
+  const head = new V3(),
+    away = s => (s ? Math.hypot(setupWalk.at.x - s.x, setupWalk.at.z - s.z) : 0);
+  function follow() {
+    const s = standing.find(s => s.name === speaking);
+    if (!s || state !== 'setup' || SW.careerUi.open() || SW.vanHome.inside() || away(s) > within) return hush();
+    camera.updateMatrixWorld();
+    head.set(s.x, s.y + HEAD * BY[speaking].size, s.z).project(camera);
+    const w = window.innerWidth,
+      h = window.innerHeight,
+      behind = head.z > 1,
+      x = behind ? w / 2 : ((head.x + 1) / 2) * w,
+      y = behind ? 0 : ((1 - head.y) / 2) * h,
+      wide = bubble.offsetWidth,
+      left = clamp(x - wide / 2, 8, w - wide - 8),
+      top = clamp(y - bubble.offsetHeight - 18, 64, h * 0.5);
+    bubble.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
+    bubble.style.setProperty('--tail', `${Math.round(clamp(x - left, 22, wide - 22))}px`);
   }
 
   /* ---------- On the grass ---------- */
@@ -329,6 +346,7 @@ SW.setupPilots = (() => {
       if (group) group.visible = false;
       standing = [];
       since = 0;
+      if (speaking) hush();
       return;
     }
     if (!group) {
@@ -342,7 +360,6 @@ SW.setupPilots = (() => {
       since = 0.5;
       place();
     }
-    if (speaking && !SW.careerUi.open()) speaking = '';
     for (const s of standing) {
       const work = s.own && SW.pilotGliders.of(s.name),
         pace = work ? stroll(s, work, dt) : null,
@@ -362,13 +379,14 @@ SW.setupPilots = (() => {
                 : Math.atan2(start.x - s.x, start.z - 400 - s.z);
       b.mesh.visible = true;
       b.mesh.position.set(s.x, s.y + (pace === null ? 0 : 0.05 * Math.abs(Math.sin(t * 8))), s.z);
-      b.pose({ t: t + s.at * 1.7, saw: -1, from: facing, to: facing, talks: speaking === s.name && SW.careerUi.open() });
+      b.pose({ t: t + s.at * 1.7, saw: -1, from: facing, to: facing, talks: speaking === s.name });
     }
+    if (speaking) follow();
   }
   const blocks = (x, z, from) =>
     standing.some(s => {
       const d = Math.hypot(x - s.x, z - s.z);
       return d < BODY && d < Math.hypot(from.x - s.x, from.z - s.z); // (away is always free)
     });
-  return { frame, spots: () => (state === 'setup' ? standing : []), title, talk, blocks, present };
+  return { frame, spots: () => (state === 'setup' ? standing : []), title, talk, next, talking: () => speaking, blocks, present };
 })();

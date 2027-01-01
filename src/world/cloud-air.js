@@ -23,7 +23,7 @@
 */
 (function () {
   'use strict';
-  const { clamp, lerp, smooth, monotone } = SW.util;
+  const { lerp, smooth, monotone } = SW.util;
 
   /* How far a cloud's thermal is through its working time, 0 .. 1: a cloud shows at about 0.12 and is gone at 1. */
   const STAGE = {

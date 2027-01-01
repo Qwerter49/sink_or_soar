@@ -76,6 +76,9 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
     };
   };`);
 
+// The rest of the world is built for a few ms of real time a frame (engine-world.js fillMore), which draws random numbers at other moments in every run:
+// the air then differed, and now and then the rx drifted into the houses on final. With the clock still it is all built at once.
+H.run('performance.now = () => 0');
 for (const glider of ['falcon', 'sport', 'rx']) {
   H.run(`applyGlider('${glider}'); resetRun(); state = 'ready'; for (let i = 0; i < 90; i++) tick();`);
   const all = [];

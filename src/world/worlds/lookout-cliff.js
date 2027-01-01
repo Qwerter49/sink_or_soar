@@ -1,60 +1,89 @@
-/* The cliffs along Lookout Mountain's west brow away from launch: the real ground from lidar, and the rock drawn on it.
-   They run from 1 mile (1,650 m) out on both sides of launch: south-west past Cloudland Canyon and north-east to Point Park. The mile round launch is
+/* The cliffs along Lookout Mountain's west brow away from launch, and those of Henson's Gap: the real ground from lidar, and the rock drawn on it.
+   Lookout's run from 1 mile (1,650 m) out on both sides of launch: south-west past Cloudland Canyon and north-east to Point Park. The mile round launch is
    made by hand (lookout.js, lookout-launch.js); the mouth of Cloudland Canyon keeps the 8 m ground of open-data/cloudland-detail.js.
 
-   The data (open-data/lookout-cliff-data.js) is a row of cross-sections, one every 8 m along the ridge, each a line of 24 points from the slope below the
+   Henson's run from 1,420 m south-west of the ramp to 1,350 m north-east of it, right under the ramp too (hensons.js, CLIFF).
+
+   The data (open-data/lookout-cliff-data.js, hensons-cliff-data.js) is a row of cross-sections, one every 8 m along the ridge, each a line of 24 points from the slope below the
    cliff up to the plateau, close together where it is steep. SW.lookoutCliff.make(land) turns them into a strip of ground some 220 m wide:
      top(x, z)       the real ground (m), or -1e9 off the strip. This is what a pilot stands on or hits (world.surface).
      low(x, z, h)    the ground the terrain grids draw, h off the strip. Their cells are 10 m and more and cannot hold a wall, so under the strip they
                      run lower, where the strip hides them.
      on(x, z)        is (x, z) on the strip?   over(x0, z0, size): does this square touch it?
-     bare(x, z)      1 on a rock face, where no trees grow, falling to 0 some 30 m below it and 15 m behind its rim
+     bare(x, z, how) 1 on a rock face, where no trees grow, falling to 0 some 30 m below it and 15 m behind its rim (or as `how` says: BARE)
+     mainFace(x)     the highest rock face of the brow at x (not of the ledges far below it): [z of the foot, z of the rim, height], undefined: none
      tooSteep(x, z, r)  is this no place for a house of radius r?
      rockK(x)        how much of a rock face the brow has at x, 0 (a wooded slope) .. 1
      build(api)      draws it
-   land: { rimZ, browC, base(x, z): the ground without the strip, color, woods(x, z): how much forest }.
+   land: {
+     world           the site's key
+     data            its cross-sections
+     shift(x)        the game's z of the data's c = 0 at x; moveX: m that the data lies along x from the game (0 if left out)
+     starts          [from, to] m from launch where the strip fades in, if the mile round launch is not part of it
+     base(x, z)      the ground without the strip
+     color, woods(x, z)   the site's ground colours, and how much forest there is
+     ownTop(x, rim)  optional: where the site's own ground takes over on the mountain side, { z, fade }: from z on it is all its own, and the strip
+                     fades out over the `fade` m before that. null: nowhere. rim: z of the topmost rim at x. Reused: read at once
+     cap(x, z, y)    optional: the height y (m) of the strip there, or less, for what is built over it
+     lawn            true: the ground on the strip wears the grass of the near grid, which it then lies on
+   }.
 
    Drawn in chunks of 512 m. Each has a plain version, always there, and close to the camera a fine one with beds, ledges, joints and boulders. Both ask
    carve() how far the rock is cut back, so the fine one grows out of the plain one. Rock is only ever cut back behind the lidar's ground, by some 3 m
    at most, so a crash is always at rock you see.
    To change the look: ROCK (colours), carve() (beds and joints), FINE (how fine and how near), BOULDERS.
-   Uses: util/util.js, open-data/lookout-cliff-data.js, world/worlds/rock-face.js, render/gfx.js, render/cloud-shade.js, THREE (three.js r128, loaded from index.html); build(): the engine's api
+   Uses: util/util.js, world/worlds/rock-face.js, render/gfx.js, render/cloud-shade.js, THREE (three.js r128, loaded from index.html); build(): the engine's api
      (world/engine-world.js).
-   Used by: world/worlds/lookout.js. Test: tests/cliff.cjs. */
+   Used by: world/worlds/lookout.js, world/worlds/hensons.js. Tests: tests/cliff.cjs, tests/hensons.cjs. */
 (function () {
   'use strict';
-  const { lerp, clamp, smooth, vnoise, memo } = SW.util,
-    D = SW.lookoutCliffData;
-  const ROWS = D.rows,
-    STEP = D.step,
-    STARTS = [1700, 1800], // m from launch: the strip fades in over this stretch, a wooded gap in the brow
+  const { lerp, clamp, smooth, vnoise, memo } = SW.util;
+  const ROWS = 24, // points of a section, and m from one to the next (both as in the data: tools/cliff/make.py)
+    STEP = 8,
     END = 60, // m: it fades out over this much at its other ends
     SIDE = 25, // m: and over this much along its two sides
     DIP = 45, // m: how far down the slope the terrain grids take their height from, at most (low)
     STEEP = [0.75, 1.3], // rise per metre: from here on it is rock
-    NEAR_SHIFT = 34; // m: the hand-made brow lies this much farther back than the real one, as launch does. The strip comes back to it near launch.
-  const segs = [0, 1, 2, 3]
-    .map(i => D['s' + i])
-    .map(s => {
-      let lo = 1e9,
-        hi = -1e9;
-      for (const q of s.q) {
-        lo = Math.min(lo, q);
-        hi = Math.max(hi, q);
-      }
-      return { ...s, x1: s.x0 + (s.n - 1) * STEP, lo, hi };
-    });
+    BARE = { high: [4, 8], foot: [34, 6], rim: [16, 1] }; // m: how high a face counts, and how far from its foot and rim the bare ground ends and begins
+  const BROW = 40; // m: a face that far before the topmost one still belongs to the brow (bare() with brow: true looks at no other)
 
   SW.lookoutCliff = {
-    make({ rimZ, browC, base, color, woods }) {
-      // game z of the real c = 0 at x
-      const shift = memo(x => rimZ(x) - browC(x) + NEAR_SHIFT * smooth(2700, 1700, Math.abs(x)));
+    make({ world, data: D, shift: shiftAt, moveX = 0, starts, base, color, woods, ownTop, cap, lawn }) {
+      const segs = [0, 1, 2, 3]
+        .map(i => D['s' + i])
+        .filter(Boolean)
+        .map(s => {
+          let lo = 1e9,
+            hi = -1e9;
+          for (const q of s.q) {
+            lo = Math.min(lo, q);
+            hi = Math.max(hi, q);
+          }
+          const x0 = s.x0 + moveX;
+          return { ...s, x0, x1: x0 + (s.n - 1) * STEP, lo, hi };
+        });
+      const shift = memo(shiftAt); // game z of the real c = 0 at x
       /* The cross-section at x, in S: z and height of its points (from the mountain side: z falls toward the valley, so point 0 has the least z), and w, how much
          of the strip is there. Reused: read it at once. */
-      const S = { x: NaN, w: 0, z: new Float64Array(ROWS), h: new Float64Array(ROWS) };
+      const empty = () => ({ x: NaN, w: 0, end: 1e9, fade: SIDE, z: new Float64Array(ROWS), h: new Float64Array(ROWS) });
+      const S = empty(),
+        FACE = empty(); // (findFaces has one of its own, for a section asks it where the rim is)
       const segAt = x => segs.find(s => x >= s.x0 && x < s.x1);
       function section(x) {
         if (x === S.x) return S;
+        cut(x, S);
+        S.end = 1e9;
+        if (ownTop && S.w > 0) {
+          const i = Math.floor(x / STEP),
+            own = ownTop(x, lerp(rimOf(i), rimOf(i + 1), x / STEP - i));
+          if (own) {
+            S.end = own.z;
+            S.fade = own.fade;
+          }
+        }
+        return S;
+      }
+      function cut(x, S) {
         S.x = x;
         const s = segAt(x);
         if (!s) {
@@ -71,7 +100,7 @@
         }
         const ax = Math.abs(x);
         S.w =
-          smooth(STARTS[0], STARTS[1], ax) *
+          (starts ? smooth(starts[0], starts[1], ax) : 1) *
           (s.x0 < 0 || s.x0 > 2000 ? smooth(s.x0, s.x0 + END, x) : 1) *
           (s.x1 > 0 || s.x1 < -2000 ? smooth(s.x1, s.x1 - END, x) : 1);
         return S;
@@ -90,7 +119,11 @@
         }
         return lerp(s.h[lo], s.h[hi], (z - Z[lo]) / (Z[hi] - Z[lo] || 1));
       }
-      const weight = (s, z) => (s.w <= 0 ? 0 : s.w * smooth(s.z[0], s.z[0] + SIDE, z) * smooth(s.z[ROWS - 1], s.z[ROWS - 1] - SIDE, z));
+      // (end, fade: the strip gives way to the site's own ground there: ownTop)
+      const weight = (s, z) =>
+        s.w <= 0
+          ? 0
+          : s.w * smooth(s.z[0], s.z[0] + SIDE, z) * smooth(s.z[ROWS - 1], s.z[ROWS - 1] - SIDE, z) * smooth(s.end, s.end - s.fade, z);
       const real = (s, z, h, w) => lerp(h, heightIn(s, z), w);
       /* Is (x, z) well off the strip? Asked first, for nearly all of the map is, and a section takes a while to work out. (s.lo .. s.hi: how far the
          sections of a stretch reach from their middles, m) */
@@ -106,17 +139,20 @@
         if (off(x, z)) return -1e9;
         const s = section(x),
           w = weight(s, z);
-        return w > 0.02 ? real(s, z, base(x, z), w) : -1e9;
+        if (w <= 0.02) return -1e9;
+        const y = real(s, z, base(x, z), w);
+        return cap ? cap(x, z, y) : y;
       }
       function low(x, z, h) {
         if (off(x, z)) return h;
         const s = section(x),
           w = weight(s, z);
         if (w <= 0) return h;
-        const inside = Math.min(z - s.z[0], s.z[ROWS - 1] - z),
+        const inside = Math.min(z - s.z[0], s.z[ROWS - 1] - z, s.end - z),
           k = s.w * smooth(4, 30, inside),
-          down = Math.min(DIP * s.w, Math.max(0, inside - 4));
-        return Math.min(real(s, z, h, w), lerp(h, heightIn(s, z - down), w)) - 2 * k;
+          down = Math.min(DIP * s.w, Math.max(0, inside - 4)),
+          y = Math.min(real(s, z, h, w), lerp(h, heightIn(s, z - down), w)) - 2 * k;
+        return cap ? cap(x, z, y) : y;
       }
       const on = (x, z) => !off(x, z) && weight(section(x), z) > 0.02;
       function over(x0, z0, size) {
@@ -132,7 +168,7 @@
       // The rock faces of the section nearest to x, from the valley up: [z of the foot, z of the rim, height] of every steep run over 4 m high
       const found = new Map();
       function findFaces(i) {
-        const s = section(i * STEP),
+        const s = cut(i * STEP, FACE),
           out = [];
         if (s.w < 0.5) return out;
         for (let j = 0; j < ROWS - 1; j++) {
@@ -149,13 +185,26 @@
         if (!found.has(i)) found.set(i, findFaces(i));
         return found.get(i);
       };
+      const rimOf = i => faces(i).reduce((z, [, rim]) => Math.max(z, rim), -1e9); // z of the topmost rim
       const facesAt = x => faces(Math.round(x / STEP));
-      function bare(x, z) {
+      // The faces of the brow: the topmost one over 7 m high, and what is close to it. Farther down the slope are ledges that the woods stand over
+      const brows = new Map();
+      function browFaces(x) {
+        const i = Math.round(x / STEP);
+        if (!brows.has(i)) {
+          const all = faces(i),
+            top = all.reduce((z, [, rim, high]) => (high > 7 ? Math.max(z, rim) : z), -1e9);
+          brows.set(i, top > -1e9 ? all.filter(f => f[1] > top - BROW) : []);
+        }
+        return brows.get(i);
+      }
+      function bare(x, z, { high: [h0, h1], foot: [f0, f1], rim: [r0, r1], brow } = BARE) {
         let k = 0;
-        for (const [foot, rim, high] of facesAt(x))
-          k = Math.max(k, smooth(4, 8, high) * smooth(foot - 34, foot - 6, z) * smooth(rim + 16, rim + 1, z));
+        for (const [foot, rim, high] of brow ? browFaces(x) : facesAt(x))
+          k = Math.max(k, smooth(h0, h1, high) * smooth(foot - f0, foot - f1, z) * smooth(rim + r0, rim + r1, z));
         return k;
       }
+      const mainFace = x => browFaces(x).reduce((a, f) => (a && a[2] >= f[2] ? a : f), undefined);
       // m from the foot of the nearest face above z, or 1e9 (trees stand lower there, so that the rock shows over them)
       const below = (x, z) => facesAt(x).reduce((d, [foot, , high]) => (high > 8 && z < foot ? Math.min(d, foot - z) : d), 1e9);
       const highest = i => faces(i).reduce((a, f) => a + f[2], 0);
@@ -167,7 +216,7 @@
       });
 
       function tooSteep(x, z, r) {
-        if (Math.abs(x) < STARTS[0] || !on(x, z)) return false;
+        if ((starts && Math.abs(x) < starts[0]) || !on(x, z)) return false;
         const Y = [];
         for (const [u, v] of [
           [0, 0],
@@ -189,9 +238,10 @@
         over,
         bare,
         below,
+        mainFace,
         tooSteep,
         rockK,
-        build: api => build(api, { section, facesAt, bare, base, color, weight, woods })
+        build: api => build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn })
       };
     }
   };
@@ -241,9 +291,9 @@
     return r.value;
   };
 
-  function build(api, { section, facesAt, bare, base, color, weight, woods }) {
+  function build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn }) {
     const { THREE, lin, add, gridH, camera, sunVis } = api,
-      { shadowTint: tint, canopyFarK } = SW.worlds.lookout,
+      { shadowTint: tint, canopyFarK } = SW.worlds[world],
       c = new THREE.Color(),
       g = new THREE.Color(),
       stone = new THREE.Color(),
@@ -271,7 +321,7 @@
       let geo = new THREE.BufferGeometry();
       put(geo, P, C, UV);
       geo.setIndex(I);
-      geo.computeVertexNormals();
+      SW.util.normals(geo);
       if (sharp) {
         yield;
         const N = geo.attributes.normal.array,
@@ -332,7 +382,8 @@
       for (let u = 0, v = 0; u < cols; u++) {
         if (u % 4 === 3) yield;
         const x = Math.min(s.x0 + (i0 + u / along) * STEP, s.x1 - 0.01),
-          sec = section(x),
+          sec = section(x), // (reused by what is asked below, so its parts are taken out of it here)
+          { w: there, end, fade } = sec,
           Z = sec.z.slice(),
           H = sec.h.slice(),
           high = facesAt(x).reduce((a, f) => Math.max(a, f[2]), 0),
@@ -352,11 +403,12 @@
                   : slope,
             sl = lerp(slope, (slope + other) / 2, Math.abs(t - 0.5) * 2),
             z0 = lerp(Z[j], Z[j + 1], t),
-            w = weight({ w: sec.w, z: Z }, z0),
+            w = weight({ w: there, end, fade, z: Z }, z0),
             hr = lerp(H[j], H[j + 1], t);
           let y = w >= 1 ? hr : lerp(base(x, z0), hr, w);
           const d = w > 0.5 ? carve(x, y, Math.max(sl, 0.01), high) : 0,
             z = z0 + d;
+          if (cap) y = cap(x, z0, y);
           if (w < 0.03) y -= 4; // the strip's edge goes down into the ground
           UV[v * 2] = (x + lengths(s, x)) / face.SIZE;
           UV[v * 2 + 1] = y / face.SIZE;
@@ -447,7 +499,7 @@
     const side = THREE.DoubleSide,
       face = SW.rockFace(),
       plain = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: face.map, side })),
-      earth = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, side })),
+      earth = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, side, map: lawn ? api.grassTex() : null })),
       rough = SW.cloudShade.add(
         new THREE.MeshPhongMaterial({
           vertexColors: true,
@@ -459,25 +511,58 @@
           specular: 0x0a0a0a
         })
       );
+    // (the near grid's own picture of grass repeats every 16 m: buildTerrain in world/engine-world.js)
+    const onGrass = g => (lawn ? { ...g, UV: g.UV.map((_, i) => g.P[(i >> 1) * 3 + (i % 2) * 2] / 16) } : g);
     const turf = SW.gfx ? SW.gfx.terrainMaterial('near') : null;
     if (turf) turf.side = side;
+    /* The strip in chunks. A computer makes all of them with the world. A phone makes the ones in front of the camera before they are drawn, and the rest
+       a few ms a frame, the nearest first. */
     const chunks = [];
+    function make(q) {
+      const g = finish(geometry(q.s, q.i0, q.n, 1, 1));
+      q.meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(onGrass(g), g.soil, earth))];
+      q.meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
+      add(q.meshes[0], true, true);
+      add(q.meshes[1], false, true);
+      if (SW.gfx) {
+        SW.gfx.applyOwn(q.meshes[0], rough);
+        SW.gfx.applyOwn(q.meshes[1], turf);
+      }
+      q.meshes[0].geometry.computeBoundingSphere();
+      q.at = q.meshes[0].geometry.boundingSphere;
+    }
+    // A sphere round a chunk that isn't made yet, from every 4th of its sections (the brow swings, so with room to spare)
+    function guess({ s, i0, n }) {
+      const box = new THREE.Box3(),
+        p = new THREE.Vector3();
+      for (let i = i0; i <= i0 + n; i += 4) {
+        const sec = section(Math.min(s.x0 + i * STEP, s.x1 - 0.01));
+        for (const j of [0, ROWS - 1]) box.expandByPoint(p.set(sec.x, sec.h[j], sec.z[j]));
+      }
+      const at = box.getBoundingSphere(new THREE.Sphere());
+      at.radius += 30;
+      return at;
+    }
     for (const s of segs)
       for (let i0 = 0; i0 < s.n - 1; i0 += CHUNK) {
-        const n = Math.min(CHUNK, s.n - 1 - i0),
-          g = finish(geometry(s, i0, n, 1, 1)),
-          meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(g, g.soil, earth))],
-          b = meshes[0].geometry;
-        meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
-        add(meshes[0], true, true);
-        add(meshes[1], false, true);
-        if (SW.gfx) {
-          SW.gfx.applyOwn(meshes[0], rough);
-          SW.gfx.applyOwn(meshes[1], turf);
-        }
-        b.computeBoundingSphere();
-        chunks.push({ s, i0, n, meshes, at: b.boundingSphere, fine: null });
+        const q = { s, i0, n: Math.min(CHUNK, s.n - 1 - i0), meshes: null, at: null, fine: null };
+        if (SW.PHONE) q.at = guess(q);
+        else make(q);
+        chunks.push(q);
       }
+    let unmade = chunks.filter(q => !q.meshes);
+    api.onView(view => {
+      if (!unmade.length) return;
+      unmade.filter(q => view.intersectsSphere(q.at)).forEach(make);
+      unmade = unmade.filter(q => !q.meshes);
+    });
+    api.onFill(() => {
+      if (!unmade.length) return false;
+      const p = camera.position;
+      unmade.sort((a, b) => p.distanceTo(b.at.center) - p.distanceTo(a.at.center));
+      make(unmade.pop());
+      return true;
+    });
     // The fine version of the chunks near the camera: one is made at a time, over some frames (BUDGET), and thrown away once it is far off
     const group = new THREE.Group();
     add(group);
@@ -485,7 +570,7 @@
       const g = yield* geometry(q.s, q.i0, q.n, FINE.along, FINE.down),
         rock = yield* meshOf(g, g.rock, q.meshes[0].material, true);
       yield;
-      const soil = yield* meshOf(g, g.soil, q.meshes[1].material);
+      const soil = yield* meshOf(onGrass(g), g.soil, q.meshes[1].material);
       yield;
       const stones = new THREE.Mesh(boulderGeometry(boulders(q.s, q.i0, q.n)), q.meshes[0].material);
       stones.receiveShadow = true;
@@ -503,6 +588,7 @@
         nearest = FINE.near;
       const p = camera.position;
       for (const q of chunks) {
+        if (!q.meshes) continue;
         const d = p.distanceTo(q.at.center) - q.at.radius;
         if (q.fine && d > FINE.near * 1.3) coarsen(q);
         if (!q.fine && d < nearest) {

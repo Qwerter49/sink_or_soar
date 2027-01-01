@@ -657,5 +657,5 @@
   N.on('toast', onToast);
   N.on('photo', onPhoto);
   N.on('sight', drawLeg);
-  N.hud = { build, far, near, high, tapWord };
+  N.hud = { build, far, near, high };
 })();
