@@ -67,7 +67,11 @@ SW.worldFileSizes = {
   "src/world/worlds/rio-city-data.js": 217465,
   "src/world/worlds/rio-city.js": 23968,
   "src/world/worlds/rio.js": 12418,
-  "src/world/worlds/rio-career.js": 3421
+  "src/world/worlds/rio-career.js": 3421,
+  "src/world/worlds/moab-data.js": 1856402,
+  "src/world/worlds/moab-launch.js": 3689,
+  "src/world/worlds/moab-ground.js": 9574,
+  "src/world/worlds/moab.js": 11655
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -132,6 +136,10 @@ SW.fileMarks = {
   "src/world/worlds/rio-city.js": "15jl51wikbb",
   "src/world/worlds/rio.js": "uvmkkheiy3",
   "src/world/worlds/rio-career.js": "20ggdynnb5m",
+  "src/world/worlds/moab-data.js": "cpevlke160",
+  "src/world/worlds/moab-launch.js": "srh3p6a5di",
+  "src/world/worlds/moab-ground.js": "1zn18xppkjm",
+  "src/world/worlds/moab.js": "xbho1dbrwz",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -315,6 +323,21 @@ Object.assign(SW.worlds, {
     "start": {"x":-5.1,"z":-8.1},
     "xcTasks": {
       "xc": {"name":"Rio: The Christ Run","short":"The Christ Run","cls":"sport","sub":"Rocinha, Leblon, the Christ statue and back to the beach, 18 km","help":"The flight every pilot in Rio waits for. Climb in front of the ramp, follow the hills to Rocinha, cross Leblon, turn at the statue and glide home to the beach. You need not go closer to the statue than the edge of its cylinder. Medium wind or less is best; 10x makes the glides short.","solo":true,"ref":3000,"tps":[{"x":3148,"z":60,"r":400,"name":"ROCINHA"},{"x":5700,"z":-400,"r":500,"name":"LEBLON"},{"x":7036,"z":-3989,"r":400,"name":"CORCOVADO"}],"goal":{"x":706,"z":1487,"r":200,"name":"BEACH GOAL"}}
+    }
+  },
+  moab: {
+    "key": "moab",
+    "name": "Antichrist",
+    "sub": "Moab, Utah · 5,690 ft · cliff launch",
+    "tag": "ANTICLINE OVERLOOK · MOAB, UTAH",
+    "blurb": "A bare cliff edge at the end of Hatch Point, 1,800 ft over the Colorado River, with no ramp: run over the slickrock and off. Red walls and canyons on every side, the pale potash ponds across the river, and the snow of the La Sal Mountains behind you. Climb along the north-west cliff first, then glide over the ridge to the flat ground in Kane Creek valley, two miles to the north-east. No lift? The sand by the river, straight ahead, is the nearer field.",
+    "credit": "Ground: U.S. Geological Survey, 3DEP · Colors: USDA NAIP 2024, contains modified Copernicus Sentinel data 2024",
+    "only": ["free"],
+    "feature": "moab",
+    "cloudBase": 3600,
+    "start": {"x":-151.2,"z":151.8},
+    "xcTasks": {
+
     }
   }
 });

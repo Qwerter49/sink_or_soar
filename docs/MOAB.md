@@ -1,0 +1,75 @@
+# Moab: Anticline Overlook ("Antichrist") to Kane Creek valley
+
+The owner (2027-01-01): "Do you have enough data to do one for moab/arches? Where antichrist launch is?", then, to "Build the Moab map with Antichrist at Anticline
+Overlook?": "Yes, that is the launch". The research: https://claude.ai/artifact/7y7s4bwJyGtprWdqL7pdys.
+
+World key `moab`, behind `SW_FEATURES.moab` (docs/DEV-ONLY.md), free flight only. The plan has four steps; **only step 1 is approved**:
+
+1. **Done, first on DEV in Build 804:** the ground, the launch, a landing field and the air.
+2. The look: cliffs close up, bushes, the river as water, Delicate Arch.
+3. Moab town, roads, the potash works, the La Sals.
+4. A task. Launch to Moab was really flown (13.6 km).
+
+## For the owner to say
+
+- **Which way the launch goes.** Ours is off the north-west cliff; the mesa also has a north-east one.
+- **Where pilots land.** No source names a field.
+- **May players fly over Arches?** In real life the park is closed to hang gliders. Nothing in the game stops them so far.
+
+## The map
+
+- **Frame:** metres, x east, z south, 0,0 at the tip of the overlook (38.46680 N, 109.62790 W; `HOME` in `tools/moab/fetch.py`). Heights are over the sea.
+- **Files** (`src/world/worlds/`): `moab.js` the site (places, fields, day, thermals, what is built), `moab-ground.js` heights, colours, what covers the ground, `moab-launch.js` the
+  launch, `moab-data.js` the data. Air, thermals, rock faces and names come from the `jungfrau-*.js` modules, people and gliders on the ground from `rio-props.js`.
+- **Data:** `tools/moab/fetch.py` downloads (into `tmp/moab`, not in git, 5 minutes), `tools/moab/make-data.py` makes `moab-data.js` (3 minutes). Terms: `open-data/LICENSE-DATA.md`.
+
+| Grid | Step | Covers |
+|---|---|---|
+| `rim` | 2 m | 440 x 440 m round the launch |
+| `mesa` | 5 m | 2.8 x 2.8 km: the end of the overlook |
+| `field` | 5 m | 1.4 x 1.4 km: the landing field at Kane Creek |
+| `fine` | 20 m | 14 x 17 km: the flying area, from the river and the potash ponds to Moab |
+| `base` | 80 m | 48 x 59 km: Dead Horse Point, Arches, Castle Valley, and in the south-east Wilson Arch |
+| `wide` | 160 m | 82 x 82 km, with the La Sal Mountains |
+
+`moab-data.js` is 1.86 MB, 1.4 MB as it is sent. The budget for a big map is 2 MB for a phone.
+
+**To add a place that needs finer ground** (an arch, a second launch): a grid in `GRIDS` of make-data.py and a line in `NEST` of moab-ground.js. Wilson Arch, which the owner asked for,
+lies at about x 22420, z 21540, inside `base`. A height grid cannot hold an opening: an arch needs a model of its own.
+
+**Where the launch's fine ground ends:** it is a square of 400 m (`near`), its border on the corners of the streamed ground's cells. `near.under` hides the streamed ground 70 m below it (the usual
+12 m let coarse cells stick out of the 120 m wall), and `height()` in moab.js gives the last 16 m the shape of those cells, or sky shows in the wall.
+
+**Colours** are measured: air photos of July 2024 in `mesa` and `field`, a satellite picture of 3 April 2024 elsewhere (that is why the La Sals have snow). `unlit()` takes the sun's light and
+shade out of them, because the game lights the ground itself; ground in the black shadow of a cliff takes the colour of the lit ground round it. `GAIN` and `RICH` in moab-ground.js set how
+light and how rich they are. A picture from above shows nothing of a wall, so steep rock gets level beds by height, from `strata()`: **invented**.
+
+## The launch
+
+`moab-launch.js`. `LIP` (x -158, z 145) is a level, clean edge 215 m south-west of the tip, at 1,734 m; the run goes to 315°. Behind it the slab is flat; in front it falls 17 m at once to a ledge,
+then 100 m more within 25 m. By hand: the last 14 m of the slab are smoothed to fall 1 in 10, and no ground stands in front of the edge. To move it: `LIP` and `BEARING`, then `rim` in make-data.py.
+
+## The landing fields
+
+`LZ` in `moab.js` (x 1262, z -3070; 38.4944 N, 109.6136 W) is the flattest open ground below the launch: 150 m across, level within 2.5 m. It needs a glide of 6.7 in a straight line, and the way goes round the
+end of the mesa. Flown straight there, a Falcon and a Sport 3 come down 500 to 900 m short; only the Litespeed RX makes it. So you climb first: the cliff lifts about 1.6 m/s in a medium wind, and a thermal
+stands in front of it. `RIVER` (x -2220, z -935) is the sand by the river straight ahead, glide 4.4, for who finds no lift. Our addition: no source names it either.
+Any open ground with a slope under 0.14 can be landed on; the river, the ponds and the thickets cannot.
+
+## The air
+
+An afternoon in May: wind from the north-west up the cliff, 6 mph in the valley and 11 at the edge in Medium, sun in the west, cloud base 3,600 m. The real site's weather was not found in any source; the
+yearly mean at the airport is west-south-west, and spring is the windy season. Thermals: `THERMALS` in `moab.js`, 1.25 times as strong as in the Alps.
+
+## Checks
+
+- `node tests/moab.cjs`: heights, launch, fields, river, air, and flights to both fields by `tests/playtest/pilot-moab.js` on three gliders.
+- `node tests/playtest/moab.cjs <folder> [view ...] [--level max] [--phone]`: pictures from `VIEWS`, and of a flight.
+
+Drawn on High: 460k to 870k triangles, 190 to 370 draw calls a picture (Rio's beach with its town: 2,021k). Not seen on a real phone or graphics card.
+
+## Still rough
+
+- The river and the ponds are painted ground without reflections; Moab is a grey pattern without houses; no roads but what the photos show.
+- Castleton Tower and the Fisher Towers are soft hills: the 80 m grid is too wide for them.
+- The ground close up is soft; the bushes are simple balls, set where the photo is dark.

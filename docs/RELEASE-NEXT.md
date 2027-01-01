@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 804 (stays on DEV):** the Moab map, step 1 of 4, behind `SW_FEATURES.moab` (docs/MOAB.md): 1.4 MB to download. To try: PLAYTEST, "Moab: off the cliff at Antichrist". Not seen on a real phone or a real graphics card.
 - **Build 803:** Dusty explains the day and the van to pilots with a rating (`ratedNew` in `src/modes/career.js`, docs/CAREER-TIMELINE.md with every career dialog in order; `npm run rated-start`), and the order of a few introductions is put right. To try: PLAYTEST, "I’m soaring rated" and "I’m an H2", on the phone. A career with a rating that is less than five flights old gets the new tips too. Not tried on a real phone or controller.
 - **Build 802 (stays on DEV):** the career's trip to Rio (`src/modes/career-rio.js`, docs/RIO.md, "In career mode"; `node tests/career-rio.cjs`), behind `SW_FEATURES.rio`. To try: PLAYTEST, "Career: the trip to Rio" and "Career: a day in Rio". With the switch off a save only counts its flights on a Sport 3 or a Gecko. Not tried on a real phone.
 - **Build 801:** on an aerotow only the RELEASE button, Space or A lets go; a tap on the picture does not. The tug signals at the height and drops a pilot 10 s later (`STAY_S` in `src/sim/aerotow.js`). To try: PLAYTEST, "Jordan and your first aerotow", on the phone. Not tried on a real phone or controller.
@@ -39,7 +40,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, raceCourse, scenic), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, raceCourse, scenic), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

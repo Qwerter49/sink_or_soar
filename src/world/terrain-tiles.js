@@ -63,10 +63,14 @@
       lastT = 0;
     const lastP = new THREE.Vector3(1e9, 0, 1e9);
 
-    function sinkAt(x, z) {
+    function sinkAt(x, z, cell) {
       // the fixed near grid draws over this ground: sink the tile's own ground out of sight under it
       for (const I of o.inner)
-        if (I.h && x > I.x0 + 15 && x < I.x1 - 15 && z > I.z0 + 15 && z < I.z1 - 15)
+        if (I.h && I.under) {
+          // A world with a high wall in its near grid (near.under, m): a coarse cell misses such a wall by far more than 12 m, and would stick out of it
+          const d = Math.min(x - I.x0, I.x1 - x, z - I.z0, I.z1 - z);
+          if (d > cell - 0.01) return d > 140 ? 3000 : I.under;
+        } else if (I.h && x > I.x0 + 15 && x < I.x1 - 15 && z > I.z0 + 15 && z < I.z1 - 15)
           return x > I.x0 + 140 && x < I.x1 - 140 && z > I.z0 + 140 && z < I.z1 - 140 ? 3000 : 12;
       return 0;
     }
@@ -98,7 +102,7 @@
           const gx = (H[h + 1] - H[h - 1]) / (2 * cell),
             gz = (H[h + WB] - H[h - WB]) / (2 * cell),
             nl = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
-          const sink = sinkAt(x, z);
+          const sink = sinkAt(x, z, cell);
           if (sink < 3000) anyShown = true;
           else (sunk = sunk || new Uint8Array(W * W))[v] = 1;
           pos[v * 3] = x;

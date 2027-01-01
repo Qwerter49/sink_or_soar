@@ -572,6 +572,21 @@
       run: () => career('daily', s => delete s.seen.gift)
     },
     {
+      id: 'moab',
+      group: 'world',
+      order: 4,
+      mins: 8,
+      phone: true,
+      builds: 'Build 804',
+      chose:
+        'You launch off the northwest cliff and land in Kane Creek valley: both are guesses, and easy to move. A Falcon does not reach Kane Creek without climbing first, so there is a second target on the sand by the river. It is an afternoon in May with a northwest wind, and nothing stops you from flying over Arches yet.',
+      title: 'Moab: off the cliff at Antichrist',
+      do: 'Run off the edge, climb in front of the cliff, then fly round the end of the mesa to the target in Kane Creek valley, northeast. In a second flight go straight ahead and land by the river.',
+      look: 'Is this the right cliff and the right way to launch? Where do pilots really land? Do the rock and the colors look like Moab? Does it run smoothly on your phone?',
+      saved: { world: 'moab', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'rio',
       group: 'world',
       order: 5,

@@ -251,7 +251,17 @@
   /* A grid of heights, worked out by fn(x, z). Only the near grid is filled when a world is built: the other two work out a point when it is first
      asked for (until then it is NaN in G.known). */
   function startGrid(G, d, fn) {
-    Object.assign(G, { x0: d.x0, x1: d.x1, z0: d.z0, z1: d.z1, gx: d.gx, gz: d.gz, sx: (d.x1 - d.x0) / d.gx, sz: (d.z1 - d.z0) / d.gz });
+    Object.assign(G, {
+      x0: d.x0,
+      x1: d.x1,
+      z0: d.z0,
+      z1: d.z1,
+      gx: d.gx,
+      gz: d.gz,
+      under: d.under,
+      sx: (d.x1 - d.x0) / d.gx,
+      sz: (d.z1 - d.z0) / d.gz
+    });
     Object.assign(G, { fn, rows: 0, known: new Float32Array((G.gx + 1) * (G.gz + 1)).fill(NaN) });
   }
   const pointOf = (G, ix, iz) => G.fn(G.x0 + ix * G.sx, G.z0 + iz * G.sz);
