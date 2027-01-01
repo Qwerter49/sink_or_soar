@@ -132,7 +132,7 @@
     },
     /* The evening: thermals as shares of the afternoon's (jungfrau-thermals.js, now()). rise: m/s of the glass-off over the sunniest slopes; it holds up to `full` m over the
        crest there and ends at `none`. calm: what is left of the bumps */
-    EVENING = { strong: 0.62, wide: 1.5, tall: 0.75, rise: 1.7, full: 250, none: 650, calm: 0.3 };
+    EVENING = { strong: 0.62, wide: 1.5, tall: 0.75, rise: 2.3, full: 250, none: 650, calm: 0.3 };
 
   /* ---------- The two kinds of flight ---------- */
   const SKIES = [

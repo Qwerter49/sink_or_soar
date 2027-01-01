@@ -115,7 +115,7 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     for (const k of ['day', 'evening']) { store.set('sky.penon', k); resetRun(); out[k] = { rise: rise(), strong: Math.max(...W.rivalThermals(wind.t).map(t => t.w)), rough: W.air().turb(V.set(-350, W.height(-350, 350) + 300, 350)), hour: SW.dayLight.morning }; }
     mode = 'xc'; out.task = W.morning || null; mode = 'free'; store.set('sky.penon', 'day'); resetRun(); return out; })()`);
   check(
-    eve.evening.rise.every(l => l > 1.2 && l < 2.2) &&
+    eve.evening.rise.every(l => l > 1.8 && l < 2.8) &&
       eve.evening.strong < 0.75 * eve.day.strong &&
       eve.evening.rough < -0.5 &&
       eve.evening.hour > 18 &&

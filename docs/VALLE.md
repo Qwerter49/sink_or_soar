@@ -91,7 +91,7 @@ From all 186 tracks of the El Peñón Classic Race, 18 to 24 February 2024: 2,37
 - **The names** Crazy Thermal Place and G-spot fit the mesa's rim and the Espinazo by description only, so they stand nowhere in the game.
 - **More cumulus than that week had:** over the high ground thermals carry a cloud, because a player finds them by it. Those from the lowland end in the blue.
 
-**The evening** (`EVENING`; the menu's Evening, in free flight and freestyle) is the glass-off that pilots describe from 16:00 or 17:00 on. No track was flown that late, so its numbers are ours: 1.7 m/s of smooth rise over
+**The evening** (`EVENING`; the menu's Evening, in free flight and freestyle) is the glass-off that pilots describe from 16:00 or 17:00 on. No track was flown that late, so its numbers are ours: 2.3 m/s of smooth rise, enough for a Falcon to climb without circling, over
 the sunny slopes up to about 400 m over the crests, thermals of 62% of the strength and 1.5 times the width, 30% of the bumps, the sun 20 degrees up in the west. It is the gentle hour for beginners.
 
 ## The tasks (step 4, Build @@@)
