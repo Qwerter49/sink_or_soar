@@ -550,6 +550,16 @@ const setupArea = (() => {
         ? ` \u00b7 ${flightsWord(n)}, ${inAir(d.air)}`
         : ''
       : `${SW.wingman.task() ? ` \u00b7 task: ${SW.fullDay.course().sub}` : ''}${n ? ` \u00b7 ${flightsWord(n)}, best ${d.bestFlight.pts}` : ''}`;
+  // Career mode's line under the time, mostly empty: the day of a comp, the weekend's task, being tired, and (with the card gone into the van) why
+  // you may not go to the ramp.
+  function leanWords(comp, d, n, why) {
+    const tired = SW.career.look().energy < SW.tired.FROM ? 'Tired' : '',
+      task = SW.wingman.on() ? todayWords(d, n) : '';
+    return [comp + task, tired, why || '']
+      .map(s => s.replace(/^ \u00b7 /, ''))
+      .filter(Boolean)
+      .join(' \u00b7 ');
+  }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
   const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
@@ -562,7 +572,10 @@ const setupArea = (() => {
     backBtn.hidden = !(SW.day.on && state === 'ready');
     document.body.classList.toggle('atSetup', atSetup);
     if (box.hidden) return;
-    const home = SW.vanHome.on(); // (career mode: the report, the rest and the end of the day are in the van)
+    const home = SW.vanHome.on(), // (career mode: the report, the rest and the end of the day are in the van)
+      // career mode has no box at the top: the time, and what stands around you says the rest (ui/setup-tags.js)
+      lean = SW.career.on();
+    box.classList.toggle('lean', lean);
     $('btnWeather').hidden = endBtn.hidden = home;
     vanBtn.hidden = !home;
     write(vanBtn.lastElementChild, pad.on ? 'B' : coarseUI() ? '' : 'V');
@@ -570,16 +583,21 @@ const setupArea = (() => {
       d = SW.fullDay.info(),
       n = d.flights.length,
       [rush, rampHint, end] = hints();
-    write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
-    write(
-      $('setupLine'),
-      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
-    );
+    const comp = SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : '';
+    write($('setupTime'), `${SW.day.text(h)}${lean ? '' : comp}`);
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, rampHint);
-    const stopped = !!SW.careerUi.setupLine(), // (career mode: its own line and buttons)
+    const why = SW.careerUi.setupLine(), // (career mode: its own line and buttons)
+      stopped = !!why,
       shut = SW.career.timeShut();
+    write(
+      $('setupLine'),
+      lean
+        ? leanWords(comp, d, n, home && why)
+        : `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
+    );
+    SW.setupTags.frame(lean, airWords, laterWords);
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;

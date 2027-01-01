@@ -1861,3 +1861,139 @@ body.watching #hud #btnWatch {
 #setup #setupCareer #careerBtns button[data-career='workshop'] {
   min-width: max-content;
 }
+
+/* Career mode at the set-up area: no box at the top, only the time, and tags on the windsock and the van (ui/setup-tags.js) */
+#setup.lean #setupClock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 54px);
+  min-width: 0;
+  padding: 0 2px;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #0009;
+}
+#setup.lean #setupClock #setupTime {
+  width: 100%;
+  font: 800 26px/1.1 var(--flight-font);
+  color: #fff;
+}
+#setup.lean #setupLine {
+  width: 100%;
+  font: 700 15px/1.2 var(--flight-font);
+}
+#setup.lean #setupDay {
+  display: none;
+}
+.setupTag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: 62vw;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-left: 4px solid var(--rust);
+  background: var(--hud-paper);
+  box-shadow: var(--hud-shadow);
+  font: 700 17px/1.15 var(--flight-font);
+  color: #1a1714;
+  text-align: left;
+  pointer-events: none;
+}
+.setupTag.van {
+  pointer-events: auto;
+}
+.setupTag[hidden] {
+  display: none;
+}
+.setupTag b,
+.setupTag small {
+  display: block;
+}
+.setupTag small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.setupTag small:empty {
+  display: none;
+}
+/* SKIP SET-UP: never over the career card's CLOSE. On an upright phone it stands over the buttons, out of the way of the top */
+#setup:has(#setupCareer:not([hidden])) #btnStageSkip {
+  display: none;
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  #setup #setupFoot #btnStageSkip {
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 8px);
+  }
+}
+
+/* A pilot at the set-up area talks: a bubble over their head (ui/setup-pilots.js) */
+#pilotBubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: min(344px, calc(100vw - 16px));
+  padding: 9px 15px 10px;
+  border: 3px solid #1a1714;
+  border-radius: 18px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 #0005;
+  color: #1a1714;
+  font:
+    400 16px/1.35 'Special Elite',
+    monospace;
+  text-align: left;
+  pointer-events: auto;
+}
+#pilotBubble[hidden] {
+  display: none;
+}
+#pilotBubble::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--tail, 50%) - 11px);
+  bottom: -12px;
+  width: 18px;
+  height: 18px;
+  background: var(--hud-paper);
+  border: solid #1a1714;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+#pilotBubble b {
+  display: block;
+  font: 800 19px/1.1 var(--flight-font);
+  color: var(--rust);
+  text-transform: uppercase;
+}
+#pilotBubble b i {
+  font: 700 14px/1 var(--flight-font);
+  color: #55504a;
+  text-transform: none;
+}
+#pilotBubble span {
+  display: block;
+}
+#pilotBubble small {
+  display: block;
+  font: 700 14px/1.3 var(--flight-font);
+  opacity: 0.7;
+  text-align: right;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #pilotBubble {
+    font-size: 14px;
+    padding: 5px 11px;
+  }
+}

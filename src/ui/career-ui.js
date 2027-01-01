@@ -451,9 +451,10 @@ SW.careerUi = (() => {
   function setupLine() {
     const on = C.on(),
       s = on && C.look();
-    $('setupCareer').hidden = !on || cardShut;
-    $('careerShow').hidden = !on || !cardShut;
-    $('btnChalk').hidden = !on || !SW.chalk.has(C.site());
+    const van = on && SW.vanHome.on(); // (the card's matter is in the van: its notebook, map and job board)
+    $('setupCareer').hidden = !on || van || cardShut;
+    $('careerShow').hidden = !on || van || !cardShut;
+    $('btnChalk').hidden = !on || van || !SW.chalk.has(C.site());
     if (!on) return '';
     const f = C.current(),
       daily = C.daily(),
@@ -471,10 +472,6 @@ SW.careerUi = (() => {
     $('careerNow').classList.toggle('stop', !!stop);
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
-      if (page !== 'dev' && SW.vanHome.on()) {
-        b.hidden = true; // (they are in the van: ui/van-home.js)
-        continue;
-      }
       b.hidden = ['work', 'shop', 'workshop'].includes(page)
         ? !free
         : page === 'site'
@@ -964,6 +961,8 @@ SW.careerUi = (() => {
     // The map on the wall: where to fly, while the day still lets you choose
     map() {
       if (C.siteOpen()) return PAGES.site();
+      // (the chalk board of the site you are on, to see again)
+      const again = SW.chalk.has(C.site()) ? [['CHALK TALK', () => SW.chalk.show(C.site(), PAGES.map), true]] : [];
       if (C.abroad())
         return show({
           tag: 'THE MAP',
@@ -974,7 +973,7 @@ SW.careerUi = (() => {
             )
             .join(''),
           goal: 'You pick the launch in the morning, before your first flight. The way home is there too.',
-          buttons: [CLOSE]
+          buttons: [CLOSE, ...again]
         });
       const { flights } = C.HENSONS,
         now = C.site() === 'hensons',
@@ -1001,7 +1000,7 @@ SW.careerUi = (() => {
                 ''
               )
             : ''),
-        buttons: [CLOSE]
+        buttons: [CLOSE, ...again]
       });
     },
 

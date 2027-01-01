@@ -38,6 +38,10 @@ Outside stay the ramp, the tug, setting up your glider, the storage boxes, the p
 
 Claude's choices, for the owner to change: breakfast and coffee and what they give (`FOOD` in `src/modes/career.js`); the clock stands still in the van; SPEED UP THE DAY stays outside the van in career mode too, beside resting in bed (on a controller: hold X, and B goes into the van); no driving time to Henson's Gap. Daily flying outside career mode keeps its buttons at the set-up area, and so does a career day at a site without a van.
 
+## The set-up area on a career day
+
+The owner, 2027-01-01 (Build 786): no box at the top. The time stays in small text, top left; what else is needed sits as a tag on the thing it is about (`src/ui/setup-tags.js`): the wind now and at 2 PM on the windsock, TAP TO GO IN on the van. Under the time only: the day of a comp, a weekend's task, "Tired" when energy is low, and why you may not go to the ramp. The career card is not shown where there is a van (its notebook, job board and map have it); without a van it opens from SHOW CARD as before. Pilots talk in a bubble over their head (`src/ui/setup-pilots.js`), not on a card.
+
 ## A van at another site
 
 Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this, and the four Swiss launches (Build 770, `VANS` in `jungfrau-career.js`). The view out of its windows is the world itself.
