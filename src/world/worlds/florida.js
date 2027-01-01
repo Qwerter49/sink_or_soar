@@ -338,6 +338,7 @@
     const { THREE } = api;
     ROADS.forEach(({ w, hex }, kind) => {
       const P = [],
+        starts = [], // where each road begins in P
         sides = { far: [], near: [] }; // (the corners of the pieces; near: NEAR_ROADS m round the airfield)
       for (const [k, x0, z0, ...d] of SW.floridaRoads) {
         if (k !== kind || (SW.PHONE && k === 0)) continue;
@@ -347,6 +348,7 @@
             n = Math.ceil(Math.hypot(d[i], d[i + 1]) / 160); // (no piece longer than the ground's own cells, to follow it)
           for (let s = 1; s <= n; s++) line.push([x + (d[i] * s) / n, z + (d[i + 1] * s) / n]);
         }
+        starts.push(P.length);
         line.forEach(([x, z], i) => {
           const a = line[Math.max(0, i - 1)],
             b = line[Math.min(line.length - 1, i + 1)],
@@ -384,9 +386,18 @@
         const own = g.clone().setIndex(index),
           mesh = new THREE.Mesh(own, m);
         mesh.frustumCulled = false;
-        if (part === 'far') mesh.userData.road = w; // (for the picture of the country from the air, which reads the points of both: render/ultra/country.js)
         api.add(mesh);
       }
+      // For Max's picture of the country from the air (render/ultra/country.js), which takes all points of a mesh for one road: a mesh for each, never drawn
+      const plain = new THREE.MeshLambertMaterial({ color: U.lin(hex) });
+      starts.forEach((from, i) => {
+        const line = new THREE.BufferGeometry();
+        line.setAttribute('position', new THREE.Float32BufferAttribute(P.slice(from, starts[i + 1]), 3));
+        const mesh = new THREE.Mesh(line, plain);
+        mesh.userData.road = w;
+        mesh.visible = false;
+        api.add(mesh);
+      });
     });
   }
   // The airfield: hangars and the clubhouse west of 18/36, a windsock where the runways cross
