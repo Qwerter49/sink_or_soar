@@ -32,7 +32,9 @@ On an upright phone you stand farther back, so that everything from the door to 
 
 ## Who talks to you
 
-The owner, 2026-12-31: far too many cards as you first get in. So one short card at the most as you wake up (`morning()` in `src/ui/talk-words.js`). Every other career card waits at the thing it is about, with a red dot on its tag, and is told when you use it, one at a time: `cards` in SPOTS (`src/ui/van-home.js`). Jordan waits at AEROTOW. How to fly the day's new weather, and who takes the bar, come as you step out. A new card in `CARDS` (`src/modes/career.js`) needs its place in SPOTS, or it stands in the way of the day.
+The owner, 2026-12-31: far too many cards as you first get in. So one short card at the most as you wake up (`morning()` in `src/ui/talk-words.js`). Every other career card waits at the thing it is about, with a red dot on its tag, and is told when you use it, one at a time: `cards` in SPOTS (`src/ui/van-home.js`). Jordan waits at AEROTOW. How to fly the day's new weather, and who takes the bar, come as you step out. A new card in `CARDS` (`src/modes/career.js`) needs its place in SPOTS, or it stands in the way of the day, and its row in [CAREER-TIMELINE.md](CAREER-TIMELINE.md).
+
+A pilot with a rating skipped the school, so since Build 803 Dusty explains more in here (the owner: "Dusty should explain the basics of the full day system/van to you"): how a day runs as you wake, and one card each at the radio, the notebook and the bed; his chalk board of Lookout comes at the door and the controls card on the first launch. All of it goes after five flights (`ratedNew` in `src/modes/career.js`). Test: `npm run rated-start`.
 
 Outside stay the ramp, the tug, setting up your glider, the storage boxes, the posters and gear at the office, and the other pilots.
 

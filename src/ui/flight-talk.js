@@ -29,7 +29,7 @@ SW.flightTalk = (() => {
     mine = () => flying() && SW.ferry.released(),
     leg = n => SW.approachMarks.leg() === n;
   // [card, when it comes up], by SW.ferry.kind()
-  const LAUNCH = ['launch', () => state === 'ready'];
+  const LAUNCH = ['launch', () => state === 'ready' && SW.career.guided()]; // (not to a pilot with a rating, who flies it all)
   const CUES = {
     shown: [
       LAUNCH,

@@ -40,6 +40,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Rio trip (DEV only) | `modes/career-rio.js`, `ui/career-rio-ui.js`, `world/worlds/rio-career.js` | docs/RIO.md, "In career mode" |
 | The Tour (seasons, rivals) | `modes/tour.js`, `ui/tour-ui.js`, `ui/rival-words.js` | docs/TOUR.md |
 | Van, set-up area, walking, boxes | `ui/van-home.js`, `ui/setup-*.js`, `ui/glider-boxes.js`, `render/setup-*.js` | docs/VAN-HOME.md |
+| Every career dialog in its order | `modes/career.js` (`CARDS`) | docs/CAREER-TIMELINE.md |
 | Talking characters, first flights | `ui/talk.js`, `ui/talk-words.js`, `ui/flight-talk.js`, `sim/school-ferry.js`, `ui/chalk-*.js` | |
 | Competitions and full-day flight types | `modes/comp.js`, `modes/full-day.js`, `modes/wingman.js`, `modes/xc.js` | docs/DAILY-FLYING.md |
 | Other pilots | `modes/rivals.js`, `modes/day-rivals.js`, `modes/launch-line.js`, `modes/pilot-gliders.js`, `modes/*-pilots.js` | |

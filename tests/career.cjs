@@ -277,10 +277,16 @@ const PARTS = {
     check('...with a pod, helmet, parachute and vario', Object.keys(s.kit).sort().join() === 'chute,helmet,pod,vario', s.kit);
     check('...past the beginner limits', s.flights === 25 && s.air === 3 * 3600 && !P.run('SW.career.guided()'), s);
     check(
-      '...and no cards stacked',
-      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'sport3'].includes(k)),
+      '...only cards that wait at their thing in the van',
+      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'dayTasks', 'dayRest', 'tow', 'sport3'].includes(k)),
       P.run('SW.career.cards()')
     );
+    const after = (n, more = {}) =>
+      P.run(`{ const s = SW.career.progress(); s.flights = 25 + ${n}; Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); }
+        SW.career.cards()`);
+    check('...Joe comes over after two flights, not before', !after(1).includes('aero') && after(2).includes('aero'), after(2));
+    check('...the tips of the first days go after five flights', after(4).includes('dayRest') && !after(5).includes('dayRest'), after(5));
+    check('...and an old rated save without a head start gets none', !after(0, { headStart: null }).includes('dayRest'), after(0));
   },
 
   // The Falcon you are given once the school's flights are behind you
@@ -1541,6 +1547,36 @@ const PARTS = {
       card = (flights, seen = {}) =>
         P.run(`{ const s = SW.career.progress(); s.flights = ${flights}; Object.assign(s.seen, ${JSON.stringify(seen)}); store.set('career', JSON.stringify(s)); }
           SW.career.card()`);
+    // A DEV jump marks as heard only what was due by then
+    const seen = async key => (await A.jump(key), P.run('SW.career.progress().seen'));
+    let s = await seen('weekend');
+    check('a jump to the weekend: nobody has asked you to Rio or the comps yet', !s.rio && !s.xc && !s.comps && !!s.free && !!s.van, s);
+    s = await seen('alps');
+    check('...and to the Alps: no hill instructor and no open class yet', !s.promoted && !s.open && !!s.xc, s);
+    s = await seen('falcon');
+    check('...Dusty goes on talking in the air after a jump', !!s.tour && !!s['tour:land'] && !s['tour:box'], s);
+    check(
+      'the test list takes back what was heard too early',
+      P.run(
+        `(s => !s.seen.xc && !s.seen.alps && !!s.seen.daily)(SW.career.dev.unhear({ ...SW.career.progress(), step: 4, flights: 7, seen: { xc: 1, alps: 1, daily: 1 } }))`
+      )
+    );
+    // Greg sends nobody to the training hills before that task opens, and Willie asks you after him
+    const known = more =>
+      P.run(
+        `{ const s = SW.career.progress(); Object.assign(s, { step: 4, xc: 200 }, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); } SW.career.cards()`
+      );
+    check(
+      'Greg waits for flight 21',
+      !known({ flights: 19 }).includes('xc') && known({ flights: 20 }).includes('xc'),
+      known({ flights: 20 })
+    );
+    check('...and Willie for Greg', !known({}).includes('comps') && known({ seen: { ...s, xc: 1 } }).includes('comps'), known({}));
+    const willie = more => (known(more), P.run(`SW.talkWords.card('weekend')[0].text`));
+    check(
+      'Willie says who he is once',
+      /^Name’s Willie/.test(willie({ sponsor: '' })) && /^Willie again/.test(willie({ sponsor: 'Moyes' }))
+    );
     const ten = await A.jump('ten');
     check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
     check('...the flight after: thermals', card(12) === 'thermals', card(12));

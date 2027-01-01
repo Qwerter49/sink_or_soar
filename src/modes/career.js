@@ -729,8 +729,8 @@
     s.wings = { ...s.wings, [k]: { ...newWing(k), h, paint: SW.gliderSetup.randomSail(WINGS[k].GL, U.makeRand(Date.now() % 1e9)) } };
     take(s, k);
     s.gift = 1; // (no free Falcon: you have a glider)
-    // (cards about what this pilot knows or already has, and those that would stack before the first flight: how days work is the one that stays)
-    for (const key of ['tow', 'ten', 'thermals', 'aero', 'vario', 'free']) s.seen[key] = 1;
+    // (cards about what this pilot knows or already has. Jordan and Joe still say hello: docs/CAREER-TIMELINE.md)
+    for (const key of ['ten', 'thermals', 'vario', 'free']) s.seen[key] = 1;
     for (const key of ['xLog10', 'xHour1']) s.done[key] = 1; // (side jobs about a log this one has: not paid)
   }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
@@ -1736,7 +1736,12 @@
         .join(' ')
     );
 
-  /* ---------- Cards: what is due to be read before the next flight ---------- */
+  /* ---------- Cards: what is due to be read before the next flight. All of them in order, and who says what: docs/CAREER-TIMELINE.md ---------- */
+  // A pilot with a rating who has just come to the mountain (skipSchool): what the school would have told is told in the van, a card at each thing
+  const RATED_NEW = 5, // flights for which that goes on
+    JOE_WAITS = 2; // ...and after which Joe comes over, if the log was long enough for him from the start
+  const begun = s => (s.headStart || { flights: 0 }).flights,
+    ratedNew = s => daily(s) && !!s.seen.rated && !!s.headStart && !!(window.SW_FEATURES || {}).vanHome && s.flights < begun(s) + RATED_NEW;
   const CARDS = [
     ['welcome', () => true],
     ['h1', s => s.step > 0 || s.lesson >= SMALL_HILL.length],
@@ -1744,18 +1749,20 @@
     ['mountain', s => s.step > 0],
     ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
+    ['dayTasks', ratedNew], // (Dusty on tasks...
+    ['dayRest', ratedNew], // ...and on energy and the end of a day)
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
-    ['aero', s => daily(s) && s.flights >= AERO_AT],
+    ['aero', s => daily(s) && s.flights >= AERO_AT && (s.flights >= begun(s) + JOE_WAITS || !!s.done.wo1 || !!s.done.wo3)],
     ['monkey', s => daily(s) && !!s.done.wo3],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['sport3', s => daily(s) && flown(s, SPORT_CLASS) && !senior(s)], // (the Sport 3 and the Gecko are for sale)
     ['rio', s => daily(s) && Rio.invited(s)], // (Dusty brings Bia's postcard)
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
-    ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
-    ['comps', compsOpen],
+    ['xc', s => compsOpen(s) && s.flights >= FREE_AT], // (Greg comes over: cross-country, no sooner than his first task opens: hillsDue)
+    ['comps', s => compsOpen(s) && !!s.seen.xc], // (...and then his invitation)
     ['promoted', s => daily(s) && senior(s)],
     ['open', s => daily(s) && advanced(s) && !ownsRx(s)], // (Greg: the open class gliders are for sale)
     ['alps', s => daily(s) && Alps.invited(s)] // (Greg brings Lena's postcard)
@@ -1782,11 +1789,11 @@
   }
   const card = () => cards()[0] || null;
   /* The chalk talk that is due: the site you are at, the first time you are there (ui/chalk-talk.js). Lookout's is Dusty's to give in the
-     air (ui/flight-talk.js); its board is there to ask for */
+     air (ui/flight-talk.js), so its board comes by itself only for a pilot with a rating, who skipped those flights */
   const talkDue = () => {
     const s = look(),
       site = siteOf(s);
-    return site !== 'lookout' && !s.seen[`talk_${site}`] ? site : null;
+    return (site !== 'lookout' || (ratedNew(s) && SW.chalk.has(site))) && !s.seen[`talk_${site}`] ? site : null;
   };
 
   /* ---------- Your own menu picks, while a career flight is on ---------- */
@@ -1891,6 +1898,16 @@
     tour: 'open',
     tourFinal: 'open'
   };
+  // No card can have been heard before it was due: takes those out of `seen` that a jump or a step of the test list put there too early, or the
+  // person would never come (and an invitation counts as open once it was read)
+  function unhear(s) {
+    for (const [key, when] of [...CARDS, ...ALPS_CARDS, ...RIO_CARDS]) {
+      if (!s.seen[key] || key === 'gift') continue; // (the free Falcon comes as the save is read)
+      s.seen[key] = 0;
+      if (when(s)) s.seen[key] = 1;
+    }
+    return s;
+  }
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
       s = { ...fresh(), ...JSON.parse(JSON.stringify(at)) };
@@ -1927,7 +1944,17 @@
       SW.tour.played(s, tourIn, tourAt);
     }
     const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
-    for (const [card] of CARDS.slice(0, due)) if (card !== 'monkey') s.seen[card] = 1; // (Joe still tells you, after your third wingover)
+    for (const [card] of CARDS.slice(0, due)) s.seen[card] = 1;
+    unhear(s);
+    // ...and what is no card: Dusty in the air on the guided flights flown, in the van, and on the ridge
+    if (s.step > 0 && s.flights) {
+      const air = ['launch', 'mine', 'downwind', 'base', 'final', 'land'];
+      if (s.flights > 1) air.push('yours', 'yourBase', 'yourFinal');
+      if (s.flights > 2) air.push('box');
+      for (const said of ['tour', ...air.map(id => `tour:${id}`)]) s.seen[said] = 1;
+    }
+    if (s.flights > SOLO_AT) s.seen.van = 1;
+    if (s.flights >= FREE_AT) s.seen.ridge = 1;
     const { SCHOOL, GUIDED } = SW.careerTasks;
     const T = [...SCHOOL.slice(0, 4), ...GUIDED, ...SCHOOL.slice(4)];
     for (const t of T.slice(0, s.step < 4 ? Math.min(s.flights, 4) : s.flights)) s.done[t.key] = 1;
@@ -1939,6 +1966,7 @@
   const dev = {
     STAGES,
     jump,
+    unhear,
     // what: 'money', 'energy', 'xc', 'aero', 'flights', 'hours' (on the glider you fly), 'airtime' (hours in the air) or 'nav' (hours with the thermal assistant vario)
     add: (what, n) =>
       change(s => {
@@ -2187,6 +2215,7 @@
     skipSchool,
     readCard: key => change(s => (s.seen[key] = 1)),
     talkDue,
+    ratedNew: () => ratedNew(look()),
     readTalk: site => change(s => (s.seen[`talk_${site}`] = 1)),
     progress: read,
     look, // the same, not to be changed

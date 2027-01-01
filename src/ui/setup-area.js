@@ -126,7 +126,10 @@ const setupArea = (() => {
       state = 'ready';
       // a north or south day of Daily flying: down in the landing field, on the cart behind the tug (sim/aerotow.js)
       if (SW.fullDay.towDay()) SW.aerotow.start();
-      else SW.career.takeOff(null);
+      else {
+        SW.career.takeOff(null);
+        SW.controlsCard.due(); // (a rated pilot's first launch: how to steer)
+      }
     });
   };
   // Career mode: up behind the tug with tow i of SW.career.TOWS, paid as the cart is set up

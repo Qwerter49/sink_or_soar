@@ -50,6 +50,7 @@ SW.vanHome = (() => {
     bed: {
       name: 'SLEEP',
       open: page('bed'),
+      cards: ['dayRest'],
       dot: () => C.look().energy < C.ENERGY.flight || SW.day.hour >= 18,
       at: [0.04, -0.01],
       tallAt: [0, 0]
@@ -76,7 +77,7 @@ SW.vanHome = (() => {
       name: 'TASKS & LOGBOOK',
       short: 'TASKS',
       open: () => SW.careerUi.page(C.event() ? 'log' : 'tasks'),
-      cards: ['ten', 'aero', 'monkey', 'free', 'xc'],
+      cards: ['dayTasks', 'ten', 'aero', 'monkey', 'free', 'xc'],
       at: [0, -0.015],
       tallAt: [-0.03, 0.02]
     },

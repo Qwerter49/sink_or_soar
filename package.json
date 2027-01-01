@@ -83,6 +83,7 @@
     "hensons": "node tests/hensons.cjs",
     "launch-line": "node tests/launch-line.cjs",
     "van-home": "node tests/van-home.cjs",
+    "rated-start": "node tests/rated-start.cjs",
     "chalk": "node tests/chalk.cjs",
     "setup-pilots": "node tests/setup-pilots.cjs",
     "setup-stages": "node tests/setup-stages.cjs",

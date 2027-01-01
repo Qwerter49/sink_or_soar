@@ -29,6 +29,7 @@ function check(what, ok, got) {
     {
       const s = SW.career.progress();
       for (const k of 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons gift'.split(' ')) s.seen[k] = 1;
+      delete s.seen.van;
       Object.assign(s, { energy: 100, money: 500 });
       store.set('career', JSON.stringify(s));
     }

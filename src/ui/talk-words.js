@@ -9,7 +9,7 @@
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
      SW.talkWords.towLesson()       Jordan before the first aerotow: pages, or []. afterTow(why, tows): a word after one of the first few
-     SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours
+     SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours, in other words for a pilot with a rating
      SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
      SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
    Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js, app/shared.js.
@@ -155,6 +155,8 @@ SW.talkWords = (() => {
     );
   }
 
+  // Did Willie tell you about this already? (he says who he is the first time only)
+  const met = key => (key === 'sponsor' ? !!SW.career.look().sponsor : !!SW.career.look().seen[key]);
   function card(key) {
     const C = SW.career,
       list = {
@@ -292,10 +294,18 @@ SW.talkWords = (() => {
             'You drop twice as fast and only get slow, flat rolls. The longer you hold it, and the closer to things, the more it’s worth. Crash out of it and you get nothing.',
             `Start high, on a calm day, and get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
           ),
+        dayTasks: () =>
+          dusty(
+            'There’s always something to fly for in here. A task pays a little and gets you known, and with enough XC recognition they ask you to the comps. Have a look before you go out.'
+          ),
+        dayRest: () =>
+          dusty(
+            `Flying and work take energy. Breakfast, a nap or a night gives it back. Done for the day? Turn in here. That ends it, and a day you flew on pays $${C.DAILY.odd}.`
+          ),
         weekend: () =>
           says(
             'willie',
-            'Name’s Willie. I run the events round here, and you’re ready for Wingman Weekend. Three days, ten other pilots, and only your best flight of each day counts.',
+            `${met('sponsor') ? 'Willie again. You’re' : 'Name’s Willie. I run the events round here, and you’re'} ready for Wingman Weekend. Three days, ten other pilots, and only your best flight of each day counts.`,
             'Bring your own Falcon or Sport 3, pod, full face helmet and parachute. You’ll get a mentor, and everyone earns XC recognition. Sign up under EVENTS.'
           ),
         xc: () =>
@@ -307,6 +317,7 @@ SW.talkWords = (() => {
         comps: () =>
           says(
             'willie',
+            ...(met('sponsor') || met('weekend') ? [] : ['Name’s Willie. I run the events round here.']),
             SW.tour.on()
               ? `Greg wants you on the Tour: ${SW.tour.STOPS.sport.length} comps a season, a task a day through the turnpoints to goal. The next one waits for you. Enter under EVENTS.`
               : `Greg wants you in the sport class competition: five days, a task a day, through the turnpoints to goal. Entry $100, first prize $${C.PRIZE[0]}. With a Litespeed, open class is yours too. Enter under EVENTS.`
@@ -321,7 +332,8 @@ SW.talkWords = (() => {
       pages = [];
     const flew = names('aero'),
       went = names('xc');
-    if (flew.length && aero >= JOE_AT) pages.push(...says('joe', `Ha! ${flew.join(' and ')}. The whole crew saw that. Nicely done.`));
+    if (flew.length && aero >= JOE_AT && SW.career.look().seen.aero)
+      pages.push(...says('joe', `Ha! ${flew.join(' and ')}. The whole crew saw that. Nicely done.`));
     if (aero >= JOE_COMP_AT && once('joeSpot'))
       pages.push(
         ...says('joe', 'You’re one of us now. There’s no aero comp on the calendar yet, but when there is, your spot is saved. Stay sharp.')
@@ -336,6 +348,12 @@ SW.talkWords = (() => {
     const C = SW.career,
       l = C.limits(),
       evening = SW.day.text(C.MIDDAY[1]);
+    if (C.ratedNew())
+      return dusty(
+        l
+          ? `Hear this first every morning. For now you launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. Shut out? Hold SPEED UP THE DAY outside, work, or nap.`
+          : `Hear this first every morning. Calm early, thermals around midday, smooth again in the evening. Any hour is fine with your gear. Not good yet? Hold SPEED UP THE DAY outside, or nap.`
+      );
     return dusty(
       l
         ? `New pilots fly the mellow air: launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. It opens up as you fly. Shut out? Work, or rest till evening.`
@@ -568,7 +586,7 @@ SW.talkWords = (() => {
     const C = SW.career;
     return says(
       'willie',
-      `Hey! The ${maker} rep watched that flight and wants you flying their wings. I told them you’re all right.`,
+      `${met('weekend') || met('comps') ? 'Hey!' : 'Hey! I’m Willie, I run the events round here.'} The ${maker} rep watched that flight and wants you flying their wings. I told them you’re all right.`,
       `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
     );
   }
@@ -590,7 +608,9 @@ SW.talkWords = (() => {
     if (SW.career.event() === 'wing') return roxy();
     if (once('van'))
       return dusty(
-        'Nice van, dude. Sort your day out in here: tap anything you want to use. A red dot has news for you. Then step outside and fly.'
+        SW.career.ratedNew()
+          ? 'Nice van, dude. You live in here now. A day runs from sunrise to dark, and you fly as often as you like. The clock only runs outside. Tap around: where there’s a red dot, I’ve got a tip for you.'
+          : 'Nice van, dude. Sort your day out in here: tap anything you want to use. A red dot has news for you. Then step outside and fly.'
       );
     return today(skipTo).slice(0, 1);
   }

@@ -60,7 +60,7 @@
     if (patch) {
       const s = SW.career.progress();
       patch(s);
-      store.set('career', JSON.stringify(s));
+      store.set('career', JSON.stringify(SW.career.dev.unhear(s))); // (ALL_CARDS has some that this career can't have heard yet)
     }
     SW.fullDay.forgetCareer();
     if (then) {
@@ -103,7 +103,7 @@
     if (stop !== undefined) s.tour[kind].stop = stop;
     if (stop) SW.tour.STARS.forEach(n => (s.tour.told.met[n] = 1));
     s.sponsor = GLIDERS[SW.career.WINGS[s.fly].GL].maker; // (signed already: no sponsor's card after the flight)
-    store.set('career', JSON.stringify(s));
+    store.set('career', JSON.stringify(SW.career.dev.unhear(s)));
     SW.fullDay.forgetCareer();
     SW.career.enter(kind);
     SW.careerUi.fly();
@@ -1192,7 +1192,7 @@
       mins: 2,
       phone: true,
       chose: 'It is 7:24 AM as you wake, with the first sun in the van. Without a van on the map Dusty still pops up in the air.',
-      builds: 'Builds 695, 728, 761, 786',
+      builds: 'Builds 695, 728, 761, 786, 803',
       title: 'The great flying day: you wake up in your van',
       do: 'GO jumps to just before the stunt pilot hands over. Fly a bit, then press SKIP and wake up.',
       look: 'Your eyes open in your van, and Dusty leans his head in at the door. Can you see his face, upright and sideways? Are the choices TO THE HILLS, I’M AN H2 and I’M SOARING RATED?',
@@ -1319,10 +1319,10 @@
       order: 10,
       mins: 2,
       chose: 'A pilot with a rating flies the whole flight. TASKS still has FLY ME OVER for one who wants Dusty to do it.',
-      builds: 'Builds 689, 690, 786',
+      builds: 'Builds 689, 690, 786, 803',
       title: 'I’m an H2: skip to the mountain',
       do: 'GO jumps to Dusty’s question at the end of the night. Press I’M AN H2, then fly from the mountain.',
-      look: 'You wake on day 4 with the Falcon. Nobody asks whether you want the bar: you fly the whole flight yourself.',
+      look: 'Dusty explains the day and the van, one card at each thing with a red dot, with your launch hours at the radio. You wake on day 4 with the Falcon. Nobody asks whether you want the bar: you fly the whole flight yourself.',
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {
@@ -1331,11 +1331,12 @@
       order: 11,
       mins: 3,
       chose:
-        'The log starts at 25 flights and 3 hours. Medium condition is 40 hours on the sail, half its efficiency. No warm clothes and no thermal assistant.',
-      builds: 'Builds 769, 772',
-      title: 'I’m soaring rated: a used Falcon',
-      do: 'GO jumps to Dusty’s question at the end of the night. Press I’M SOARING RATED.',
-      look: 'You wake at Lookout on a used Falcon with no upgrades, with a pod harness, full face helmet, parachute and vario.',
+        'The tips stay for five flights, then they are gone. Joe comes after two flights, Jordan waits at AEROTOW. The log starts at 25 flights and 3 hours. Medium condition is 40 hours on the sail, half its efficiency. No warm clothes and no thermal assistant.',
+      builds: 'Builds 769, 772, 803',
+      title: 'I’m soaring rated: Dusty explains the day and the van',
+      do: 'GO jumps to Dusty’s question at the end of the night. Press I’M SOARING RATED. Read the one card as you wake, then tap what has a red dot: WEATHER, TASKS, SLEEP. Go out of the door, set up and go to the ramp.',
+      look: 'Do you know now how a day works? One short card at a time, and each only once? Is his chalk board at the door welcome, or too much? On the ramp your controls show once.',
+      saved: { ctrlSeen: '' },
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {

@@ -1,9 +1,9 @@
 /* The controls card: a short, plain popup that says what to do with your fingers, the phone, the keys or the controller. It opens by itself
-   the first time you stand on a launch at the training hills with a way of steering you haven't been told about, and from CONTROLS in the pause
+   the first time you stand on a launch at the training hills (in career mode with a rating: on the mountain) with a way of steering you haven't been told about, and from CONTROLS in the pause
    menu at any time. Dusty keeps his own words (ui/talk-words.js); this says what "pull in" and "push out" mean on your device.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js (store), input/input-state.js (pad, tilt), input/steering.js, ui/settings.js (invertPitch), sim/launch-stance.js.
-   Used by: ui/scoreboard-ui.js (the countdown and the pause key), sim/launch.js (Space). Page: #ctrlCard, #btnCtrlPause.
+   Used by: ui/scoreboard-ui.js (the countdown and the pause key), ui/setup-area.js, sim/launch.js (Space). Page: #ctrlCard, #btnCtrlPause.
 
    To change it: the words are in WAYS. What has been told is saved as 'ctrlSeen' (the ways, and whether pull in / push out is inverted).
    Automated browsers don't get the popup, so that tests can launch; a test sets SW.controlsCard.force to have it. */
@@ -113,10 +113,16 @@ SW.controlsCard = (() => {
     }
     from = null;
   }
-  // Standing on a launch: at the training hills, tell a way of steering that hasn't been told
+  // Standing on a launch: at the training hills, or on the mountain with a rating that skipped them, tell a way of steering that hasn't been told
   function due() {
     if (navigator.webdriver && !SW.controlsCard.force) return;
-    if (worldKey === 'hills' && state === 'ready' && !SW.careerUi.open() && !seen().includes(id())) show();
+    if (
+      (worldKey === 'hills' || (SW.career.on() && SW.career.ratedNew())) &&
+      state === 'ready' &&
+      !SW.careerUi.open() &&
+      !seen().includes(id())
+    )
+      show();
   }
   $('btnCtrlOk').addEventListener('click', close);
   $('btnCtrlPause').addEventListener('click', () => show($('pauseMenu')));
