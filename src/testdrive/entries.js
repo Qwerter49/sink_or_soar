@@ -329,12 +329,12 @@
       order: 70,
       mins: 5,
       phone: true,
-      builds: 'Builds 808, 815',
+      builds: 'Builds 808, 815, 820',
       chose:
         'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
       title: 'Career: the trip to Moab',
-      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the flight in, or SKIP. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
-      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the flight in beautiful? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
+      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the whole flight in. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
+      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the ground sharp from the first picture of the flight in, with nothing that changes shape as you watch? Does it run smoothly? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
       run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
     }
   ];

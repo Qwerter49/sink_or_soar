@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 820: when a career trip takes you to a new place, the flight in over it looks finished from the first picture. The ground is now ready before the camera gets there, in the Alps and, on DEV, in Rio and at Moab. Before, on a phone, mountains and canyons were blurred and changed shape as you watched, or never got sharp at all. New ground also comes up faster in every flight.
 - Build 819 (DEV only): the playtest list is down to 9 steps. What passed on Build 816 is out.
 - Build 818: the aerotow starts are in the menu at Lookout only; at Paradise Airsports every flight is towed up, as before. An aerotow you picked at Lookout no longer follows you to Rio, Henson's Gap or the Alps: there you launch on foot.
 - Build 817 (DEV only): fly through Wilson Arch, south of Moab. Run off a ledge on the cliff, cross the basin and aim at the opening: it is 62 ft wide on your side, and the rock is solid. Behind it bend left over the highway to the big field, or come down by the road. The rock and the ground are the real ones, from a laser survey. Sport 3, Gecko, Litespeed RX and T3 only.

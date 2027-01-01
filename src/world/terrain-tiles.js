@@ -59,7 +59,7 @@
     const col = new THREE.Color(),
       H = new Float32Array((W + 2) * (W + 2));
     let frame = 0,
-      stats = { built: 0, ms: 0, drawn: 0, verts: 0 },
+      stats = { built: 0, ms: 0, drawn: 0, verts: 0, late: 0 },
       lastT = 0;
     const lastP = new THREE.Vector3(1e9, 0, 1e9);
 
@@ -211,6 +211,9 @@
       return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
     const draw = [];
+    let led = 0, // over 0: a scene says what to build (readyFor)
+      spare = 1, // how many tiles this picture may still build on the spot then
+      seen = null; // what the camera sees, as last told to pickTiles
     // Is tile t too coarse for where the camera is?
     function splits(t, P) {
       // world.tiles.base (optional): the finest level everywhere; finer levels than that only where world.tileFiner(x0, z0, size) says so
@@ -226,30 +229,44 @@
               : BASE;
       return t.L > minL && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L);
     }
-    // all: make the four parts known at once (the start of a flight), else ask for those that are missing and show t until they are there
-    function select(t, P, all) {
-      t.used = frame;
+    // all: make the four parts known at once (the start of a flight), else ask for those that are missing and show t until they are there.
+    // out: the list that gets the tiles to draw; till: the picture up to which they stay in the cache
+    function select(t, P, all, out = draw, till = frame) {
+      t.used = Math.max(t.used, till);
       if (splits(t, P)) {
         const L = t.L - 1,
           kids = [];
         for (let q = 0; q < 4; q++) {
           const cx = t.ix * 2 + (q & 1),
             cz = t.iz * 2 + (q >> 1),
-            c = cache.get(key(L, cx, cz)) || (all && makeBare(L, cx, cz));
+            c = cache.get(key(L, cx, cz)) || ((all || led) && makeBare(L, cx, cz));
           if (c) kids.push(c);
           else request(L, cx, cz);
         }
-        if (kids.length === 4) {
-          for (const c of kids) select(c, P, all);
+        // In a scene that is ahead of its ground one missing tile a picture is built on the spot. While more are missing the coarser one stays: no standstill
+        const missing = led && !all && t.mesh ? kids.filter(c => !c.mesh && inView(c, seen)) : [];
+        if (missing.length && spare) {
+          const c = missing.pop();
+          spare--;
+          build(c.L, c.ix, c.iz);
+        }
+        if (kids.length === 4 && !missing.length) {
+          for (const c of kids) select(c, P, all, out, till);
           return;
         }
+        stats.late++;
       }
-      draw.push(t);
+      out.push(t);
     }
     // view (optional): what the camera sees, a THREE.Frustum; bare tiles in it are built
     function pickTiles(all, view) {
       frame++;
+      if (view) seen = view;
+      spare = 1;
       draw.length = 0;
+      stats.late = 0;
+      queue.length = 0; // (asked for anew each time: what the camera has passed is no longer built)
+      queued.clear();
       const P = camera.position;
       for (const r of roots) {
         const t = cache.get(key(r.L, r.ix, r.iz));
@@ -291,7 +308,7 @@
     }
     // Builds one bare tile. Returns whether there was one.
     function fill() {
-      if (!bare.size) return false;
+      if (!bare.size || led) return false;
       const { L, ix, iz } = nextBare();
       build(L, ix, iz);
       return true;
@@ -343,8 +360,28 @@
       credit = 0;
     }
     function complete(view) {
+      if (led) return pickTiles(false, view);
       if (farFrom(camera.position)) jump();
       if (bare.size && draw.some(t => !t.mesh && inView(t, view))) pickTiles(false, view);
+    }
+    /* For a scene that knows where its camera will be (scenes/alps-arrival.js): builds one tile that is missing in the picture from P, or returns true when
+       none is. Meanwhile nothing else is built but what is in view. It ends by itself when nobody has asked for some pictures. */
+    const AHEAD = 600, // pictures: so long a tile made ahead stays in the cache before it is first shown
+      LED = 5; // pictures without a call, and it is over
+    const wanted = [];
+    function readyFor(P, view) {
+      led = LED;
+      wanted.length = 0;
+      for (const r of roots) select(cache.get(key(r.L, r.ix, r.iz)), P, true, wanted, frame + AHEAD);
+      const t = wanted.find(t => !t.mesh && inView(t, view));
+      if (t) build(t.L, t.ix, t.iz);
+      return !t;
+    }
+    // What was only known for the scene's way is forgotten, or it would all be built now
+    function endLead() {
+      led = 0;
+      for (const t of [...bare]) if (t.L < LV - 1) drop(t);
+      jump();
     }
     // For tests and pictures: every tile for this place, in view or not
     function settle() {
@@ -370,10 +407,15 @@
       redo,
       complete,
       fill,
+      readyFor,
       settle,
       update(budgetMs) {
         const P = camera.position,
           now = performance.now();
+        if (led) {
+          if (--led) return evict(); // (complete() picks the tiles, with the camera in its place)
+          endLead();
+        }
         if (farFrom(P)) jump();
         if (now - lastT < 8) return; // (once a frame, also at 5x / 10x sim speed)
         lastT = now;
@@ -382,7 +424,7 @@
         runQueue(budgetMs === undefined ? (SW.PHONE ? 2 : 3) : budgetMs);
         evict();
       },
-      stats: () => Object.assign({ cached: cache.size, queued: queue.length }, stats),
+      stats: () => Object.assign({ cached: cache.size, queued: queue.length, bare: bare.size }, stats),
       dispose() {
         for (const t of [...cache.values()]) drop(t);
         queue.length = 0;
