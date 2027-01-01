@@ -252,6 +252,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'paradiseField',
+      mins: 5,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'The runways are greener than in the photo, so that you can find them from the air. The gliders, bags and people by the clubhouse, and the gliders at the tie-downs, are made up. The south hangars’ height and the windsock’s place are guesses. The power line along Highway 33 is left out.',
+      title: 'Paradise: the real landing field',
+      do: 'Take the tow: in the usual south wind it starts at the road. Look back at the field on the way up, let go early and come back to land on the grass south of the clubhouse.',
+      look: 'Is it the Paradise you know? Are the clubhouse, hangars, trailers, road, slot and ponds in the right places, and what is missing or wrong? Can you tell the runways and the breakdown area from the air?',
+      saved: { world: 'paradise', mode: 'free', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'whatsNew120',
       group: 'must',
       order: 80,

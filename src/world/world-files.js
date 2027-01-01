@@ -87,8 +87,17 @@
   ].map(f => FOLDER + f);
   // (on DEV only until the owner has flown it: docs/DEV-ONLY.md. The level editor's packer runs this file without the game's switches.)
   if ((SW.FEAT || {}).jungfrau) for (const site of ['niederhorn', 'murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;
-  // Florida round the Green Swamp (worlds/florida.js): shares nothing with the others
-  const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
+  // Florida round the Green Swamp (worlds/florida.js): the people and gliders on the ground are Rio's
+  const FLORIDA = [
+    'site-air.js',
+    'site-parts.js',
+    'florida-data.js',
+    'rio-props.js',
+    'florida-field-data.js',
+    'florida-field.js',
+    'florida-air.js',
+    'florida.js'
+  ].map(f => FOLDER + f);
   if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Rio de Janeiro (worlds/rio.js): a map of its own, with the air, thermals and place names of the Jungfrau map's modules
   const RIO = ['site-air.js', 'site-parts.js', 'rio-data.js', 'rio-props.js', 'rio-christ.js', 'rio-launch.js', 'rio-ground.js', 'rio-beach.js', 'rio-sea.js', 'rio-mist.js', 'rio-city-data.js', 'rio-city.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-labels.js', 'rio.js', 'rio-career.js'].map(f => FOLDER + f); // prettier-ignore
