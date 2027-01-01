@@ -445,13 +445,16 @@ SW.careerUi = (() => {
   }
 
   /* ---------- At the set-up area ---------- */
-  // What the ramp says when you may not launch: no: SW.career.blocked(), at: the hour it opens today, or null
+  // What the ramp says when you may not launch, or should not: no: SW.career.blocked() or warned(), at: the hour it opens today, or null
   function launchWords({ kind }, at) {
     const till = at ? `until ${SW.day.text(at)}` : 'today';
     return {
       hours: at ? `No launch ${till}` : 'No more launches today',
       wind: `Too windy ${till}`,
       behind: `Wind from behind ${till}`,
+      tail: `Wind from behind ${till}`,
+      cross: `Strong crosswind ${till}`,
+      strong: `Too windy ${till}`,
       tired: 'Too tired to fly',
       wing: 'Your glider can\u2019t fly',
       grounded: 'You are grounded',
@@ -837,7 +840,8 @@ SW.careerUi = (() => {
     },
     // Why you can't launch, and when you can: what a press on the ramp button brings then
     hours() {
-      const no = C.blocked();
+      const rough = C.warned(),
+        no = C.blocked() || rough;
       if (!no) return close();
       const s = C.look(),
         now = C.limits(),
@@ -847,6 +851,21 @@ SW.careerUi = (() => {
         van = SW.vanHome.on(),
         toVan = ['TO THE VAN', () => (close(), SW.vanHome.enter())],
         title = launchWords(no, at);
+      // (nothing forbids it, but the ramp would say: don't launch)
+      if (rough)
+        return show({
+          tag: 'THE WIND AT LAUNCH',
+          title,
+          goal: '',
+          html:
+            `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${rough.words} ${from ? `It is better from about ${from}.` : 'That lasts until dark. Sleep, and try in the morning.'}</p>` +
+            `<p class="fine">You have the flights to decide for yourself.${from ? ` Resting gives ${C.NAP} energy an hour, same day.` : ''}</p>`,
+          buttons: [
+            ['BACK', close, true],
+            ['TO THE RAMP ANYWAY', () => (close(), setupArea.anyway()), true],
+            ...(at ? [[`REST UNTIL ${from}`, () => restTill(at)]] : van ? [toVan] : [])
+          ]
+        });
       // (the clock doesn't help: a tired pilot, a broken glider, no parachute)
       if (!['hours', 'wind', 'behind'].includes(no.kind))
         return show({

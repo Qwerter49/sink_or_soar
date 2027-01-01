@@ -25,3 +25,4 @@ Thumbs.db
 # Scratch work
 tmp/
 scratch/
+__pycache__/

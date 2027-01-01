@@ -349,12 +349,37 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'moabWind',
+      group: 'must',
+      order: 4,
+      mins: 2,
+      phone: true,
+      builds: 'Build 815',
+      chose:
+        'It is a warning, not a ban: you can still go to the ramp. It comes with more than 20 mph, a strong crosswind or wind from behind, at every site, and the SET-UP fix is for every site too.',
+      title: 'Career: too windy, said before the ramp',
+      do: 'You stand on the cliff at Moab at 2 PM with 21 mph of wind. Hold the phone upright. Read the red tag at the ramp and tap it, then TO THE RAMP ANYWAY. Up there tap SET-UP to go back.',
+      look: 'Do you know that it is too windy before you are on the ramp? Can you see and press SET-UP?',
+      run: () =>
+        career(
+          'moabDay',
+          s => read(s, ...ALL_CARDS.filter(k => k !== 'moabDone')),
+          () => {
+            wind.dayCross = wind.dayOff = 0;
+            SW.day.weather = null;
+            SW.fullDay.setHour(14);
+            SW.day.blow *= (21 * 0.44704) / SW.dayWind.atLaunch({}).speed;
+            SW.fullDay.setHour(14);
+          }
+        )
+    },
+    {
       id: 'moabTicket',
       group: 'must',
       order: 70,
       mins: 5,
       phone: true,
-      builds: 'Build 808',
+      builds: 'Builds 808, 815',
       chose:
         'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
       title: 'Career: the trip to Moab',

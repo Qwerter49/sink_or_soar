@@ -121,6 +121,13 @@ is(
   [false, 'No Falcon off this cliff'],
   'left with a Falcon, the ramp stays shut'
 );
+// Bad air is said at the set-up area already, and only as a warning
+const blow = (mph, from) =>
+  `SW.day.weather = null; wind.dayCross = wind.dayOff = ${from}; SW.day.start(14); SW.day.blow *= (${mph} * 0.44704) / SW.dayWind.atLaunch({}).speed; SW.day.start(14); [(C.warned() || {}).kind || '', C.stop(), C.opensAt() === null]`;
+is(blow(12, 0), ['', '', true], 'a good wind brings no warning');
+is(blow(22, 0), ['strong', '', false], '22 mph: too windy, until when, and you may still go');
+is(blow(14, 75), ['cross', '', true], '14 mph across all day brings one, and no hour');
+run('wind.dayCross = wind.dayOff = 0');
 is(`[!!C.guide('moab'), (save(s => { s.moab.guided = 1; }), C.guide('moab'))]`, [true, null], "Cody's points lead the first flight");
 
 // What a flight did

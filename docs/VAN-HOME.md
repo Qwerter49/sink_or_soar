@@ -46,6 +46,8 @@ The owner, 2027-01-01 (Build 789): no box at the top. The time stays in small te
 
 Since Build 805 the ramp's tag (and the button, where there is no van) stays pressable when you may not launch. It turns red and says why and until when (`launchWords` in `src/ui/career-ui.js`); a press opens the card with your wind limit and REST UNTIL that hour. `SW.career.blocked()` gives the reason, `SW.career.opensAt()` the first hour today that the day's own weather and your limits leave open for 15 minutes. Don't promise 5 PM by itself: the evening is open to everyone, but the wind limit still counts.
 
+Since Build 815 a pilot without limits is told too (the owner at Moab: "You don't know it's too windy to fly until you are on ramp"). `SW.career.warned()` finds air the ramp itself would call don't launch: from behind, strong across, or over 20 mph. The tag turns red the same way, and its card has TO THE RAMP ANYWAY, because it is only a warning.
+
 ## A van at another site
 
 Give the world's `setup` a `van: { x, z, yaw, half, high }` and call `parkVan(setup.van, lift)` (`src/world/worlds/site-parts.js`) when the world is built; it also puts `y` (its ground) and `body` into it. Lookout and Henson's Gap (Build 719) do this, and the four Swiss launches (Build 770, `VANS` in `jungfrau-career.js`). The view out of its windows is the world itself.

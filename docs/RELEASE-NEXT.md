@@ -22,7 +22,7 @@ When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and 
   Made anew in Build 813, to try again.
 - Aerotow: towing should be 80% pitch and 20% roll; the line is cut off before the camera in first person; the RELEASE button doesn't say that it
   lets go of the tow.
-- The trip to Moab: that it is too windy shows only on the ramp, and on an upright phone the set-up button there is covered.
+- The trip to Moab: that it is too windy shows only on the ramp, and on an upright phone the set-up button there is covered. Fixed in Build 815, to try again.
 
 Also not good, in parts that are live already, so they don't hold the release back: a sure house thermal over the two foothills on the thermal day (career
 weather 4), and the Tour's comps to be flown in the peak hours only. The Alps summit start (DEV only) should be over the Jungfrau.
@@ -35,6 +35,7 @@ under it). Settle that before the release, or its check stays red: it is 1% over
 
 ## Waiting on DEV
 
+- **Build 815:** a career pilot past the limits hears of bad air before the walk to the ramp (`warned` in `src/modes/career.js`, docs/VAN-HOME.md), and SET-UP stands beside the photo and record buttons on an upright phone, not under them (`src/ui/clips.css`; it was covered at every site). To try: PLAYTEST, "Career: too windy, said before the ramp", on the phone.
 - **Build 813:** no stall off the ramp with the bar let go (`FLY_ON` in `src/sim/flight.js`), and the snap push-out made anew: push and pull, from trim speed only, no climb (`src/sim/snap-push.js`; docs/PHYSICS.md; `npm run snap-push`, `npm run launch`). It replaces the snap of Build 797. To try: PLAYTEST, "Career weather 3", "Career weather 5" and "Snap push-out", on the phone. Flown by test pilots on simulated tilt and touch, not on a real phone or controller.
 - **Build 811 (stays on DEV):** the Dolomites map, step 1 of 4, two sites behind `SW_FEATURES.dolomites` (docs/DOLOMITES.md): 1.7 MB to download on a phone, 3.5 on a computer. To try: PLAYTEST, "The Dolomites: Col Rodella to Campitello". Not seen on a real phone or a real graphics card.
 - **Build 810 (stays on DEV):** Rio's skies (docs/RIO.md, "Skies": `rio-mist.js`, `SKIES` in `rio.js`, `drawSkies` and the `skyPick` row in the menu for any world with `skies`) and the statue in more detail. To try: PLAYTEST, "Rio: sunset and a sea of cloud". Not seen on a real phone or graphics card.

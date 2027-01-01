@@ -112,10 +112,12 @@ const setupArea = (() => {
     draw();
     return true;
   }
-  const toRamp = () => {
+  // anyway: you have read that the wind is bad there, and go all the same
+  const toRamp = anyway => {
     if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
     if (SW.career.stop()) return SW.careerUi.page('hours'); // (career mode: not now, not in this air or not with this gear: why, and when)
+    if (!anyway && SW.career.warned()) return SW.careerUi.page('hours'); // (...or the air there is bad)
     const towDay = SW.fullDay.towDay(); // (the tow needs no setting up: your glider goes on the cart ready)
     if (!towDay && notSetUp()) return;
     fadeTo(() => {
@@ -148,7 +150,7 @@ const setupArea = (() => {
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
-  const ramp = () => (SW.fullDay.towDay() && SW.career.towOpen() ? toTow() : toRamp());
+  const ramp = () => (SW.fullDay.towDay() && SW.career.towOpen() ? toTow() : toRamp(false));
   const toSetup = () => fadeTo(stand);
   // Start the day or go on with it. `flying`: a DEV start puts the glider in the air itself (dev/dev-tools.js), so only the clock starts.
   function enter(flying) {
@@ -511,7 +513,8 @@ const setupArea = (() => {
     if (speed < 0.4) return 'calm';
     const way =
       off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
-    const strong = off <= 90 && !SW.dayWind.launchable() ? ", too much across, don't launch" : '';
+    const strong =
+      off > 90 ? '' : !SW.dayWind.launchable() ? ", too much across, don't launch" : speed > 9 ? ", too strong, don't launch" : '';
     return `${spdF(speed)} ${spdU()} ${way}${strong}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
   // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
@@ -596,7 +599,7 @@ const setupArea = (() => {
     write(rampBtn.lastElementChild, rampHint);
     const why = SW.careerUi.setupLine(), // (career mode: its own line and buttons)
       shut = SW.career.timeShut(),
-      no = why && SW.career.blocked(); // (the ramp then says why, and a press when you can)
+      no = why ? SW.career.blocked() : SW.career.warned(); // (the ramp then says why, and a press when you can)
     write(
       $('setupLine'),
       lean
@@ -677,6 +680,7 @@ const setupArea = (() => {
     again,
     backToResults,
     toRamp: ramp,
+    anyway: () => toRamp(true),
     tow,
     toSetup,
     pad: padHere

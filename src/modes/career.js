@@ -1066,21 +1066,42 @@
     return null;
   }
 
+  /* The air at launch that the ramp itself warns of (launchWindGrade in sim/launch.js), for a pilot who may launch all the same: { kind, words }
+     like blocked(), or null. kind: 'tail', 'cross' or 'strong'. It is said at the set-up area, before the walk to the ramp; you may still go. */
+  const ROUGH = { side: 60, least: 1.5, strong: 9 }; // degrees off and m/s from there: a strong cross; m/s: more is gusting
+  function warned() {
+    if (!current || current.event || !mountain(current.site) || !SW.day.on || SW.fullDay.towDay() || blocked()) return null;
+    const { speed, from } = SW.dayWind.atLaunch(_air),
+      head = speed * Math.cos((from * Math.PI) / 180),
+      mph = Math.round(speed / MPH);
+    if (head < 0 && SW.tailLaunch.grade(-head) === 'no')
+      return { kind: 'tail', words: `The wind is ${mph} mph from behind: the wing won\u2019t fly off the edge.` };
+    if (head >= 0 && (!SW.dayWind.launchable() || (Math.abs(from) >= ROUGH.side && speed > ROUGH.least)))
+      return {
+        kind: 'cross',
+        words: `The wind is ${mph} mph and across, from the ${from > 0 ? 'right' : 'left'}: it will lift a wing on the run.`
+      };
+    if (speed > ROUGH.strong)
+      return { kind: 'strong', words: `The wind is ${mph} mph, with gusts on top: it can blow you back over the edge.` };
+    return null;
+  }
+
   // The same in words alone, '' when you may
   const stop = tow => (blocked(tow) || { words: '' }).words;
-  /* The hour today from which you may launch, for OPEN_H at least, when only the clock can help (the hours, the wind); null: not today. It tries the
-     hours ahead on the day's own weather, and keeps the answer: this is asked once a frame (ui/setup-area.js). */
+  /* The hour today from which you may launch, for OPEN_H at least, when only the clock can help (the hours, the wind); null: not today. After a
+     warning: the hour without one. It tries the hours ahead on the day's own weather, and keeps the answer: this is asked once a frame (ui/setup-area.js). */
   const OPEN_H = 0.25, // h
     EVERY = 12; // tries an hour
   let opens = { key: '', from: 0, at: null };
   function opensAt() {
-    const b = blocked();
-    if (!b || !['hours', 'behind', 'wind'].includes(b.kind)) return null;
+    const b = blocked(),
+      rough = !b && warned();
+    if (!rough && (!b || !['hours', 'behind', 'wind'].includes(b.kind))) return null;
     const s = look(),
       { hour, blow, fromBehind } = SW.day,
-      key = [s.day, s.flights, s.fly, s.energy, current.site, blow, fromBehind, JSON.stringify(SW.day.weather)].join();
+      key = [!!rough, s.day, s.flights, s.fly, s.energy, current.site, blow, fromBehind, JSON.stringify(SW.day.weather)].join();
     if (opens.key === key && hour >= opens.from && (opens.at === null || hour < opens.at)) return opens.at;
-    const open = h => (SW.day.start(h), !blocked()),
+    const open = h => (SW.day.start(h), !blocked() && !(rough && warned())),
       last = SW.fullDay.lastLaunch() - OPEN_H;
     let at = null;
     for (let i = Math.floor(hour * EVERY) + 1; at === null && i / EVERY <= last; i++)
@@ -2219,6 +2240,7 @@
     beat,
     dayOver: () => change(dayPasses),
     blocked,
+    warned,
     stop,
     opensAt,
     timeShut,
