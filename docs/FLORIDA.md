@@ -33,21 +33,34 @@ drastically." Built in DEV Build 837: `florida-field.js` (its header says what i
 | Trailers, campers, cars, two planes, pool, volleyball, tie-downs | tables in `florida-field.js` | photo |
 | Trees: 1,100 single ones, woods as a sheet at their real height | `florida-field-data.js` | laser, without what was gone by 2025 |
 | The two ponds, 2.8 and 2.2 ha | 305, -30 and -265, -480 | photo |
-| Target and windsock | 62, 8 and 50, 55 | target: where the 2022 landings ended; windsock: a guess |
+| Target RUNWAYS, target CLUBHOUSE, windsock | -19, 129; 62, 8; 50, 55 | where the runways cross; where the 2022 landings ended; a guess |
 
 Made up: the gliders, bags and people on the grass in front of the clubhouse (the owner: "Advanced pilots try to land near the clubhouse as that's the
 breakdown area") and the gliders at the tie-downs. Not there: the power line along Highway 33, so that nobody is caught by a wire they can't see.
 The runways are greener than in the photo, so that they read from the air.
 
-Tows start 30 m in from a runway's end (`RUNWAYS`): south at the road, north by the south hangar, east in the slot. West still exists.
+### Tows, wind and landing
+
+Build @@@. `TOWS` in `florida-field.js`, `rollDay` in `florida.js`.
+
+- The owner: "tug and carts can take off to the north south or east. West is tricky so they dont do it. going south they start at the road going through the
+  field, north they start at the far end of the field near those hangers, east they start in the slot". The cart stands 30 m in from the runway's end: south at
+  -38, -192, north at -6, 352, east at -187, 123 (the east one as the 2022 tracks have it; the owner has not confirmed the spot).
+- "West wind days just shouldn't exist": each flight's wind comes from the south, the north or the east, all three as likely (a guess). A south or north wind
+  swings off to the east only. A north or east wind turns 12 degrees to the right up to cloud base; a south wind does not, as that would be toward the west.
+  Gusts still swing it a few degrees either way. In calm air the tug goes the day's way too. `SW.florida.setDay('north')` holds it to one way.
+- Landing: "standard downwind base finals into any of the main runways work. Advanced pilots try to land near the clubhouse as that's the breakdown area". Two
+  targets: a big one where the runways cross, with an open final from the north, the south and the west, and a small one on the grass south of the
+  tie-downs. The nearer one counts for the spot landing (`lzAt`). Among the other pilots those with a form over 0.7 land by the clubhouse (`lzBest`).
+  The tasks' goal is at 60, -20, 400 m round.
 
 ### The rework, step by step
 
 1. The real lakes: "The lakes".
 2. **Built, DEV Build 837.** The field.
-3. The tows and the landing. The owner: the tug goes north, south or east; "West wind days just shouldn't exist"; a standard downwind, base and final to
+3. **Built, DEV Build @@@.** The tows and the landing, "Tows, wind and landing". The owner: the tug goes north, south or east; "West wind days just shouldn't exist"; a standard downwind, base and final to
    any of the main runways, and the good ones land by the clubhouse.
-4. The house thermal over Mickey Mouse lake (Big Bear Lake, middle at -1270, -1240).
+4. **Built, DEV Build @@@.** The house thermal over Mickey Mouse lake (Big Bear Lake, middle at -1270, -1240).
 5. A bigger map for the real tasks, without the parts that no task goes near.
 
 ## The air
@@ -55,11 +68,11 @@ Tows start 30 m in from a runway's end (`RUNWAYS`): south at the road, north by 
 Every plot of 1.7 x 3.4 km has a thermal of its own, on for three quarters of its cycle: the air in its core rises at 3.4 to 8.1 m/s over dry ground, up to
 7,500 ft. The owner (2026-12-31): "thermals should get up to 1500". So the best few climb at 1,500 ft a minute, one in ten at 1,000 or more,
 the middle one at 500 (`node tests/florida-climb.cjs`: a Sport 3, its own sink taken off). Lakes have none, swamp few and weaker ones (`HEAT`). In wind the plots line up into streets, with gentle lift along them and sink
-between. Two house thermals stand by the field. To change the day: the numbers at the top of `florida-air.js`.
+between. One house thermal stands over Mickey Mouse lake, 1.8 km north-west of the field (`HOUSE` in `florida.js`; the owner named the place): 5 m/s, on for 23 minutes of every 25. The two made-up ones beside the field are gone. To change the day: the numbers at the top of `florida-air.js`.
 
 ## The start
 
-By aerotow only (`towOnly`, `towField`: `RUNWAYS` in `florida-field.js`): the tug takes the runway end that points best into the wind, to 2,500 ft (docs/AEROTOW.md).
+By aerotow only (`towOnly`, `towField`: `TOWS` in `florida-field.js`): the tug goes south, north or east into the day's wind ("Tows, wind and landing"), to 2,500 ft (docs/AEROTOW.md).
 
 ## The tasks
 
@@ -89,7 +102,7 @@ On the Sport 3 the same pilot does not finish the open class tasks within 4 hour
 
 ## Tests
 
-- `node tests/florida.cjs`: builds, places, the field, thermals, tows from every runway end; computer and phone builds.
+- `node tests/florida.cjs`: builds, places, the field, thermals, the wind's ways, the house thermal, an open final on each day, a tow each way; computer and phone builds.
 - `node tests/florida-tasks.cjs`: the tasks (some minutes).
 - `node tests/playtest/florida.cjs <folder>`: pictures.
 

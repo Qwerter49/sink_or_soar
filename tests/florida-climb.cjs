@@ -1,14 +1,15 @@
 /* How fast a pilot climbs in the thermals of the Florida map (src/world/worlds/florida-air.js; docs/FLORIDA.md, "The air"): the spread of
    their strength over the map, and the climb of a glider that circles in some of them, from the weakest to the strongest.
-   Run: node tests/florida-climb.cjs      Ends with code 1 when the best climb is not near 1,500 ft a minute (the owner's number). About 20 s.
+   Run: node tests/florida-climb.cjs [south|north|east] [seed]      Ends with code 1 when the best climb is not near 1,500 ft a minute (the owner's number). About 20 s.
    Uses: tests/harness.cjs. */
 'use strict';
 global.SW_FEATURES = { florida: true, aerotow: true }; // (the map is behind a DEV switch: docs/DEV-ONLY.md)
-const H = require('./harness.cjs')(undefined, 1, true);
+const [DAY = 'south', SEED = '1'] = process.argv.slice(2), // (which wind, and which dice: the strongest thermal of a day is luck)
+  H = require('./harness.cjs')(undefined, +SEED, true);
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 const r = JSON.parse(
-  H.run(`(() => { readInput = () => {}; store.set('mode', 'free'); mode = 'free'; worldKey = 'paradise'; E.loadWorld('paradise'); applyGlider('sport');
-  store.set('windLevel', '1'); beginCountdown(); launchTap();
+  H.run(`(() => { const DAY = '${DAY}'; readInput = () => {}; store.set('mode', 'free'); mode = 'free'; worldKey = 'paradise'; E.loadWorld('paradise'); applyGlider('sport');
+  SW.florida.setDay(DAY); store.set('windLevel', '1'); beginCountdown(); launchTap();
   const A = SW.aerotow.state, FPM = 196.85, dt = 1 / 60;
   while (SW.aerotow.on() && state === 'flying') { input.roll = clamp(-A.bank * 3 - A.x * 0.08, -1, 1); input.pitch = A.phase === 'roll' ? 0 : clamp(A.y * 0.3, -1, 1); flyStep(dt, 0); }
   // Every thermal of the map that works now

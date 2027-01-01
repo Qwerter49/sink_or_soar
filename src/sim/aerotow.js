@@ -191,16 +191,16 @@
       hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250))
     };
   }
-  /* The same for a site with runways of its own (world.towField.strips: each [one end, the other], { x, z }): the runway, and the way along it,
-     that points best into the wind W, and a circle that the tug goes straight into from the end of its climb-out. The first in calm air. */
+  /* The same for a site with runways of its own (world.towField.ways: each [where the tug starts, the runway's other end], { x, z }): the one that
+     points best into the wind W (in calm air the way the world's start looks), and a circle that the tug goes straight into from the end of its climb-out. */
   function findStrip(W) {
+    const { dx, dz } = E.world.start;
     let best = null;
-    for (const strip of E.world.towField.strips)
-      for (const [a, b] of [strip, [strip[1], strip[0]]]) {
-        const h = new V3(b.x - a.x, 0, b.z - a.z).normalize(),
-          into = W.speed > 0.3 ? -(W.x * h.x + W.z * h.z) / W.speed : 0;
-        if (!best || into > best.into + 0.02) best = { a, b, h, into };
-      }
+    for (const [a, b] of E.world.towField.ways) {
+      const h = new V3(b.x - a.x, 0, b.z - a.z).normalize(),
+        into = W.speed > 0.3 ? -(W.x * h.x + W.z * h.z) / W.speed : dx * h.x + dz * h.z;
+      if (!best || into > best.into + 0.02) best = { a, b, h, into };
+    }
     const { a, b, h } = best,
       mid = new V3((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
     field = {

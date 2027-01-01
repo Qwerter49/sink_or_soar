@@ -274,8 +274,21 @@
       chose:
         'The runways are greener than in the photo, so that you can find them from the air. The gliders, bags and people by the clubhouse, and the gliders at the tie-downs, are made up. The south hangars’ height and the windsock’s place are guesses. The power line along Highway 33 is left out.',
       title: 'Paradise: the real landing field',
-      do: 'Take the tow: in the usual south wind it starts at the road. Look back at the field on the way up, let go early and come back to land on the grass south of the clubhouse.',
+      do: 'Take the tow: it starts at the road, by the south hangars or in the slot, as the wind blows. Look back at the field on the way up, let go early and come back to land on the grass south of the clubhouse.',
       look: 'Is it the Paradise you know? Are the clubhouse, hangars, trailers, road, slot and ponds in the right places, and what is missing or wrong? Can you tell the runways and the breakdown area from the air?',
+      saved: { world: 'paradise', mode: 'free', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'paradiseTows',
+      mins: 8,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'South, north and east winds are equally likely, and the wind never has any west in it. There is a big target where the two runways cross and a small one on the grass south of the tie-downs, near the clubhouse. The best of the other pilots go for the small one. The house thermal is as strong as the old ones by the field were.',
+      title: 'Paradise: tows, landing and the house thermal',
+      do: 'Take a tow, then pause and press RESTART until you have seen all three: south from the road, north from the south hangars, east from the slot. On one of them, glide northwest to Mickey Mouse lake and climb, then come home and fly downwind, base and final onto a runway, or land by the clubhouse.',
+      look: 'Does each tow start in the right spot, the one in the slot above all? Is the house thermal where you would look for it, and is it too easy or too hard to reach? Are the two targets in good places?',
       saved: { world: 'paradise', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
     },

@@ -42,7 +42,7 @@
   // A task's points in order, the goal last, the length of the leg to each from launch or the one before (m), and the total.
   function measure(world, t) {
     const pts = [...t.tps, t.goal];
-    let prev = world.start,
+    let prev = world.taskStart || world.start, // (taskStart: a site whose start moves with the wind)
       total = 0;
     const legs = pts.map(p => {
       const leg = Math.hypot(p.x - prev.x, p.z - prev.z);

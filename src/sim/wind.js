@@ -42,6 +42,7 @@ wind.dayOff = 0; // dayOff: what windAt actually adds (see there)
 wind.rollDay = lv => {
   const r = Math.random;
   wind.dayCross = !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
+  if (E.world && E.world.rollDay) wind.dayCross = E.world.rollDay(wind.dayCross); // (a site whose wind comes from several ways: worlds/florida.js)
   wind.dayOff = wind.dayCross;
   return wind.dayCross;
 };
