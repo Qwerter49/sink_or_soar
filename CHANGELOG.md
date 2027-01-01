@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV only: the Dolomites, Valle de Bravo, the Lime music set, Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build @@@ (DEV only): the launch bowl of Valle de Bravo in detail. El Peñón is a real rock now, with a sheer side, ribs, ledges and bushes, and the Wall runs beside it. At the launch you run off green turf between oaks and pines, past gliders, palm-leaf shades and parked cars. Dry slopes break up the woods, 526 houses stand where the real ones do, and the Piano has its straw-colored field and a taco stand.
 - Build 836 (DEV only): a new place to fly, Valle de Bravo in Mexico, from the launch at El Peñón. The plateau’s edge, the rock, the dry lowland, the pine woods, the lake and the town lie where they really are, in the colors of late February. Land on the big field at the Piano, 1,870 ft below, or fly nine miles north to the small field on the lake shore. Free flight only so far.
 
 ## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there

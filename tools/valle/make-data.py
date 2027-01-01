@@ -9,7 +9,7 @@
 import base64, json, os, sys
 import numpy as np
 from scipy import ndimage as nd
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import BOXES
@@ -21,19 +21,21 @@ GRIDS = {
     'penon': (-400, -400, 161, 161, 5, 0.1, ''),  # the launch
     'shore': (-4400, -14000, 201, 201, 5, 0.1, ''),  # the lake field at Santa Maria
     'bowl': (-4500, -1600, 601, 511, 10, 0.5, ''),  # the rock, the Wall, and the Piano
+    'crag': (-4900, -1000, 591, 351, 5, 0.25, ''),  # the rock and the Wall, shaped by hand: crag()
     'lago': (-7000, -17000, 601, 551, 10, 0.5, ''),  # the town, the south end of the lake, La Torre
     'base': (-19000, -21000, 901, 901, 40, 1, ''),  # the whole square
     'wide': (-40000, -44000, 513, 513, 160, 2, ''),  # the horizon
     'mesa': (-17600, -18600, 1601, 1261, 20, 1, '-fine'),  # all that the tasks fly over
 }
 COLOURS = {'base': 40, 'wide': 320, 'bowl': 20, 'lago': 20, 'penon': 10, 'shore': 10, 'mesa': 20}  # name: step (m)
-KINDS = {'base': 40, 'bowl': 20, 'lago': 20, 'shore': 10, 'mesa': 20}
+KINDS = {'base': 40, 'bowl': 10, 'lago': 20, 'shore': 10, 'mesa': 20}
 KIND = dict(bare=0, grass=1, trees=2, built=3, water=4, scrub=5)
 LIGHT, TINT = 0.125, 0.1  # the units of light and tints, in doublings
 SUN = (140, 51.3)  # where it stood when the satellite passed, 17:18 UTC (degrees: compass, height)
 LAKE = 1779.4  # m: the lake's level in INEGI's 5 m ground
 FIELD = (-3910, -13482)  # the middle of the lake field, as the satellite shows it: a strip of straw 45 x 85 m that ends at the water
 PIANO = (-1462, 2084)
+RED = (1.05, 1.22, 0.8)  # red light beside green: over the first the woods are thin, over the second there are none, under the third it is all leaves
 raw = {k: np.load(os.path.join(RAW, k + '.npy')) for k in BOXES}
 
 
@@ -99,14 +101,102 @@ def shaped(h, x, z):
     return h + k * (LAKE + 0.35 + 0.028 * np.clip(44 - v, 0, 90) - h)
 
 
+# ---------- The rock and the Wall ----------
+# No fine survey of them is open. Real: the rock's outline and the top edge of the Wall (OpenStreetMap contributors, through Overture Maps 2026-12-16, theme base, type land:
+# classes rock and cliff; the Wall's own points are not used, the steep ground lies along them), the heights of the 15 m ground, and that the rock's north-west side is sheer:
+# on the satellite picture, with the sun 51 degrees up, a belt 200 m wide lies in black shade there, where the 15 m ground has a slope of 45 degrees, which would still be lit. Made up: every rib, gully and ledge.
+# RIM: the top of that north-west side, x, z, from the rock's south-west foot to its north end. It goes with the rock on its right hand.
+RIM = [(-2863, 363), (-2816, 296), (-2737, 262), (-2683, 163), (-2574, 87), (-2497, 71), (-2500, -5), (-2454, -77), (-2391, -122), (-2301, -131)]
+
+# ROCK: the whole outline, RIM and the low pale lobes on its south and east side, which are bare rock too although they are no steeper than the slopes round them
+ROCK = RIM + [(-2190, -72), (-2122, 38), (-2183, 157), (-2118, 208), (-2102, 300), (-2134, 395), (-2202, 426), (-2242, 475), (-2405, 491), (-2509, 435), (-2608, 374), (-2665, 350), (-2703, 374), (-2771, 412), (-2818, 424)]
+
+
+def crag(h, x, z, s):
+    dice = np.random.default_rng(2445)
+
+    def noise(size):
+        """Smooth random numbers, about -1 to 1, with lumps of `size` m"""
+        a = nd.gaussian_filter(dice.standard_normal(h.shape), size / s / 3.2, mode='wrap')
+        return np.clip(a / a.std() / 2, -1.3, 1.3)
+
+    look = lambda a, px, pz: nd.map_coordinates(a, [(pz - z[0, 0]) / s, (px - x[0, 0]) / s], order=1, mode='nearest')
+    # 1. The sheer side. n: m out from the rim, to the north-west; (rx, rz): the rim's nearest point
+    n, rx, rz = np.full(h.shape, 1e9), x * 0, z * 0
+    side = x * 0
+    for (ax, az), (bx, bz) in zip(RIM, RIM[1:]):
+        dx, dz = bx - ax, bz - az
+        t = np.clip(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+        d = np.hypot(x - ax - t * dx, z - az - t * dz)
+        near = d < n - 1e-6
+        n = np.where(near, d, n)
+        rx, rz = np.where(near, ax + t * dx, rx), np.where(near, az + t * dz, rz)
+        side = np.where(near, np.sign((x - ax) * dz - (z - az) * dx), side)
+    out = (side > 0) & (n < 150)
+    foot = nd.gaussian_filter(look(h, rx + (x - rx) / np.maximum(n, 1) * 150, rz + (z - rz) / np.maximum(n, 1) * 150), 3)
+    top = look(nd.gaussian_filter(h, 2), rx, rz)
+    scree = np.minimum(h, foot + 0.25 * (150 - n))  # the wooded ground at its foot
+    h = np.where(out, np.minimum(h, np.maximum(scree, top + 4 - 4.2 * n)), h)
+    h = nd.gaussian_filter(h, 0.8)
+    # 2. How much of a cliff a place is: the steep ground of the survey, and the rock's own sides
+    gz, gx = np.gradient(nd.gaussian_filter(h, 5), s)
+    wall = smooth(0.62, 1.0, np.hypot(gx, gz))
+    wall = nd.gaussian_filter(nd.grey_dilation(wall, size=5), 4)
+    shape = Image.new('L', h.shape[::-1])
+    ImageDraw.Draw(shape).polygon([((a - x[0, 0]) / s, (b - z[0, 0]) / s) for a, b in ROCK], fill=1)
+    wall = np.maximum(wall, 0.75 * nd.gaussian_filter(np.asarray(shape, 'f4'), 3))
+    edge = np.minimum(np.minimum(x - x.min(), x.max() - x), np.minimum(z - z.min(), z.max() - z))
+    wall *= smooth(20, 110, edge)
+    # 3. Ribs and gullies run down a face: its foot and its rim step in and out
+    gz, gx = np.gradient(nd.gaussian_filter(h, 6), s)
+    g = np.maximum(np.hypot(gx, gz), 0.2)
+
+    def down(a, reach):
+        """Draws a pattern out along the fall line, `reach` m each way"""
+        total = 0
+        for way in (-1, 1):
+            px, pz = x + 0.0, z + 0.0
+            for _ in range(int(reach / s)):
+                total = total + look(a, px, pz)
+                px, pz = px + way * s * look(gx / g, px, pz), pz + way * s * look(gz / g, px, pz)
+        return total / total.std() / 2
+
+    push = 15 * down(noise(80), 60) + 7 * down(noise(36), 45) + 3 * down(noise(18), 25)
+    gully = 1 - np.minimum(1, 2.5 * np.abs(down(noise(55), 70)))
+    h = look(h, x + wall * push * gx / g, z + wall * push * gz / g)
+    h -= wall * 11 * gully**2
+    # 4. Steeper in its middle, flatter at its foot and its rim
+    k = int(2 * 65 / s) + 1
+    lo, hi = (nd.gaussian_filter(f(h, size=k), 5) for f in (nd.minimum_filter, nd.maximum_filter))
+    t = np.clip((h - lo) / np.maximum(hi - lo, 1), 0, 1)
+    h = h + 0.55 * wall * (lo + (hi - lo) * smooth(0.14, 0.86, t) - h)
+    # 5. Ledges: old lava in beds of unequal thickness, each a step and a shelf
+    bend = 9 * noise(160) + 3 * noise(35)
+    for bed, deep in ((37, 0.62), (14, 0.5)):
+        u = (h + bend) / bed
+        f = u - np.floor(u)
+        on = wall * deep * smooth(-0.9, 0.3, noise(85))  # (a ledge comes and goes along the wall)
+        h = h + on * bed * (smooth(0.3, 0.85, f) - f)
+    return h + wall * 0.7 * noise(12)
+
+
 def heights(name):
     x, z = mesh(name)
     s = GRIDS[name][4]
+    if name == 'crag':
+        return crag(at(best, 'all', x, z, 3), x, z, s)
     if name == 'wide':
         return at(mean(raw['wide'], 40, s), 'wide', x, z)
     if name == 'shore':
         return shaped(at(raw['lago'], 'lago', x, z), x, z)
-    return shaped(at(mean(best, 10, s), 'all', x, z, 3 if s < 10 else 1), x, z)
+    h = shaped(at(mean(best, 10, s), 'all', x, z, 3 if s < 10 else 1), x, z)
+    if name == 'bowl':  # the same rock here, for the far side of the fine grid's border and for the map of shadows (dolomites-rock.js)
+        x0, z0, nx, nz, t = GRIDS['crag'][:5]
+        fine = nd.gaussian_filter(heights('crag'), 0.8)[::2, ::2]
+        j, i = (x0 - GRIDS[name][0]) // s, (z0 - GRIDS[name][1]) // s
+        a, b = max(0, -j), max(0, -i)
+        h[i + b : i + fine.shape[0], j + a : j + fine.shape[1]] = fine[b:, a:]
+    return h
 
 
 def unlit(bands, h, step):
@@ -163,6 +253,12 @@ near = nd.binary_dilation(lake, iterations=6)
 kind[near & ~lake & (kind == KIND['water'])] = KIND['grass']
 kind[lake] = KIND['water']
 kind[field] = KIND['grass']
+# The land cover has the whole bowl under the launch as woods. The picture shows them broken by slopes of dry grass and bare earth, which are redder than they are green
+red = nd.gaussian_filter(np.maximum(raw['sat'][0], 30), 0.6) / nd.gaussian_filter(np.maximum(raw['sat'][1], 30), 0.6)
+bowl = (x > -6500) & (x < 2500) & (z > -2500) & (z < 4500)
+kind[bowl & (kind == KIND['trees']) & (red > RED[0])] = KIND['scrub']
+kind[bowl & np.isin(kind, [KIND['grass'], KIND['bare'], KIND['scrub']]) & (red < RED[2])] = KIND['trees']
+kind[bowl & np.isin(kind, [KIND['trees'], KIND['scrub']]) & (red > RED[1])] = KIND['grass']
 lake &= ~field
 print('the lake:', round(lake.sum() / 1e4, 1), 'km2')
 for name, s in KINDS.items():
@@ -200,7 +296,7 @@ for name, s in COLOURS.items():
     Image.fromarray((look * 255).astype('u1')).save(os.path.join(RAW, f'check-{name}.png'))
 
 for file, grids in data.items():
-    what = 'mesa (20 m), which a phone does without' if file else 'penon and shore (5 m), bowl and lago (10 m), base (40 m), wide (160 m)'
+    what = 'mesa (20 m), which a phone does without' if file else 'penon, shore and crag (5 m), bowl and lago (10 m), base (40 m), wide (160 m)'
     HEAD = f'''/* Valle de Bravo: map data. Made by tools/valle/make-data.py, which says how to make it again and what each grid is (docs/VALLE.md).
    The frame: metres, x to the east, z to the south, 0,0 at the launch of El Penon. A cell v means off + v * unit.
    {what}: ground heights; ...Light, ...Red, ...Blue: the ground's colour, as

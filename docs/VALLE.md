@@ -1,20 +1,20 @@
-# The Valle de Bravo map (DEV only, step 1 of 5, since Build 836)
+# The Valle de Bravo map (DEV only, steps 1 and 2 of 5, since Build 836)
 
 The owner (2027-01-01): "The next big project should be Valle de Bravo Mexico, Wills wings headquarters", then picked the focus "Launch bowl and lake shore". The research with its
 sources: https://claude.ai/artifact/1RJEKHFaZZphxFdxzZQb2x. This file holds what is built, the data, and what the next steps need.
 
 **Files** (`src/world/worlds/`): `valle.js` (places, day, thermals, what is built), `valle-ground.js` (heights, colours, woods), `valle-data.js` and, not on a phone, `valle-fine-data.js`. The air,
-thermals, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.valle`; the site's key is `penon`. Test: `node tests/valle.cjs` (also flies to both fields).
+thermals, houses and names are the Jungfrau map's modules, the people the Rio map's, the look of the rock the Dolomites'. `valle-bowl.js`: what stands in the launch bowl; `valle-houses.js`: its houses. Behind `SW_FEATURES.valle`; the site's key is `penon`. Test: `node tests/valle.cjs` (also flies to both fields).
 Pictures: `node tests/playtest/valle.cjs <folder> [view ...] [--phone]`.
 
 **Frame:** metres, x east, z south, 0,0 at 19.06162 N, 100.09058 W, the race's launch point. The square: x -19000 to 17000, z -21000 to 15000; the far ground reaches the Nevado de Toluca, 34 km east.
 
-**Steps:** 1 ground, launch, both fields, the day (done). 2 the launch bowl: the rock and the Wall by hand, the launch itself, the Piano. 3 the lake shore: the field, Santa María, roofs, water, La
+**Steps:** 1 ground, launch, both fields, the day (done). 2 the launch bowl: the rock and the Wall, the launch itself, the Piano, the village (done, Build @@@). 3 the lake shore: the field, Santa María, roofs, water, La
 Torre as a second launch. 4 the air: south-west wind from noon, the convergence, house thermals at their real spots, courses. 5 the career trip with the El Peñón Classic Race.
 
 ## The data
 
-`tools/valle/fetch.py` downloads everything into `tmp/valle` (not in git) in about a minute, `tools/valle/make-data.py` (45 s) thins and packs it; then `npm run site-cards`. Terms: open-data/LICENSE-DATA.md.
+`tools/valle/fetch.py` downloads everything into `tmp/valle` (not in git) in about a minute, `tools/valle/make-data.py` (45 s) thins and packs it; then `npm run site-cards`. `tools/valle/fetch-osm.py` writes the houses. Terms: open-data/LICENSE-DATA.md.
 
 | What | Step | Covers | From |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Torre as a second launch. 4 the air: south-west wind from noon, the convergence,
 | Heights, south | 15 m | launch, rock, Piano, mesa | INEGI's continuum, as terrain tiles on Amazon |
 | Far ground | 30 m | to the horizon | Copernicus GLO-30 |
 | Colours | 10 m | everything | Sentinel-2, 2026-02-19, the race's week, no cloud |
+| Rock outline, houses | | the launch bowl | OpenStreetMap, through Overture Maps 2026-12-16 |
 | Cover | 10 m | everything | ESA WorldCover 2021 |
 
 - **The 15 m ground stands 4.4 m higher** than the 5 m one on open, level ground (the middle of all such places in the north), and the radar heights side with the 5 m one. So 4.4 m are taken off it. The launch point
@@ -49,10 +50,34 @@ Torre as a second launch. 4 the air: south-west wind from noon, the convergence,
 - **Heights of places** in `PLACES`: the rock, Cerro Gordo and the Nevado are the maps' figures, the others this ground's own.
 - Cost: a phone downloads 1.7 MB, a computer 3.7. About 820 tiles on High.
 
+## The launch bowl (step 2, Build @@@)
+
+**Real**
+
+- The rock's outline, and its top edge on the north-west side (OpenStreetMap). That side is sheer: on the satellite picture, with the sun 51 degrees up, a belt 200 m wide lies in black shade there, where the 15 m ground has 45 degrees and would still be lit. How steep exactly is our guess.
+- The cliffs of the Wall and the mesa's east rim lie where the 15 m ground is steep and the picture shows bare, pale rock. Both agree with OpenStreetMap's cliff lines.
+- The dry slopes between the woods: where the picture is redder than it is green, the land cover's "trees" are taken away (`RED` in make-data.py).
+- The launch's clearing (a square of 100 m in OpenStreetMap), the dirt road to it, the landing field's outline at the Piano, and 526 houses by their outlines.
+- From descriptions: a wide launch with artificial grass (new in 2025) and a weather station; food is sold at the Piano.
+
+**Made up**
+
+- Every rib, gully and ledge (`crag()` in make-data.py: a 5 m grid `crag` of 2.9 x 1.75 km, for phones too), and the drawing on the rock (dolomites-rock.js).
+- The heights of the houses, every single tree and bush, the palm-leaf shades, cars, people and gliders, and the taco stand's exact place. One house of 46 m² that stands on the landing field's rings is left out.
+
+**How it is drawn:** the ground is drawn every 5 m on the cliffs (10 on a phone), and finely from twice as far away as elsewhere. The heights, the lift and what you hit are the same shape. Bushes (`valle-bowl.js`) stop nobody.
+The engine's spruces are gone at the launch: `trees()` puts oaks there with a pine for every three. `light` of a tree in `world.edgeTrees` is new, because the engine's broadleaf green is too bright for a dry February.
+
+Cost: a phone downloads 1.85 MB (1.7 before), a computer 3.9. About 850 tiles on High (820).
+
+**Looked for and not found:** an air photo or a laser survey of the rock that may be used; the airstrip at the Piano, which a source names but neither OpenStreetMap nor the 10 m picture shows. So there is none. The one
+photo seen of the rock (the logo of the Monarca Open 2021, from Airtribune) has a broken, tan dome with bushes on its ledges and a green top.
+
+**La Torre** was not built in this step: it stands over the lake shore and belongs with step 3.
+
 ### Still rough
 
-- The rock and the Wall are 15 m shapes with a cap of trees, without beds or cracks (step 2).
-- The lake is a colour on flat ground, without waves or mirror. Houses are plain boxes where the land cover says built up; no roads, boats or pier (step 3).
+- The lake is a colour on flat ground, without waves or mirror. Houses are plain boxes where the land cover says built up; no roads, boats or pier (step 3). In the launch bowl they stand on their real outlines, and the roads are only what the picture shows.
 - One wind for the whole map, no convergence, no courses, and only the rock, the peaks and the front thermal have their places: the Crazy Thermal Place and the G-spot are not pinned down (step 4).
 - No gentle hour for beginners: Light wind is the gentlest day.
 - Not seen on a real phone or graphics card.

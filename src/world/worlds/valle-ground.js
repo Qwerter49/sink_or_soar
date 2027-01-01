@@ -3,10 +3,10 @@
 
    Heights come from grids that lie inside each other (NEST; tools/valle/make-data.py): wide (160 m, to the Nevado de Toluca), base (40 m, the whole map), on a
    computer mesa (20 m, all that the tasks fly over), and for everybody bowl (10 m, the rock, the Wall and the Piano), lago (10 m, the town and the south of the
-   lake), penon (5 m, the launch) and shore (5 m, the lake field). Where a grid ends it gives way to the next one over its `edge`.
+   lake), penon (5 m, the launch), crag (5 m, the rock and the Wall, shaped by hand) and shore (5 m, the lake field). Where a grid ends it gives way to the next one over its `edge`.
    Colours are the satellite's of 19 February 2026, with the sun taken out of them: straw fields, red earth, dark woods, a green lake.
 
-   SW.valleGround: { height, slope, flat, color, shares, land, kind, share, isWater, woods, canopy, canopyCol, treeDensity, open, COVERS, KIND, BASE, WIDE, MAX_H }.
+   SW.valleGround: { height, slope, flat, color, shares, land, kind, share, isWater, woods, canopy, canopyCol, treeDensity, green, open, COVERS, KIND, MAPS, CRAG, BASE, WIDE, MAX_H }.
    Uses: util/util.js, world/worlds/valle-data.js, valle-fine-data.js (not on a phone). Used by: world/worlds/valle.js. */
 (function () {
   'use strict';
@@ -50,7 +50,7 @@
     return G.off + G.unit * (0.5 * (0.5 - v) * (0.5 - v) * r0 + (0.75 - v * v) * r1 + 0.5 * (0.5 + v) * (0.5 + v) * r2);
   }
   // The grids from the coarsest in, and over how many metres each one comes in at its edge.
-  const NEST = [['base', 1200], ['mesa', 300], ['bowl', 200], ['lago', 200], ['shore', 60], ['penon', 60]] // prettier-ignore
+  const NEST = [['base', 1200], ['mesa', 300], ['bowl', 200], ['crag', 60], ['lago', 200], ['shore', 60], ['penon', 60]] // prettier-ignore
     .filter(([name]) => DATA[name])
     .map(([name, edge]) => ({ G: DATA[name], edge }));
   function height(x, z) {
@@ -99,8 +99,10 @@
   }
   const isWater = (x, z) => share(KIND.water, x, z) > 0.5;
   /* The woods, 0 none .. 1 solid, with an edge that wanders; thin where the land cover says shrubs. None on a cliff or right at its rim.
-     clear(x, z), given by valle.js: 0 at the launch and on the landing fields, 1 away from them. */
-  const open = { clear: () => 1 };
+     Both are given by valle.js. clear(x, z): 0 at the launch and on the landing fields, 1 away from them; paint(x, z, out): what is painted on the picture there. */
+  const open = { clear: () => 1, paint: () => {} };
+  // How green the satellite saw the ground, 0 dry or bare .. 1 leaves
+  const green = (x, z) => smooth(0.25, -0.25, linear(DATA.bowlRed, x, z));
   function woods(x, z) {
     const near = k => 0.4 * share(k, x, z) + 0.3 * (share(k, x + 14, z + 14) + share(k, x - 14, z - 14)),
       s = near(KIND.trees) + 0.35 * near(KIND.scrub);
@@ -195,6 +197,7 @@
         .lerp(C.dark, 0.5 * smooth(0.1, 0.5, run));
       out.lerp(C.now, 0.8 * wall);
     }
+    open.paint(x, z, out);
     if (cell < 12) {
       // (what 10 m points cannot show: tufts, stones and bare patches)
       out.multiplyScalar(1 + 0.1 * vnoise(x * 0.3, z * 0.3) + 0.08 * vnoise(x * 0.9, z * 0.9));
@@ -230,9 +233,12 @@
     canopy,
     canopyCol,
     treeDensity,
+    green,
     open,
     COVERS,
     KIND,
+    MAPS: [DATA.bowl, DATA.crag], // for dolomites-rock.js: where both hold a place whole, the first one counts
+    CRAG: DATA.crag, // where the ground is drawn finer than elsewhere
     BASE: DATA.base,
     WIDE: DATA.wide,
     MAX_H: 4700 // m: nothing on the map is higher (Nevado de Toluca, 4,680)
