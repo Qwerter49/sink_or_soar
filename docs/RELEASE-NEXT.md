@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 796 (stays on DEV):** the Rio map, step 4 of 4: the Christ Run (docs/RIO.md, "The Christ Run"), stronger thermals in Rio only, and a site with one named task shows its name on the menu (`src/ui/menus.js`, `onlyTask`). To try: PLAYTEST, "Rio: the Christ Run". Flown by the test pilot only.
 - **Build 795 (stays on DEV):** the Rio map, step 3 of 4: the city (`rio-city.js`, `rio-city-data.js`, 160 KB to download; docs/RIO.md, "The city"). To try: PLAYTEST, "Rio: the city". A computer on High draws about half as much again as at Lookout, a phone less than there; frame rates not measured on a real device.
 - **Build 794 (stays on DEV):** Rio on the city's laser heights (docs/RIO.md, "How the survey is read"), the ramp 15 m higher, a sea wall on the beach; `rio-data.js` grows by 0.36 MB. To try: PLAYTEST, "Rio: the real mountains". Not seen on a real phone or graphics card.
 - **Build 792 (stays on DEV):** the Rio map, step 2 of 4: the statue (`rio-christ.js`), people and things (`rio-props.js`), surf, sand, promenade, launch. To try: PLAYTEST, "Rio: the statue, the beach and the launch". Not seen on a real phone or graphics card. The owner must decide about the rights to the statue's image before Rio goes live (docs/RIO.md, "The statue").

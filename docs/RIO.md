@@ -2,12 +2,12 @@
 
 The owner (2027-01-01): "Yes do Rio after playtest fixes. Heavy focus on the beach, the launch, and the christ statue. It should look beautiful."
 
-World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. It is built in four steps:
+World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), with free flight and one task. It was built in four steps:
 
 1. **Done, first on DEV in Build 791:** the mountains, the ramp, the beach and the sea, at their real places and sizes.
 2. **Done, first on DEV in Build 792:** the look of the beach, the launch and the statue of Christ.
 3. **Done, first on DEV in Build 795:** the city: 30,000 real buildings, streets, gardens.
-4. The Christ Run as a task: Pedra Bonita, Rocinha, Leblon, Corcovado and back to the beach, about 30 km.
+4. **Done, first on DEV in Build 796:** the Christ Run as a task.
 
 ## The map
 
@@ -143,19 +143,43 @@ lines. Not every row breaks along all its length. The lagoon and the small lakes
 
 A summer morning, south-east wind of 7 mph on the beach and 11 at the ramp, cloud base 1,250 m (the Christ Run needs 800; the best days have 1,500, Cross
 Country Magazine). In a medium wind the east side of Pedra da Gávea and Pedra Bonita lifts by about 1.2 m/s, in a strong one by 1.6, so a Falcon
-can soar there. The thermals: `THERMALS` in `rio.js`; one stands on the launch line, others along the way to Corcovado. Nobody has flown the whole Christ Run
-yet, not even the test pilot.
+can soar there. The thermals: `THERMALS` in `rio.js`; one stands on the launch line, others at every stage of the Christ Run.
+
+For the Christ Run (Build 796) they got `strong: 1.35`. The thermals' module was made for the Alps, where one from ground under 1,000 m is a weak one: all of Rio's were.
+The climb from the ramp to 1,050 m now takes 4 to 5 minutes, not 9 to 10. None starts within 400 m of the statue, so that nobody has to circle round it.
+
+## The Christ Run
+
+`TASKS` in `rio.js`, menu key `xc`, flown without other pilots. Ramp, Rocinha (cylinder of 400 m), Leblon (500 m), the statue (400 m), goal over the landing spot: 18 km
+from point to point. Cross Country Magazine's guide calls it "a technical 30km out-and-return": we took its places and did not stretch the course to its number. A
+good time is 50 minutes (`ref`); at 10x most of that is short. The guide wants an east wind; the map keeps its south-east wind.
+
+**How it goes:** climb in front of the ramp; Rocinha; climb again at Dois Irmãos; Leblon with 500 m or more in hand, because the next lift is 1 to 3 km further on, over the racecourse and
+the hills of Gávea; climb there; the statue; one more climb on the way home. Who falls short can land on the beaches of Leblon and Ipanema or an open field.
+
+**Can it be flown?** `node tests/rio-task.cjs` flies it with a simple pilot down to a landing on the sand, each flight under its own sky. It knows when a thermal works, and uses no slope lift.
+Flights that got home, and their mean time from the start of the race, by wind level:
+
+| Glider | 0 none | 1 weak | 2 medium | 3 high | 4 very strong |
+|---|---|---|---|---|---|
+| Sport 3 | 4 of 4, 51 min | 4 of 4, 70 min | 4 of 4, 60 min | 2 of 4, 90 min | 0 of 3 |
+| Falcon | 2 of 4, 66 min | 8 of 8, 75 min | 2 of 4, 69 min | 1 of 3, 184 min | not flown |
+| Litespeed RX | not flown | 4 of 4, 36 min | not flown | not flown | not flown |
+
+The weak spot is the flat ground behind Leblon: most of those who do not get home leave it too low for the hills. One Falcon in no wind made goal at 50 m and then crashed
+by the water, a fault of the landing pilot, which needs more height than that. None that got home came nearer to the statue than 300 m. In a high wind a Falcon hardly moves against it. Nobody has flown it by hand yet.
 
 ## Checks
 
 - `node tests/rio.cjs`: heights, the statue's size and the way it looks, sea, beach, ramp, air, and flights from the ramp to a landing on the beach by `tests/playtest/pilot-rio.js`. In all four winds
   and on three gliders (Falcon, Sport 3, Litespeed RX) it lands on the sand.
+- `node tests/rio-task.cjs [glider] [--wind 2] [--skies 4] [--from 40] [--trace]`: the Christ Run (above). GitHub flies two skies each on the Sport 3 and the Falcon.
 - `node tests/playtest/rio.cjs <folder> [view ...] [--level max] [--phone]`: pictures (until Build 795 `--phone` showed Ultra on a computer by mistake) from fixed places (`VIEWS`: deck, ramp, landing, surf, camp,
   walk, club, statue, face, behind...), and of a flight.
 
-## For the next steps
+## Still rough
 
 - **Still plain after step 2:** the statue's face (an oval with a nose), the club house (a white box), the palms (few fronds), nobody moves, the
   lagoon has no reflections, and the engine's sheet of treetops is lumpy from close by. Corcovado has no railway, road or café under the terrace.
 - **The city, still plain:** no cars, no bridges or elevated roads, no lights, nobody on Ipanema's or Copacabana's sand, no stadium at Maracanã. Far towns (Barra, the north, Niterói) are mostly painted ground.
-- **The Christ Run:** `xcTasks` in `rio.js` is empty and `only` is `['free']`. Turnpoints can come from `PLACES`.
+- **The Christ Run:** the course has no stage for beginners (Rocinha and back would be one), no other pilots, and its cylinder stands round the statue as a pale yellow wall until you have turned.

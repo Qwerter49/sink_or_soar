@@ -195,6 +195,11 @@ const kmSpan = L => {
   return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : '';
 }; // from the world's own tasks (Henson's Gap has its own)
 const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
+// The task of a site that has just one and says what it is (help): the menu shows it by its own name (Rio's Christ Run)
+const onlyTask = () => {
+  const b = !classes() && SW.xc.tasks.xc;
+  return b && b.task.help ? b.task : null;
+};
 const lastIn = c => {
   const C = CLS[c],
     v = store.get(C.last);
@@ -215,7 +220,10 @@ const modeList = () => {
       name: 'Cross country',
       sub: `${SW.SPORT.filter(modeOK).length} sport and ${SW.OPEN.filter(modeOK).length} open class tasks`
     });
-  else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
+  else if (modeOK('xc'))
+    rows.push(
+      onlyTask() ? { key: 'xc', name: MODE_NAME('xc'), sub: taskSub('xc') } : { key: 'xc', name: 'Cross country', sub: 'turnpoints' }
+    );
   return rows;
 };
 function pickTop(k) {
@@ -1108,7 +1116,8 @@ function menuSync() {
       j = st.indexOf(k);
     if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
   });
-  $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
+  $('typeHelp').textContent =
+    (topOf(mode) === 'xc' && onlyTask() && onlyTask().help) || TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
   const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)

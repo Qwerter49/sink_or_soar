@@ -47,7 +47,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-cover-data.js": 289330,
   "src/world/worlds/jungfrau-fine-data.js": 2856360,
   "src/world/worlds/jungfrau-air.js": 9080,
-  "src/world/worlds/jungfrau-thermals.js": 13865,
+  "src/world/worlds/jungfrau-thermals.js": 13997,
   "src/world/worlds/jungfrau-rock.js": 20158,
   "src/world/worlds/jungfrau-villages.js": 4322,
   "src/world/worlds/jungfrau-labels.js": 10243,
@@ -66,7 +66,7 @@ SW.worldFileSizes = {
   "src/world/worlds/rio-sea.js": 8810,
   "src/world/worlds/rio-city-data.js": 217465,
   "src/world/worlds/rio-city.js": 23968,
-  "src/world/worlds/rio.js": 10500
+  "src/world/worlds/rio.js": 12338
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -110,7 +110,7 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-cover-data.js": "18aqtnbjq0q",
   "src/world/worlds/jungfrau-fine-data.js": "1ovmx0zhvv3",
   "src/world/worlds/jungfrau-air.js": "11xvkmrbkow",
-  "src/world/worlds/jungfrau-thermals.js": "1bmwunni0dv",
+  "src/world/worlds/jungfrau-thermals.js": "1xbgmr1ogya",
   "src/world/worlds/jungfrau-rock.js": "at3fzjmz68",
   "src/world/worlds/jungfrau-villages.js": "i9icdmb6dv",
   "src/world/worlds/jungfrau-labels.js": "11xfplwpnzi",
@@ -129,7 +129,7 @@ SW.fileMarks = {
   "src/world/worlds/rio-sea.js": "1ghp5kkc9rr",
   "src/world/worlds/rio-city-data.js": "6sqzaci89m",
   "src/world/worlds/rio-city.js": "15jl51wikbb",
-  "src/world/worlds/rio.js": "1kjsplm02yb",
+  "src/world/worlds/rio.js": "vzw3zj0b6c",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -307,12 +307,12 @@ Object.assign(SW.worlds, {
     "tag": "SÃO CONRADO · RIO DE JANEIRO, BRAZIL",
     "blurb": "Rio’s own hang gliding ramp: a wooden runway on the edge of the Tijuca forest, 1,710 ft over the sea, with the granite head of Pedra da Gávea to your right and the beach of São Conrado at your feet. The wind comes in off the Atlantic and up the slope. Soar the rock, look east along the coast to Corcovado, Ipanema and the Sugarloaf, and land on the sand at the west end of the beach, beside the surf.",
     "credit": "Ground: Instituto Pereira Passos, PCRJ (laser survey 2019, CC BY 4.0), Copernicus DEM © DLR, Airbus · Cover: ESA WorldCover 2021, Copernicus Sentinel data · Shore: © OpenStreetMap, Overture Maps",
-    "only": ["free"],
+    "only": ["free","xc"],
     "feature": "rio",
     "cloudBase": 1250,
     "start": {"x":-5.1,"z":-8.1},
     "xcTasks": {
-
+      "xc": {"name":"Rio: The Christ Run","short":"The Christ Run","cls":"sport","sub":"Rocinha, Leblon, the Christ statue and back to the beach, 18 km","help":"The flight every pilot in Rio waits for. Climb in front of the ramp, follow the hills to Rocinha, cross Leblon, turn at the statue and glide home to the beach. You need not go closer to the statue than the edge of its cylinder. Medium wind or less is best; 10x makes the glides short.","solo":true,"ref":3000,"tps":[{"x":3148,"z":60,"r":400,"name":"ROCINHA"},{"x":5700,"z":-400,"r":500,"name":"LEBLON"},{"x":7036,"z":-3989,"r":400,"name":"CORCOVADO"}],"goal":{"x":706,"z":1487,"r":200,"name":"BEACH GOAL"}}
     }
   }
 });

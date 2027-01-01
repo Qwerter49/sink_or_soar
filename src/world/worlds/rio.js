@@ -1,7 +1,6 @@
 /* World: Rio de Janeiro, flown from the hang gliders' ramp at Pedra Bonita to the beach of São Conrado (docs/RIO.md). The real mountains and shore, from
    Barra da Tijuca to Niterói: Pedra da Gávea, Dois Irmãos, the forest of Tijuca, Corcovado, the lagoon, Copacabana and the Sugarloaf.
-   Three of four steps are done: there are no tasks yet. What the next
-   ones need is in docs/RIO.md, "For the next steps".
+   Its one task is the Christ Run (TASKS). What is still rough: docs/RIO.md.
 
    The frame: metres, x to the east, z to the south (-z is north), 0,0 at the ramp's lip. Heights are metres above the sea.
    This file holds the site: the places, the air, the light, and what is built. The ground is rio-ground.js, the ramp rio-launch.js, the beach
@@ -39,6 +38,34 @@
   ].map(([name, kind, x, z, y, rank]) => ({ name, kind, x, z, y, rank }));
   G.CLEARED.push([CHRIST.x, CHRIST.z, 32, 50], [B.CLUB.x, B.CLUB.z, 60, 100]);
 
+  /* The Christ Run, the flight Rio's pilots wait for (Cross Country Magazine's guide): along the hills to Rocinha, across Leblon to the statue, and home to
+     the beach. The guide says 30 km; straight between its places it is 18. The statue's cylinder is wide, so that you turn 400 m short of it. */
+  const START = L.at(-9.6, 0), // where the pilot stands on the planks
+    STATUE_R = 400, // m
+    TURNS = [
+      { x: 3148, z: 60, r: 400, name: 'ROCINHA' },
+      { x: 5700, z: -400, r: 500, name: 'LEBLON' },
+      { x: CHRIST.x, z: CHRIST.z, r: STATUE_R, name: 'CORCOVADO' }
+    ],
+    GOAL = { x: B.LZ.x, z: B.LZ.z, r: 200, name: 'BEACH GOAL' },
+    LENGTH = [...TURNS, GOAL].reduce(
+      ([km, a], p) => [km + Math.hypot(p.x - a.x, p.z - a.z) / 1000, p],
+      [0, { x: START[0], z: START[1] }]
+    )[0],
+    TASKS = {
+      xc: {
+        name: 'Rio: The Christ Run',
+        short: 'The Christ Run',
+        cls: 'sport',
+        sub: `Rocinha, Leblon, the Christ statue and back to the beach, ${Math.round(LENGTH)} km`,
+        help: 'The flight every pilot in Rio waits for. Climb in front of the ramp, follow the hills to Rocinha, cross Leblon, turn at the statue and glide home to the beach. You need not go closer to the statue than the edge of its cylinder. Medium wind or less is best; 10x makes the glides short.',
+        solo: true, // (no other pilots)
+        ref: 3000, // s, a good time: about what the pilot of tests/rio-task.cjs takes on the Sport 3
+        tps: TURNS,
+        goal: GOAL
+      }
+    };
+
   /* ---------- 2. The day ---------- */
   /* A fine late morning in summer with the south-east wind the ramp is for: off the sea along the beach, and up the slope onto the ramp. The sun stands in the
      east, so that it lights the faces over the sea. Cloud base is that of a good day for the flight to Corcovado, which needs 800 m; the best days have 1,500 (the
@@ -50,8 +77,10 @@
       box: { x0: -3600, z0: -7600, x1: 9600, z1: 1700 }, // from Barra's side of Pedra da Gávea to Corcovado and the lagoon
       count: 60,
       seed: 31,
+      strong: 1.35, // (the map's thermals are made for the Alps, where one from low ground is a weak one)
       front: [[260, 420]], // on the launch line, 500 m out
-      house: [[-300, 300], [-200, 1050], [1700, 100], [2900, -350], [3500, 300], [4400, -1500], [5600, -2900], [6800, -3700]] // prettier-ignore
+      // the way of the Christ Run has one at every stage: over the ramp, Dois Irmãos, Gávea, the flat ground by the lagoon, the ridges round Corcovado
+      house: [[-300, 300], [-200, 1050], [1700, 100], [2900, -350], [3500, 300], [4400, -1500], [5350, -1350], [5600, -2900], [4900, -3900], [6200, -4700]] // prettier-ignore
     };
 
   /* ---------- 3. What is built ---------- */
@@ -80,8 +109,7 @@
       x < 400 ||
       x > 2600 ||
       !AVENUE.some(p => Math.abs((x - p.x) * p.nx + (z - p.z) * p.nz) < 12 + r && Math.hypot(x - p.x, z - p.z) < 24 + r));
-  const MOUTH = L.at(-9.6, 0), // where the pilot stands on the planks
-    R = 200,
+  const R = 200,
     SPAN = 40960 * 2,
     EDGE = 420; // m round the lip: where single trees stand
   let air = null;
@@ -95,7 +123,13 @@
       cover: (x, z) => (isSea(x, z) ? 0 : G.share(G.WARM, x, z))
     });
     api.setLift(P => air.lift(P));
-    const therm = SW.jungfrauThermals.make(api, { ...THERMALS, base: CLOUD_BASE, height, warmth: air.heatAt, water: isSea });
+    const therm = SW.jungfrauThermals.make(api, {
+      ...THERMALS,
+      base: CLOUD_BASE,
+      height,
+      warmth: air.heatAt,
+      water: (x, z) => isSea(x, z) || Math.hypot(x - CHRIST.x, z - CHRIST.z) < STATUE_R
+    });
     api.setLift(P => therm.lift(P));
     W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
     W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
@@ -120,9 +154,9 @@
       'Rio’s own hang gliding ramp: a wooden runway on the edge of the Tijuca forest, 1,710 ft over the sea, with the granite head of Pedra da Gávea to your right and the beach of São Conrado at your feet. The wind comes in off the Atlantic and up the slope. Soar the rock, look east along the coast to Corcovado, Ipanema and the Sugarloaf, and land on the sand at the west end of the beach, beside the surf.',
     credit:
       'Ground: Instituto Pereira Passos, PCRJ (laser survey 2019, CC BY 4.0), Copernicus DEM © DLR, Airbus · Cover: ESA WorldCover 2021, Copernicus Sentinel data · Shore: © OpenStreetMap, Overture Maps', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
-    only: ['free'],
+    only: ['free', ...Object.keys(TASKS)],
     feature: 'rio', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
-    xcTasks: {},
+    xcTasks: TASKS,
     cloudBase: CLOUD_BASE,
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 21,
@@ -150,7 +184,7 @@
     broadleaf: true,
     farTrees: 0,
     canopyFarK: 0.72,
-    start: { x: MOUTH[0], z: MOUTH[1], dx: L.dx, dz: L.dz, runLen: 9.1 },
+    start: { x: START[0], z: START[1], dx: L.dx, dz: L.dz, runLen: 9.1 },
     timeBase: 60,
     wind: WIND,
     lz: { x: B.LZ.x, z: B.LZ.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind, along the beach)

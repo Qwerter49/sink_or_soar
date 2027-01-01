@@ -632,6 +632,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'rio-christ-run',
+      group: 'world',
+      order: 9,
+      mins: 15,
+      phone: true,
+      builds: 'Build 796',
+      chose:
+        'The course is 18 km from point to point; the magazine says 30 km, but between its own places it is 18, and I did not stretch it. You turn 400 m short of the statue, and no thermal stands nearer to it than that. Rio’s thermals are a third stronger than before, so that a climb takes about 5 minutes instead of 9. You fly alone, without other pilots.',
+      title: 'Rio: the Christ Run',
+      do: 'Climb in the thermal in front of the ramp, up to the clouds. Then Rocinha, Leblon, the statue, and home to the beach. Before you leave Leblon, have height for the hills behind it. Use 10x.',
+      look: 'Is it fun, and can you get round without help? Do you always know where the next climb is? Is the turn at the statue beautiful and far enough away? Is it too long, or too easy?',
+      saved: { world: 'rio', mode: 'xc', glider: 'sport', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'florida',
       group: 'world',
       order: 40,

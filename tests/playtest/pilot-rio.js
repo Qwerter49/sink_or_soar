@@ -1,17 +1,18 @@
 /* Flies a glider from Rio's ramp to a landing on the beach of São Conrado, with the bar and the tap of a player: off the ramp, over the trees to the
    beach, turns over the surf until it is low, then the final along the sand into the wind, upright below 50 ft, and the flare.
-   fly(run, shot): run(code) runs code in the game's own scope, shot(name) takes a picture (or does nothing). The site must be built, and no key held.
+   fly(run, shot, flying): flying: take over a glider in the air, near the beach. run(code) runs code in the game's own scope, shot(name) takes a picture (or does nothing). The site must be built, and no key held.
    Returns { ok, text, kind, x, z, highest, time, lowest }; ok: it landed on its feet, on the sand.
-   fly() stands alone, because rio.cjs sends its text into the page. Used by: tests/playtest/rio.cjs, tests/rio.cjs. */
+   fly() stands alone, because rio.cjs sends its text into the page. Used by: tests/playtest/rio.cjs, tests/rio.cjs, tests/rio-task.cjs. */
 'use strict';
-function fly(run, shot) {
+function fly(run, shot, flying = false) {
+  run(`globalThis.RIO_FLYING = ${flying}`);
   run(`globalThis.RIO_PILOT = (() => {
     const LZ = SW.rio.LZ,
       UP = { x: 0.985, z: -0.174 }, // the way of the final: east along the beach, into the wind
       LOW = 60, // m: from here the final may begin
       DT = 1 / 60;
-    const o = { phase: 'launch', highest: 0, time: 0, lowest: 1e9 };
-    resetRun(); state = 'ready'; startLaunch();
+    const o = { phase: RIO_FLYING ? 'out' : 'launch', highest: 0, time: 0, lowest: 1e9 };
+    if (!RIO_FLYING) { resetRun(); state = 'ready'; startLaunch(); }
     const clampTo = (v, m) => Math.max(-m, Math.min(m, v));
     // Towards a compass way (x, z), with at most this much of the bar
     function head(x, z, most) {

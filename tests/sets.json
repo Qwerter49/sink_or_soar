@@ -28,7 +28,7 @@
     ["^arcade/", ["arcade", "steering"]],
     ["^src/world/worlds/florida", ["florida", "florida-climb"]],
     ["^src/world/worlds/jungfrau", ["jungfrau", "jungfrau-tasks", "career-alps", "alps-guide"]],
-    ["^src/world/worlds/rio", ["rio"]],
+    ["^src/world/worlds/rio", ["rio", "rio-task"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
   "seconds": {
@@ -115,6 +115,7 @@
     "pull-in": 87,
     "race-course": 50,
     "rio": 10,
+    "rio-task": 45,
     "rival-circles": 153,
     "roll": 35,
     "sales": 18,
