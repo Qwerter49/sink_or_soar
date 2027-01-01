@@ -7,8 +7,47 @@ What to run, when, and what GitHub does by itself.
 1. While you work: `npm test -- roll stalls` runs the tests you name. `npm test` alone picks them from what you changed.
 2. When it is done: push to your own branch (`claude/...`). GitHub runs the full set there in about 4 minutes. Don't run the full set
    on your own machine: with four cores it takes seven times as long.
-3. Green: push to `dev`. That is how the owner gets the build to play, not how it gets tested.
+3. `npm run land`: waits until that is green, gives the build its number and puts it on `dev` ("Putting a build on dev", below). Each build is checked
+   once on its branch, not again because another build landed meanwhile.
 4. A release goes to a branch `release/v1.2.0` first. Push to `main` only when that branch is green.
+
+## Putting a build on dev
+
+Write `@@@` wherever the build's number belongs: the commit title (`DEV Build @@@: what the player gets`), CHANGELOG.md, RELEASE-NEXT.md, the
+test list (`builds: 'Builds 808, @@@'`), comments. Leave `src/app/version.js` alone. Commit, push to your `claude/` branch, then:
+
+1. `npm run land` (give the command 10 minutes). It waits for the check of your branch, joins your work with what others put on `dev` meanwhile,
+   fills in the number and the time, runs the quick tests on the result (half a minute) and pushes it as one commit. Lines that two builds both added to
+   the changelog, the release notes, the systems list or the test list are all kept. Your own folder stays untouched until it is done; afterwards your
+   branch holds `dev` as it is now, ready for more work, and needs no push. `-- --dry` pushes nothing.
+2. Tell the owner. The DEV page has the build in under a minute.
+3. `npm run land -- --after` waits for the check on `dev`. **The thread stays open until this says green.**
+
+What can come up:
+
+- **Your branch is red:** repair, push, land again.
+- **Another build changed the same lines of code:** it names the files and pushes nothing. `git merge origin/dev`, settle them, run their tests, push, and
+  land again. Only this costs a second check.
+- **The check on dev is red after you landed:** `--after` runs the failed tests with your build and without it, and says which it is.
+  - *Your build:* repair it right away and land with `-- --fix`. If that takes more than about 10 minutes, take it out first:
+    `npm run land -- --undo=820`. That is a build of its own, and players on DEV are back on what worked.
+  - *Chance:* it gives the command that runs the failed part once more.
+  - *A newer or earlier build:* that thread repairs it. If it is closed, tell the coordinator.
+- **dev is red:** nobody else can land until it is repaired, so DEV can't stay broken under new builds.
+- **A hand-set number** still works and is changed when it is taken, but `@@@` is safer.
+
+Tools, tests and documents land the same way, without a number, when the title starts with `Tools:`, `Tests:`, `Docs:` or `Pages:`.
+None of this is for `main`: a release keeps its full check on a `release/` branch.
+
+## Long trial flights and pictures
+
+Never fly variants one after another in a loop. Give each its own command:
+
+    npm run side-by-side -- "node /tmp/try.cjs 5 20" "node /tmp/try.cjs 7 30" "node /tmp/try.cjs 5 40"
+
+They run at the same time, one for each core, and all stop after 5 minutes (`--limit=300`, in seconds); what each has said by then is shown. For
+pictures add `--jobs=2`, as drawing without a graphics card takes several cores. Start with few flights for each variant, and fly more only for
+the two or three that are close. Don't run it beside a test run on the same machine.
 
 ## Trying things out on the owner's computer
 
@@ -19,7 +58,7 @@ Feel, looks, menus and words take many small tries. Don't push each one:
 2. The owner double-clicks `Play local.bat` once. The game opens at http://localhost:8000, and a refresh shows each change. It needs
    Windows only. Elsewhere: `python3 -m http.server 8000`.
 3. After each change run `npm run test:quick`, nothing more.
-4. When the owner likes it: one build, one push to your own branch for the full check, then `dev`.
+4. When the owner likes it: one build, one push to your own branch for the full check, then `npm run land`.
 
 The local game has its own saves. A phone can't reach it: for that, push to `dev`; the DEV page follows about 40 seconds later and doesn't
 wait for the tests.
@@ -74,7 +113,7 @@ Run `npm run test:map` about once a month or after large changes: half an hour w
 - **Pages** (`.github/workflows/pages.yml`): puts `main`, `dev` and `dev-no-arcade` on the web, in about half a minute, whether or not the check passed.
   It joins the page's files on the way (`tools/join-files.mjs`); the test `joined` runs the game that way.
 
-A red check on `dev` is fixed before the next build goes there.
+A red check on `dev` is fixed before the next build goes there: `npm run land` refuses until then.
 
 ## Left out of the full set
 
