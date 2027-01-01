@@ -257,7 +257,7 @@
       order: 80,
       mins: 1,
       phone: true,
-      builds: 'Builds 831, @@@',
+      builds: 'Builds 831, 834',
       chose:
         'Six lines for 1.1.0 and 1.2.0 together: the three new places, the career on the road, the Tour, Golden Hour, aerotow and the new music. New gliders, the faster start and the calmer launches are only in the list behind EVERY CHANGE.',
       title: 'What’s New for v1.2.0',
