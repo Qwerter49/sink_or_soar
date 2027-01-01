@@ -98,7 +98,7 @@ At Lookout the instructor guides your first ten flights (`GUIDE_FLIGHTS` in `src
 - `src/sim/school-ferry.js` takes the bar after takeoff on upright flights and after going prone on the others. Time eases up to 20× when the launch dive finishes.
 - It flies straight to the red farmhouse beside the field, easing to 5× at 260 m from it and 2× at 130 m. On the first, upright flight it goes on to fly the pattern and hands over on final.
 - At the farmhouse, 400 ft above the field, the player has the controls. The approach is the player's own: nothing turns them onto downwind.
-- 2× lasts to the end of the downwind leg, whoever flies it; base and final are at 1× (Build 786, the owner). The player's own downwind ends at the turn to base, 150 m past the field's middle or 150 ft up (`TURNED`). A speed the player picks stays.
+- 2× lasts to the end of the downwind leg, whoever flies it; base and final are at 1× (Build 787, the owner). The player's own downwind ends at the turn to base, 150 m past the field's middle or 150 ft up (`TURNED`). A speed the player picks stays.
 - The glide follows a fixed descent profile, so every wing arrives with the same height.
 - Below 300 ft above the field, within 600 m of the target, DOWNWIND, BASE and FINAL markers come up (`src/ui/hud.js`), and the same while a task asks for the box pattern.
 

@@ -6,8 +6,13 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
-- Build 786: on your first mountain flights the leg over the landing field now runs at 2x to the end of downwind, then normal speed for base and final. On a phone, drag one finger to look around while Dusty flies. A career aerotow no longer asks you to set your glider up first, and the tow goes to 2x by itself once you are out of the field, back to normal speed if you drift off your place.
-- Build 786 (DEV only): FLY IT FOR ME on the long Tour and career steps of the playtest list puts you straight down at the end of the flight.
+- Build 787: on your first mountain flights the leg over the landing field now runs at 2x to the end of downwind, then normal speed for base and final. On a phone, drag one finger to look around while Dusty flies. A career aerotow no longer asks you to set your glider up first, and the tow goes to 2x by itself once you are out of the field, back to normal speed if you drift off your place.
+- Build 787 (DEV only): FLY IT FOR ME on the long Tour and career steps of the playtest list puts you straight down at the end of the flight.
+- Build 787: on a phone, the names on the things in your van are smaller. They are as big to tap as before.
+- Build 786: the van stands about 10 ft nearer the office. Dusty leans his head in at its door to wake you, and the choices are TO THE HILLS, I’M AN H2 and I’M SOARING RATED.
+- Build 786: other pilots no longer step onto the road on their way to the launch line.
+- Build 786: a pilot with a rating flies the whole flight, without being asked who flies to the field. The card for your free Falcon no longer says you can sell it.
+- Build 786: on a phone, the card with your controls sits in the middle of the screen instead of stretched over all of it.
 - Build 785: pushing out a little no longer tips the glider into a dive. Up to about three quarters of the bar's way out it only slows down, goes soft and levels its wings, however long you hold it, and letting go brings it gently back to normal speed. To stall it you push nearly all the way out and hold it there for a few seconds. Flares, launches, wingovers and loops work as before.
 - Build 784: the ramp at Lookout no longer shows faint gray stripes when the sun is lower, and your glider's shadow lies cleanly on it.
 - Build 783: a short hitch that could come back every second on phones should be gone. The instrument on the bar drew its picture again every second, even from the chase cam, where it is far too small to read. From the helmet cam it still follows, and when you look at it, it is as sharp as before.

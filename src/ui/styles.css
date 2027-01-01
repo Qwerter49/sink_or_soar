@@ -1892,6 +1892,34 @@ body.noVario #vario {
     grid-column: 1 / -1;
   }
 }
+/* In your van Dusty leans in at the door, on the left: the card keeps clear of his face. Held sideways, it stands on the right; held upright, it is low */
+@media (max-height: 480px) and (min-width: 640px) {
+  #show.inVan #showCard:has(#btnShowRated:not([hidden])) {
+    grid-template-columns: 1fr;
+    left: auto;
+    right: calc(10px + var(--sar));
+    width: min(420px, 52vw);
+    transform: none;
+    animation: none;
+  }
+  #show.inVan #showCard:has(#btnShowRated:not([hidden])) p {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+@media (orientation: portrait) {
+  #show.inVan #showCard {
+    gap: 6px;
+    bottom: calc(8px + var(--sab));
+    padding: 10px 14px;
+  }
+  #show.inVan #showCard p {
+    font-size: 14px;
+  }
+  #show.inVan #showCard .btn:not(.ghost) {
+    padding: 6px 12px;
+  }
+}
 #showNight {
   position: absolute;
   inset: 0;
@@ -2938,8 +2966,8 @@ body.bar2.coarse #h2R {
     min-height: 48px;
   }
   .vanTag span {
-    padding: 6px 9px 5px 18px;
-    font-size: clamp(18px, 4.9vw, 28px);
+    padding: 4px 7px 3px 16px;
+    font-size: clamp(14px, 3.7vw, 24px);
   }
   .vanTag span::before {
     left: 7px;
@@ -2959,6 +2987,11 @@ body.bar2.coarse #h2R {
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #van {
     --van: 13px;
+  }
+  /* (a phone held sideways: smaller names, on buttons that are as big to tap) */
+  .vanTag span {
+    padding: 3px 8px 2px 18px;
+    font-size: 13.5px;
   }
   #vanHud {
     padding: 5px 12px 7px;

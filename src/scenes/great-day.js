@@ -60,8 +60,7 @@ SW.greatDay = (() => {
   const WAKE =
       'Hey! HEY! Are you dreaming? You have not had one lesson, and you are throwing a topless wing around. Wake up, it is time for the training hills!',
     WAKE_ASK = `${WAKE} Got a rating already? Then we skip the hills and your first 4 mountain flights.`;
-  const SLEEP = 'SLEEP TILL THE TRAINING HILLS',
-    GET_UP = 'WAKE UP: TO THE TRAINING HILLS';
+  const ON = 'TO THE HILLS';
   const HELLO = name =>
     `Hey, you made it${name ? `, ${name}` : ''}! I’m Dusty. I teach down on the training hills. Now look up. This is what a great day looks like.`;
   // The first view, of the three in the lift and the glider under them. yaw: degrees to the right of straight out, up: degrees over level, fov: degrees up and down
@@ -76,7 +75,9 @@ SW.greatDay = (() => {
   const WORDS = { name: 10, card: 23.5 }; // s of his. (card: the last picture's, when the film was skipped)
   const FLY = 15; // s of his: you take over from him
   const POP = { ahead: 3.4, aside: 1.1, down: 1.25, card: 1.3 }; // m from your eyes, to where Dusty pops up after the dream, and s until his card
-  const VAN = { at: [0.02, 0.2, -1.35], turn: 0.05, hour: 7.4 }; // ...or in your van: where he floats (x, y, z in render/van-inside.js; over the card), the way he looks, rad, and the hour
+  // ...or in your van: he stands out by the open door and leans his head in. at: his feet (x, y, z in render/van-inside.js, whose doorway is at x -1), lean: rad
+  // toward the inside, turn: the way he looks, rad, tallUp: m higher on an upright phone, where the card is under him, and the hour
+  const VAN = { at: [-1.3, 0.08, -1.02], lean: 0.52, turn: 0.45, tallUp: 0.3, hour: 7.4 };
   const RUSH = { far: [55, 16], until: [4, 2.5] }; // the sound of his swoop: from how far away to where it is full (m), and when it is gone (s of his)
   const SPAN = 10; // m: a glider
 
@@ -169,7 +170,7 @@ SW.greatDay = (() => {
     woke = -1;
     $('showWho').hidden = !rating;
     $('showWords').textContent = rating ? ASK : SEE_YOU;
-    $('btnShowSleep').textContent = SLEEP;
+    $('btnShowSleep').textContent = ON;
     $('btnShowBack').hidden = false;
     page.classList.remove('named', 'asleep');
     $('showTalk').hidden = $('showCard').hidden = true;
@@ -213,6 +214,8 @@ SW.greatDay = (() => {
     if (!inVan) return;
     inVan = false;
     SW.vanHome.unlodge();
+    dusty.mesh.rotation.z = 0;
+    page.classList.remove('inVan');
     scene.add(dusty.mesh); // (back from the van's own scene)
   }
   const NIGHT = 1.4; // s of fading to black (#showNight in ui/styles.css)
@@ -277,11 +280,14 @@ SW.greatDay = (() => {
     $('btnShowBack').hidden = true;
     $('showWho').hidden = false;
     $('showWords').textContent = rating ? WAKE_ASK : WAKE;
-    $('btnShowSleep').textContent = GET_UP;
     dusty.mesh.visible = true;
     inVan = SW.vanHome.lodge(dusty.mesh);
     if (inVan) {
       dusty.mesh.position.set(...VAN.at);
+      if (tall()) dusty.mesh.position.y += VAN.tallUp;
+      page.classList.add('inVan');
+      dusty.mesh.rotation.z = -VAN.lean;
+      dusty.mesh.children[1].visible = false; // (his spot on the ground would lean with him)
       STANDING.forEach((_, i) => SW.parked.hide(i)); // (they would stand right before its door)
       SW.day.start(VAN.hour);
       return;
