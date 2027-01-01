@@ -2,9 +2,10 @@
      python3 -m venv tmp/rio/v && tmp/rio/v/bin/pip install rasterio pyarrow shapely scipy pillow pyproj
      tmp/rio/v/bin/python tools/rio/fetch.py            everything
      tmp/rio/v/bin/python tools/rio/fetch.py ground     only that: ground, cover, photo, or an Overture type (water, land, land_use,
-                                                        infrastructure, place, segment, building). `segment` (streets) and `building` are for
+                                                        infrastructure, place, segment, building) or lidar. `segment` (streets) and `building` are for
                                                         the city (docs/RIO.md, "For the next steps"): name them, `everything` leaves them out.
-   All of it lies on Amazon's public storage, without an account. The terms: src/world/worlds/open-data/LICENSE-DATA.md."""
+     tmp/rio/v/bin/python tools/rio/fetch.py lidar      after the rest: about 200 calls to the city's map server, one at a time (10 minutes)
+   All but the lidar lies on Amazon's public storage, all of it without an account. The terms: src/world/worlds/open-data/LICENSE-DATA.md."""
 import concurrent.futures as cf, os, sys, time
 from urllib.parse import urlparse
 import numpy as np, rasterio
@@ -82,9 +83,74 @@ def overture(kind):
     pq.write_table(t, os.path.join(OUT, f'ov-{kind}.parquet'))
 
 
+# Where the city's laser heights are read. x0, z0, points across, points down, step (m), in the map's frame (make-data.py). `fine` is the grid of the same
+# name there; `ramp` (Pedra Bonita, Pedra da Gavea, Sao Conrado, Rocinha, Dois Irmaos) and `top` (Corcovado) lie closer
+LIDAR = {
+    'top': (6200, -4900, 171, 181, 10),
+    'ramp': (-1800, -1300, 651, 341, 10),
+    'fine': (-9600, -13440, 1377, 993, 20),
+}
+CITY_MAPS = 'https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Cartografia/'
+
+
+def lidar(names=None):
+    """The city's own heights: laser survey of 2019, bare ground, 5 m (Instituto Pereira Passos, CC BY 4.0). The open map service has no download, but its
+    `identify` takes many points a call. It answers them in order and stops at the first one without a height: that one is left out and asked on from."""
+    import json, shapely, pyarrow.parquet as pq
+    from pyproj import CRS, Transformer
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
+    A_CALL = 4000
+
+    def ask(url, **what):
+        for again in range(4):
+            try:
+                r = json.loads(urlopen(CITY_MAPS + url, urlencode(dict(what, f='json')).encode(), timeout=120).read())
+                if 'error' not in r:
+                    return r
+                why = r['error']
+            except OSError as e:
+                why = e
+            print('  again:', why)
+            time.sleep(10 * (again + 1))
+        raise SystemExit('the map server does not answer')
+
+    frame = CRS.from_proj4('+proj=tmerc +lat_0=-22.98794 +lon_0=-43.27904 +k=1 +x_0=0 +y_0=0 +ellps=WGS84')  # HOME in make-data.py
+    utm = Transformer.from_crs(frame, 31983, always_xy=True)
+    sea = [shapely.from_wkb(r['geometry']) for r in pq.read_table(os.path.join(OUT, 'ov-water.parquet')).to_pylist() if r['class'] in ('ocean', 'bay')]
+    back = Transformer.from_crs(4326, 31983, always_xy=True)
+    sea = shapely.union_all([shapely.transform(g, lambda a: np.column_stack(back.transform(a[:, 0], a[:, 1]))) for g in sea if g.geom_type.endswith('Polygon')])
+    city = ask('Limites_administrativos/MapServer/0/query', where='1=1', returnGeometry='true', outSR=31983, geometryPrecision=1)
+    rings = [shapely.Polygon(r) for f in city['features'] for r in f['geometry']['rings']]
+    land = shapely.union_all([r.buffer(0) for r in rings]).difference(sea.buffer(0)).buffer(-5)
+    shapely.prepare(land)
+    for name in names or LIDAR:
+        x0, z0, nx, nz, s = LIDAR[name]
+        x, z = np.meshgrid(x0 + s * np.arange(nx), z0 + s * np.arange(nz))
+        e, n = utm.transform(x.ravel(), -z.ravel())
+        todo = np.flatnonzero(shapely.contains_xy(land, e, n))
+        h = np.full(nx * nz, np.nan, 'f4')
+        i = calls = 0
+        print(name, len(todo), 'points', flush=True)
+        while i < len(todo):
+            some = todo[i : i + A_CALL]
+            at = json.dumps({'points': np.round(np.column_stack((e[some], n[some])), 1).tolist(), 'spatialReference': {'wkid': 31983}})
+            r = ask('Modelo_Digital_de_Terreno__Lidar_2019__escala_1_10_000_/MapServer/identify', geometry=at, geometryType='esriGeometryMultipoint', sr=31983,
+                    tolerance=0, mapExtent='665000,7450000,695000,7472500', imageDisplay='6000,4500,96', returnGeometry='false', layers='all')['results']
+            v = [float(k['attributes']['Classify.Pixel Value']) for k in r]
+            h[some[: len(v)]] = v
+            i += len(v) + (len(v) < len(some))
+            calls += 1
+            if calls % 20 == 0:
+                print('  ', calls, 'calls', i, flush=True)
+            time.sleep(0.3)
+        save(f'lidar-{name}.npy', h.reshape(nz, nx))
+        print(name, calls, 'calls', round(100 * np.isnan(h[todo]).mean(), 2), '% of the land without a height', flush=True)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for what in sys.argv[1:] or ['ground', 'cover', 'photo', *(k for k in TYPES if k not in ('segment', 'building'))]:
         t0 = time.time()
-        {'ground': ground, 'cover': cover, 'photo': photo}.get(what, lambda: overture(what))()
+        {'ground': ground, 'cover': cover, 'photo': photo, 'lidar': lidar}.get(what, lambda: overture(what))()
         print(what, 'done in', round(time.time() - t0), 's')

@@ -1,8 +1,8 @@
 /* The ground of the Rio map (docs/RIO.md): its heights, the shore, what covers it and its colours. Plain functions of a place; nothing is drawn here.
    The frame: metres, x to the east, z to the south, 0,0 at the lip of the Pedra Bonita ramp. Heights are metres above the sea, which lies at 0.
 
-   Heights come from three grids (rio-data.js): every 20 m where the flying is (fine), every 40 m round that (base), every 160 m out to the
-   horizon (wide). Where a grid ends it gives way to the next over EDGE metres. They are read with a quadratic spline, so that the ground has no creases.
+   Heights come from five grids (rio-data.js): every 10 m round the ramp, Pedra da Gávea and the beach (ramp) and on Corcovado (top), every 20 m
+   where the flying is (fine), every 40 m round that (base), every 160 m out to the horizon (wide). Where a grid ends it gives way to the next over EDGE metres. They are read with a quadratic spline, so that the ground has no creases.
    coast(x, z): metres to the shore, over 0 on land. The sea's bed falls away from it, because the sea is a surface of its own (rio-sea.js).
    The places that are shaped by hand lie on top: the launch (rio-launch.js) and the beaches (beach() below).
    Colours (paint()): one picture of the whole map, made when first asked for from the kind of ground and from how light the satellite saw it, with
@@ -63,6 +63,16 @@
       out = e <= 0 ? readFar(w, x, z) : e >= EDGE ? readNear(b, x, z) : lerp(readFar(w, x, z), readNear(b, x, z), smooth(0, EDGE, e));
     return d <= 0 ? out : lerp(out, readNear(f, x, z), smooth(0, EDGE, d));
   }
+  const CLOSE = [DATA.ramp, DATA.top],
+    CLOSE_EDGE = 120; // m: over which a close grid gives way to the fine one
+  function solid(x, z) {
+    for (const G of CLOSE) {
+      const d = inside(G, x, z);
+      if (d >= CLOSE_EDGE) return spline(G, x, z);
+      if (d > 0) return lerp(spline(FINE, x, z), spline(G, x, z), smooth(0, CLOSE_EDGE, d));
+    }
+    return layered(FINE, BASE, WIDE, spline, linear, x, z);
+  }
   const coast = (x, z) => layered(DATA.fineCoast, DATA.baseCoast, DATA.wideCoast, linear, linear, x, z);
   // m into a beach (under 0: outside one, -60 far from any)
   const sand = (x, z) => (inside(FINE, x, z) > 0 ? linear(DATA.fineSand, x, z) : -60);
@@ -74,9 +84,11 @@
   /* The ground with its beds and beaches. c: coast(x, z), when it is known already */
   function shaped(x, z, c) {
     const s = sand(x, z),
-      shore = smooth(-45, -5, s); // 1 on a beach and in the water in front of it
-    if (c <= 0) return -Math.min(DEEP, -c * lerp(0.35, 0.05, shore));
-    const y = layered(FINE, BASE, WIDE, spline, linear, x, z),
+      wet = smooth(-45, -5, s),
+      // 1 on a beach and in the water in front of it. Behind the sand the town stands 3 to 4 m higher at once, as in the survey: no gentle ramp there
+      shore = c > 30 ? smooth(-3, 5, s) : lerp(wet, smooth(-3, 5, s), smooth(14, 30, c));
+    if (c <= 0) return -Math.min(DEEP, -c * lerp(0.35, 0.05, wet));
+    const y = solid(x, z),
       up = Math.max(y, Math.min(1, 0.25 * c)); // (no land under the sea's level)
     return shore > 0 && c < 200 ? lerp(up, Math.min(BEACH.top, BEACH.rise * c) + 0.02 * Math.max(0, c - 55), shore) : up;
   }

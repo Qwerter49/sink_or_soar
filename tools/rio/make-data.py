@@ -6,9 +6,9 @@
    A stored value v means off + v * unit. The heights of `fine` and `base` are the coefficients of a quadratic spline (rio.js, spline()),
    so that the ground is smooth between the points and still passes through them.
 
-   To use better heights (the city's 5 m lidar): replace surface() by a reader of that grid and drop bare(), which takes the trees and
-   houses off a model of the surface. Everything after it stays as it is."""
-import base64, json, os
+   The ground inside the city is its own laser survey (fetch.py lidar); outside it, in Niteroi and far to the west, it is the radar's surface with the
+   trees and houses taken off (bare())."""
+import base64, json, os, sys
 import numpy as np, shapely
 import pyarrow.parquet as pq
 from pyproj import CRS, Transformer
@@ -16,6 +16,9 @@ from rasterio import features
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fetch import LIDAR
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 RAW = os.path.join(ROOT, 'tmp', 'rio')
@@ -28,16 +31,6 @@ GRIDS = {
 }
 KIND = dict(forest=0, grass=1, scrub=2, city=3, roofs=4, rock=5, bare=6, lake=7, marsh=8)
 TREES, HOUSES = 14, 7  # m: how far the radar's surface lies over the ground in the woods and on a built-up slope
-# The radar cuts the granite tops short (Corcovado by 180 m), so they get their real height back (domes()): x, z, the height the maps give,
-# and how the rock falls from there: `fall` m at r = `at` m from the top, by the power `p` (a high one: flat on top, then a wall)
-TOPS = {
-    'Pedra Bonita': (-490, 115, 693, 10, 110, 3),
-    'Pedra da Gavea': (-403, 1200, 844, 14, 110, 4),
-    'Irmao Maior': (4038, 314, 539, 25, 50, 1.7),
-    'Corcovado': (7021, -3984, 704, 30, 45, 1.5),
-    'Sugarloaf': (12603, -4253, 396, 40, 100, 3),
-}
-
 tm = Transformer.from_crs(4326, CRS.from_proj4(f'+proj=tmerc +lat_0={HOME[0]} +lon_0={HOME[1]} +k=1 +x_0=0 +y_0=0 +ellps=WGS84'), always_xy=True)
 utm = Transformer.from_crs(4326, 32723, always_xy=True)
 
@@ -82,22 +75,28 @@ def signed(name, mask, finer):
 
 
 def surface(name):
-    """The surface model at the grid's points. Round the steep tops it lies up to 170 m off to a side (the radar looks at them aslant), so there it is
-    pulled back: by as far as its own highest point within 220 m lies from the real one, fading out over half a kilometre."""
-    dem = np.load(os.path.join(RAW, 'dem.npy'))
-    read = lambda x, z: pick(dem, -43.72, -22.50, 3600, x, z, 1)
-    x, z = mesh(name)
-    dx, dz, all_ = np.zeros(x.shape), np.zeros(x.shape), np.full(x.shape, 1e-9)
-    for who, (px, pz, *_) in TOPS.items():
-        ox, oz = np.meshgrid(np.arange(-220, 221, 20), np.arange(-220, 221, 20))
-        h = np.where(np.hypot(ox, oz) <= 220, read(px + ox, pz + oz), -1)
-        i = np.unravel_index(h.argmax(), h.shape)
-        if name == 'fine':
-            print(who, 'lay', ox[i], oz[i], 'm off')
-        w = np.exp(-((x - px) ** 2 + (z - pz) ** 2) / (2 * 420**2))
-        dx, dz, all_ = dx + w * ox[i], dz + w * oz[i], all_ + w
-    k = 1 / np.maximum(1, all_)
-    return pick(dem, -43.72, -22.50, 3600, x + dx * k, z + dz * k, 3)
+    """The radar's surface at the grid's points."""
+    return pick(np.load(os.path.join(RAW, 'dem.npy')), -43.72, -22.50, 3600, *mesh(name), 3)
+
+
+def laser(name):
+    """The city's heights at the grid's points, without a value on the sea and outside the city."""
+    if name != 'base':
+        return np.load(os.path.join(RAW, f'lidar-{name}.npy')).astype(float)
+    x0, z0, nx, nz, s = GRIDS['base']  # every second point of `fine`
+    fx, fz, fnx, fnz, fs = GRIDS['fine']
+    h, few = np.full((nz, nx), np.nan), laser('fine')[:: s // fs, :: s // fs]
+    i, j = (fx - x0) // s, (fz - z0) // s
+    h[j : j + few.shape[0], i : i + few.shape[1]] = few
+    return h
+
+
+def joined(h, under, step):
+    """The laser's heights h, carried on past their edge: over 40 m as they are (the strip by the water), then fading into `under` by 300 m."""
+    far, (j, i) = nd.distance_transform_edt(np.isnan(h), return_indices=True)
+    k = np.clip((far * step - 40) / 260, 0, 1)
+    k = k * k * (3 - 2 * k)
+    return h[j, i] * (1 - k) + under * k
 
 
 def bare(h, woods, built, step):
@@ -109,27 +108,6 @@ def bare(h, woods, built, step):
     flat = np.clip(1.6 - np.hypot(gx, gz) / 0.06, 0, 1)  # flat town: towers stand there, so the lowest ground round about counts
     town = nd.gaussian_filter(built.astype(float), 20 / step)
     return h - TREES * woods * (1 - town) - town * (flat * np.maximum(0, h - low - 1) + (1 - flat) * HOUSES)
-
-
-def domes(ground, x, z, step):
-    """The tops: those of TOPS, and every other peak that OpenStreetMap gives a height to, where the surface lies 12 to 130 m too low."""
-    tops = [v for v in TOPS.values()]
-    for r in pq.read_table(os.path.join(RAW, 'ov-land.parquet')).to_pylist():
-        if r['class'] == 'peak' and r['elevation'] and r['elevation'] > 120:
-            c = shapely.from_wkb(r['geometry'])
-            e, n = tm.transform(c.x, c.y)
-            if min(np.hypot(e - t[0], -n - t[1]) for t in TOPS.values()) > 350 and np.hypot(e, n) > 250:  # (none by the ramp, which is shaped by hand)
-                tops.append((e, -n, r['elevation'], 20, 50, 1.7))
-    for i, (px, pz, top, fall, at, p) in enumerate(tops):
-        r = np.hypot(x - px, z - pz)
-        near = r < 60
-        lacks = top - ground[near].max() if near.any() else 0
-        if i < len(TOPS) or 12 < lacks < 130:
-            dome = top - fall * (r / at) ** p
-            k = 12  # m: how soft the seam between the two is
-            soft = k * np.logaddexp(dome / k, ground / k)
-            ground = np.where(r < 600, np.minimum(soft, np.maximum(dome, ground) + 3), ground)
-    return ground
 
 
 def coefficients(h):
@@ -158,7 +136,7 @@ for name, finer in (('wide', 8), ('base', 4), ('fine', 4)):
     rough = nd.gaussian_filter(h, 1)
     ground = bare(h, np.isin(wc, (10, 95)), wc == 50, step)
     if step < 160:
-        ground = domes(ground, x, z, step)
+        ground = joined(laser(name), ground, step)
     # The sea, the bay and the lagoons at its level: a lake counts when it lies low
     wet = raster(name, WET, finer)
     wet &= (nd.zoom(rough, finer, order=1, grid_mode=True, mode='nearest') < 6).astype('uint8')
@@ -219,15 +197,17 @@ for name, finer in (('wide', 8), ('base', 4), ('fine', 4)):
     if name == 'fine':
         look[(sand > 0) & (coast > 0)] = (240, 225, 180)
     Image.fromarray(np.clip(look, 0, 255).astype('uint8')).save(os.path.join(RAW, f'check-{name}.png'))
-    for who, t in TOPS.items():
-        near = np.hypot(x - t[0], z - t[1]) < 60
-        print(name, who, 'surface', round(float(h[near].max())), 'ground', round(float(ground[near].max())), 'map', t[2])
+
+# The ground alone again, closer, round the ramp and on Corcovado
+for name in ('ramp', 'top'):
+    h = laser(name)
+    data[name] = pack(coefficients(joined(h, np.zeros(h.shape), LIDAR[name][4])), 0.25, -20, 2, LIDAR[name])
 
 HEAD = '''/* Rio de Janeiro: map data. Made by tools/rio/make-data.py, which says how to make it again and what each grid is (docs/RIO.md).
    The frame: metres, x to the east, z to the south, 0,0 at the lip of the Pedra Bonita ramp. A cell v means off + v * unit.
-   fine (20 m), base (40 m), wide (160 m): ground heights; ...Coast: metres to the shore, over 0 on land; fineSand: metres into a beach;
+   fine (20 m), base (40 m), wide (160 m), and ramp and top (10 m): ground heights; ...Coast: metres to the shore, over 0 on land; fineSand: metres into a beach;
    ...Kind: what covers the ground (KIND in rio.js); fineTone: how light it is there.
-   Sources: heights Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by
+   Sources: heights in the city: laser survey 2019, Instituto Pereira Passos, PCRJ (CC BY 4.0), resampled; elsewhere Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by
    the European Union and ESA; cover ESA WorldCover 2021 (CC BY 4.0); tone: contains modified Copernicus Sentinel data 2023-2025; shore,
    beaches and rock: Overture Maps, (c) OpenStreetMap contributors (ODbL 1.0). Terms: open-data/LICENSE-DATA.md.
    Each grid is packed without loss by tools/pack-map-data.cjs and turned into a typed array by SW.unpack (src/util/unpack.js).

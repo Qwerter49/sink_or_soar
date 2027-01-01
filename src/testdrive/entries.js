@@ -602,6 +602,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'rio-ground',
+      group: 'world',
+      order: 7,
+      mins: 5,
+      phone: true,
+      builds: 'Build 794',
+      chose:
+        'The heights are the city’s own laser survey. It puts the ramp at 1,710 ft, a magazine says 1,660: I went with the survey. The knoll in front of the ramp is cut down by hand, so that you have room to take off. The sea wall’s look is a guess.',
+      title: 'Rio: the real mountains',
+      do: 'Launch and turn right along the cliffs of Pedra da Gávea, with its flat head. Then land on the beach, beside the new sea wall.',
+      look: 'Do the cliffs look like the real ones? Is the take-off clear? Does the sea wall get in the way of your landing? Is it as smooth on your phone as before?',
+      saved: { world: 'rio', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'florida',
       group: 'world',
       order: 40,

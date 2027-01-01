@@ -21,28 +21,32 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. 
 
 | Grid | Step | Covers |
 |---|---|---|
+| `ramp` | 10 m | 6.5 x 3.4 km: Pedra Bonita, Pedra da Gávea, São Conrado, Rocinha, Dois Irmãos; heights only |
+| `top` | 10 m | 1.7 x 1.8 km: Corcovado; heights only |
 | `fine` | 20 m | All of the Christ Run: Barra to Niterói, Maracanã to the islands off Ipanema |
 | `base` | 40 m | 41 x 41 km |
 | `wide` | 160 m | 82 x 82 km, the hills to the north |
 
-Each has heights and the distance to the shore; `fine` and `base` also the kind of ground, `fine` the distance to a beach and how light the satellite
+The other three have heights and the distance to the shore; `fine` and `base` also the kind of ground, `fine` the distance to a beach and how light the satellite
 sees each point.
 
-**What is real:** the shore, beaches, lagoon and woods (Overture, OpenStreetMap, ESA WorldCover), the heights of the peaks, the light and dark of the
-ground (Sentinel-2). **What is worked out:** the height data is a radar model of 30 m that includes trees and houses. `make-data.py` takes those off
-(`bare()`), moves the steep tops back to where they are, by up to 200 m, and gives them their real height back (`TOPS`, `domes()`): the radar had cut
-Corcovado short by 180 m. So the tops are right, and the walls under them are a good guess.
+**What is real:** the shore, beaches, lagoon and woods (Overture, OpenStreetMap, ESA WorldCover), the light and dark of the ground (Sentinel-2), and since
+Build 794 the heights of the whole city: its own laser survey of 2019, bare ground without trees and houses, 5 m (Instituto Pereira Passos, CC BY 4.0,
+"Modelo Digital de Terreno Lidar 2019"). The tops in `PLACES` are that survey's. Outside the city, in Niterói and west of `fine`, the heights are a radar
+model of 30 m from which `bare()` takes the trees and houses; the two are joined over 300 m.
 
-**Better heights:** the city has lidar at 5 m (Instituto Pereira Passos, CC BY 4.0, pgeo3.rio.rj.gov.br, "Modelo Digital de Terreno Lidar 2019").
-The build machine could not reach that server. To use it, replace `surface()` in `make-data.py` with a reader of that grid and drop `bare()` and `domes()`.
-The city's sharp air photos state no licence and are not used.
+**How the survey is read** (`fetch.py lidar`, 242 calls, 11 minutes): the city's map server (pgeo3.rio.rj.gov.br) offers no download. Its image service wants a login,
+which we leave alone, and the map service ignores colours of our own in `/export`. But its open `/identify` takes an `esriGeometryMultipoint`: 4,000 points a call
+in 3 s. It answers in order and **stops at the first point without a height** (the sea), so ask only for land and go on behind that point. One call at a time.
+To get another place closer: a line in `LIDAR` (fetch.py), its name in the last loop of make-data.py and in `CLOSE` (rio-ground.js). 30,000 points are about 60 KB.
 
 ## The launch
 
-The real ramp lies at 507 m, points to 148° (the grass slope beside it on OpenStreetMap) and looks over the beach. Its height is from Cross Country
-Magazine's guide. Not found, so guessed: its size (11 x 6.4 m), how steep it is (19°), and the deck behind it (19 x 17 m). `RAMP`, `DECK` and `GRASS` at
-the top of `rio-launch.js` hold all of it. `at(u, v)` gives a place by metres along the run and to its right. The ground there is shaped by hand, because
-the data is too coarse; without the launch it comes to 503 m.
+The ramp points to 148° (the grass slope beside it on OpenStreetMap) and looks over the beach. In the survey its place is a knoll of 525 m, so the
+deck lies at 525.8 m and the lip at 522 (`LIP`); Cross Country Magazine's guide says 507 m, which the game used before Build 794. Not found, so guessed: its size
+(11 x 6.4 m), how steep it is (19°), and the deck behind it (19 x 17 m). `RAMP`, `DECK` and `GRASS` at the top of `rio-launch.js` hold all of it. `at(u, v)` gives a
+place by metres along the run and to its right. Two things there are shaped by hand: the ground under the deck is levelled, and the knoll in front of the ramp, which
+in the survey stays level for 40 m, is cut free by up to 12 m. If the real ramp turns out to point further east, where the ground falls at once, that cut can go.
 
 On it (`life()`): two gliders set up on the deck with their pilots, people who watch from the grass beside it, two gliders in their bags, and granite
 boulders beside the slope. None of them is solid. The woods end in a belt of single trees: `open()` lets the sheet of treetops rise over 30 m instead of 12
@@ -51,7 +55,8 @@ boulders beside the slope. None of them is solid. The woods end in a belt of sin
 ## The beach
 
 The landing spot is `SW.rio.LZ`: 706, 1487 on the sand in front of the free flight club (`CLUB`), 1.6 km from the ramp. The final is flown to the
-east along the beach. Sand is landable everywhere, and so are open fields; the sea is not: who comes down there crashes. The promenade and the avenue follow the real edge of the sand; every size is a guess.
+east along the beach. In the survey the town stands 3 to 4 m over the sand at once, so the promenade has a sea wall (`WALL`); the
+ground climbs behind it within 8 m (`shaped()` in `rio-ground.js`). Sand is landable everywhere, and so are open fields; the sea is not: who comes down there crashes. The promenade and the avenue follow the real edge of the sand; every size is a guess.
 
 On the sand (`make()` in `rio-beach.js`, counts in `COUNT`, a phone gets about a third): sunshades in loose groups with chairs, towels and people, walkers by
 the water, surfers, volleyball nets, a kiosk every 210 m, and by the club three gliders, two bags and pilots who watch the field. Only the kiosks and
@@ -64,7 +69,7 @@ camera, and three.js does not tell a Lambert material where the camera is (`came
 
 ## The statue
 
-`rio-christ.js`. `SW.rio.CHRIST` is Corcovado's top: x 7021, z -3984, a level platform at 704 m, 16 m in radius, which fades into the rock at 34 m; it looks
+`rio-christ.js`. `SW.rio.CHRIST` is Corcovado's top: x 7036, z -3989, a level platform at 702 m (the survey has 701), 16 m in radius, which fades into the rock at 34 m; it looks
 to 97° (about east). The figure is 30 m tall on a base of 8 m and 28 m wide, as the real one; every other measure is a guess. It stands 5 m behind the
 platform's middle, on a paved round terrace (15.4 m) with a parapet, on a wall that goes 14 m down into the rock. 22 visitors (10 on a phone) give its
 size. `figure()` shapes it from tables of numbers (`BODY`, `ARM`): a robe in 14 folds, sleeves that hang lowest by the wrists, open hands, a bowed head.

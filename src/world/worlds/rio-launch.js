@@ -1,7 +1,7 @@
 /* The launch at Pedra Bonita, Rio (docs/RIO.md, "The launch"): the hang gliders' wooden ramp, the deck behind it where they set up, and the grass slope
-   under the ramp where the paragliders start. The shape of the ground there is made by hand, because the height data is a grid of 30 m.
-   What is real: the place of the ramp and of the grass slope, and the way both point (OpenStreetMap), and the ramp's height, 507 m (Cross Country
-   Magazine's guide). What is a guess: the ramp's size and steepness, the deck and every look.
+   under the ramp where the paragliders start. The ground there is the city's laser survey, in which the ramp stands on a knoll of 525 m; only the deck's
+   floor is levelled and the way in front of the ramp cut free by hand.
+   What is real: the place of the ramp and of the grass slope, and the way both point (OpenStreetMap), and the height of the knoll (the survey). What is a guess: the ramp's size and steepness, the deck and every look.
 
    u: metres along the run, 0 at the ramp's lip, under 0 behind it. v: metres to the right of its middle line.
    ground(x, z, bed): the height of the ground there. bed(x, z): what it is without the launch.
@@ -13,10 +13,10 @@
   const U = SW.util,
     { smooth, clamp, lerp } = U;
   const BEARING = 148, // degrees, compass: the way the run goes, over the beach of Sao Conrado
-    LIP = 507, // m above the sea
+    LIP = 522, // m above the sea: so that the deck lies level with the top of the knoll
     RAMP = { long: 11, wide: 6.4, fall: 19, clear: 3.2 }, // m, m, degrees, m: how high the lip stands over the grass
     DECK = { long: 19, wide: 17 }, // m: behind the ramp, level
-    GRASS = { fall: 0.56, half: 13, widen: 0.34, side: 0.75 }; // the slope's fall a metre; half its width at the lip, how much it widens a metre, how steep its sides rise
+    GRASS = { fall: 0.42, half: 13, widen: 0.34, side: 0.75 }; // the slope's fall a metre; half its width at the lip, how much it widens a metre, how steep its sides rise
   const a = (BEARING * Math.PI) / 180,
     dx = Math.sin(a),
     dz = -Math.cos(a),

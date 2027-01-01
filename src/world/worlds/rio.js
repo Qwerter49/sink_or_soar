@@ -19,15 +19,15 @@
 
   /* ---------- 1. Places ---------- */
   // Corcovado's top, where the statue of Christ stands: x, z, the height of its platform (m), and the way it looks (compass, degrees: about east)
-  const CHRIST = { x: 7021, z: -3984, y: 704, faces: 97 };
+  const CHRIST = { x: 7036, z: -3989, y: 702, faces: 97 };
   // [name, kind, x, z, height (m), rank], for the names in the air (jungfrau-labels.js) and for tasks
   const PLACES = [
-    ['Pedra Bonita', 'peak', -490, 115, 693, 2],
-    ['Pedra da Gávea', 'peak', -403, 1200, 844, 1],
-    ['Dois Irmãos', 'peak', 4038, 314, 539, 1],
-    ['Corcovado', 'peak', 7021, -3984, 704, 1],
-    ['Sugarloaf', 'peak', 12603, -4253, 396, 1],
-    ['Pico da Tijuca', 'peak', -786, -4866, 1021, 1],
+    ['Pedra Bonita', 'peak', -370, 10, 693, 2],
+    ['Pedra da Gávea', 'peak', -580, 1050, 842, 1],
+    ['Dois Irmãos', 'peak', 4020, 310, 534, 1],
+    ['Corcovado', 'peak', 7036, -3989, 702, 1],
+    ['Sugarloaf', 'peak', 12580, -4260, 392, 1],
+    ['Pico da Tijuca', 'peak', -740, -4900, 1020, 1],
     ['São Conrado', 'village', 1500, 1000, 6, 1],
     ['Rocinha', 'village', 3148, 60, 120, 2],
     ['Leblon', 'village', 5700, -400, 5, 2],
@@ -103,9 +103,9 @@
     sub: `Rio de Janeiro · ${(Math.round(L.LIP / FT / 10) * 10).toLocaleString('en-US')} ft · beach landing`,
     tag: 'SÃO CONRADO · RIO DE JANEIRO, BRAZIL',
     blurb:
-      'Rio’s own hang gliding ramp: a wooden runway on the edge of the Tijuca forest, 1,660 ft over the sea, with the granite head of Pedra da Gávea to your right and the beach of São Conrado at your feet. The wind comes in off the Atlantic and up the slope. Soar the rock, look east along the coast to Corcovado, Ipanema and the Sugarloaf, and land on the sand at the west end of the beach, beside the surf.',
+      'Rio’s own hang gliding ramp: a wooden runway on the edge of the Tijuca forest, 1,710 ft over the sea, with the granite head of Pedra da Gávea to your right and the beach of São Conrado at your feet. The wind comes in off the Atlantic and up the slope. Soar the rock, look east along the coast to Corcovado, Ipanema and the Sugarloaf, and land on the sand at the west end of the beach, beside the surf.',
     credit:
-      'Ground: Copernicus DEM © DLR, Airbus · Cover: ESA WorldCover 2021, Copernicus Sentinel data · Shore: © OpenStreetMap, Overture Maps', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
+      'Ground: Instituto Pereira Passos, PCRJ (laser survey 2019, CC BY 4.0), Copernicus DEM © DLR, Airbus · Cover: ESA WorldCover 2021, Copernicus Sentinel data · Shore: © OpenStreetMap, Overture Maps', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
     only: ['free'],
     feature: 'rio', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
     xcTasks: {},

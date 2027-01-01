@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 794 (stays on DEV):** Rio on the city's laser heights (docs/RIO.md, "How the survey is read"), the ramp 15 m higher, a sea wall on the beach; `rio-data.js` grows by 0.36 MB. To try: PLAYTEST, "Rio: the real mountains". Not seen on a real phone or graphics card.
 - **Build 792 (stays on DEV):** the Rio map, step 2 of 4: the statue (`rio-christ.js`), people and things (`rio-props.js`), surf, sand, promenade, launch. To try: PLAYTEST, "Rio: the statue, the beach and the launch". Not seen on a real phone or graphics card. The owner must decide about the rights to the statue's image before Rio goes live (docs/RIO.md, "The statue").
 - **Build 791 (stays on DEV):** the Rio map, step 1 of 4, behind `SW_FEATURES.rio` (docs/RIO.md). To try: PLAYTEST, "Rio: from the ramp to the beach". Not seen on a real phone or a real graphics card.
 - **Build 791:** the glider's shadow leans with the ground (`leanOfGround` in `src/render/ground-shadow.js`). To try: land on any sloping field and look at the shadow.

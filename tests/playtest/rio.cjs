@@ -12,21 +12,22 @@ const fs = require('fs'),
 
 // name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground
 const VIEWS = {
-  deck: [-16, 514, -19, 600, 250, 1300, 70], // from the set-up deck down the ramp to the beach
-  ramp: [34, 512, 6, -12, 506, -10, 60], // the ramp from in front of it
-  rampfar: [170, 560, 190, -40, 520, -40, 55], // the launch and Pedra Bonita behind it, from the air
+  deck: [-16, 529, -19, 600, 250, 1300, 70], // from the set-up deck down the ramp to the beach
+  ramp: [34, 527, 6, -12, 521, -10, 60], // the ramp from in front of it
+  rampfar: [170, 560, 190, -40, 530, -40, 55], // the launch and Pedra Bonita behind it, from the air
   gavea: [700, 620, 300, -400, 560, 1200, 65], // Pedra da Gávea from in front of the ramp
   beach: [1500, 260, 2100, 900, 0, 1300, 65], // the beach from over the sea
   landing: [900, 22, 1470, 640, 3, 1480, 65], // the landing spot, from the beach
   surf: [760, 5, 1505, 1400, 2, 1390, 65], // along the surf
   coast: [900, 900, 1300, 7000, 300, -2500, 65], // east along the coast to Corcovado
   christ: [7500, 800, -3400, 7021, 690, -3984, 60], // Corcovado and the statue from the air
-  statue: [7105, 722, -3950, 7016, 730, -3984, 55], // the statue from in front of it
-  face: [7072, 738, -3972, 7016, 732, -3984, 50], // nearer, at the height of its arms
-  behind: [6950, 745, -4010, 7016, 730, -3984, 50], // from behind it, over the city
-  club: [690, 6, 1462, 655, 2, 1432, 65], // the gliders by the club, from the landing field
+  statue: [7120, 720, -3955, 7031, 728, -3989, 55], // the statue from in front of it
+  face: [7087, 736, -3977, 7031, 730, -3989, 50], // nearer, at the height of its arms
+  behind: [6965, 743, -4015, 7031, 728, -3989, 50], // from behind it, over the city
+  club: [690, 9.5, 1466, 655, 2, 1432, 65], // the gliders by the club, from the landing field
   camp: [1010, 4.5, 1378, 1060, 1, 1362, 60], // sunshades and people on the sand
   walk: [1190, 9, 1318, 1260, 3, 1306, 65], // the promenade and a kiosk
+  wall: [1150, 6, 1375, 1230, 5, 1330, 65], // the sea wall, from the sand
   sugarloaf: [10300, 420, -2400, 12603, 200, -4253, 60], // over Copacabana to the Sugarloaf
   lagoon: [7000, 900, -3700, 7600, 0, -400, 75], // from Corcovado down on the lagoon and Ipanema
   west: [1200, 1000, 400, -6000, 100, 2500, 65], // west past the rock to Barra

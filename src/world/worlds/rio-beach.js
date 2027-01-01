@@ -16,6 +16,7 @@
       '463,1547 510,1510 573,1494 674,1460 708,1452 787,1428 852,1405 987,1368 1064,1349 1165,1328 1285,1313 1465,1293 1650,1271 1745,1259 1864,1243 2017,1226 2177,1206 2341,1205 2451,1197 2520,1188'
     ),
     WALK = { w: 8, off: 4.5, hex: 0xa9a498 }, // the promenade: its width and how far its middle lies behind the sand, m
+    WALL = 0xeee3cc, // the sea wall under its edge
     ROAD = { w: 13, off: 16, hex: 0x55555a }, // the avenue behind it
     PALMS = { every: 15, off: [8.6, 24] }, // m: one each side of the avenue
     // How many: sunshades with their chairs, towels and people; people who walk by the water; surfers; volleyball nets; kiosks are one every KIOSK m
@@ -125,7 +126,26 @@
       return [y, y];
     };
     road(behind(ROAD.off, 8), ROAD.w, flat(ROAD.hex), level(0.1));
-    road(behind(WALK.off, 8), WALK.w, flat(WALK.hex, true), level(0.16));
+    const walk = behind(WALK.off, 8),
+      walkY = level(0.16);
+    road(walk, WALK.w, flat(WALK.hex, true), walkY);
+    // The sea wall: the town lies 3 to 4 m over the sand, and the promenade's edge stands free over it
+    const wall = [],
+      foot = walk.map(p => {
+        const x = p.x + (p.nx * WALK.w) / 2,
+          z = p.z + (p.nz * WALK.w) / 2,
+          y = walkY(p, x, z, p.x - (p.nx * WALK.w) / 2, p.z - (p.nz * WALK.w) / 2)[0];
+        return [x, y - 0.02, z, Math.min(y, height(x, z)) - 1.2];
+      });
+    for (let i = 0; i < foot.length - 1; i++) {
+      const [ax, ay, az, al] = foot[i],
+        [bx, top, bz, bl] = foot[i + 1];
+      wall.push(ax, ay, az, ax, al, az, bx, top, bz, bx, top, bz, ax, al, az, bx, bl, bz);
+    }
+    const wallShape = new THREE.BufferGeometry();
+    wallShape.setAttribute('position', new THREE.Float32BufferAttribute(wall, 3));
+    wallShape.computeVertexNormals();
+    add(new THREE.Mesh(wallShape, flat(WALL)), false, true);
     // Palms
     const spots = [];
     for (const off of PALMS.off)
