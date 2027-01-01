@@ -1,7 +1,7 @@
 """Makes the map data of Moab (docs/MOAB.md) from what fetch.py downloaded into tmp/moab. Step 2 of 2:
      tmp/moab/v/bin/python tools/moab/make-data.py
-     node tools/pack-map-data.cjs src/world/worlds/moab-data.js && npm run site-cards
-   It writes raw grids into src/world/worlds/moab-data.js; the second line packs them. Pictures to check them by: tmp/moab/check-*.png.
+     node tools/pack-map-data.cjs src/world/worlds/moab-data.js && node tools/pack-map-data.cjs src/world/worlds/wilson-data.js && npm run site-cards
+   It writes raw grids into src/world/worlds/moab-data.js and wilson-data.js; the second line packs them. Pictures to check them by: tmp/moab/check-*.png.
    The frame: metres, x to the east, z to the south, 0,0 at the tip of Anticline Overlook (HOME in fetch.py). Heights are metres above the sea.
    A stored value v means off + v * unit. Heights of all grids but `wide` are the coefficients of a quadratic spline (spline() in moab-ground.js), so
    that the ground is smooth between the points and still passes through them.
@@ -27,12 +27,38 @@ GRIDS = {
     'base': (-20000, -34000, 601, 741, 80, 1),  # Dead Horse Point to Delicate Arch, Fisher Towers and, in the south-east, Wilson Arch
     'wide': (-40960, -48960, 513, 513, 160, 2),  # the horizon, with the La Sal Mountains
 }
-COLOURS = {'mesa': 5, 'field': 5, 'fine': 20, 'base': 80, 'wide': 320}  # name: step (m)
+# Wilson Arch, in a file of its own (wilson-data.js), which only that launch downloads
+WILSON = {
+    'wilsonNear': (21980, 21340, 451, 361, 2, 0.25),  # the launch, the arch and the landing field
+    'wilson': (20000, 19200, 481, 481, 10, 0.5),  # the country round it
+}
+SOURCE = {'wilsonNear': 'wilson', 'wilson': 'wilsonWide'}  # the download each is made from; the others: near up to 5 m, far
+COLOURS = {'mesa': 5, 'field': 5, 'fine': 20, 'base': 80, 'wide': 320, 'wilsonNear': 2.5, 'wilson': 20}  # name: step (m)
 LIGHT, TINT = 0.125, 0.1  # the units of light and tints, in doublings
 # Where the sun stood (degrees: compass, height). The satellite passes at 18:10 UTC; the plane's hour is read from the shadow of the mesa's rim
 SUNS = {'sat': (150, 54), 'photo': (110, 45)}
 KIND = dict(bare=0, scrub=1, trees=2, water=3)
 far, near = np.load(os.path.join(RAW, 'far.npy')), np.load(os.path.join(RAW, 'near.npy'))
+
+
+# The arch. s: metres along its fin to the north-east, t: metres across to the south-east, 0,0 in the middle of the opening (the frame of wilson-arch.js)
+ARCH = (22421.8, 21543.6)
+ROWS, COLS = (-32, 20), (-9, 19)  # the part of the fin that wilson-arch.js draws and the ground leaves out, in s and in t
+
+
+def along(x, z):
+    return ((x - ARCH[0]) - (z - ARCH[1])) * 0.70711, ((x - ARCH[0]) + (z - ARCH[1])) * 0.70711
+
+
+def under(h):
+    """The survey from the air has the top of the span. Under it goes the floor of the opening: laser points from the side have it on both sides at 1,881 and 1,864 m;
+    how it falls between them is a guess."""
+    x0, z0, nx, nz, step = BOXES['wilson']
+    x, z = np.meshgrid(x0 + step * np.arange(nx), z0 + step * np.arange(nz))
+    s, t = along(x, z)
+    floor = np.interp(t, (-6, -3, 0, 4, 8, 12, 17), (1877.5, 1881, 1878, 1870, 1866, 1864.5, 1864))
+    inside = (s > -24) & (s < 13) & (t > -7) & (t < 18)
+    return np.where(inside, np.minimum(h, floor), h)
 
 
 def at(a, box, x, z, order=1):
@@ -42,7 +68,7 @@ def at(a, box, x, z, order=1):
 
 
 def mesh(name, step=None):
-    x0, z0, nx, nz, s, _ = GRIDS[name]
+    x0, z0, nx, nz, s, _ = ALL[name]
     t = step or s
     return np.meshgrid(np.arange(x0, x0 + (nx - 1) * s + 1, t), np.arange(z0, z0 + (nz - 1) * s + 1, t))
 
@@ -53,9 +79,17 @@ def mean(a, src, dst):
     return nd.gaussian_filter(a, 0.42 * k) if k > 1.3 else a
 
 
+raw = {k: np.load(os.path.join(RAW, k + '.npy')) for k in ('wilson', 'wilsonWide')}
+laser = under(raw['wilson'])
+ALL = {**GRIDS, **WILSON}
+
+
 def heights(name):
     x, z = mesh(name)
-    s = GRIDS[name][4]
+    s = ALL[name][4]
+    if name in SOURCE:
+        src = SOURCE[name]
+        return at(mean(laser if src == 'wilson' else raw[src], BOXES[src][4], s), src, x, z)
     if s <= 5:
         return at(mean(near, 2, s) if s > 2 else near, 'near', x, z)
     return at(mean(far, 20, s), 'far', x, z)
@@ -95,7 +129,7 @@ def pack(a, x0, z0, step, unit, off, bytes_=1):
 
 
 data = {}
-for name, (x0, z0, nx, nz, s, unit) in GRIDS.items():
+for name, (x0, z0, nx, nz, s, unit) in ALL.items():
     h = heights(name)
     assert h.shape == (nz, nx), (name, h.shape)
     data[name] = pack(h if name == 'wide' else nd.spline_filter(h, order=2, mode='mirror'), x0, z0, s, unit, 1100, 2)
@@ -108,21 +142,35 @@ sat = sat[:, j, i] / 10000
 green = (sat[3] - sat[0]) / (sat[3] + sat[0])
 lake = (sat[3] < 0.14) & ((sat[1] - sat[3]) / (sat[1] + sat[3]) > -0.02)
 clear = unlit(sat, far, 20, SUNS['sat'])
-photo = np.load(os.path.join(RAW, 'photo.npy')) / 255
-plain = unlit(photo**2.2, near, 2, SUNS['photo'])
-# The plane's picture in the satellite's reflectance: band by band, by the middles and spreads of both over the same ground
+
+
+def matched(file, h, box, step, where):
+    """The plane's picture in the satellite's reflectance: band by band, by the middles and spreads of both over the same ground"""
+    photo = np.load(os.path.join(RAW, file + '.npy')) / 255
+    if step == 1:  # (2 m is enough for the light, and four times as quick)
+        photo, h = np.stack([mean(b, 1, 2)[::2, ::2] for b in photo]), mean(h, 1, 2)[::2, ::2]
+        x0, z0, nx, nz, _ = BOXES[box]
+        box, step = box + '2', 2
+        BOXES[box] = (x0, z0, nx // 2, nz // 2, 2)
+    plain = unlit(photo**2.2, h, step, SUNS['photo'])
+    x, z = where
+    for b in range(3):
+        p, q = np.log(at(mean(plain[b], step, 20), box, x, z)), np.log(at(clear[b], 'sat', x, z))
+        k = np.clip(np.subtract(*np.percentile(q, (84, 16))) / np.subtract(*np.percentile(p, (84, 16))), 0.6, 1.25)
+        print(file, 'band', b, 'spread x', round(k, 2), 'middle', round(np.median(q) - k * np.median(p), 2))
+        plain[b] = np.exp(k * np.log(np.maximum(plain[b], 1e-3)) + np.median(q) - k * np.median(p))
+    return plain
+
+
 x, z = mesh('fine')
 m = (x > -2900) & (x < 2900) & (z > -4900) & (z < 1400)
-for b in range(3):
-    p, q = np.log(at(mean(plain[b], 2, 20), 'photo', x[m], z[m])), np.log(at(clear[b], 'sat', x[m], z[m]))
-    k = np.clip(np.subtract(*np.percentile(q, (84, 16))) / np.subtract(*np.percentile(p, (84, 16))), 0.6, 1.25)
-    print('photo band', b, 'spread x', round(k, 2), 'middle', round(np.median(q) - k * np.median(p), 2))
-    plain[b] = np.exp(k * np.log(np.maximum(plain[b], 1e-3)) + np.median(q) - k * np.median(p))
+plain = matched('photo', near, 'photo', 2, (x[m], z[m]))
+wplain = matched('wilsonPhoto', raw['wilson'], 'wilson', 1, np.meshgrid(np.arange(21450, 23350, 20.0), np.arange(20650, 22450, 20.0)))
 
 for name, s in COLOURS.items():
-    x0, z0 = GRIDS[name][:2]
+    x0, z0 = ALL[name][:2]
     x, z = mesh(name, s)
-    box, src = (plain, 'photo') if s == 5 else (clear, 'sat')
+    box, src = (wplain, 'wilson2') if name == 'wilsonNear' else (plain, 'photo') if s == 5 else (clear, 'sat')
     step = BOXES[src][4]
     r, g, b = (at(mean(box[k], step, s), src, x, z) for k in range(3))
     light = np.log2(np.clip(g, 0.012, 0.9))
@@ -160,5 +208,28 @@ HEAD = '''/* Moab, Utah: map data. Made by tools/moab/make-data.py, which says h
    Each grid is packed without loss by tools/pack-map-data.cjs and turned into a typed array by SW.unpack (src/util/unpack.js).
    Uses: util/unpack.js. Used by: world/worlds/moab-ground.js. */
 SW.moabData = SW.unpack('''
+WILSON_HEAD = '''/* Wilson Arch, Utah: map data. Made by tools/moab/make-data.py, which says how to make it again (docs/MOAB.md, "Wilson Arch"). Cells, frame and sources as in
+   moab-data.js. wilsonNear (2 m: launch, arch, landing field), wilson (10 m): ground heights, without the span of the arch; ...Light, ...Red, ...Blue: the ground's colour.
+   arch: the part of the fin with the opening, row by row along it: from, step: m; rows: [near edge, far edge (m across), heights of the top between them (m)].
+   Uses: util/unpack.js. Used by: world/worlds/wilson-arch.js, world/worlds/wilson.js. */
+SW.wilsonData = SW.unpack('''
+
+
+def arch_rows():
+    """The fin's top, across it every metre along it, from where it drops on one side to where it drops on the other"""
+    rows = []
+    for s in range(ROWS[0], ROWS[1] + 1):
+        t = np.arange(COLS[0], COLS[1] + 0.01, 0.25)
+        y = at(nd.gaussian_filter(raw['wilson'], 0.6), 'wilson', ARCH[0] + (s + t) * 0.70711, ARCH[1] + (t - s) * 0.70711)
+        top = y.max()
+        up = t[y > top - 7.5]
+        rows.append((up[0], up[-1], t, y))
+    lo, hi = (nd.gaussian_filter1d(nd.median_filter(np.array([r[k] for r in rows]), 5), 1.2) for k in (0, 1))
+    return [[round(a, 2), round(b, 2), [round(float(v), 2) for v in np.interp(np.linspace(a + 0.6, b - 0.6, 9), r[2], r[3])]] for a, b, r in zip(lo, hi, rows)]
+
+
+wilson = {k: data.pop(k) for k in list(data) if k.startswith('wilson')}
 with open(os.path.join(ROOT, 'src/world/worlds/moab-data.js'), 'w') as f:
     f.write(HEAD + json.dumps(data) + ');\n')
+with open(os.path.join(ROOT, 'src/world/worlds/wilson-data.js'), 'w') as f:
+    f.write(WILSON_HEAD + json.dumps(wilson) + ');\n' + 'SW.wilsonData.arch = ' + json.dumps(dict(x=ARCH[0], z=ARCH[1], rows=arch_rows(), **{'from': ROWS[0], 'step': 1})) + ';\n')

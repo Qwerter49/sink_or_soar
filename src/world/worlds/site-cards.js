@@ -27,7 +27,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 137261,
+  "src/world/worlds/lookout.js": 137428,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 12130,
   "src/world/worlds/hills.js": 14492,
@@ -71,13 +71,16 @@ SW.worldFileSizes = {
   "src/world/worlds/rio-career.js": 3421,
   "src/world/worlds/moab-data.js": 1856402,
   "src/world/worlds/moab-launch.js": 3689,
-  "src/world/worlds/moab-ground.js": 9574,
-  "src/world/worlds/moab.js": 12239,
+  "src/world/worlds/moab-ground.js": 11318,
+  "src/world/worlds/wilson-data.js": 232714,
+  "src/world/worlds/wilson-arch.js": 9058,
+  "src/world/worlds/wilson.js": 10056,
+  "src/world/worlds/moab.js": 11471,
   "src/world/worlds/moab-career.js": 3118,
   "src/world/worlds/dolomites-data.js": 2188890,
   "src/world/worlds/dolomites-fine-data.js": 2323998,
   "src/world/worlds/dolomites-ground.js": 11639,
-  "src/world/worlds/dolomites.js": 17791
+  "src/world/worlds/dolomites.js": 17674
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -101,7 +104,7 @@ SW.fileMarks = {
   "src/world/worlds/open-data/backs-detail.js": "yv4z7xjvfd",
   "src/world/worlds/open-data/backm-detail.js": "2670aft7z1o",
   "src/world/worlds/open-data/backn-detail.js": "23juwso1e4x",
-  "src/world/worlds/lookout.js": "h9ghkakhsf",
+  "src/world/worlds/lookout.js": "yew9moctxb",
   "src/world/worlds/open-data/hills-detail.js": "25nmp8xk9po",
   "src/world/worlds/hills-ground.js": "1kpg9rmdllv",
   "src/world/worlds/hills.js": "19m9rlwmb4h",
@@ -145,13 +148,16 @@ SW.fileMarks = {
   "src/world/worlds/rio-career.js": "20ggdynnb5m",
   "src/world/worlds/moab-data.js": "cpevlke160",
   "src/world/worlds/moab-launch.js": "srh3p6a5di",
-  "src/world/worlds/moab-ground.js": "1zn18xppkjm",
-  "src/world/worlds/moab.js": "1j0coamnmh9",
+  "src/world/worlds/moab-ground.js": "1pzadt9hx54",
+  "src/world/worlds/wilson-data.js": "96i201sn6y",
+  "src/world/worlds/wilson-arch.js": "3mreeui5u0",
+  "src/world/worlds/wilson.js": "134l6ay3ru2",
+  "src/world/worlds/moab.js": "1pitxhnwzr5",
   "src/world/worlds/moab-career.js": "1vst6sp7tb2",
   "src/world/worlds/dolomites-data.js": "17e0w3uxw03",
   "src/world/worlds/dolomites-fine-data.js": "uiselgrwnm",
   "src/world/worlds/dolomites-ground.js": "1gkee6ztfa8",
-  "src/world/worlds/dolomites.js": "pagakr18mh",
+  "src/world/worlds/dolomites.js": "6fts3f2jpg",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -346,10 +352,25 @@ Object.assign(SW.worlds, {
     "credit": "Ground: U.S. Geological Survey, 3DEP · Colors: USDA NAIP 2024, contains modified Copernicus Sentinel data 2024",
     "only": ["free"],
     "feature": "moab",
-    "noTow": true,
     "gliders": ["sport","gecko","rx","t3"],
     "cloudBase": 3600,
     "start": {"x":-151.2,"z":151.8},
+    "xcTasks": {
+
+    }
+  },
+  wilson: {
+    "key": "wilson",
+    "name": "Wilson Arch",
+    "sub": "Moab, Utah · 6,360 ft · cliff launch",
+    "tag": "WILSON ARCH · HIGHWAY 191, UTAH",
+    "blurb": "A short flight with one idea: off a ledge on the cliff, across the basin and through Wilson Arch. The opening is 92 ft wide at its widest and 46 ft high, and your side of it is the narrow one. Then bend left, cross the highway and land on the flat.",
+    "credit": "Ground: U.S. Geological Survey, 3DEP · Colors: USDA NAIP 2024, contains modified Copernicus Sentinel data 2024",
+    "only": ["free"],
+    "feature": "moab",
+    "gliders": ["sport","gecko","rx","t3"],
+    "cloudBase": 3600,
+    "start": {"x":22777,"z":21841.6},
     "xcTasks": {
 
     }
@@ -363,7 +384,6 @@ Object.assign(SW.worlds, {
     "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021",
     "only": ["free"],
     "feature": "dolomites",
-    "noTow": true,
     "cloudBase": 3700,
     "start": {"x":-454,"z":134},
     "xcTasks": {
@@ -379,7 +399,6 @@ Object.assign(SW.worlds, {
     "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021",
     "only": ["free"],
     "feature": "dolomites",
-    "noTow": true,
     "cloudBase": 3300,
     "start": {"x":25359,"z":-4482},
     "xcTasks": {

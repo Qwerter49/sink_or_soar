@@ -1,7 +1,7 @@
 """Downloads what the Moab map (docs/MOAB.md) is made from into tmp/moab, which git ignores. Step 1 of 2; then make-data.py.
      python3 -m venv tmp/moab/v && tmp/moab/v/bin/pip install rasterio scipy pillow pyproj
-     tmp/moab/v/bin/python tools/moab/fetch.py          everything (about 3 minutes)
-     tmp/moab/v/bin/python tools/moab/fetch.py far      only that: far, near, sat or photo
+     tmp/moab/v/bin/python tools/moab/fetch.py          everything (about 4 minutes)
+     tmp/moab/v/bin/python tools/moab/fetch.py far      only that: far, near, sat, photo or wilson
    All of it is public and needs no account. The terms: src/world/worlds/open-data/LICENSE-DATA.md.
    Every grid is saved already turned to the map's frame: metres, x to the east, z to the south, 0,0 at HOME; row 0 is the northernmost."""
 import json, os, sys, urllib.request
@@ -21,6 +21,8 @@ BOXES = {
     'near': (-3000, -5000, 3000, 3250, 2),
     'sat': (-41000, -49000, 4100, 4100, 20),
     'photo': (-3000, -5000, 3000, 3250, 2),
+    'wilson': (21400, 20600, 2000, 1900, 1),  # Wilson Arch: its laser survey and its air photo
+    'wilsonWide': (19900, 19100, 510, 510, 10),  # ...and the country round it
 }
 
 
@@ -82,12 +84,12 @@ def sat():
     save('sat', out)
 
 
-def photo():
+def photo(name='photo'):
     """NAIP air photo of 2024-07-07 (USDA, public domain), 0.6 m, through Microsoft's Planetary Computer: red, green, blue, near infrared"""
     api = 'https://planetarycomputer.microsoft.com/api/'
     token = json.load(urllib.request.urlopen(api + 'sas/v1/token/naip', timeout=40))['token']
-    out, t = grid('photo', 4)
-    x0, z0, nx, nz, s = BOXES['photo']
+    out, t = grid(name, 4)
+    x0, z0, nx, nz, s = BOXES[name]
     w, so, e, n = Transformer.from_crs(FRAME, 4326, always_xy=True).transform_bounds(x0, -z0 - nz * s, x0 + nx * s, -z0)
     ask = {'collections': ['naip'], 'bbox': [w, so, e, n], 'datetime': '2024-01-01/2024-12-31', 'limit': 50}
     r = urllib.request.Request(api + 'stac/v1/search', json.dumps(ask).encode(), {'Content-Type': 'application/json'})
@@ -95,12 +97,25 @@ def photo():
         print(f['id'], flush=True)
         d = rasterio.open('/vsicurl/' + f['assets']['image']['href'] + '?' + token)
         for i in range(4):
-            into('photo', out[i], t, d, i + 1)
-    save('photo', out)
+            into(name, out[i], t, d, i + 1)
+    save('photo' if name == 'photo' else name + 'Photo', out)
+
+
+def wilson():
+    """Wilson Arch: the 1 m survey (project UT_StatewideCenSouth_2020_A20), 10 m round it, and the air photo"""
+    out, t = grid('wilson')
+    p = 'UT_StatewideCenSouth_2020_A20'
+    for k in ('x64y424', 'x64y423'):
+        into('wilson', out, t, rasterio.open(f'{USGS}1m/Projects/{p}/TIFF/USGS_1M_12_{k}_{p}.tif'), 1)
+    save('wilson', out)
+    out, t = grid('wilsonWide')
+    into('wilsonWide', out, t, rasterio.open(f'{USGS}13/TIFF/current/n39w110/USGS_13_n39w110.tif'), 1)
+    save('wilsonWide', out)
+    photo('wilson')
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    jobs = dict(far=far, near=near, sat=sat, photo=photo)
+    jobs = dict(far=far, near=near, sat=sat, photo=photo, wilson=wilson)
     for k in sys.argv[1:] or jobs:
         jobs[k]()

@@ -285,6 +285,19 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   base = mix(base, c, near); tilt = mix(tilt, t, near); }
 `;
 
-  // trueColours 1: the world's bare ground keeps the world's own colours (world.trueColours; set by country.js)
-  X.maxGround = { make, free, uniforms, trueColours: { value: 0 }, NOISE_GLSL, PATCHY_GLSL, STONE_GLSL, MEADOW_GLSL, TURF, ROCK, SCREE };
+  // trueColours 1: the world's bare ground keeps the world's own colours (world.trueColours; set by country.js). redRock 1: its walls too (world.redRock)
+  X.maxGround = {
+    make,
+    free,
+    uniforms,
+    trueColours: { value: 0 },
+    redRock: { value: 0 },
+    NOISE_GLSL,
+    PATCHY_GLSL,
+    STONE_GLSL,
+    MEADOW_GLSL,
+    TURF,
+    ROCK,
+    SCREE
+  };
 })();

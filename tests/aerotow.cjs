@@ -250,6 +250,19 @@ for (const key of ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3', 'alpha']) {
   );
 }
 
+// The tug flies at Lookout, and at the sites where every flight starts behind it. A tow picked at Lookout does not follow you anywhere else.
+const towed = JSON.parse(
+  H.run(`(() => { const was = worldKey, on = { tow: [], field: [], choice: [] }; mode = 'free';
+  for (const key of Object.keys(SW.worlds)) { if (SW.worlds[key].towOnly) continue; worldKey = key; if (SW.towChoice()) on.choice.push(key);
+    for (const kind of ['tow', 'field']) { store.set('launchKind', kind); if (SW.towOn() || SW.aerotow.picked()) on[kind].push(key); } }
+  worldKey = was; return JSON.stringify({ ...on, sites: Object.keys(SW.worlds).length }); })()`)
+);
+check(
+  'a start on tow is offered and remembered at Lookout only',
+  towed.sites >= 3 && [towed.tow, towed.field, towed.choice].every(l => l.join() === 'lookout'),
+  `${towed.sites} sites: ${JSON.stringify(towed)}`
+);
+
 check('the tug waved at lift on the way up', good.waves >= 1, good.waves);
 check('no script errors', H.errors.length === 0, H.errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'aerotow: all passed');

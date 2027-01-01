@@ -177,7 +177,8 @@ console.log(
 check('clouds with lift but none under them, share', pair.dead / pair.n, 0, 0.03);
 check('strong thermals that stop at their cloud, share', pair.stops / pair.strong, 0, 0.03);
 
-// 4. Straight over the middle of the clouds, where upwind turns into downwind, nothing jumps.
+// 4. Straight over the middle of the clouds, where upwind turns into downwind, nothing jumps. A thermal's core can have its edge there, which is
+// steep (0.14 in 60 skies) but smooth, so the limit is that of part 2. What finds a jump is the short step: 0.1 m, over which 0.02 m/s is too much.
 const mid = H.run(`(() => {
   let most = 0;
   weather(3, 900);
@@ -185,14 +186,15 @@ const mid = H.run(`(() => {
     if (c.k < 0.3) continue;
     for (const up of [60, 250]) {
       const y = base + up;
-      for (let q = -8; q < 8; q++) {
-        const a = E.liftAt(at.set(c.x + q, y, c.z + q)), ta = E.cloudTurb(at), b = E.liftAt(at.set(c.x + q + 1, y, c.z + q + 1)), tb = E.cloudTurb(at);
-        most = Math.max(most, Math.abs(a - b) / 1.41, Math.abs(ta - tb) / 1.41);
+      for (let i = -80; i < 80; i++) {
+        const q = i / 10, a = E.liftAt(at.set(c.x + q, y, c.z + q)), ta = E.cloudTurb(at), b = E.liftAt(at.set(c.x + q + 0.1, y, c.z + q + 0.1)), tb = E.cloudTurb(at);
+        most = Math.max(most, Math.abs(a - b) / 0.141, Math.abs(ta - tb) / 0.141);
       }
     }
   }
   return most; })()`);
-check('the steepest change over the middle of a cloud, m/s per m', mid, 0, 0.12);
+console.log(`${site}: steepest change over the middle of a cloud ${mid.toFixed(3)} m/s per m`);
+check('the steepest change over the middle of a cloud, m/s per m', mid, 0, 0.2);
 
 // 5. Under a cloud street the lift is even: nearly as strong at base as lower down (its clouds are built ones), and about as strong between two clouds as under those two.
 const st = H.run(`(() => {

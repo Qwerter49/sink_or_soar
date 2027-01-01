@@ -45,7 +45,7 @@ NEXT SEASON, at the bottom of the standings (two presses), ends a season between
 
 Without the Florida map (`SW_FEATURES.florida`) the Green Swamp Open is flown at Henson's Gap, under the name Three Day Open.
 
-**The Jungfrau Cup** keeps its own rules, days and prizes (`src/modes/career-alps.js`). A Cup day is only the best soaring hours (Build 817, `CUP.hours`): noon to 4 PM, glider already set up, no wind over the back and no over-development. The season's other comps have no clock at all. It has no fixed place in the season: fly it any time while you are over there, and it pays Tour points once a season, the most of all comps. The six rivals fly in it beside Lena and three locals, who take no Tour points. If you don't go, nobody gets them, so a season without the trip is fair. There are no bets there, and their days are worked out by how good they are and flown to fit, as for everybody in that Cup.
+**The Jungfrau Cup** keeps its own rules, days and prizes (`src/modes/career-alps.js`). A Cup day is only the best soaring hours (Build 820, `CUP.hours`): noon to 4 PM, glider already set up, no wind over the back and no over-development. The season's other comps have no clock at all. It has no fixed place in the season: fly it any time while you are over there, and it pays Tour points once a season, the most of all comps. The six rivals fly in it beside Lena and three locals, who take no Tour points. If you don't go, nobody gets them, so a season without the trip is fair. There are no bets there, and their days are worked out by how good they are and flown to fit, as for everybody in that Cup.
 
 ## The pilots
 

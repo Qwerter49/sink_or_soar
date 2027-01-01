@@ -259,7 +259,6 @@
         'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
       only: ['free'],
       feature: 'dolomites', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
-      noTow: true, // launched on foot only: a start on tow picked at another site does not count here (ui/menus.js)
       xcTasks: {},
       cloudBase: S.base,
       bearing: 0, // the compass bearing of -z: the map lies north up
