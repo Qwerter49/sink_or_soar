@@ -127,7 +127,9 @@ let fpsT = 0,
   fpsN = 0,
   fpsGoes = 0,
   autoDone = false;
-function autoQuality(dt) {
+function autoQuality(dt, t) {
+  const phone = SW.gfxOptions.phoneAuto; // a phone has one level, and lowers its resolution instead
+  if (phone.on()) return phone.frame(t, simSpeed === 1, state !== 'flying');
   if (autoDone || quality === 'low' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
   fpsT += dt;
   fpsN++;

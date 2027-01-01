@@ -253,8 +253,11 @@ void main() {
   const own = (name, plain) => (SW.gfxOptions ? SW.gfxOptions.get(name) : plain);
   const SHADOW_PX = { low: 1024, medium: 2048, high: 4096 }; // the shadow picture's side: 260 m of ground round the glider
   const pixels = () => window.devicePixelRatio || 1; // the screen's own pixels to one of the page's
-  // The level's own resolution, in drawn pixels to one of the page's.
-  X.autoRatio = () => Math.min(pixels(), X.level() === 'low' ? 1 : 1.5);
+  // The level's own resolution, in drawn pixels to one of the page's. A phone finds its own (phoneAuto in render/gfx-options.js; not in the Arcade).
+  X.autoRatio = () => {
+    const phone = SW.gfxOptions && SW.gfxOptions.phoneAuto;
+    return phone && phone.on() ? pixels() * phone.share() : Math.min(pixels(), X.level() === 'low' ? 1 : 1.5);
+  };
   // The level in use: 'max', 'ultra', 'high' or 'low'. The phone graphics are always Low; a computer that can't do Ultra gets High.
   X.level = () => {
     if (X.picked === 'low' || !SW.FEAT.highGfx) return 'low';
@@ -288,6 +291,7 @@ void main() {
       const share = own('resolution', 'auto');
       E.renderer.setPixelRatio(share === 'auto' ? X.autoRatio() : pixels() * share);
       E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      if (SW.PHONE && SW.gfxOptions && E.renderer.resetState) E.renderer.resetState(); // (the offsets on the ground go by the resolution: steadyOffsets, world/engine-world.js)
     }
     setShadows(own('shadows', ultra ? 'high' : high ? 'medium' : 'low'));
     if (high && E.renderer) buildComposer();

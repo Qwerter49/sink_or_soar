@@ -365,7 +365,7 @@ function drawPicture(t, dt) {
   SW.vanHome.draw(); // (the inside of the van round you: src/ui/van-home.js)
   SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
-  autoQuality(dt);
+  autoQuality(dt, t);
 }
 
 /* ---------- Start-up ---------- */

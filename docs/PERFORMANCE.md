@@ -33,7 +33,7 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 
 | Of the level | Choices | What it does | What it costs |
 | --- | --- | --- | --- |
-| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late | The most of all: 50% is a quarter of the pixels |
+| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late, on a phone when a flight runs slowly (below) | The most of all: 50% is a quarter of the pixels |
 | Shadows | Off, Low, Medium, on computers High | The size of the shadow picture: 1024, 2048 or 4096. Off leaves the soft shadow under the glider. The phone graphics and Low have Low, High has Medium, Ultra and Max have High | Everything near is drawn once more for it, so Off helps the processor too |
 | Tree distance | Near, Normal, Far | How far trees are drawn, and drawn in detail: half, as the level has it, or 1.6 times. On Ultra and Max 320, 640 or 1,024 m of single trees | More with every step, most on Ultra and Max |
 | Ambient occlusion, Sunbeams | on, off (Ultra, Max) | Shade in corners and under things; light shafts under the clouds | Some, on the graphics card |
@@ -48,6 +48,20 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 | Field of view | 40 to 80 degrees, 60 as built | Added to what each camera has; the widening with speed stays |
 
 **With the game's own steps down:** while one of the first table is picked by hand, the game leaves the level alone. When a flight runs slowly it says so once and the page says what helps most. With only the player's own settings changed it steps down as above; with a frame rate limit, it counts as slow only what is under 85% of the limit too.
+
+### Auto resolution on a phone (Build 799)
+
+Until Build 798 a phone always drew one pixel for each of the page's, whatever its screen: 25% each way (1 pixel in 16) on the owner's. The owner found 100% better looking and more responsive there. `phoneAuto` in src/render/gfx-options.js now does this:
+
+- It starts at 100%; at 50% where the browser says the phone has 4 GB of memory or less (Chrome only, iPhones don't say), because the picture at 100% takes up to 16 times the graphics memory of before.
+- Every 6 s of flying under 40 pictures a second (or under 85% of the player's own limit) take it down: to 75%, 50%, or the old one pixel for one, as far as the speed asks for. 40 is well under the 60 that a 120 Hz screen falls to when nobody touches it.
+- Not counted: everything but flying at 1x, the first 8 s in the air (the map is still filling in), and a tab in the background (a gap of over a second).
+- If the lowest is not at least 15% faster than where it began, the pixels are not the cause (a phone that saves power shows 30 whatever it draws): back up, and no more steps until the page is loaded again.
+- What a flight then ran well on is kept for a week (`groundhorny.phoneRes`). After that, or when Auto or the level is picked again, it starts at the top. A resolution picked by hand is never changed.
+
+What lies flat on the ground (the glider's shadow, roads) is held above it by a distance that shrinks with the pixels; `steadyOffsets` in src/world/engine-world.js keeps it the same at every resolution, or the shadow sinks into the ramp.
+
+Computers and the Arcade draw as before. Not measured: graphics memory and heat on a real phone.
 
 ## Ultra graphics on a computer (DEV Build 488)
 

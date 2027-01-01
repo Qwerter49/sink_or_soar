@@ -36,9 +36,19 @@
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer = r;
+    if (SW.PHONE) steadyOffsets(r);
     const most = r.capabilities.getMaxAnisotropy();
     for (const t of waitingTextures.splice(0)) t.anisotropy = most;
     if (SW.gfx) SW.gfx.setQuality(SW.gfx.picked || SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
+  }
+  /* What lies flat on the ground (the glider's shadow, roads, mown stripes) is kept out of it with polygonOffset, whose factor counts in steps from one
+     drawn pixel to the next. With more pixels the steps are smaller, and the shadow sank into the ramp at 100%. So the factor grows with the pixels, and the
+     distance stays what it is at one pixel for each of the page's. (Computers: their logarithmic depth takes no notice of it.) */
+  function steadyOffsets(r) {
+    const gl = r.getContext && r.getContext();
+    if (!gl || !gl.polygonOffset) return;
+    const set = gl.polygonOffset.bind(gl);
+    gl.polygonOffset = (factor, units) => set(factor * Math.max(1, r.getPixelRatio()), units);
   }
   /* The sharpest filtering this graphics chip has, for textures seen at a slant (ground, signs). The chip's limit is known only once there is
      a renderer, so textures made before that wait in a list. */

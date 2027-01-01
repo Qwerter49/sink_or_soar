@@ -1596,6 +1596,22 @@
       run: () => ramp()
     },
     {
+      id: 'phone-resolution',
+      mins: 4,
+      phone: true,
+      builds: 'Build 799',
+      title: 'Sharp picture on the phone',
+      do: 'On the phone: fly for about three minutes at 1x. Then pause and open GRAPHICS.',
+      look: 'The picture is sharp from the start and flying feels smooth. RESOLUTION says Auto, 100%. If it says less, the flight ran under 40 pictures a second. Does the phone get hot?',
+      chose:
+        'Phones with 4 GB of memory or less start at 50%. What ran well is kept for a week, then the game tries 100% again. It goes down without a message.',
+      saved: { world: 'lookout' },
+      run: () => {
+        SW.gfxOptions.set('resolution', 'auto');
+        flight('free');
+      }
+    },
+    {
       id: 'vario-hitch',
       group: 'flying',
       order: 211,
