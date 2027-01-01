@@ -1,6 +1,9 @@
 # Lookout Mountain, Georgia, USA
+<!-- index: Lookout Mountain; Sand Mountain; Training hills; Presley, Terry = Terry Presley; Ridley, Lucas = Lucas Ridley -->
 
 Mountain launch, aerotow and training hills at Lookout Mountain Flight Park, Rising Fawn. The ridge faces the valley to the west-north-west.
+
+![Lookout Mountain and the valley below it. Red triangle: launch. The landing field lies in the valley to the west. Ground: AWS Terrain Tiles. Water © OpenStreetMap contributors, through Overture Maps. Not for navigation.](pictures/map-lookout.jpg)
 
 ## Contact and access
 
@@ -23,6 +26,8 @@ Mountain launch, aerotow and training hills at Lookout Mountain Flight Park, Ris
 | Wind for foot launch | West to north-north-west, about 5 to 6 mph or less for training | Club |
 | Wind aloft | About 50% stronger at launch than ground forecasts | Club |
 | Ridge soaring | West to north-north-west; southwest is often "trashy"; at least 10 to 12 mph for a hang glider | Club |
+| How much wind to soar | 10 to 12 mph is marginal and the riskiest time to try; a steady 15 to 20 mph is best for learning. A steady 18 mph with 3 mph gusts beats 15 mph with 10 mph gusts | Club |
+| Strong wind | In 25 mph a Falcon makes only about 5 mph over the ground. In a strong north-north-west wind the landing zone north of the clubhouse is off limits | Club |
 | Lift band | Roughly 50 to 200 ft out from the ridge, wider in more wind | Club |
 | Best strong days | Post-frontal north-westers are usually smoothest; the last hour or two of daylight often works best | Club |
 
@@ -32,6 +37,11 @@ Mountain launch, aerotow and training hills at Lookout Mountain Flight Park, Ris
 - **Pattern** (school's guide): arrive over the field at 500 to 800 ft; downwind parallel to the centreline, at least two wingspans from obstacles; turn base when within about two creek-side tree heights; fly final about 25 mph. (Club)
 - **Obstacles:** pines behind the pool area and the trees along the creek. If you land on the runway, unhook and clear it at once. (Club)
 - **Other fields:** see the competition turnpoints in the Tennessee appendix (for example LMFPLZ, SEBSLZ, LFARM). A surveyed list of bail-out and do-not-land fields for Lookout was **not found**.
+
+## Aerotow from the valley
+
+- Towing usually stops when the wind passes 15 to 20 mph. An **east** wind of 12 mph or more often grounds the field, because the mountain's rotor lies over it. (Club)
+- The full method, as this school teaches it, is in the aerotowing part of this guide.
 
 ## Training hills
 
@@ -50,11 +60,21 @@ Instructors keep students down above about 5 to 6 mph; on the big hill a crosswi
 
 Measured on the west brow from USGS 1 m lidar: rock walls over 8 m high cover 91% of the brow; the main wall is typically 20 m, over 40 m on a tenth of it and 79 m at most (about 8 km north-east of launch); there are often two or three walls with wooded shelves between. (Measured) Expect no landable ground on the slope itself.
 
+## Morning and evening
+
+- At dawn a moderate tailwind often runs down the mountain at launch, even when the forecast says calm or west. It usually stops once the sun warms the top. (Club)
+- Between that night wind and the first thermals comes a calm gap that the school calls a golden hour. Sunny training-hill lessons end around 11:00. (Club)
+- Valley fog is common: Chattanooga's airport, in the next valley, had heavy fog on 33 days a year on average, 5.8 of them in October. ([NOAA annual summary, 1997](https://s3.ca-central-1.amazonaws.com/climate-mirror/ftp.ncdc.noaa.gov/pub/data/lcd/annual/1997/1997CHA.pdf))
+- At midday in summer the school calls the landing field a boiling cauldron. (Club)
+- In the evening the whole valley's air can rise as one, very smooth: the wonder wind, or glass-off. (Club)
+
 ## Seasons
 
 - Spring: the strongest air and tallest thermals, 7,000 to 9,000 ft on dry days. (Club)
 - Fall: strong thermals, usually lower tops. Summer: more stable, but rough middays, overdevelopment and gust fronts. (Club)
 - Ideal thermal day: sunny, wind under about 5 mph, a 20 to 40 degree F swing in the day's temperature. (Club)
+- The school's own storm rule: stay down if radar shows activity within about 50 miles. Virga and dark growing clouds are warnings too. (Club)
+- Cloud base on very good days: pilots flying from Lookout wrote of 8,300 ft in May 2015 and of over 8,000 ft in another report. (Third party)
 - New pilots: sunrise to 11:00, or 16:00 to sunset. (Club)
 
 ## Known flights and events
@@ -66,4 +86,5 @@ Measured on the west brow from USGS 1 m lidar: rock walls over 8 m high cover 91
 
 - Lookout Mountain Flight Park: [mountain launch guide](https://flylookout.com/mountain-launch-guide/), [conditions](https://flylookout.com/conditions/), [FAQ](https://flylookout.com/faq/)
 - [Lucas Ridley: first repeat of record hang gliding flight](https://lucasridley.com/2015/05/04/first-repeat-of-record-hang-gliding-flight/)
+- [Getting high, a flight report posted in 2015](https://thelistservearchive.com/2015/05/31/getting-high/)
 - USGS 3D Elevation Program lidar (GA Statewide 2018), [usgs.gov/3d-elevation-program](https://www.usgs.gov/3d-elevation-program)
