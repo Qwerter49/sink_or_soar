@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
-- **Build 799:** on an aerotow only the RELEASE button, Space or A lets go; a tap on the picture does not. The tug signals at the height and drops a pilot 10 s later (`STAY_S` in `src/sim/aerotow.js`). To try: PLAYTEST, "Jordan and your first aerotow", on the phone. Not tried on a real phone or controller.
+- **Build 801:** on an aerotow only the RELEASE button, Space or A lets go; a tap on the picture does not. The tug signals at the height and drops a pilot 10 s later (`STAY_S` in `src/sim/aerotow.js`). To try: PLAYTEST, "Jordan and your first aerotow", on the phone. Not tried on a real phone or controller.
 - **Build 798:** the ramp and the van are tags in the scene on a career day (`src/ui/setup-tags.js`), the van 6 m nearer the office (`setup.van`, `setup.you` and one office rig in `lookout-launch.js`; `npm run site-cards` was run), pilot talk goes on with a tap and ends when you walk off. To try: PLAYTEST, "Ramp and van tags, and pilot talk". Not tried on a real phone or controller.
 - **Build 797:** the snap push-out (`src/sim/snap-push.js`, docs/PHYSICS.md under Pitch; `npm run snap-push`) and no more stall after a launch in wind with the bar a little out (`ZOOM_ENDS`, `PUSH_RAMP_S` in `src/sim/flight.js`). To try: PLAYTEST, "Snap push-out" and "Career weather 3. ridge lift, flight 11", on the phone. Not tried on a real phone or controller.
 - **Build 796 (stays on DEV):** the Rio map, step 4 of 4: the Christ Run (docs/RIO.md, "The Christ Run"), stronger thermals in Rio only, and a site with one named task shows its name on the menu (`src/ui/menus.js`, `onlyTask`). To try: PLAYTEST, "Rio: the Christ Run". Flown by the test pilot only.

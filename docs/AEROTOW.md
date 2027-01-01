@@ -1,6 +1,6 @@
 # Aerotow from the field
 
-**Release (Build 799).** A tap on the picture never lets go (`pictureTap` in `src/sim/aerotow.js`, asked by `src/input/devices.js`). The small RELEASE button does (`#btnRelease`, bottom middle), and Space or A on a controller. At the height the tug rocks its wings (`ROCK`: 0.35 rad to each side, 3.6 rad/s), its pilot holds the arm out, the screen says PRESS RELEASE every 3.5 s, the button turns red and the speed goes to 1x. Still on the rope 10 real seconds later (`STAY_S`, counted over the sim and game speed), the tug pilot lets go, some 150 ft higher. The owner (2027-01-01): "Tapping shouldn't auto release any time in the flight ... they shouldn't release you unless you stay on longer than 10 seconds after that". The old start in the air has the same button, without the signal.
+**Release (Build 801).** A tap on the picture never lets go (`pictureTap` in `src/sim/aerotow.js`, asked by `src/input/devices.js`). The small RELEASE button does (`#btnRelease`, bottom middle), and Space or A on a controller. At the height the tug rocks its wings (`ROCK`: 0.35 rad to each side, 3.6 rad/s), its pilot holds the arm out, the screen says PRESS RELEASE every 3.5 s, the button turns red and the speed goes to 1x. Still on the rope 10 real seconds later (`STAY_S`, counted over the sim and game speed), the tug pilot lets go, some 150 ft higher. The owner (2027-01-01): "Tapping shouldn't auto release any time in the flight ... they shouldn't release you unless you stay on longer than 10 seconds after that". The old start in the air has the same button, without the signal.
 
 **Speed (Build 790).** Once the glider is out of the field (30 m beyond its ends from the middle, and 30 m up; about 45 s into the tow at Lookout) the sim speed goes to 2x by itself. It drops to 1x while there is a warning, comes back after 3 s in place, and is 1x at the release. A speed the player picks stays. Numbers: `OUT` in `src/sim/aerotow.js`. A career tow needs no glider set-up: the glider goes on the cart ready.
 
@@ -10,7 +10,7 @@ A plan and a guide for the aerotow that starts on a cart in Lookout's landing fi
 landing field in front of the pavilion, from the north or the south end by the wind; the glider on a cart behind the tug; wings level and the bar left alone
 until the glider flies off the cart; then stay behind the tug (a lockout to the side is dangerous, too high or low disturbs the tug, and too far any way the tug
 pilot lets go); a steady 900 ft a minute in a wide, slow circle to the left over the foothills or the side of the ridge; a wave of the tug pilot's arm in a
-thermal; a tap to release (since Build 799 a button), or stay on to 2,500 ft, where the tug pilot lets go. Aerotow is for the days when the wind is from the north or south and the
+thermal; a tap to release (since Build 801 a button), or stay on to 2,500 ft, where the tug pilot lets go. Aerotow is for the days when the wind is from the north or south and the
 mountain can't be launched, so the wind gets north and south days.
 
 The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/dev-tools.js`) stays until this is finished, then this replaces it (the owner, 2026-12-30).
