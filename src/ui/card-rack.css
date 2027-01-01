@@ -568,6 +568,9 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu [data-world='cortina'] {
   --site: url(pictures/rack-cortina.svg);
 }
+#menu [data-world='penon'] {
+  --site: url(pictures/rack-penon.svg);
+}
 #menu [data-world='paradise'] {
   --site: url(pictures/rack-florida.svg);
 }

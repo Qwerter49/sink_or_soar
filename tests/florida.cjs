@@ -72,6 +72,23 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   );
   check(H.run('E.world.cloudBase') === 2286, 'the cloud base is at 7,500 ft');
 
+  // The landing field (florida-field.js): the real places, and nothing in the way on the runways
+  const field =
+    get(`(() => { const F = SW.florida, W = E.world, { boxes, trees } = E.siteParts(), solid = (x, z) => boxes.filter(b => Math.hypot(b.x - x, b.z - z) < 4).map(b => b.kind);
+    const blocked = F.RUNWAYS.flatMap(([a, b]) => { const bad = [];
+      for (let t = 0; t <= 1; t += 0.01) for (const side of [-12, 0, 12]) { const L = Math.hypot(b.x - a.x, b.z - a.z), x = a.x + (b.x - a.x) * t - (side * (b.z - a.z)) / L, z = a.z + (b.z - a.z) * t + (side * (b.x - a.x)) / L;
+        if (!F.open(x, z) || trees.some(q => Math.hypot(q.x - x, q.z - z) < 4 * q.s) || boxes.some(q => Math.hypot(q.x - x, q.z - z) < Math.hypot(q.hw, q.hd))) bad.push([Math.round(x), Math.round(z)]); }
+      return bad; });
+    return { blocked, club: solid(61.8, -158), hangar: solid(98.3, -194), ponds: [F.isWater(305, -30), F.isWater(-265, -480), F.isWater(180, -30)], woods: [F.woods(-250, -30), F.woods(0, 0)],
+      trees: trees.length, colours: [[0, 0], [305, -30], [-250, -30], [720, 0]].map(([x, z]) => { const c = new THREE.Color(); W.color(x, 33, z, 1, c, 2.5); return [c.r, c.g, c.b]; }) }; })()`);
+  check(!field.blocked.length, `both runways are open grass from end to end ${JSON.stringify(field.blocked.slice(0, 5))}`);
+  check(field.club.includes('clubhouse') && field.hangar.includes('hangar'), 'the clubhouse and the grey hangar stand east of the runway');
+  check(
+    field.ponds.join() === 'true,true,false' && field.woods[0] > 0.9 && field.woods[1] === 0,
+    'the two ponds are water, the camping woods are woods'
+  );
+  check(field.trees >= 500 && field.colours.flat().every(v => v >= 0 && v < 1), `${field.trees} trees, and the ground has its colours`);
+
   // The tow, in a light and a strong wind
   for (const wl of [0, 1, 3]) {
     const r =
@@ -85,6 +102,28 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     check(
       r.phase === 'wait' && r.state === 'flying' && r.end === 'free' && Math.abs(r.over - 762) < 30 && r.side < 9 && r.off < 1500,
       `a tow in wind ${wl} (${r.W.map(v => v.toFixed(1))}) from ${r.from}: ${r.state} ${r.cause || ''}, ${r.over.toFixed(0)} m over the field after ${r.t.toFixed(0)} s, ${r.off.toFixed(0)} m from it, ${r.side.toFixed(1)} m to a side`
+    );
+  }
+  // ...and from every end of the two runways in calm air: clear of the trees from the moment it is off the ground
+  const strips = get('SW.florida.RUNWAYS');
+  for (const [name, a, b] of [
+    ['south', ...strips[0]],
+    ['north', strips[0][1], strips[0][0]],
+    ['east', ...strips[1]],
+    ['west', strips[1][1], strips[1][0]]
+  ]) {
+    // prettier-ignore
+    const r =
+      get(`(() => { E.world.towField = { strips: [${JSON.stringify([a, b])}] }; const A = SW.aerotow.state, T = SW.aerotow.tug; store.set('windLevel', '0'); beginCountdown();
+      let t = 0, low = 1e9; launchTap(); const over = p => p.y - Math.max(E.groundAt(p.x, p.z), E.world.canopyTop(p.x, p.z));
+      for (; t < 260 && state === 'flying' && SW.aerotow.on(); t += 1 / 60) {
+        input.roll = clamp(-A.bank * 3 - A.x * 0.08, -1, 1); input.pitch = A.phase === 'roll' ? 0 : clamp(A.y * 0.3, -1, 1); flyStep(1 / 60, 0);
+        if (A.top && A.held > 1) launchTap();
+        if (T.pos.y - T.lz > 12) low = Math.min(low, over(T.pos), S.pos.y - T.lz > 8 ? over(S.pos) : 99); }
+      return { state, end: A.phase, low, up: S.pos.y - T.lz }; })()`);
+    check(
+      r.state === 'flying' && r.end === 'free' && r.up > 700 && r.low > 6,
+      `a tow to the ${name}: ${r.up.toFixed(0)} m up, never nearer than ${r.low.toFixed(0)} m to the treetops`
     );
   }
   process.exit(bad ? 1 : 0);

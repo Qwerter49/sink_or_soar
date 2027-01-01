@@ -237,6 +237,21 @@
       run: ramp
     },
     {
+      id: 'valle-ground',
+      group: 'world',
+      order: 4,
+      mins: 8,
+      phone: true,
+      builds: 'Build 836',
+      chose:
+        'It is late February at 1:30 pm, the week of the real race, with cloud base at 12,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. Houses are plain, the lake is only a color, and the rock is still soft: the launch and the lake shore get their detail in the next steps.',
+      title: 'Valle de Bravo: El Peñón to the Piano',
+      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right, then land at the Piano, the big dry field below. With 20 more minutes: climb high, fly north over the woods and land on the small field at the lake.',
+      look: 'Does the run off the slope feel right? Do dry fields, dark woods and the green lake look like Mexico at the end of winter? Is the lake field too small to hit? Does it run smoothly on your phone?',
+      saved: { world: 'penon', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,
@@ -263,6 +278,19 @@
       title: 'Florida: the real lakes',
       do: 'Take the tow at Paradise Airsports. Off the rope, look north-west for the Mickey Mouse lake, a mile from the field, then east to the big lakes at Clermont. Climb to cloud base and look round.',
       look: 'Do you know where you are by the lakes? Is a lake you steer by missing, in the wrong place or the wrong shape? Is a pond there that should be dry? Does it run smoothly?',
+      saved: { world: 'paradise', mode: 'free', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'paradiseField',
+      mins: 5,
+      phone: true,
+      builds: 'Build 837',
+      chose:
+        'The runways are greener than in the photo, so that you can find them from the air. The gliders, bags and people by the clubhouse, and the gliders at the tie-downs, are made up. The south hangars’ height and the windsock’s place are guesses. The power line along Highway 33 is left out.',
+      title: 'Paradise: the real landing field',
+      do: 'Take the tow: in the usual south wind it starts at the road. Look back at the field on the way up, let go early and come back to land on the grass south of the clubhouse.',
+      look: 'Is it the Paradise you know? Are the clubhouse, hangars, trailers, road, slot and ponds in the right places, and what is missing or wrong? Can you tell the runways and the breakdown area from the air?',
       saved: { world: 'paradise', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
     },

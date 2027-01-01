@@ -5,6 +5,8 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 ## Waiting on DEV
 
 - **Build @@@ (stays on DEV, with Florida):** Florida's real lakes (docs/FLORIDA.md, "The lakes"): 0.6 MB more to download for that map; no shared file changed. To try: PLAYTEST, "Florida: the real lakes". Not seen on a real phone or a real graphics card.
+- **Build 837 (stays on DEV):** Florida's landing field as it really is (docs/FLORIDA.md, "The field"), step 2 of its rework. Only Florida's own files. To try: PLAYTEST, "Paradise: the real landing field". Not seen on a real phone or a real graphics card.
+- **Build 836 (stays on DEV):** the Valle de Bravo map, step 1 of 5, behind `SW_FEATURES.valle` (docs/VALLE.md): 1.7 MB to download on a phone, 3.7 on a computer. It touches one shared file, `jungfrau-villages.js` (`timber` and `roof`, optional; the other maps don't use them). To try: PLAYTEST, "Valle de Bravo: El Peñón to the Piano". Not seen on a real phone or a real graphics card.
 - **Build 821 (stays on DEV):** the Dolomites, step 2 of 4: sharp rock (docs/DOLOMITES.md, "The rock"). It touches shared files: `terrain-tiles.js` (`world.tileReach`), `engine-world.js` (`dressGround`, `shadowsDrawn`), `gfx.js` (`applyTo` returns its material); other worlds don't use them. To try: PLAYTEST, "The Dolomites: sharp rock towers". Not seen on a real phone or a real graphics card.
 - **Build 811 (stays on DEV):** the Dolomites map, step 1 of 4, two sites behind `SW_FEATURES.dolomites` (docs/DOLOMITES.md): 1.7 MB to download on a phone, 3.5 on a computer. To try: PLAYTEST, "The Dolomites: Col Rodella to Campitello". Not seen on a real phone or a real graphics card.
 
@@ -15,7 +17,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, raceCourse, scenic, summitDrop, musicLime), no test menu and no `src/audio/music/lime/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, valle, raceCourse, scenic, summitDrop, musicLime), no test menu and no `src/audio/music/lime/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

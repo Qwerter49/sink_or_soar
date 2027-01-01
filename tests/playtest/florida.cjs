@@ -12,9 +12,14 @@ const fs = require('fs'),
 
 // name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground.
 const VIEWS = {
-  field: [380, 330, 620, 0, 30, -40, 60], // the airfield from the south-east, 300 m over it
-  hangars: [40, 38, 250, -60, 36, 60, 65], // the hangars and the clubhouse from the grass
-  runway: [-33, 36, -500, -15, 34, 60, 65], // down the runway from its north end, as the start of a tow
+  field: [330, 330, 560, 0, 30, -60, 60], // the airfield from the south-east, 300 m over it
+  photo: [-20, 1230, -79, -20, 30, -80, 50], // straight down, to lay beside the aerial photo (project files, paradise/field-photo-2025-1500m.jpg)
+  club: [-20, 70, -40, 85, 33, -170, 60], // the clubhouse, the flag hangar and the campers, as a pilot sees them on final
+  grass: [30, 35.5, -100, 75, 36, -170, 65], // standing where gliders are broken down
+  road: [-40, 75, -60, 50, 34, -330, 60], // the road through the runway, and the trailers north of it
+  runway: [-40, 36, -215, -25, 36, 100, 65], // at the road, looking south: where a tow south starts
+  slot: [-300, 42, 122, 0, 36, 132, 65], // in the slot, looking east: where a tow east starts
+  north: [-14, 38, 378, -40, 36, 0, 65], // the south end, looking north
   tow: [-300, 800, -900, 300, 100, 1200, 65], // where the tug lets go: over the field, looking south
   base: [0, 2150, 0, -6000, 900, 9000, 70], // from cloud base over the field, south-west over the Green Swamp
   lakes: [2000, 2150, 1500, 9000, 500, -3500, 65], // from cloud base, north-east to Clermont and its lakes
