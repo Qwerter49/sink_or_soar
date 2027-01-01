@@ -4,15 +4,15 @@ Measured on 2027-01-01 with DEV Build 774 and the live v1.1.1 in Chromium, sizes
 
 ## What a player downloads
 
-| | Phone | PC (Ultra) |
-| --- | --- | --- |
-| The menu, first visit | 2.05 MB in 268 files | 2.56 MB in 309 files |
-| Lookout or Henson's Gap (one shared map), first flight | 1.96 MB in 35 | 1.96 MB in 35 |
-| Swiss Alps (one map for the four launches) | 0.81 MB in 11 | 2.99 MB in 13 |
-| Swiss Alps on Max | not on phones | 9.26 MB in 16 (two photos, 6.05 MB, and the houses) |
-| Florida (DEV only) | 1.15 MB in 5 | 1.15 MB in 5 |
-| Training hills | 0.09 MB in 4 | 0.09 MB in 4 |
-| Music, each track when it first plays | 0.64 to 0.98 MB, 2.94 MB for all four | the same |
+|                                                        | Phone                                 | PC (Ultra)                                          |
+| ------------------------------------------------------ | ------------------------------------- | --------------------------------------------------- |
+| The menu, first visit                                  | 2.05 MB in 268 files                  | 2.56 MB in 309 files                                |
+| Lookout or Henson's Gap (one shared map), first flight | 1.96 MB in 35                         | 1.96 MB in 35                                       |
+| Swiss Alps (one map for the four launches)             | 0.81 MB in 11                         | 2.99 MB in 13                                       |
+| Swiss Alps on Max                                      | not on phones                         | 9.26 MB in 16 (two photos, 6.05 MB, and the houses) |
+| Florida (DEV only)                                     | 1.15 MB in 5                          | 1.15 MB in 5                                        |
+| Training hills                                         | 0.09 MB in 4                          | 0.09 MB in 4                                        |
+| Music, each track when it first plays                  | 0.64 to 0.98 MB, 2.94 MB for all four | the same                                            |
 
 Coming back with nothing published in between: nothing but the page itself. **After any publish, also of DEV, a browser had to download everything again:** every address carries
 the build, and GitHub Pages gives every file a new date, so a browser can't even be told "unchanged". Since Build 776 the maps, the mountain photos and the
@@ -59,12 +59,12 @@ A map file that fails is tried twice more by itself (once more when it stalled) 
 
 ## What the game saves on a device
 
-| What | Where | How much | When it is full |
-| --- | --- | --- | --- |
-| Career, bests, competitions, settings | localStorage, about 5 MB for the game, DEV and the try-out page together | a career: 1 KB new, about 5 KB with everything done | `src/services/save-room.js`: drawings of best flights go first, biggest first, nothing else; then the player is told |
-| Drawings of best flights (`track.*`, `dayTracks.*`) | the same | about 7 KB for half an hour of flying; one for each best | as above |
-| Photos and videos (MY CLIPS) | IndexedDB | no limit of ours: the player deletes them, the page shows the total | the new clip stays in memory and the player is told to save it |
-| Maps, scripts, pictures, music | the browser's cache | at most some 25 MB for everything there is | the browser throws out the oldest |
+| What                                                | Where                                                                    | How much                                                            | When it is full                                                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Career, bests, competitions, settings               | localStorage, about 5 MB for the game, DEV and the try-out page together | a career: 1 KB new, about 5 KB with everything done                 | `src/services/save-room.js`: drawings of best flights go first, biggest first, nothing else; then the player is told |
+| Drawings of best flights (`track.*`, `dayTracks.*`) | the same                                                                 | about 7 KB for half an hour of flying; one for each best            | as above                                                                                                             |
+| Photos and videos (MY CLIPS)                        | IndexedDB                                                                | no limit of ours: the player deletes them, the page shows the total | the new clip stays in memory and the player is told to save it                                                       |
+| Maps, scripts, pictures, music                      | the browser's cache                                                      | at most some 25 MB for everything there is                          | the browser throws out the oldest                                                                                    |
 
 - Browsers clear a site's saves when the device runs out of space, the least used sites first, unless the site asked to be kept. The game asks once a career has a
   flight (not in Firefox, which would put a question on screen).
@@ -72,25 +72,23 @@ A map file that fails is tried twice more by itself (once more when it stalled) 
 
 ## Where it runs, and its limits
 
-| Part | Service | Limit | Today |
-| --- | --- | --- | --- |
-| The files | GitHub Pages | site 1 GB; 100 GB of traffic a month (soft) | three copies, 44 MB packed |
-| sinkorsoar.com | Worker `sinkorsoar`, Workers Free | **100,000 requests a day, one for each file; then error 1027 until midnight UTC** | 21,899 on 2026-12-31 |
-| Scoreboard and careers | two Workers and D1 in another account, free | 100,000 requests and 100,000 rows written a day, 500 MB a database | see their READMEs |
+| Part                                | Service                                     | Limit                                                                             | Today                      |
+| ----------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------- |
+| The files                           | GitHub Pages                                | site 1 GB; 100 GB of traffic a month (soft)                                       | three copies, 44 MB packed |
+| sinkorsoar.com until the move below | Worker `sinkorsoar`, Workers Free           | **100,000 requests a day, one for each file; then error 1027 until midnight UTC** | 21,899 on 2026-12-31       |
+| Scoreboard and careers              | two Workers and D1 in another account, free | 100,000 requests and 100,000 rows written a day, 500 MB a database                | see their READMEs          |
 
-A first visit with one flight is some 310 requests on a phone and 350 on a PC, so the free plan carries about **300 first visits a day**. After that the whole
-game is unreachable at its own address.
+A first visit with one flight was some 310 requests on a phone and 350 on a PC: about 300 first visits a day, and after that the whole game is unreachable at its
+own address. With the page's files joined (`tools/join-files.mjs`, DEV Build 780, on the live page from the next release) it is some 85 and 125, so 800 to 1,200
+visits a day.
 
-### Proposal: the files as Workers static assets
+### The files as Workers static assets
 
-Cloudflare serves the files itself, from the same address, so saves stay where they are. Requests for static files are free and without a limit; 20,000 files a version and
-25 MiB a file (the game: about 1,300 files with all three copies, the largest 4.6 MB). Unchanged files keep their ETag, so a browser
-only downloads what changed. R2 is not needed: it asks for a payment method and charges past its free part.
+The owner chose this on 2027-01-01. Cloudflare serves the published files itself, from the same address, so saves stay where they are. Requests for static files are
+free and without a limit; 20,000 files a version and 25 MiB a file (the game: about 1,250 files with all three copies, the largest 4.6 MB). An unchanged file keeps its
+ETag from one publish to the next, so a browser that asks is told "unchanged". R2 is not needed: it asks for a payment method and charges past its free part.
 
-1. The publish step in `pages.yml` also uploads `_site` with `wrangler deploy`. Needs an API token of the domain's Cloudflare account as a GitHub secret.
-2. `move.json` becomes a file, with its headers in `_headers`. `www` goes to the plain address by a redirect rule in Cloudflare, not by files: another host would
-   have saves of its own.
-3. Try it at the Worker's own test address, then attach `sinkorsoar.com` to it. GitHub Pages stays as it is for the old address and as the way back.
+How it is set up, checked and undone: [tools/domain/README.md](../tools/domain/README.md).
 
 ## The repository
 
