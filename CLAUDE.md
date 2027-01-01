@@ -12,7 +12,8 @@ the files linked below are only there until a release brings them over.
   entry, never a merge of `dev`. Read [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md) and [docs/DEV-ONLY.md](docs/DEV-ONLY.md) first.
 - Unfinished features sit behind an `SW_FEATURES` switch (on for `dev`, absent on `main`), listed in docs/DEV-ONLY.md.
 - A thread's `claude/` branch is finished once its work is on `dev`. Cloud sessions can't delete branches (GitHub answers 403).
-- `.github/workflows/pages.yml` is identical on `main`, `dev` and `dev-no-arcade`.
+- `.github/workflows/pages.yml` is identical on `main`, `dev` and `dev-no-arcade`. Publishing joins the page's files (`tools/join-files.mjs`);
+  the repo stays plain scripts.
 
 ## Builds
 - Bump `n` (a plain number on `dev`, a version string on `main`) and the UTC time in `src/app/version.js`. Fetch `dev` first:

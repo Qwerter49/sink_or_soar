@@ -46,7 +46,7 @@ Graphics are picked per device: Ultra on computers that can run it (LEVEL in GRA
 
 ## Tech stack
 
-The game runs in the browser, with no bundler and no build step: the files in this repo are the files the browser loads. Two small servers hold the shared scoreboard and linked careers; the game plays without them.
+The game runs in the browser, with no bundler and no build step: the files in this repo run as they are. Only the published copy is joined, so that a phone asks for about 25 files instead of 250 before the menu (`tools/join-files.mjs`, run by `pages.yml`). Two small servers hold the shared scoreboard and linked careers; the game plays without them.
 
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ tools/make-workshop-light.cjs  works out the light in the workshop's garage (src
 tests/                smoke, controls, steering and phone menu tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
-The scripts are classic `<script>` tags that share one global scope, so their order in `index.html` matters. There is no bundler yet.
+The scripts are classic `<script>` tags that share one global scope, so their order in `index.html` matters. There is no bundler; publishing only joins neighbouring tags, in that order.
 
 ## Working on it
 

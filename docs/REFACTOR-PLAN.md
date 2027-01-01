@@ -41,6 +41,8 @@ Comments and layout are about a third of what is sent, and 262 requests cost mor
 - **Risk:** medium, because the page played is no longer the page in the repo. Joining changes two things: `'use strict'` counts only at the top of a joined file,
   and functions of the whole file exist from its start. Error messages name other lines. Needs a smoke test on the joined copy, and DEV first.
 - **Owner's choice:** it bends "no bundler or build step". **Size:** medium. Opus, medium.
+- **Built: DEV Build 780,** after the owner's yes. `tools/join-files.mjs` says what keeps a joined file running like its parts; `tests/joined.cjs` watches it. A branch
+  without the script is published as before, so `main` gets it with the next release ([RELEASE-NEXT.md](RELEASE-NEXT.md)).
 
 ### 3. Load the modes when they are opened
 Everybody downloads, before the menu: Golden Hour 110 KB (29 files), Scenic Route 96 KB (22 files), the DEV screen 18 KB, on DEV the playtest list 27 KB.

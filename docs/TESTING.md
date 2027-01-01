@@ -72,6 +72,7 @@ Run `npm run test:map` about once a month or after large changes: half an hour w
   `release/**` and `claude/**` and for pull requests. One failure does not hide the others. A push of documents only is not checked. A newer
   push to the same branch stops the older check, except on `main` and `release/**`. It costs nothing: the repository is public.
 - **Pages** (`.github/workflows/pages.yml`): puts `main`, `dev` and `dev-no-arcade` on the web, in about half a minute, whether or not the check passed.
+  It joins the page's files on the way (`tools/join-files.mjs`); the test `joined` runs the game that way.
 
 A red check on `dev` is fixed before the next build goes there.
 

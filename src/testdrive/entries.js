@@ -1378,6 +1378,18 @@
       run: () => air('l2000')
     },
     {
+      id: 'joined-files',
+      group: 'world',
+      order: 87,
+      mins: 1,
+      phone: true,
+      builds: 'Build 780',
+      title: 'The page opens faster',
+      do: 'Reload the page, on the phone too, and watch how soon the menu is there. Then fly anything.',
+      look: 'The menu comes sooner than before, and everything works as always. The game now arrives in about 25 files instead of 250.',
+      run: () => {}
+    },
+    {
       id: 'no-room',
       group: 'world',
       order: 90,

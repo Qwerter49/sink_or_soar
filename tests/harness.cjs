@@ -96,13 +96,14 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1, ownI
       errors.push(`${f}: ${e.message}`);
     }
   };
-  let ran = 0;
+  let ran = 0,
+    worlds;
   for (const f of srcs) {
     runFile(f);
     ran++;
-    if (!f.endsWith('/world-files.js')) continue;
-    for (const w of g.SW.worldFiles.list) runFile(w); // (it writes their script tags into the page, as a computer loads them)
-    ran += g.SW.worldFiles.list.length;
+    if (worlds || !(worlds = (g.SW || {}).worldFiles)) continue; // (right after world-files.js, or the joined file that ends with it)
+    for (const w of worlds.list) runFile(w); // (it writes their script tags into the page, as a computer loads them)
+    ran += worlds.list.length;
   }
   return { run: c => vm.runInThisContext(c), errors, scripts: ran };
 };
