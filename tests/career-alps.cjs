@@ -162,9 +162,20 @@ is(
   'the day\u2019s course is set, and nobody goes home in the middle'
 );
 // The other pilots in the air on a Cup day: up at launch, clear of the hills, in goal when their time says so, and all down in the end
-run(
-  `C.begin(); mode = 'free'; worldKey = 'niederhorn'; E.loadWorld('niederhorn'); applyGlider('sport'); beginCountdown(); SW.day.start(13);`
+run(`SW_FEATURES.setupStages = true;`);
+run(`C.begin(); mode = 'free'; worldKey = 'niederhorn'; E.loadWorld('niederhorn'); applyGlider('sport'); beginCountdown();`);
+is(
+  `[state, SW.day.hour, SW.fullDay.lastLaunch(), C.wakes(), SW.vanHome.inside(), SW.fullDay.weather().over, SW.fullDay.weather().spells.length]`,
+  ['setup', 12, 16, false, false, null, 0],
+  'a Cup day starts at noon on the set-up area, in weather that stays, and ends at 4 PM'
 );
+is(
+  `setupStages.frame(0.1); !!SW.fullDay.had() && SW.fullDay.built(SW.fullDay.had())`,
+  true,
+  '...with your glider set up'
+);
+run(`delete SW_FEATURES.setupStages;`);
+run(`SW.day.start(13);`);
 is(`SW.cupPilots.frame(0.1); SW.cupPilots.list.length`, 0, 'nobody is up while you stand at the set-up area');
 const day =
   run(`(() => { atSetup = false; SW.xc.select(C.course().course); state = 'flying'; const L = SW.cupPilots.list, near = [], late = [];

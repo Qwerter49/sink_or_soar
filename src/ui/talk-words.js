@@ -507,10 +507,14 @@ SW.talkWords = (() => {
         `First new kind of air, man, and an easy one: a light crosswind from your ${side}.`,
         `Crosswind from your ${side}: hold that wing a touch low, run hard and straight, then point a little ${side} to hold your line. At the field, wings level before the flare.`
       ],
-      thermals: () => [
-        `First real thermals today, dude. Gentle ones, from about 11. You’re signed off till ${till} on whatever you fly.${loan}`,
-        'Feel a wing lift? Turn toward it and keep circling. Lose it, widen out and feel around. Stay where you can reach the field.'
-      ],
+      thermals: () => {
+        // (at Lookout there is a house thermal over each of the two little hills: world/worlds/lookout.js)
+        const hills = worldKey === 'lookout';
+        return [
+          `First real thermals today, dude. Gentle ones, from about 11.${hills ? ' There’s always one over each of the two little hills on the way down to the field, left and right.' : ''} You’re signed off till ${till} on whatever you fly.${loan}`,
+          `${hills ? 'Head for a hill. ' : ''}Feel a wing lift? Turn toward it and keep circling. Lose it, widen out and feel around. Stay where you can reach the field.`
+        ];
+      },
       glass: () => [
         `Glass-off tonight. When the sun gets low, about 6, the air goes smooth and lifty along the ridge.${loan}`,
         'Fly along the face in front of the mountain. You keep the bar the whole flight tonight, so save some height for the field, and be down before dark.'
@@ -526,8 +530,11 @@ SW.talkWords = (() => {
   function weatherDay(skipTo) {
     const day = lessonDay();
     if (!day || !once(`wx:${day.key}:${SW.career.look().day}`)) return [];
-    const words = lesson(day),
-      pages = dusty(...(SW.vanHome.on() ? words.slice(0, 1) : words));
+    const words = lesson(day);
+    // The bumpier day: time for a glider of your own, said once, to who still flies the school's or the first one they were given
+    if (day.key === 'bumpy' && SW.career.firstWingOnly() && once('upgradeTip'))
+      words[0] += ' And dude, it’s time you moved up from that tired old Falcon. Get yourself a better glider in the SHOP.';
+    const pages = dusty(...(SW.vanHome.on() ? words.slice(0, 1) : words));
     // (too early in the day for it: he can skip the clock there)
     if (skipTo && SW.day.hour < day.at - 0.25)
       Object.assign(pages[pages.length - 1], {

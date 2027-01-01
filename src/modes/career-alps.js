@@ -444,6 +444,7 @@
       prize: [1500, 750, 400],
       rec: [300, 180, 120], // XC recognition for the first three, and `rest` for everybody else
       rest: 40,
+      hours: Object.freeze({ from: 12, to: 16 }), // a Cup day is the best soaring hours alone: your clock starts at `from`, no launch after `to`
       longest: 4000, // s: no course that takes a good pilot longer (the long ones over the high peaks), unless its class has no shorter one there
       again: 7 // days from the end of one to the next
     },
@@ -476,7 +477,7 @@
     return {
       name: `${CUP.name}, ${classOf(s)} class`,
       price: CUP.entry,
-      sub: `Three days, three launches, a course a day. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
+      sub: `Three days, three launches, a course a day, noon to 4 PM. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
       why: wait
         ? `The next one is in ${wait} day${wait === 1 ? '' : 's'}.`
         : !bigWing(s.fly)

@@ -497,6 +497,14 @@
     take(s, 'usedFalcon');
     return s;
   }
+  /* The hours of a competition day that is not a whole day, { from, to }, or null: the Jungfrau Cup flies the best soaring hours. The Tour's other
+     comps have no clock at all (modes/comp.js), and the Wingman Weekend is a whole day: its landings are for the morning. */
+  const compHours = () => {
+    const s = look();
+    return current && Alps.cupOn(s) && abroad(s) ? Alps.CUP.hours : null;
+  };
+  // Have you only ever had the school's Falcon and the bagged out one you were given, with its old sail?
+  const firstWingOnly = () => Object.entries(look().wings).every(([k, w]) => k === 'school' || (!!w.gift && !w.newSail));
   // The same for looking only, for what is asked every frame
   let seenAs = null,
     seen = null;
@@ -1018,7 +1026,7 @@
       return true;
     });
   // True once a day: you wake up in it
-  const wakes = () => look().woke !== look().day && change(s => ((s.woke = s.day), true));
+  const wakes = () => !compHours() && look().woke !== look().day && change(s => ((s.woke = s.day), true));
   // Where you mend, change and buy things
   const garage = () => (SW.vanHome && SW.vanHome.on() ? 'van' : 'shop');
 
@@ -2281,6 +2289,8 @@
     eaten: key => eaten(look(), key),
     restFor,
     wakes,
+    firstWingOnly,
+    compHours,
     shutAt: hour => !!hoursShut(look(), hour), // do your launch hours keep you down then?
     // What you are paying off, or null
     plan: () => look().plan,
