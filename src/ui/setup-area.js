@@ -616,7 +616,10 @@ const setupArea = (() => {
           : towDay
             ? `Aerotow from the field${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
             : 'To the ramp';
-    write(rampBtn.firstElementChild, words.toUpperCase());
+    write(
+      rampBtn.firstElementChild,
+      words.replace(/^[^\u00b7]*/, head => head.toUpperCase())
+    ); // (the price stays small)
     SW.setupTags.frame(lean, airWords, laterWords, { words, off: rampBtn.disabled });
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
