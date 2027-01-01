@@ -35,6 +35,12 @@ in Chromium without an error or a missing file, and the tests `smoke`, `controls
 
 When the mode is to go live, put the lines back from `dev` and add `scenic: true`.
 
+## Keeping the test list short
+
+The list holds only what still needs the owner's eyes. At each pass of results: take out what is marked good and not changed since, on either
+device; take out what a test checks or what stays on DEV by decision; put steps on the same place into one (its `builds` names them all). Group
+`must` is what has to pass before the next release. Cleaned up like this in Build 807, from 104 steps to 33.
+
 ## Removing the test menu
 
 Also to leave it off `main` in a release:

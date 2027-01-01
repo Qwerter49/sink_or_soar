@@ -3,7 +3,7 @@
    The run goes group by group (GROUPS), and in each by the entry's order. START or CONTINUE takes the next step that is not marked; PHONE STEPS
    and TO DECIDE run only the entries marked phone: true, or with a choice Claude made (chose). Marks are kept per device: COPY RESULTS on each.
    Fixed since you tried it: a mark keeps the build it was made in. Once the entry names a newer build (builds: 'Builds 719, 753'), the step is to
-   do again, comes first in a group of its own and shows the earlier mark and note. COPY RESULTS puts what is new since the last copy first.
+   do again, comes in a group of its own (not one of 'must') and shows the earlier mark and note. COPY RESULTS puts what is new since the last copy first.
    Graphics: a step loads in High, which is quick, unless it is marked max: true (or names a level, gfx); those come last, in a group of their own.
    Only the in-memory copy is set, so your own setting is what you have again outside a step. A level picked during a step is kept for that step.
 
@@ -27,8 +27,8 @@
     GFX_KEYS = ['gfx', 'gfxFx', 'gfxOwn', 'profile'].map(k => 'groundhorny.' + k),
     // the run's groups, in order. 'new' is for entries that name none, so that they are seen.
     GROUPS = [
+      ['must', 'Must pass before a release'], // (fixed ones too)
       ['fixed', 'Fixed since you tried it'],
-      ['must', 'Must try'],
       ['new', 'Just landed'],
       ['career', 'Career, start to end'],
       ['world', 'Maps, modes, graphics'],
@@ -164,7 +164,7 @@
   const newest = c => Math.max(0, ...(String(c.builds).match(/\d+(?:\.\d+)?/g) || []).map(Number)),
     changed = (c, r) => !!r && newest(c) > parseFloat(r.build);
   const groupOf = (c, again) =>
-      again && again.has(c.id) ? 'fixed' : c.max ? 'max' : c.group !== 'fixed' && GROUPS.some(g => g[0] === c.group) ? c.group : 'new',
+      again && again.has(c.id) && c.group !== 'must' ? 'fixed' : c.max ? 'max' : c.group !== 'fixed' && GROUPS.some(g => g[0] === c.group) ? c.group : 'new',
     groupName = key => GROUPS.find(g => g[0] === key)[1],
     orderOf = c => (Number.isFinite(c.order) ? c.order : 1e9),
     minutes = list => list.reduce((sum, c) => sum + (c.mins || 2), 0);
@@ -269,8 +269,8 @@
     function home() {
       if (here) hold();
       const last = changes.findIndex(c => c.id === real.getItem(AT)),
-        // (what was fixed comes first)
-        next = unmarked(changes.filter(c => again.has(c.id))) || unmarked(changes, Math.max(0, last)),
+        // (what must pass before a release comes first, then what was fixed)
+        next = unmarked(changes.filter(c => ['must', 'fixed'].includes(group(c)))) || unmarked(changes, Math.max(0, last)),
         started = changes.some(c => results()[c.id]) || last >= 0;
       const main = button(
         !next ? 'ALL MARKED · COPY RESULTS' : started ? `CONTINUE: ${next.title}` : 'START',

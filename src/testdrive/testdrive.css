@@ -274,3 +274,12 @@
 #tdQuick[hidden] {
   display: none;
 }
+/* On a phone held sideways that place is the one of the career day's tags (Your van): top middle, over the flight's messages */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tdChip.tdPlay {
+    top: calc(env(safe-area-inset-top) + 1px);
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
