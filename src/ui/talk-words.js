@@ -231,7 +231,7 @@ SW.talkWords = (() => {
           ),
         gift: () =>
           dusty(
-            `The club had an old Falcon in the rafters, dude, and now it’s yours. Free. Bagged out, but sell her any time for $${C.sellPrice('usedFalcon')}. The school’s Falcon stays too, and you can’t total that one.`
+            `The club had an old Falcon in the rafters, dude, and now it’s yours. Free. She’s bagged out, but she flies. The school’s Falcon stays too, and you can’t total that one.`
           ),
         tow: () =>
           jordan(

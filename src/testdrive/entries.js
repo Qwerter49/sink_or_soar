@@ -413,10 +413,10 @@
       order: 10,
       mins: 4,
       phone: true,
-      builds: 'Builds 713, 717, 730, 734',
+      builds: 'Builds 713, 717, 730, 734, 786',
       title: 'Live in the van',
       do: 'Career, 6:40 AM. Read the one card, then tap or click the things: weather, stove, bed, work, map, tasks, phone, gear. From the gear, open the WORKSHOP and Done. GO OUTSIDE, then back in.',
-      look: 'One card and no more? Is each thing easy to find and tap, also on an upright phone? Is it quiet enough, does the light suit the hour, and does Done bring you back?',
+      look: 'Is the van about 10 ft nearer the office than before? One card and no more? Is each thing easy to find and tap, also on an upright phone? Does Done bring you back?',
       chose: 'The cards of the people you meet are cut to one to three short pages, and each waits at its thing in the van.',
       run: () =>
         career(
@@ -523,11 +523,10 @@
       group: 'must',
       order: 50,
       mins: 2,
-      chose:
-        'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it.',
-      builds: 'Build 712',
+      chose: 'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it. Nothing tells you that you can sell it.',
+      builds: 'Builds 712, 786',
       title: 'Your first Falcon, free',
-      do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there. SELL $50 is in the shop, on the PHONE.',
+      do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there.',
       look: 'Is it worn enough, and is $50 right for it? Break it: the rental is still yours to fly.',
       run: () => career('daily', s => delete s.seen.gift)
     },
@@ -573,10 +572,10 @@
       phone: true,
       chose:
         'A pilot takes 5 minutes to set up, three at a time at most. Who is first in line is who gets to the road first, and nobody is passed.',
-      builds: 'Builds 710, 713, 757',
-      title: 'Other pilots set up, walk the road and line up',
+      builds: 'Builds 710, 713, 757, 786',
+      title: 'Other pilots set up and line up, off the road',
       do: 'Career, just after 11. You stand by the pilots right of the ramp. Watch them set up: one is done, one is halfway, the next ones come with a bag. After a minute they get in line one by one, each when the glider is ready. Walk along.',
-      look: 'Each glider goes from the bag to ready in steps, and its pilot walks round it. Then they carry it between the others out to the road, along the road and into the line by the kerb. Nobody walks through anybody.',
+      look: 'Each glider goes from the bag to ready in steps, and its pilot walks round it. Then they carry it between the others and into the line on the grass. Nobody steps onto the road or walks through anybody.',
       run: () =>
         career(
           'free',
@@ -956,10 +955,10 @@
       order: 20,
       mins: 2,
       phone: true,
-      builds: 'Build 732',
+      builds: 'Builds 732, 786',
       title: 'Training hills: your controls, at the start',
       do: 'GO opens lesson 1. Read the card, press GOT IT, then launch. Change STEERING in the pause menu and resume while still standing, or press CONTROLS there.',
-      look: 'Does it match how you actually steer? One glance enough? Nothing to scroll?',
+      look: 'Does the card sit in the middle of the screen, no longer stretched with its words at the top? Does it match how you steer? Nothing to scroll?',
       saved: { world: 'hills', ctrlSeen: '', lessons: 0, lessonList: 5 },
       run: () => SW.lessons.start(0)
     },
@@ -970,10 +969,10 @@
       mins: 2,
       phone: true,
       chose: 'It is 7:24 AM as you wake, with the first sun in the van. Without a van on the map Dusty still pops up in the air.',
-      builds: 'Builds 695, 728, 761',
+      builds: 'Builds 695, 728, 761, 786',
       title: 'The great flying day: you wake up in your van',
       do: 'GO jumps to just before the stunt pilot hands over. Fly a bit, then press SKIP and wake up.',
-      look: 'Your eyes open in your van, and Dusty stands in there with you. Can you see his face over the card? Then press a button: does the way on work?',
+      look: 'Your eyes open in your van, and Dusty leans his head in at the door. Can you see his face, upright and sideways? Are the choices TO THE HILLS, I’M AN H2 and I’M SOARING RATED?',
       run: () => greatDayAt(() => SW.greatDay.FLY - 1)
     },
     {
@@ -1095,11 +1094,11 @@
       group: 'career',
       order: 10,
       mins: 2,
-      chose: 'A pilot who skips wakes on day 4 with $145, and nobody is asked to prove the rating.',
-      builds: 'Builds 689, 690',
-      title: 'I have a rating: skip to the mountain',
-      do: 'GO jumps to Dusty’s question at the end of the night. Press I HAVE A RATING.',
-      look: 'You wake at Lookout on day 4 with the Falcon, past the hills and the four school flights, with their pay.',
+      chose: 'A pilot with a rating flies the whole flight. TASKS still has FLY ME OVER for one who wants Dusty to do it.',
+      builds: 'Builds 689, 690, 786',
+      title: 'I’m an H2: skip to the mountain',
+      do: 'GO jumps to Dusty’s question at the end of the night. Press I’M AN H2, then fly from the mountain.',
+      look: 'You wake on day 4 with the Falcon. Nobody asks whether you want the bar: you fly the whole flight yourself.',
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {

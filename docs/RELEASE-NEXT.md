@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 786:** the van stands 3 m nearer the office, other pilots keep off the road (`setup.rigs` and `setup.line` in `lookout-launch.js`), Dusty leans in at the van's door, a rated pilot is not asked who flies, no "you can sell it", and the controls card no longer fills the screen. To try: PLAYTEST has the steps. Not tried on a real phone. With the ten pilots of a Wingman Weekend two of them can still pass within 3.8 m on the way, as before.
 - **Build 785:** a push out reaches the stall and the dive after it much later (`pushToStall` in `src/sim/flight.js`, docs/PHYSICS.md under Pitch; `npm run push-out`). The golden flights changed with it, on purpose. To try: PLAYTEST, "Push out to level the wings", on the phone.
 - **Build 784:** the pieces of Lookout's ramp were built facing down, so the ramp lay striped in its own shadow (`quad` in `src/world/worlds/site-parts.js`; `npm run cliff` checks it). To try: PLAYTEST has a step. The sun's hour is drawn by chance, so the old stripes did not show on every visit.
 - **Build 783:** the instrument on the bar is not drawn again where its glass is a speck (`src/render/vario.js`), and on phones its picture is half the size until you look at it. The FPS meter (DEV only) sits above the TAP TO RUN card. To try: PLAYTEST has a step, on the phone, with the FPS meter. That this was the cause of the slow frames on the owner's phone fits the numbers but is not proven.

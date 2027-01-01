@@ -694,6 +694,8 @@
         dayPasses(s); // (the hills' morning, then one for each glider)
       }
       for (const key of ['welcome', 'h1', 'h2', 'rated']) s.seen[key] = 1; // (cards about the hills)
+      // A rated pilot flies the whole flight, and is not asked who flies to the field (TASKS can still hand the bar to the instructor)
+      s.solo = s.seen.solo = 1;
       store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
       if (soaring === true) rateSoaring(s);
       s.headStart = { flights: s.flights, air: s.air }; // (not flown by you: linking two devices leaves it out, src/services/career-link.js)
