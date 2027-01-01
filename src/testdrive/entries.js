@@ -563,7 +563,8 @@
       group: 'must',
       order: 50,
       mins: 2,
-      chose: 'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it. Nothing tells you that you can sell it.',
+      chose:
+        'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it. Nothing tells you that you can sell it.',
       builds: 'Builds 712, 786',
       title: 'Your first Falcon, free',
       do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there.',
@@ -582,6 +583,21 @@
       title: 'Rio: from the ramp to the beach',
       do: 'Launch from Pedra Bonita, look at the big rock on your right, and land on the sand of São Conrado. Go upright below 50 ft. The sea is no landing field. In a second flight, pick a stronger wind and try to soar along the rock.',
       look: 'Does it feel like Rio? Is the ramp fun to run off? Is the beach easy to reach and wide enough? Does it run smoothly on your phone?',
+      saved: { world: 'rio', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'rio-look',
+      group: 'world',
+      order: 6,
+      mins: 8,
+      phone: true,
+      builds: 'Build 792',
+      chose:
+        'I shaped the statue myself from its real sizes; its face is only an oval with a nose. Nobody on the beach moves. The wave pavement is the one Rio is known for; I did not check that São Conrado has it. You must decide about the rights to the statue’s image before Rio goes live.',
+      title: 'Rio: the statue, the beach and the launch',
+      do: 'Look round on the deck before you launch. Land on the beach and look at the surf, the people and the promenade. In a second flight pick the strongest wind, climb over the rock and in the thermals, and fly east to the statue on Corcovado, 5 miles away. 10x helps.',
+      look: 'Is the statue shown well and with respect? Do the beach and the launch feel alive and like Rio? Is the surf right? Does it still run smoothly on your phone?',
       saved: { world: 'rio', mode: 'free' },
       run: () => world(beginCountdown)
     },

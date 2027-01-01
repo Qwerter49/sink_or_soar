@@ -2,7 +2,7 @@
    (rio-ground.js). Where the bed comes up through it is the shore, so the shoreline is sharp at any distance.
    Its look is worked out for each pixel: ripples from a tiling picture of waves laid on at three sizes, the sky mirrored in them (more the flatter you
    look), the sun's glitter, green and clear over the shallows, and surf. The surf goes by the distance to the shore, a texture of the map's own coast
-   grid: rows of breakers that run in over the sand, a thin white line at rocks.
+   grid: bands of swell, rows of breakers that run in over the sand with lace behind them, a thin white line at rocks.
    Golden rule for changes: the sheet is flat for the game (world.surface gives 0), only its light moves.
    To change: COLOURS (linear light), SURF, the three sizes in FRAG.
    make(api, opts): opts.coast, opts.sand: grids { x0, z0, nx, nz, step, unit, off, cells }; opts.sky: [horizon, zenith] as 0xrrggbb.
@@ -85,17 +85,24 @@ vec3 seaWave(vec2 p) { return texture2D(tWaves, p).xyz - 0.5; }`;
   vec3 lit = mix(water, sky, mirror);
   float glint = pow(max(0.0, dot(up, uSun)), mix(260.0, 60.0, smoothstep(300.0, 6000.0, far)));
   lit += uGlow * glint * mix(2.4, 0.5, smoothstep(300.0, 6000.0, far));
-  // Surf: three rows of breakers run in over a sandy bed; each is a steep white front with lace behind it
-  float net = 1.0 - abs(seaWave(p / 11.0 + vec2(0.0, uT * 0.018)).z) * 5.0, mesh = 1.0 - abs(seaWave(p / 4.3 - vec2(uT * 0.03, 0.0)).z) * 4.0; // (foam lies in a net)
-  float lace = mix(0.45, 0.25 + 0.5 * max(net, 0.0) + 0.3 * max(mesh, 0.0) + 0.3 * a.z, smoothstep(900.0, 200.0, far)), along = b.z * 1.5 + c.z * 2.2;
-  float roll = d / 27.0 + uT * 0.115 + along, in1 = fract(roll), row = smoothstep(0.0, 0.07, in1) * smoothstep(0.62, 0.07, in1);
-  float zone = smoothstep(88.0, 42.0, d + 26.0 * along) * smoothstep(0.0, 4.0, d);
-  float foam = sandy * zone * row * smoothstep(0.55, 0.95, lace + 0.6 * row);
-  float wash = 7.0 + 4.0 * sin(uT * 0.7 + along * 5.0);
-  foam = max(foam, sandy * smoothstep(wash, wash - 3.5, d) * smoothstep(0.35, 0.75, lace));
-  foam = max(foam, (1.0 - sandy) * smoothstep(13.0, 2.0, d + 9.0 * b.z) * smoothstep(0.3, 0.7, lace));
-  lit = mix(lit, vec3(0.86, 0.9, 0.9), clamp(foam, 0.0, 1.0) * 0.92);
-  float clear = mix(0.12, 1.0, smoothstep(0.0, 34.0, d)); clear = max(clear, clamp(foam, 0.0, 1.0)); clear = max(clear, smoothstep(1500.0, 5000.0, far));
+  /* Surf over a sandy bed: the swell shows as long bands far out, then stands up in rows that break, each a white front that runs in and leaves lace
+     behind it, which thins out into a net of lines. Not every row breaks along all its length. */
+  float along = b.z * 0.45 + c.z * 0.8, roll = d / 25.0 + uT * 0.105 + along, in1 = fract(roll), row = floor(roll);
+  float thin = smoothstep(300.0, 1300.0, far);
+  float lineA = 1.0 - smoothstep(0.0, 0.055, abs(seaWave(p / 8.5 + vec2(0.0, uT * 0.014)).z)), lineB = 1.0 - smoothstep(0.0, 0.075, abs(seaWave(p / 3.1 - vec2(uT * 0.021, 0.0)).z));
+  float web = mix(max(lineA, 0.8 * lineB), 0.42, thin);
+  float part = smoothstep(-0.16, 0.02, seaWave(vec2(p.x / 330.0 + row * 0.37, row * 0.173 + p.y / 900.0)).z + 0.12 * smoothstep(70.0, 30.0, d));
+  float zone = smoothstep(96.0, 62.0, d + 18.0 * along) * smoothstep(0.0, 5.0, d);
+  float front = smoothstep(0.0, 0.025, in1) * smoothstep(0.17, 0.06, in1), tail = smoothstep(0.0, 0.04, in1) * smoothstep(0.8, 0.12, in1);
+  float foam = sandy * zone * part * max(front, tail * clamp(web * 1.1 + tail * tail * tail * 1.3 - 0.3, 0.0, 1.0));
+  float swell = sandy * smoothstep(330.0, 110.0, d) * smoothstep(20.0, 70.0, d) * sin(6.2832 * roll);
+  lit *= 1.0 + 0.13 * swell; lit += sky * 0.05 * max(0.0, swell);
+  float wash = 7.0 + 4.0 * sin(uT * 0.7 + along * 3.0);
+  foam = max(foam, sandy * smoothstep(wash, wash - 3.0, d) * clamp(0.3 + web, 0.0, 1.0));
+  foam = max(foam, (1.0 - sandy) * smoothstep(13.0, 2.0, d + 9.0 * b.z) * clamp(0.25 + web, 0.0, 1.0));
+  foam = clamp(foam, 0.0, 1.0);
+  lit = mix(lit, vec3(0.8, 0.86, 0.87) + 0.12 * front, foam * 0.94);
+  float clear = mix(0.12, 1.0, smoothstep(0.0, 34.0, d)); clear = max(clear, foam); clear = max(clear, smoothstep(1500.0, 5000.0, far));
   vec4 diffuseColor = vec4(lit, clear);`;
   function make(api, { coast, sand, sky }) {
     const uniforms = {

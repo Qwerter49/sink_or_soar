@@ -268,7 +268,7 @@ ${only
   // The open sheets with colours of their own: the cliff's face (steep), other ground, or the sails set up at the launch (a few corners)
   X.maxLand = o => {
     const n = o.geometry.attributes.normal;
-    if (n.count < 12) return 'fabric';
+    if (n.count < 12 || o.userData.ownColours) return 'fabric'; // (ownColours: people and things that keep their own colours, as in worlds/rio-props.js. As a cliff they would be grey rock with bushes on it)
     let up = 0,
       k = 0;
     for (let i = 0; i < n.count; i += Math.max(1, n.count >> 9), k++) up += Math.abs(n.getY(i));

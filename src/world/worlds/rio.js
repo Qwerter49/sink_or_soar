@@ -1,12 +1,12 @@
 /* World: Rio de Janeiro, flown from the hang gliders' ramp at Pedra Bonita to the beach of São Conrado (docs/RIO.md). The real mountains and shore, from
    Barra da Tijuca to Niterói: Pedra da Gávea, Dois Irmãos, the forest of Tijuca, Corcovado, the lagoon, Copacabana and the Sugarloaf.
-   This is the first of four steps: the city has no houses yet (it is painted on the ground), Corcovado no statue, and there are no tasks. What the next
+   Two of four steps are done: the city has no houses yet (it is painted on the ground), and there are no tasks. What the next
    ones need is in docs/RIO.md, "For the next steps".
 
    The frame: metres, x to the east, z to the south (-z is north), 0,0 at the ramp's lip. Heights are metres above the sea.
    This file holds the site: the places, the air, the light, and what is built. The ground is rio-ground.js, the ramp rio-launch.js, the beach
-   rio-beach.js, the sea rio-sea.js. Its air, thermals and place names are the modules of the Jungfrau map, which work on any ground.
-   Uses: util/util.js, world/worlds/rio-ground.js, rio-launch.js, rio-beach.js; in build(): rio-sea.js, jungfrau-air.js, jungfrau-thermals.js,
+   rio-beach.js, the sea rio-sea.js, the statue rio-christ.js, people and small things rio-props.js. Its air, thermals and place names are the modules of the Jungfrau map, which work on any ground.
+   Uses: util/util.js, world/worlds/rio-ground.js, rio-launch.js, rio-beach.js; in build(): rio-sea.js, rio-christ.js, jungfrau-air.js, jungfrau-thermals.js,
      jungfrau-labels.js, site-parts.js. Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
@@ -92,6 +92,7 @@
     const { mat, windsock } = SW.siteParts.builder(api),
       sock = L.at(-L.RAMP.long - 1, L.DECK.wide / 2 + 2);
     windsock(sock[0], sock[1], mat(0xd8d6d0), 0.6);
+    SW.rioChrist.make(api, CHRIST);
     SW.jungfrauLabels.make(api, { places: PLACES, height });
   }
   const az = (SUN.az * Math.PI) / 180,
@@ -156,13 +157,20 @@
     // Single broad-leaved trees along the edge of the woods round the launch; inside them it is one sheet of treetops
     edgeTrees(rand) {
       const out = [];
-      for (let k = 0; k < 9000 && out.length < 700; k++) {
+      for (let k = 0; k < 20000 && out.length < (SW.PHONE ? 650 : 1100); k++) {
         const x = (rand() * 2 - 1) * EDGE,
           z = (rand() * 2 - 1) * EDGE,
           size = 0.5 + rand() * 0.4,
-          w = G.woods(x, z);
-        if (rand() > 0.8 * smooth(0.1, 0.35, w) * smooth(0.95, 0.55, w)) continue;
-        if (isSea(x, z) || G.sand(x, z) > -14 || L.open(x, z) < 1 || G.slope(x, z, 4) > 1.3) continue;
+          w = G.woods(x, z),
+          clear = L.open(x, z),
+          near = smooth(260, 110, Math.hypot(x, z)); // (most of them round the launch, where you stand among them)
+        // (and thick in the belt round the clearing, so that the woods end in trees and not in the edge of the sheet)
+        if (
+          rand() >
+          Math.max(0.8 * smooth(0.1, 0.35, w) * smooth(0.95, 0.55, w) * (0.4 + 0.6 * near), clear < 1 ? 0.9 * smooth(0.1, 0.3, clear) : 0)
+        )
+          continue;
+        if (isSea(x, z) || G.sand(x, z) > -14 || clear < 0.12 || G.slope(x, z, 4) > 1.3) continue;
         out.push({ x, z, size, wood: 'oak' });
       }
       return out;

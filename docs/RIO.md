@@ -5,7 +5,7 @@ The owner (2027-01-01): "Yes do Rio after playtest fixes. Heavy focus on the bea
 World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. It is built in four steps:
 
 1. **Done, first on DEV in Build 791:** the mountains, the ramp, the beach and the sea, at their real places and sizes.
-2. The look of the beach, the launch and the statue of Christ.
+2. **Done, first on DEV in Build 792:** the look of the beach, the launch and the statue of Christ.
 3. The city.
 4. The Christ Run as a task: Pedra Bonita, Rocinha, Leblon, Corcovado and back to the beach, about 30 km.
 
@@ -13,7 +13,8 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. 
 
 - **Frame:** metres, x east, z south, 0,0 at the lip of the ramp (22.98794 S, 43.27904 W, OpenStreetMap). Heights are over the sea.
 - **Files** (`src/world/worlds/`): `rio.js` the site (places, day, thermals, what is built), `rio-ground.js` heights, kinds of ground, colours and woods,
-  `rio-launch.js` the ramp and the ground round it, `rio-beach.js` what stands on the beach, `rio-sea.js` the water, `rio-data.js` the data. Air,
+  `rio-launch.js` the ramp and the ground round it, `rio-beach.js` what stands on the beach, `rio-sea.js` the water, `rio-christ.js` the statue,
+  `rio-props.js` people and small things, `rio-data.js` the data. Air,
   thermals and place names come from `jungfrau-air.js`, `jungfrau-thermals.js` and `jungfrau-labels.js`, which work on any ground.
 - **Data:** `tools/rio/fetch.py` downloads (into `tmp/rio`, not in git), `tools/rio/make-data.py` makes `rio-data.js`. Its header has the commands.
   Terms and credits: `open-data/LICENSE-DATA.md`.
@@ -43,11 +44,43 @@ Magazine's guide. Not found, so guessed: its size (11 x 6.4 m), how steep it is 
 the top of `rio-launch.js` hold all of it. `at(u, v)` gives a place by metres along the run and to its right. The ground there is shaped by hand, because
 the data is too coarse; without the launch it comes to 503 m.
 
+On it (`life()`): two gliders set up on the deck with their pilots, people who watch from the grass beside it, two gliders in their bags, and granite
+boulders beside the slope. None of them is solid. The woods end in a belt of single trees: `open()` lets the sheet of treetops rise over 30 m instead of 12
+(a narrow edge stood there as a green wall), and `edgeTrees` in `rio.js` plants the belt and most of its 1,100 trees (650 on a phone) round the launch.
+
 ## The beach
 
 The landing spot is `SW.rio.LZ`: 706, 1487 on the sand in front of the free flight club (`CLUB`), 1.6 km from the ramp. The final is flown to the
-east along the beach. Sand is landable everywhere, and so are open fields; the sea is not: who comes down there crashes. Palms, sunshades, the
-promenade, the avenue and the club house are simple stand-ins with real lines and guessed sizes. Nothing stands within 120 m of the landing spot.
+east along the beach. Sand is landable everywhere, and so are open fields; the sea is not: who comes down there crashes. The promenade and the avenue follow the real edge of the sand; every size is a guess.
+
+On the sand (`make()` in `rio-beach.js`, counts in `COUNT`, a phone gets about a third): sunshades in loose groups with chairs, towels and people, walkers by
+the water, surfers, volleyball nets, a kiosk every 210 m, and by the club three gliders, two bags and pilots who watch the field. Only the kiosks and
+the club are solid. Nothing on the sand stands within 120 m of the landing spot; the club's gliders are 75 m from it, off the final. The promenade wears
+Rio's black and white waves of stone (whether São Conrado's own walk has them was not checked). The sand is paler and warmer in drifts, damp in a belt
+behind the water and dark where the waves run up (`color()` in `rio-ground.js`).
+
+A fault of Build 791, fixed in 792: the avenue and the promenade hung 4 to 6 m in the air. Their material lifts them a little with the distance to the
+camera, and three.js does not tell a Lambert material where the camera is (`cameraPosition` stays 0,0,0). They now get it as `uEye`.
+
+## The statue
+
+`rio-christ.js`. `SW.rio.CHRIST` is Corcovado's top: x 7021, z -3984, a level platform at 704 m, 16 m in radius, which fades into the rock at 34 m; it looks
+to 97° (about east). The figure is 30 m tall on a base of 8 m and 28 m wide, as the real one; every other measure is a guess. It stands 5 m behind the
+platform's middle, on a paved round terrace (15.4 m) with a parapet, on a wall that goes 14 m down into the rock. 22 visitors (10 on a phone) give its
+size. `figure()` shapes it from tables of numbers (`BODY`, `ARM`): a robe in 14 folds, sleeves that hang lowest by the wrists, open hands, a bowed head.
+About 12,000 triangles, one draw. Body, arms and terrace are solid (`addBox`, kinds `statue` and `terrace`): a glider that touches them crashes.
+
+**Rights, not settled (2027-01-01, a quick look, not legal advice):** the Archdiocese of Rio claims rights in the statue's image and objected to a film
+that showed it destroyed; a Rio court allowed an advert that showed it as part of the city. So the rules are: shaped here from numbers, no model or photo
+of anyone else; shown with respect, as part of the landscape; nothing in the game breaks or moves it; not in a logo, an icon or a promo picture. **The
+owner decides about the rights before the map goes live.**
+
+## People and things
+
+`rio-props.js` holds the small shapes: `person(S, pose, look)` in 13 poses (`POSES`: stand, walk, sit, lie, photo, wide...), `glider`, `bag`, `shade`, `chair`,
+`towel`, `kiosk`, `net`, `board`, `rock`. Each is a few triangles with a colour each (a person about 130), gathered in a `pile()` that becomes one mesh,
+so that all of a place's people and things cost one draw. To add a thing: a function there that calls `S.tube`, `S.ball`, `S.box`, `S.tri`. Nobody moves yet.
+To look at a shape without the game: a page that loads three.js, `util.js`, `rio-props.js` and `rio-christ.js` is enough; they need nothing else.
 
 ## On Max
 
@@ -57,7 +90,8 @@ and roofs keep the colours of `color()` (`render/ultra/country-photo.js` from af
 ## The sea
 
 One flat sheet with the waves, the mirror of the sky and the surf worked out for each pixel (`rio-sea.js`). The surf goes by the distance to the real
-shore. The lagoon and the small lakes are painted ground so far, without reflections.
+shore: bands of swell from 300 m out, then rows 25 m apart that break inside 90 m, each a white front with lace behind it that thins into a net of
+lines. Not every row breaks along all its length. The lagoon and the small lakes are painted ground so far, without reflections.
 
 ## The air
 
@@ -68,16 +102,15 @@ yet, not even the test pilot.
 
 ## Checks
 
-- `node tests/rio.cjs`: heights, sea, beach, ramp, air, and flights from the ramp to a landing on the beach by `tests/playtest/pilot-rio.js`. In all four winds
+- `node tests/rio.cjs`: heights, the statue's size and the way it looks, sea, beach, ramp, air, and flights from the ramp to a landing on the beach by `tests/playtest/pilot-rio.js`. In all four winds
   and on three gliders (Falcon, Sport 3, Litespeed RX) it lands on the sand.
-- `node tests/playtest/rio.cjs <folder> [view ...] [--level max] [--phone]`: pictures from fixed places, and of a flight.
+- `node tests/playtest/rio.cjs <folder> [view ...] [--level max] [--phone]`: pictures from fixed places (`VIEWS`: deck, ramp, landing, surf, camp,
+  walk, club, statue, face, behind...), and of a flight.
 
 ## For the next steps
 
-- **The statue:** `SW.rio.CHRIST` is Corcovado's top: x 7021, z -3984, a level platform at 704 m, 16 m in radius, which fades into the rock at 34 m. It looks to
-  97° (about east). The real figure is 30 m tall on a base of 8 m and 28 m wide. Woods are kept 32 m off it (`G.CLEARED`). Before building it: check who holds the rights to its image.
-- **Beach and launch:** change `rio-beach.js` and `rio-launch.js`; both take their ground from `rio-ground.js`. What looks unfinished: the foam has
-  soft round shapes, the edge of the woods is a hard wall where the sheet of treetops ends, the ramp has no people, and the beach no surfers or kiosks.
+- **Still plain after step 2:** the statue's face (an oval with a nose), the club house (a white box), the palms (few fronds), nobody moves, the
+  lagoon has no reflections, and the engine's sheet of treetops is lumpy from close by. Corcovado has no railway, road or café under the terrace.
 - **The city:** `tools/rio/fetch.py building segment` gets its 1.1 million buildings and 112,000 streets. Only about one building in sixteen has a height. The plan: the
   nearest 10,000 as solids, the rest painted. Until then the town is `KIND.city` and `KIND.roofs`, painted by `color()`.
 - **The Christ Run:** `xcTasks` in `rio.js` is empty and `only` is `['free']`. Turnpoints can come from `PLACES`.

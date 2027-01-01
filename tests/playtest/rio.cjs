@@ -20,7 +20,13 @@ const VIEWS = {
   landing: [900, 22, 1470, 640, 3, 1480, 65], // the landing spot, from the beach
   surf: [760, 5, 1505, 1400, 2, 1390, 65], // along the surf
   coast: [900, 900, 1300, 7000, 300, -2500, 65], // east along the coast to Corcovado
-  christ: [7500, 800, -3400, 7021, 690, -3984, 60], // the statue's platform on Corcovado
+  christ: [7500, 800, -3400, 7021, 690, -3984, 60], // Corcovado and the statue from the air
+  statue: [7105, 722, -3950, 7016, 730, -3984, 55], // the statue from in front of it
+  face: [7072, 738, -3972, 7016, 732, -3984, 50], // nearer, at the height of its arms
+  behind: [6950, 745, -4010, 7016, 730, -3984, 50], // from behind it, over the city
+  club: [690, 6, 1462, 655, 2, 1432, 65], // the gliders by the club, from the landing field
+  camp: [1010, 4.5, 1378, 1060, 1, 1362, 60], // sunshades and people on the sand
+  walk: [1190, 9, 1318, 1260, 3, 1306, 65], // the promenade and a kiosk
   sugarloaf: [10300, 420, -2400, 12603, 200, -4253, 60], // over Copacabana to the Sugarloaf
   lagoon: [7000, 900, -3700, 7600, 0, -400, 75], // from Corcovado down on the lagoon and Ipanema
   west: [1200, 1000, 400, -6000, 100, 2500, 65], // west past the rock to Barra

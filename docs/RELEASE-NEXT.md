@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 792 (stays on DEV):** the Rio map, step 2 of 4: the statue (`rio-christ.js`), people and things (`rio-props.js`), surf, sand, promenade, launch. To try: PLAYTEST, "Rio: the statue, the beach and the launch". Not seen on a real phone or graphics card. The owner must decide about the rights to the statue's image before Rio goes live (docs/RIO.md, "The statue").
 - **Build 791 (stays on DEV):** the Rio map, step 1 of 4, behind `SW_FEATURES.rio` (docs/RIO.md). To try: PLAYTEST, "Rio: from the ramp to the beach". Not seen on a real phone or a real graphics card.
 - **Build 791:** the glider's shadow leans with the ground (`leanOfGround` in `src/render/ground-shadow.js`). To try: land on any sloping field and look at the shadow.
 - **Build 790:** 2x on the downwind leg of the guided flights (`DOWNWIND`, `TURNED` in `src/sim/school-ferry.js`) and on the aerotow out of the field (`OUT` in `src/sim/aerotow.js`), a one-finger look while the instructor flies, no glider set-up for a tow. To try: PLAYTEST, "First mountain flights" and "Jordan and your first aerotow", on the phone. Not tried on a real phone. FLY IT FOR ME is part of `src/testdrive/`, which stays off `main`.

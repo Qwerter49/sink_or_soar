@@ -50,8 +50,8 @@
     if (Math.abs(x) > NEAR || Math.abs(z) > NEAR) return 1;
     const u = along(x, z),
       v = Math.abs(across(x, z)),
-      slopeK = u < -RAMP.long ? 1 : Math.max(smooth(0, 12, v - GRASS.half - 4 - GRASS.widen * Math.max(0, u)), smooth(130, 190, u));
-    return slopeK * smooth(12, 32, offDeck(u, across(x, z)));
+      slopeK = u < -RAMP.long ? 1 : Math.max(smooth(0, 26, v - GRASS.half - 4 - GRASS.widen * Math.max(0, u)), smooth(130, 190, u));
+    return slopeK * smooth(12, 44, offDeck(u, across(x, z))); // (wide: the sheet of treetops rises with it, and a narrow edge stands there as a wall)
   }
   let C = null;
   function paint(x, z, out) {
@@ -124,6 +124,55 @@
           foot = api.drawnH(x, z) - 1;
         if (head - foot > 0.4) beam(u, v, (head + foot) / 2, 0.22, head - foot, 0.22, dark);
       }
+    life(api);
+  }
+  // Who and what is there: gliders set up on the deck, their pilots, people who watch from the grass, bags, and boulders beside the slope
+  function life(api) {
+    const R = SW.rioProps,
+      S = R.pile(),
+      rand = U.makeRand(507),
+      down = Math.atan2(dx, dz), // the turn of a thing that looks down the run
+      spot = (u, v, planks) => {
+        const [x, z] = at(u, v);
+        return [x, planks ? plank(u) : api.drawnH(x, z) - 0.03, z];
+      },
+      someone = (u, v, planks, turn, poses, kind = 'town') => {
+        S.at(...spot(u, v, planks), turn, 0.94 + 0.12 * rand());
+        R.person(S, poses[(rand() * poses.length) | 0], R.anyone(rand, kind));
+      };
+    [
+      [-24.5, -3.2, 0.5, 0],
+      [-17.5, 3.6, -0.45, 2]
+    ].forEach(([u, v, turn, sail]) => {
+      // prettier-ignore
+      S.at(...spot(u, v, true), down + turn);
+      R.glider(S, R.SAILS[sail], R.SAILS[sail + 1]);
+      someone(u + 0.3, v + (v < 0 ? 2.4 : -2.4), true, down + turn + 1.2 * Math.sign(v), ['hips', 'stand']);
+    });
+    someone(-12.2, -7.3, true, down + 0.2, ['look', 'hips']);
+    someone(-12.6, 7.5, true, down - 0.3, ['photo', 'stand']);
+    someone(-13.4, 6.7, true, down - 0.1, ['stand', 'hips']);
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 ? 1 : -1,
+        u = -31 + 24 * rand(),
+        v = side * (10.5 + 5 * rand());
+      someone(u, v, false, down - side * (0.2 + 0.5 * rand()), ['stand', 'hips', 'look', 'photo', 'sit', 'sit', 'wave']);
+    }
+    for (const [u, v, turn] of [
+      [-33, -5, 1.3],
+      [-33.5, 3, 1.75]
+    ]) {
+      // prettier-ignore
+      S.at(...spot(u, v, false), down + turn);
+      R.bag(S, R.SAILS[(rand() * 6) | 0]);
+    }
+    for (let i = 0; i < 14; i++) {
+      const u = -8 + 90 * rand(),
+        v = (i % 2 ? 1 : -1) * (GRASS.half + GRASS.widen * Math.max(0, u) + 2 + 9 * rand());
+      S.at(...spot(u, v, false), 6.283 * rand(), 1, 0.3 * (rand() - 0.5));
+      R.rock(S, rand, 0.7 + 1.8 * rand() * rand());
+    }
+    api.add(S.mesh(), true, true);
   }
   SW.rioLaunch = { ground, open, paint, top, draw, at, along, across, BEARING, LIP, RAMP, DECK, FLOOR, dx, dz };
 })();

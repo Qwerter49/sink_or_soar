@@ -37,6 +37,17 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   );
   check(Math.max(...top) - Math.min(...top) < 0.1, 'the platform for the statue on Corcovado is level');
 
+  // The statue: 30 m on a base of 8 m, its arms 28 m wide, and it looks east
+  const statue =
+    get(`(() => { const g = SW.rioChrist.figure(); g.computeBoundingBox(); const b = g.boundingBox, C = SW.rio.CHRIST; let solid = 0;
+    E.scene.updateMatrixWorld(true);
+    const nose = new THREE.Vector3(0, 30, 10); let group = null; E.scene.traverse(m => { if (m.userData.rioChrist) group = m; });
+    return { tall: b.max.y - b.min.y, wide: b.max.x - b.min.x, east: group ? group.localToWorld(nose).x - C.x : -1 }; })()`);
+  check(
+    Math.abs(statue.tall - 38) < 0.6 && Math.abs(statue.wide - 28) < 0.3 && statue.east > 9,
+    `the statue is ${statue.tall.toFixed(1)} m high with its base and ${statue.wide.toFixed(1)} m wide, and looks east`
+  );
+
   // The sea and the beach
   const shore =
     get(`(() => { const W = E.world, L = SW.rio.LZ; return { sea: W.landable(L.x, L.z + 200), lagoon: W.landable(7097, -1741), lz: W.height(L.x, L.z),

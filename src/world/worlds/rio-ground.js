@@ -219,7 +219,9 @@
         base: picture(BASE, DATA.baseKind.cells, null, 1)
       };
       C = {
-        sand: U.lin(0xc2b189),
+        sand: U.lin(0xc4b083),
+        warm: U.lin(0xd2b780),
+        damp: U.lin(0xb39f74),
         wet: U.lin(0x8f7a55),
         bed: U.lin(0x8c9a78),
         deep: U.lin(0x12303f),
@@ -262,8 +264,12 @@
       const w = smooth(-9, 3, Math.max(s, c < 26 ? s + 12 : -60)); // (the gap between a beach and the water belongs to it)
       if (w > 0) {
         const d = C.sandNow || (C.sandNow = new THREE.Color());
-        d.copy(C.sand).multiplyScalar(0.96 + 0.07 * vnoise(x * 0.11, z * 0.11));
-        out.lerp(d.lerp(C.wet, smooth(11, 3, c)), w);
+        // (dry sand in paler and warmer drifts, a damp belt where the last tide stood, dark and wet where the waves run up)
+        d.copy(C.sand)
+          .lerp(C.warm, 0.5 * smooth(-0.2, 0.5, vnoise(x * 0.013, z * 0.013 + 7)))
+          .multiplyScalar(0.95 + 0.07 * vnoise(x * 0.11, z * 0.11) + (cell < 6 ? 0.04 * vnoise(x * 1.3, z * 1.3) : 0));
+        d.lerp(C.damp, 0.75 * smooth(21 + 7 * vnoise(x * 0.035, z * 0.035), 13, c));
+        out.lerp(d.lerp(C.wet, smooth(10, 3, c)), w);
       }
     }
     LAUNCH.paint(x, z, out);
