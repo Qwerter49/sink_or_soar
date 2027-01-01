@@ -1032,16 +1032,15 @@ function readInput(dt) {
     r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
     p = fast.pitch(clamp(p, -1, 1));
   }
-  // The bar thrown right out (src/sim/snap-push.js). It goes by the way of the finger, the phone or the stick, before the curves above
-  const by = byDrag ? 'finger' : pad.on && pad.act ? 'stick' : 'tilt',
-    way = byDrag
-      ? dragPitch() * 1.6
-      : by === 'stick'
+  // The bar thrown right out and pulled in (src/sim/snap-push.js). It goes by the way of the finger, the phone or the stick, before the curves above
+  const way = byDrag
+      ? dragPitch()
+      : pad.on && pad.act
         ? (pad.twin ? (pad.ly + pad.ry) / 2 : pad.ly) * (invertPitch ? -1 : 1)
         : byTilt && tilt.levelled
-          ? (tiltTip() / 24) * 1.5 * (invertPitch ? -1 : 1)
+          ? (tiltTip() / 24) * (invertPitch ? -1 : 1)
           : 0,
-    snap = SW.snapPush.watch(p, clamp(way, -1, 1), b2 ? 0 : kp, by, dt);
+    snap = SW.snapPush.watch(p, clamp(way, -1, 1), b2 ? 0 : kp, dt);
   p = snap.p;
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;

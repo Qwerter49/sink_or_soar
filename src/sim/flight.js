@@ -810,6 +810,15 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim) {
   return { gt, ppK };
 }
 const ZOOM_ENDS = [1.3, 1.75]; // x stall speed: the climb after a strong-wind launch eases off from the second and is over at the first, with speed left to fly on
+/* A launch with the nose too high leaves the ramp slow and dives too little (launchStance.dive). Left at that it stalled by itself 2 to 3 s later, with
+   the bar at rest. Now the nose goes down for the speed that is missing, as any glider's does: it costs height, not the flight. */
+const FLY_ON = [1.24, 1.1], // x stall speed: slower than the first the nose starts to go down for speed, from the second on all the way,
+  FLY_ON_DIVE = 9 * DEG; // ...to this much under the glide that would only hold the speed
+function flyOn(dive) {
+  const slow = U.smooth(V_STALL * FLY_ON[0], V_STALL * FLY_ON[1], S.v),
+    hold = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.5));
+  return Math.max(dive, lerp(dive, hold + FLY_ON_DIVE, slow));
+}
 /* 8. Launch: the dive off the ramp or cliff, and the zoom after a strong-wind launch. Returns the pitch rate, changed or not. */
 function launchPitch(dt, pr, p, gam) {
   SW.launchStance.running(dt);
@@ -826,7 +835,7 @@ function launchPitch(dt, pr, p, gam) {
         out = U.smooth(0, 1.4, S.ldT) + (held > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
         dive = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * D.share,
         // (a tame glider leaves the ramp with little speed to spare: held flatter than its own glide it would slow down to the stall)
-        dg = GL.tame ? Math.max(dive, Math.asin(Math.min(1, polarSink(GL.vTrim) / GL.vTrim))) : dive;
+        dg = GL.tame ? Math.max(dive, Math.asin(Math.min(1, polarSink(GL.vTrim) / GL.vTrim))) : flyOn(dive);
       pr = clamp((-(dg + LD_P * DEG * (S.ldK || 0.5) * Math.max(0, held)) - gam) * 1.4, -0.35, 0.35) * Math.max(_u.y, 0);
     }
   }

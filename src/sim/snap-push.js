@@ -1,22 +1,21 @@
-/* The snap push-out: the bar thrown all the way out, fast, brings the nose up at once and the speed down to just over the stall in about a second. The
-   bar pulled all the way in right after it snaps the nose down, and the speed comes back quickly (docs/PHYSICS.md, "Snap push-out").
-   A push that is slower or not as far is not one, and flies as ever (Pushed out, same place).
+/* The snap push-out: at trim speed the bar thrown right out and, at once, pulled right in. The nose comes up a few degrees for a moment, as it does in
+   any push, and then snaps down to the steepest dive, and the speed comes quickly (docs/PHYSICS.md, "Snap push-out"). It never climbs.
+   The push by itself is no more than a push (Pushed out, same place): only the pull right after it makes the two a snap.
 
    What counts as one (FLICK):
-     finger, tilt, stick   nearly the whole way out within a moment of real time
-     keys                  they can't be fast: two quick taps on the push-out key, the second one held
+     finger, tilt, stick   nearly the whole way out and then nearly the whole way in, both within a moment of real time
+     keys                  they can't be thrown: two quick taps on the push-out key, then the pull-in key
    How it works:
      watch(...)     once a frame, from readInput: where the pilot wants the bar. Returns { p, fast }: the same (on the keys it may be further), and whether
                     the bar follows at its quickest
      pitchRate(...) once a flight step: the nose, as long as a snap is on, otherwise what it was given
      quick()        the nose is being snapped down: limitDive lets it get to the steepest dive sooner
      speedUp()      m/s per s on top of gravity while it goes down. It is paid for in height (updateVertical), so no height is ever won by it
-   S.snapUp   s since the push, 0: none. S.snapAgo   s since it was over. S.snapDown   s since that began, 0: no
-   Cleared by resetPilot (src/app/run-state.js).
-   Not upright, just off the ramp, on final, at the training hills, on the Alpha, on the monkey bar, in a bank or a turn, in a wingover, loop or spin, when fast
-   (a push is a zoom there), and not above 1x.
-   To change: FLICK (how easily it happens), UP and DOWN (how hard it is).
-   Uses: util/util.js; once the game runs: sim/flight-state.js (S, V_STALL, _u), sim/flight.js (finalK, OFF_RAMP_S), sim/wind.js (turb), sim/ground-effect.js (nearSink), sim/wingover.js (WO),
+   S.snapDown   s since the nose began to snap down, 0: no. Cleared by resetPilot (src/app/run-state.js).
+   Not upright, just off the ramp, on final, at the training hills, on the Alpha, on the monkey bar, in a bank or a turn, in a wingover, loop or spin, away from
+   trim speed, and not above 1x.
+   To change: FLICK (how easily it happens), DOWN (how hard it is).
+   Uses: util/util.js; once the game runs: sim/flight-state.js (S, _u), sim/flight.js (finalK, OFF_RAMP_S), sim/wind.js (turb), sim/wingover.js (WO),
      sim/monkey-bar.js, sim/autopilot.js, sim/launch.js (staysUpright), input/input-state.js.
    Used by: input/devices.js, sim/flight.js. Test: npm run snap-push. */
 (function () {
@@ -26,41 +25,32 @@
     NEVER = 99; // s
 
   const FLICK = {
-      out: 0.95, // of the travel of finger, phone or stick: as far out as this...
-      way: 0.8, // ...and so much of the travel...
-      finger: 0.15, // s: ...within this,
-      tilt: 0.2, // for a phone that is tipped,
-      stick: 0.1, // for a thumb on a stick, which is faster
-      tap: 0.25, // s: a first tap on the key no longer than this...
-      again: 0.3 // ...and the second one no later after it
-    },
-    UP = {
-      nose: 30, // deg over the horizon
-      kick: [16, 0.15, 0.35], // deg: at least this high at first, until the second (s), gone at the third. A slow glider has little speed to lose
-      to: 1.07, // x stall speed: the speed it stops at...
-      soon: 0.3, // s: ...and how hard it goes for it. Lower is harder
-      ahead: 0.3, // s: it goes by the speed of so long from now, because the path follows the nose late
-      rate: 3, // rad/s at most
-      gain: 8,
-      fastest: 1.3, // x trim speed: faster than this a push is a zoom, as ever
+      // Shares of the longest way: 110 px of finger, 24 degrees of tilt, the whole stick (input/devices.js). A full push-out is there from 0.63 (0.67 tilted)
+      from: -0.15, // the bar is about at rest...
+      out: 0.8, // ...and this far out...
+      throw: 0.3, // s: ...within this,
+      in: 0.8, // then this far in...
+      pull: 0.5, // s: ...within this
+      speed: [0.88, 1.15], // x trim speed, as the push begins
       bank: 40, // deg: banked more than this, or with more roll than...
       roll: 0.35, // ...this it is none
-      least: 0.35, // s for the bar to get out there
-      lasts: 2 // s: after that a bar still held out does what a full push does: it stalls
+      tap: 0.25, // s: a first tap on the key no longer than this...
+      again: 0.3, // ...the second one no later after it...
+      then: 0.5, // ...and the pull-in key no later after that
+      keys: 0.7 // of the bar's travel: how far out the second tap has it at once. A key held alone takes a second for that
     },
     DOWN = {
-      within: 1.6, // s after the push in which the pull has to come
-      pull: [0.15, 0.5], // of the bar's travel: from here on, and wholly from there
+      pull: [0.15, 0.5], // of the bar's travel: from here on the nose goes down for it, and wholly from there
       rate: 3, // rad/s at most
       gain: 7,
       more: 4, // m/s per s
       until: 1.35, // x trim speed
       lasts: 2 // s
-    },
-    EASY = { nose: 16, lasts: 3 }; // let go after it: for so many s the nose goes no further down than this (deg), which is no dive
+    };
 
   /* ---------- The bar ---------- */
-  const past = []; // where the finger, the phone or the thumb was, the last moments: [s ago, travel]
+  const rest = { ago: NEVER }, // s since the bar was last about at rest, or in
+    thrown = { ago: NEVER, done: false }; // s since it was thrown out. done: this push has counted already
   const tap = { on: false, held: 0, since: 9, twice: false };
   const _out = { p: 0, fast: false };
   const allowed = () =>
@@ -78,6 +68,11 @@
     !SW.autopilot.on() &&
     !(S.ldT0 && S.airT < OFF_RAMP_S) &&
     finalK() <= 0;
+  const atTrim = () =>
+    S.v > GL.vTrim * FLICK.speed[0] &&
+    S.v < GL.vTrim * FLICK.speed[1] &&
+    Math.abs(input.roll) < FLICK.roll &&
+    Math.abs(_r.y) < Math.sin(FLICK.bank * RAD);
   // Two quick taps on the push-out key: true while the second is held
   function tapped(key, dt) {
     if (key && !tap.on) {
@@ -92,77 +87,48 @@
     tap.on = key;
     return tap.twice;
   }
-  function thrown(at, within, dt) {
-    for (const q of past) q[0] += dt;
-    while (past.length && past[0][0] > within + 1e-6) past.shift();
-    const hit = at <= -FLICK.out && past.some(q => q[1] - at >= FLICK.way);
-    past.push([0, at]);
-    return hit;
-  }
-  /* p: the bar the pilot asks for, < 0 out. at: how far the finger, phone or thumb has gone for it, -1 .. 1: the bar itself covers most of its way
-     at the end of that, which would make every full push a fast one. key: the pitch key held, -1 out, 1 in, 0 none. by: 'finger', 'tilt' or 'stick'. dt: real s */
-  function watch(p, at, key, by, dt) {
-    const keys = tapped(key < 0, dt), // (both, always: they keep count)
-      flick = thrown(at, FLICK[by], dt) && !key;
+  /* p: the bar the pilot asks for, < 0 out. at: how far the finger, phone or thumb has gone for it, -1 .. 1: the bar itself is right out after about
+     two thirds of that, which would make small moves count. key: the pitch key held, -1 out, 1 in, 0 none. dt: real s */
+  function watch(p, at, key, dt) {
+    const keys = tapped(key < 0, dt); // (always: it keeps count)
+    rest.ago = at >= FLICK.from ? 0 : rest.ago + dt;
+    if (!rest.ago) thrown.done = false;
+    thrown.ago += dt;
     _out.p = p;
-    _out.fast = false;
-    if (!allowed()) return _out;
-    if (
-      (keys || flick) &&
-      !S.snapUp &&
-      !S.snapDown &&
-      !(S.snapDone && p < -0.5) &&
-      S.v < GL.vTrim * UP.fastest &&
-      Math.abs(input.roll) < UP.roll &&
-      Math.abs(_r.y) < Math.sin(UP.bank * RAD)
-    ) {
-      S.snapUp = 1e-3;
-      S.snapAgo = 0;
-      S.snapDone = true;
+    _out.fast = S.snapDown > 0;
+    if (!allowed()) {
+      thrown.ago = NEVER;
+      return _out;
     }
-    if (p > -0.5 && !keys) S.snapDone = false; // (one push is one snap)
-    _out.fast = S.snapUp > 0 || S.snapAgo < DOWN.within || S.snapDown > 0;
-    if (_out.fast && key) _out.p = keys || key > 0 ? key : p;
+    if (keys) {
+      if (atTrim()) thrown.ago = 0;
+      if (!thrown.ago) _out.p = Math.min(p, -FLICK.keys);
+    } else if (!key && at <= -FLICK.out && !thrown.done) {
+      thrown.done = true; // (one push is one throw, or none)
+      if (rest.ago <= FLICK.throw && atTrim()) thrown.ago = 0;
+    }
+    if (!S.snapDown && (key > 0 ? thrown.ago <= FLICK.then : !key && at >= FLICK.in && thrown.ago <= FLICK.pull)) {
+      S.snapDown = 1e-3;
+      thrown.ago = NEVER;
+      _out.fast = true;
+    }
+    if (_out.fast && key > 0) _out.p = 1;
     return _out;
   }
 
   /* ---------- The nose ---------- */
   function pitchRate(dt, pr, p, gam) {
-    if (!allowed()) {
-      S.snapUp = S.snapDown = 0;
-      S.snapAgo = NEVER;
-      return pr;
-    }
-    const v = Math.max(S.v, 5),
-      upright = Math.max(_u.y, 0);
-    if (S.snapUp > 0) {
-      S.snapUp += dt;
-      if (S.snapUp > UP.lasts || (S.snapUp > UP.least && p > -0.6)) S.snapUp = 0;
-      S.snapAgo = 0;
-    } else S.snapAgo += dt;
+    if (!allowed()) S.snapDown = 0;
+    if (!(S.snapDown > 0)) return pr;
+    S.snapDown += dt;
     const pull = smooth(...DOWN.pull, p);
-    if (pull > 0 && S.snapAgo < DOWN.within && !S.snapDown) S.snapDown = 1e-3;
-    if (S.snapDown > 0) {
-      S.snapUp = 0;
-      S.snapAgo = NEVER;
-      S.snapDown += dt;
-      if (!(pull > 0) || S.snapDown > DOWN.lasts || S.v > GL.vTrim * DOWN.until) S.snapDown = 0;
-      const down = clamp((-GL.maxDn - gam) * DOWN.gain, -DOWN.rate, 0) * upright + turb.pitch;
-      return Math.min(pr, lerp(pr, down, pull));
-    }
-    if (!(S.snapUp > 0))
-      return S.snapAgo < EASY.lasts && Math.abs(p) < 0.6 && pull === 0 && !S.pdT
-        ? Math.max(pr, clamp((-EASY.nose * RAD - gam) * UP.gain, -UP.rate, 0.5))
-        : pr;
-    const sink = Math.min(0.9, nearSink(v) / v), // (as a share of the speed: the drag)
-      slowing = -G * (S.vdir.y + sink), // m/s per s, now
-      missing = V_STALL * UP.to - (S.v + slowing * UP.ahead),
-      kick = UP.kick[0] * RAD * smooth(UP.kick[2], UP.kick[1], S.snapUp),
-      want = clamp(Math.asin(clamp(-missing / UP.soon / G - sink, -0.5, 0.9)), kick || -1, UP.nose * RAD);
-    return clamp((want - gam) * UP.gain, -UP.rate, UP.rate) * upright + turb.pitch;
+    // (the bar needs a moment to come in)
+    if ((!(pull > 0) && S.snapDown > 0.4) || S.snapDown > DOWN.lasts || S.v > GL.vTrim * DOWN.until) S.snapDown = 0;
+    const down = clamp((-GL.maxDn - gam) * DOWN.gain, -DOWN.rate, 0) * Math.max(_u.y, 0) + turb.pitch;
+    return Math.min(pr, lerp(pr, down, pull));
   }
   const quick = () => S.snapDown > 0;
   const speedUp = () => (S.snapDown > 0 ? DOWN.more * smooth(0, 0.25, S.snapDown) * smooth(GL.vTrim * DOWN.until, GL.vTrim, S.v) : 0);
 
-  SW.snapPush = { FLICK, UP, DOWN, watch, pitchRate, quick, speedUp };
+  SW.snapPush = { FLICK, DOWN, watch, pitchRate, quick, speedUp };
 })();

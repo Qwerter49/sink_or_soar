@@ -287,10 +287,12 @@
       group: 'must',
       order: 40,
       mins: 5,
-      builds: 'Builds 715, 797',
+      builds: 'Builds 715, 797, 813',
+      chose:
+        'A bar let go too soon still costs some height, but the nose drops for speed by itself. Only a full push that is held stalls you after a launch.',
       title: 'Career weather 3. ridge lift, flight 11',
-      do: 'Read Dusty, SKIP TO 5 PM, launch and push out a little as you climb away. Then fly along the face in front of the mountain.',
-      look: 'No stall after the launch? Can you stay up and get back? Is Dusty clear?',
+      do: 'Read Dusty, SKIP TO 5 PM and launch three times: once as you always do, once letting the bar go as you tap to run, once without holding it at all. Push out a little as you climb away. Then fly along the face in front of the mountain.',
+      look: 'No stall after any of the launches? Can you stay up and get back? Is Dusty clear?',
       run: () => weatherDay('ridge', 10)
     },
     {
@@ -310,10 +312,10 @@
       group: 'must',
       order: 45,
       mins: 5,
-      builds: 'Build 715',
+      builds: 'Builds 715, 813',
       title: 'Career weather 5. a bumpier day, flight 17',
-      do: 'Read Dusty, SKIP TO 12:30, launch and fly it to the field.',
-      look: 'Bumpy enough to learn from, and still landable?',
+      do: 'Read Dusty, SKIP TO 12:30, launch, once letting the bar go as you tap to run, and fly it to the field.',
+      look: 'No stall off the ramp? Bumpy enough to learn from, and still landable?',
       run: () => weatherDay('bumpy', 16)
     },
     {
@@ -367,11 +369,11 @@
       mins: 2,
       phone: true,
       chose:
-        'Only a push that is fast and goes all the way counts: a finger flick of about 70 px, a quick tip of the phone, a stick thrown out, two taps on the key with the second held. It stops just above the stall and stalls if you hold it for about 2 s. Not off the ramp, on final, in a steep bank or above 1x. The dive after it is still 30 degrees at most.',
-      builds: 'Build 797',
+        'It takes both moves, big and fast: a finger about 90 px up within 0.3 s, then within half a second to 90 px below where it began; on tilt 19 degrees back, then 19 forward. Only within about 12 to 15% of trim speed, not in the first 8 s off the ramp, on final, in a steep bank or above 1x. A quick push without the pull is a plain push. The dive is 30 degrees at most.',
+      builds: 'Builds 797, 813',
       title: 'Snap push-out',
-      do: 'You start high up. Flick the bar all the way out, wait a second, then pull all the way in. Then push out slowly, to compare.',
-      look: 'Does the nose jump up, and do you hang near the stall at once? Does it snap down and get fast when you pull in? The slow push feels as before.',
+      do: 'You start high up. At trim speed push all the way out and at once pull all the way in. Then try small quick pushes, a full push without the pull, and the same push and pull when you are already fast.',
+      look: 'Does the nose lift only a little, without a climb, and then drop quickly into the steepest dive? Do small inputs feel soft again? Is the throw it needs too big, or still too small?',
       run: () => air('l2000')
     },
     {
