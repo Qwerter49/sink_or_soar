@@ -876,11 +876,12 @@
     [0.6, 2.6, 14.4]
   ];
   /* A hardwood with a bare trunk, for a world whose rowTrees stand where you walk (world.broadleaf): its crown begins 5.5 m up at size 1, of the same
-     height, width and lumps as the one of render/ultra/forest.js. */
-  function hardwood() {
+     height, width and lumps as the one of render/ultra/forest.js. fine 2: for where you walk, 1: a third of the triangles, for the many along a cliff,
+     0: from afar. */
+  function hardwood(fine) {
     const part = (g, x, y, z, hex) => [g.translate(x, y, z), hex],
       ball = (w, h) => {
-        const g = new THREE.IcosahedronGeometry(1, 1),
+        const g = new THREE.IcosahedronGeometry(1, fine ? 1 : 0),
           P = g.attributes.position;
         for (let i = 0; i < P.count; i++) {
           const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)],
@@ -889,8 +890,17 @@
         }
         return g;
       },
-      parts = [part(new THREE.CylinderGeometry(0.14, 0.25, 9, 7, 1, true), 0, 4.5, 0, 0x6d5b49), part(ball(2.5, 4.2), 0, 12, 0, 0x4a7a33)];
-    for (let i = 0; i < 6; i++) {
+      parts = [
+        part(new THREE.CylinderGeometry(0.14, 0.25, 9, fine > 1 ? 7 : 4, 1, true), 0, 4.5, 0, 0x6d5b49),
+        part(ball(2.5, 4.2), 0, 12, 0, 0x4a7a33)
+      ];
+    if (fine < 2)
+      for (const [x, y, z, w, hex] of [
+        [1.5, 9.6, 0.6, 2.7, 0x437230],
+        [-1.5, 10.4, -0.5, 2.6, 0x528538]
+      ])
+        parts.push(part(ball(w, 3), x, y, z, hex));
+    for (let i = 0; fine > 1 && i < 6; i++) {
       const a = i * 1.047 + 0.35 * Math.sin(i * 5.1),
         d = 1.8 + 0.3 * Math.sin(i * 2.7),
         y = 9.3 + 2 * Math.sin(i * 3.9);
@@ -1115,24 +1125,38 @@
       if (cleared(x, z)) left++;
       else addTree(t);
     }
-    // world.edgeTrees(rand): more trees, { x, z, size }, planted last and from their own numbers, so that they too leave the rest as it is
+    // world.edgeTrees(rand): more trees, { x, z, size, wood }, planted last and from their own numbers, so that they too leave the rest as it is
     if (world.edgeTrees) {
-      const wood = rand;
+      const woods = rand;
       rand = U.makeRand(world.seed * 11 + 5);
-      for (const { x, z, size } of world.edgeTrees(rand)) {
+      for (const { x, z, size, wood } of world.edgeTrees(rand)) {
         const y = gridH(x, z);
         probe.set(x, y + 5, z);
         if (boxClear(probe) > 8)
-          addTree({ x, y: y - 0.5, z, s: size, s2: size * (0.9 + rand() * 0.3), rot: rand() * 6.28, col: treeCol(x, y, z) });
+          addTree({
+            x,
+            y: y - 0.5,
+            z,
+            s: size,
+            s2: size * (0.9 + rand() * 0.3),
+            rot: rand() * 6.28,
+            col: treeCol(x, y, z),
+            wood,
+            light: true
+          });
       }
-      rand = wood;
+      rand = woods;
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
       farGeo = mergeGeos([[coneAt(2.8, 15, 1, 5), 0x2c4b26]]);
     const broad = t => !!world.broadleaf && t.wood === 'oak';
     instancedTiles(trees.filter(t => !broad(t)), spruce(), mat, 220, true, farGeo); // prettier-ignore
-    if (world.broadleaf) instancedTiles(trees.filter(broad), hardwood(), mat, 220, true);
+    if (world.broadleaf) {
+      const afar = hardwood(0);
+      instancedTiles(trees.filter(t => broad(t) && !t.light), hardwood(2), mat, 220, true, afar); // prettier-ignore
+      instancedTiles(trees.filter(t => broad(t) && t.light), hardwood(1), mat, 220, true, afar); // prettier-ignore
+    }
     // The phone build draws no far trees (the terrain's forest colour shows from afar)
     for (let k = 0; SW.FEAT.farTrees && k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
@@ -1307,6 +1331,7 @@
     sampleH,
     drawnH,
     footH,
+    grassTex: () => detailTex, // the picture that the near grid wears, once every 16 m
     sunVis,
     setCanopy: fn => {
       canopyTop = fn;

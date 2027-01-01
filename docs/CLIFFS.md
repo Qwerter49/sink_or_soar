@@ -31,6 +31,15 @@ The west brow of Lookout Mountain, from the south-western edge of the map past C
 
 Lift comes from the shape of the ground, so the new brow moves it: it lies along the real edge, and the many gaps without rock are gone. A share `FAR_K` in `lookout.js` keeps a run down the ridge at about the lift it had: in a High wind the best lift 40 m over the brow is on average 0.99 m/s south-west (1.06 before) and 1.07 north-east (1.03 before). Its weakest tenth is better than it was.
 
+## Henson's Gap (Build 788)
+
+The same code draws the cliff at Henson's Gap, from `open-data/hensons-cliff-data.js` (`python3 tools/cliff/make.py <folder> hensons`, USGS TN West 2019): 1,420 m south-west of the ramp to 1,350 m north-east, with a mean error of 0.15 m. Before, a 44 m wide bare strip and a grey band followed a line traced from a 15 m scan, which the real rock misses by 20 to 90 m.
+
+- Lidar: rock over 6 m high on nearly all of it, 15 to 25 m in most places, 38 m in the middle near the ramp and 49 m at most. South-west of -1,500 m and in the gap itself there is none worth drawing, so it is woods there.
+- The top round launch (set-up area, Burnside, the paraglider slope) keeps its own ground: `ownTop` and `cap` in `hensons.js`.
+- The sheet of treetops ends 10 to 26 m from the rock (`OPEN`) so that it can't hang over the edge, and single trees fill the rest (`edgeTrees`). Ledges farther down the slope stay under the woods.
+- The ridge lift still reads the ground without the cliff, so it is what it was.
+
 ## Check it
 
 `npm run cliff`, and for flying `npm run race-course`, `npm run tail-launch` and `npm run launch`. Trees elsewhere must not move, so the strip draws no random numbers from the game's stream.

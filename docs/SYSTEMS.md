@@ -23,7 +23,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | --- | --- | --- |
 | Terrain engine | `world/engine-world.js`, `world/terrain-tiles.js`, `world/world-files.js`, `util/unpack.js`, `util/away.js` (workers) | docs/HOSTING-AND-STORAGE.md: how a launch is made fast |
 | Lookout | `world/worlds/lookout*.js` | docs/CLIFFS.md |
-| Henson's Gap | `world/worlds/hensons*.js` | |
+| Henson's Gap | `world/worlds/hensons*.js`, the cliff in `lookout-cliff.js` | docs/CLIFFS.md |
 | Training hills | `world/worlds/hills*.js`, `modes/lessons.js`, `sim/hill-flight.js` | docs/TRAINING-HILLS.md, docs/TUTORIAL-PLAN.md |
 | Swiss Alps | `world/worlds/jungfrau*.js`, `tools/jungfrau/` | docs/JUNGFRAU.md, docs/JUNGFRAU-MAX.md |
 | Florida (DEV only) | `world/worlds/florida*.js`, `tools/florida/` | docs/FLORIDA.md |

@@ -40,7 +40,7 @@ Claude's choices, for the owner to change: breakfast and coffee and what they gi
 
 ## The set-up area on a career day
 
-The owner, 2027-01-01 (Build 788): no box at the top. The time stays in small text, top left; what else is needed sits as a tag on the thing it is about (`src/ui/setup-tags.js`): the wind now and at 2 PM on the windsock, TAP TO GO IN on the van. Under the time only: the day of a comp, a weekend's task, "Tired" when energy is low, and why you may not go to the ramp. The career card is not shown where there is a van (its notebook, job board and map have it); without a van it opens from SHOW CARD as before. Pilots talk in a bubble over their head (`src/ui/setup-pilots.js`), not on a card.
+The owner, 2027-01-01 (Build 789): no box at the top. The time stays in small text, top left; what else is needed sits as a tag on the thing it is about (`src/ui/setup-tags.js`): the wind now and at 2 PM on the windsock, TAP TO GO IN on the van. Under the time only: the day of a comp, a weekend's task, "Tired" when energy is low, and why you may not go to the ramp. The career card is not shown where there is a van (its notebook, job board and map have it); without a van it opens from SHOW CARD as before. Pilots talk in a bubble over their head (`src/ui/setup-pilots.js`), not on a card.
 
 ## A van at another site
 
