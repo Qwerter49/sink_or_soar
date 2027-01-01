@@ -1422,6 +1422,19 @@
       run: () => flight('free')
     },
     {
+      id: 'ramp-stripes',
+      group: 'world',
+      order: 89,
+      mins: 1,
+      phone: true,
+      builds: 'Build 784',
+      title: 'No stripes on the ramp',
+      do: 'Look at the concrete behind your pilot, on the ramp at Lookout.',
+      look: 'Plain, even concrete, with the soft shadow of your glider on it. No faint gray stripes across it.',
+      saved: { world: 'lookout' },
+      run: () => flight('free')
+    },
+    {
       id: 'joined-files',
       group: 'world',
       order: 87,

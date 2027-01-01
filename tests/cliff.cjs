@@ -5,6 +5,7 @@
      woods   no tree stands on a rock face
      fine    the detail laid over the middle grid stands no higher over it than the sun's shadows count on (fineOver in lookout.js)
      lift    a run down the ridge has as much ridge lift as it is tuned for
+     deck    every piece of the launch ramp looks up, or it lies striped in its own shadow (quad in site-parts.js)
    Run: npm run cliff. Needs three (npm install). What it can't show is how the rock looks: tests/playtest/look.cjs. */
 'use strict';
 let bad = 0;
@@ -47,6 +48,14 @@ const r = H.run(`(() => {
       if (E.groundAt(P[v * 3], P[v * 3 + 2] - 6) > P[v * 3 + 1] + 1.5) out.back++;
     }
   });
+  // deck: flat pieces of four corners across the ramp
+  out.deck = out.upsideDown = 0;
+  E.scene.traverse(m => {
+    const g = m.isMesh && m.geometry, n = g && g.attributes.normal, p = g && g.attributes.position;
+    if (!g || !g.index || g.index.count !== 6 || p.count !== 4 || p.getX(0) !== -p.getX(1) || Math.abs(p.getZ(0) - w.ramp.zEnd) > 30) return;
+    out.deck++;
+    if (n.getY(0) < 0) out.upsideDown++;
+  });
   // joins: the ground along the ridge, a metre at a time, over the ends of each stretch (the launch cliff ends in the woods at 1650 m)
   for (const x0 of [-11998, -6502, -5878, -1700, 1700, 14970, 15252, 15890])
     for (let x = x0 - 90; x < x0 + 90; x++) if (Math.abs(x) > 1652) for (let d = -100; d < 300; d += 20) {
@@ -85,6 +94,7 @@ check(
   r.fine > 5 && r.fine < H.run('E.world.fineOver'),
   `${r.fine.toFixed(1)} m`
 );
+check('every piece of the ramp looks up', r.deck > 10 && r.upsideDown === 0, `${r.upsideDown} of ${r.deck} do not`);
 check('no step where the strip ends', r.step < 6, `${r.step.toFixed(1)} m in 1 m`);
 check('no tree on a rock face', r.trees < 5, r.trees);
 for (const [name, l] of Object.entries(r.lift)) check(`ridge lift ${name} as tuned`, l > 0.85 && l < 1.25, `${l.toFixed(2)} m/s`);

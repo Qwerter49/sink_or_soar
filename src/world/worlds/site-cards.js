@@ -7,7 +7,7 @@
 'use strict';
 SW.worldFileSizes = {
   "src/world/worlds/site-air.js": 45128,
-  "src/world/worlds/site-parts.js": 27078,
+  "src/world/worlds/site-parts.js": 27297,
   "src/world/worlds/tree-plan-data.js": 26391,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
@@ -59,7 +59,7 @@ SW.worldFileSizes = {
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
-  "src/world/worlds/site-parts.js": "1dntq97707g",
+  "src/world/worlds/site-parts.js": "1askx08xnzs",
   "src/world/worlds/tree-plan-data.js": "19hibsrpovi",
   "src/world/worlds/lookout-data.js": "11s3cxrhpl8",
   "src/world/worlds/region-data.js": "iur79zvndd",
