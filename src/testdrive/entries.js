@@ -220,7 +220,8 @@
       title: 'The Tour in the Alps: the Jungfrau Cup',
       do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
-      chose: 'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
+      chose:
+        'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
       run: () =>
         career(
           'alpsCup',
@@ -250,10 +251,11 @@
       order: 4,
       mins: 8,
       max: true,
-      builds: 'Builds 684, 716, 720, 741, 742, 745',
+      builds: 'Builds 684, 716, 720, 741, 742, 745, @@@',
+      chose: 'FRAME RATE starts at 60 on Max. What you picked there yourself stays.',
       title: 'Max: switching, sharp ground, far woods, clear air',
-      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round.',
-      look: 'The flight goes on after picking Max. Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
+      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
+      look: 'The flight stands still for a second or two after picking Max, then goes on. The far ground sharpens in the first second of a flight: is that in your way? Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
       run: ramp
     },
     {

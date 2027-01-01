@@ -235,6 +235,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     const r = E.renderer,
       gl = r.getContext();
     X.makeTextures();
+    X.work.finish(); // (nothing is left when the frame loop draws: X.prepare in core.js)
     materials();
     targets();
     pace();

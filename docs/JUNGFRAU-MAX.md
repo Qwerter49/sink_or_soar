@@ -28,7 +28,7 @@ All from swisstopo's free geodata, source named (**©swisstopo**; `src/world/wor
 ## Going easy on the graphics card
 
 One very large draw, or many without a pause, can keep a card busy until Windows restarts its driver. So the ground's picture is painted in pieces
-of at most a million pixels, spread over the frames after a start (`ALPS` in `country.js`), and the map of slopes one square a frame.
+of at most a million pixels, spread over the frames after a start (`FIRST` and `AFTER` in `country.js`; on every map since Build @@@, docs/MAX-LOAD.md), and the map of slopes one square a frame.
 
 Pictures and timings come from `node tests/playtest/alps-max.cjs <folder> <views>`, three or four views a run. `tests/playtest/gently.cjs` does not
 start it unless the card's power limit is 175 W or lower and no other test browser runs. It draws single frames with pauses, logs the card's

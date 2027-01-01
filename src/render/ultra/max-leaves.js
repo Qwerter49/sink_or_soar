@@ -431,7 +431,8 @@ void main() {
             r.autoClear = false;
           }
       };
-    shots.forEach((grow, i) => {
+    const photo = (grow, i) => {
+      r.autoClear = false;
       const M = model();
       grow(M, i);
       const mesh = new THREE.Mesh(M.done(), mat);
@@ -452,10 +453,13 @@ void main() {
       });
       scene.remove(mesh);
       mesh.geometry.dispose();
+      r.autoClear = auto;
+    };
+    // (over the next frames: X.work in core.js)
+    shots.forEach((grow, i) => X.work.add('pictures', () => photo(grow, i), tile ? 1 : 0.5));
+    X.work.last('pictures', () => {
+      for (const d of [film, heights, plain, print, mat]) d.dispose();
     });
-    r.autoClear = auto;
-    r.setRenderTarget(null);
-    for (const d of [film, heights, plain, print, mat]) d.dispose();
     return out;
   };
   X.leafShapes = SHAPES;
@@ -499,6 +503,7 @@ void main() {
     return T;
   };
   const free = () => {
+    X.work.drop('pictures');
     for (const t of targets) t.dispose();
     targets.length = 0;
     X.maxPut({ leaves: null, leavesN: null, bark: null, barkN: null });

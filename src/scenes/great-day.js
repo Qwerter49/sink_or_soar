@@ -320,6 +320,7 @@ SW.greatDay = (() => {
       $('btnShowSleep').focus({ preventScroll: true });
       SW.audio.beep(PITCH, 0.12, 0.08, 'square');
     }
+    if (SW.gfx.prepare()) return; // (Max is not ready to draw yet: the frame loop waits for it)
     SW.gfx.render();
     if (inVan) SW.vanHome.draw(); // (over the world outside)
   }
@@ -525,7 +526,7 @@ SW.greatDay = (() => {
     updateStreamer(t / 1000);
     sound(dt);
     titles();
-    SW.gfx.render();
+    if (!SW.gfx.prepare()) SW.gfx.render();
     if (was < FLY && stuntTime() >= FLY) dreamOn(); // (not after a jump of the clock: SKIP goes past it)
   }
   // The name in the sky, and then the card

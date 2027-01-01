@@ -19,7 +19,7 @@ Only a little since 29 December. Lookout, per picture, on the ramp and low over 
 - The full-screen passes (air, clouds, steady picture) paint about 16 million pixels a picture on every build and map. High has none of them.
 - The extra draws fit the far woods and the longer tree reach near the ground (Builds 741 and 742, both asked for).
 - Heaviest view: Rio's ramp, 8.6 million triangles. The Alps, Moab and the Dolomites are lighter than Lookout.
-- The game draws one picture for each picture the screen shows, never more. FRAME RATE starts at "No limit", so a 144 Hz screen asks for up to
+- The game draws one picture for each picture the screen shows, never more. FRAME RATE started at "No limit" (60 on Max since Build @@@), so a 144 Hz screen asks for up to
   144 a second. Max lowers its resolution only when a picture takes over 12.5 ms: about 75% of the card's time at 60 a second, all of it
   on a faster screen.
 
@@ -27,7 +27,7 @@ Only a little since 29 December. Lookout, per picture, on the ramp and low over 
 Loading a map, or starting a flight more than 1,500 m away, paints pictures of the ground, trees and clouds.
 
 - The busiest frame of a load paints 92 million pixels on top of the scene, six times a normal picture. Build 611 did the same.
-- A new flight at Lookout: one frame of 46 to 53 million. `country.js` paints the whole ground at once there; in the Alps it spreads it out (33 million).
+- A new flight at Lookout: one frame of 46 to 53 million. `country.js` painted the whole ground at once there; in the Alps it spread it out (33 million).
 - Build 721 cut the ground into pieces (largest draw 7.8 million pixels before, 1 million since). So the newer build is the gentler one here.
 - Still in one piece: the 2048x2048 pictures of the canopy, rock, scree and treetops and the relief's sun map. The longest takes about a seventh of the
   whole ground painting.
@@ -41,12 +41,28 @@ Loading a map, or starting a flight more than 1,500 m away, paints pictures of t
 - Most likely: a weak card, or its power, that trips when the load jumps. Max has the biggest jumps and the longest high load, so it can set it off.
   Gentler code may make it rarer. It can't be expected to stop it.
 
-## What could be made gentler (none of it is built; the owner chooses)
+## What is gentler since Build @@@
+The owner picked changes 1 to 3 below (2027-01-01). Counted the same way, million pixels of full-screen work in the busiest frames:
+
+| | Before | Build @@@ |
+|---|---|---|
+| Loading Lookout | 92, then 64 | 20 |
+| A new flight 4 km away, Lookout | 54 | 17 |
+| The same in the Alps | 33 | 21 |
+| A normal picture | 16 | 16 |
+
+- **How:** big pictures wait in a queue (`X.work` in `src/render/ultra/core.js`), cut into strips. The frame loop has one share painted in each frame
+  (`SW.gfx.prepare`, `src/app/main-loop.js`) and until it is done draws nothing and lets nobody fly: the loading screen, or the last picture,
+  stays. That is some 90 frames (1.5 s) when Max starts and about 8 at a new flight far away. Then the ground sharpens in under a second while you fly.
+- Who calls `SW.gfx.render()` without `prepare()` (test rigs) gets everything at once, as before.
+- Not spread out: the building of the shaders, and the first shadow pictures.
+
+## What could be made gentler
 | Change | Cost in looks |
 |---|---|
-| 1. Spread the ground painting over about a second on every map, as in the Alps | The far ground sharpens in the first second of a flight |
-| 2. Paint the 2048x2048 pictures in pieces, one a frame, behind the loading screen | None; loading takes a little longer |
-| 3. FRAME RATE starts at 60 on Max | None on a 60 Hz screen, less smooth on a faster one |
+| 1. (built) Spread the ground painting over about a second on every map, as in the Alps | The far ground sharpens in the first second of a flight |
+| 2. (built) Paint the 2048x2048 pictures in pieces, one a frame, behind the loading screen | None; loading takes a little longer |
+| 3. (built) FRAME RATE starts at 60 on Max | None on a 60 Hz screen, less smooth on a faster one |
 | 4. If the browser loses the card: stop drawing and offer High | None |
 | 5. A lower limit than 12.5 ms, or at most 80% of the resolution | The whole picture is a little softer |
 | 6. Trees drawn in full less far near the ground (reach 1.6 back to 1.0), fewer at Rio's ramp | Trees change shape closer to you |

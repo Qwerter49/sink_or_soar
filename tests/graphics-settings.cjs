@@ -2,6 +2,7 @@
      phone, computer   what the page offers, a pick by hand and the way back to the level, what is saved, and that untouched settings change nothing
      phoneAuto         a phone's Auto resolution: starts at 100%, what counts as slow and what doesn't; phoneKept, phoneWeek: what a later visit starts at
      slow              a slow computer: the level steps down by itself, but not over settings picked by hand, and a limit is not taken for slowness
+     ready             Max paints its big pictures a piece in each frame: how they are shared out, and that nobody flies meanwhile
      flight            the same flight, step by step, with and without a frame rate limit
    Run: npm run graphics. The parts run side by side, each in a process of its own, because a page needs the whole global scope. Needs three (npm install).
    What it can't show: the pictures (tests/playtest/graphics.cjs draws them), the page's layout (src/dev/hud-sizes.html) and real frame rates. */
@@ -191,6 +192,43 @@ const PARTS = {
     check('a week later it tries 100% again', P.run('SW.gfx.autoRatio()') === 3, P.run('SW.gfx.autoRatio()'));
   },
 
+  async ready() {
+    const P = openPage({ phone: false, saved: { gfx: 'high', gfxUltra: '1' } });
+    check('launches', await launched(P), P.errors);
+    // the queue (X.work in render/ultra/core.js)
+    P.run(require('fs').readFileSync(require('path').join(__dirname, '../src/render/ultra/core.js'), 'utf8'));
+    P.run(`var W = SW.ultra.work, did = [], E0 = SW.engine.renderer;
+      SW.engine.renderer = { getContext: () => ({ flush() {} }), setRenderTarget() {} };
+      for (const n of [1, 2, 3, 4]) W.add('a', () => did.push(n), 0.5); W.last('a', () => did.push('end')); W.add('b', () => did.push('b'));`);
+    const step = () => P.run('did.length = 0; [W.step(), did.join()].join(" ")');
+    check('a frame paints its share', step() === 'false 1,2' && step() === 'false 3,4,end' && step() === 'true b' && step() === 'true ');
+    P.run(
+      "W.add('a', () => did.push('no'), 1); W.last('a', () => did.push('given back')); W.add('b', () => did.push('b')); did.length = 0; W.drop('a')"
+    );
+    check(
+      'what is dropped is not painted, only given back',
+      P.run('W.finish() + " " + did.join()') === 'true given back,b',
+      P.run('did.join()')
+    );
+    // the frame loop while there is more to come
+    P.run(`SW.engine.renderer = E0; SW.ultra = null; freshRun(); placeFlying(new THREE.Vector3(0, 0, -1), 0, 900, -900);
+      var left = 5, drawn = 0, clock = last; SW.gfx.prepare = () => (SW.gfx.preparing = --left > 0); SW.gfx.render = () => drawn++;
+      requestAnimationFrame = () => 0; nextPicture = 0;`);
+    const air = () => P.run('frame(clock += 1000 / 60); [drawn, S.airT, S.pos.y].join(" ")'),
+      first = air(),
+      held = [air(), air(), air()];
+    check('nobody flies and nothing is drawn while Max gets ready', /^0 /.test(first) && held.every(h => h === first), [first, held]);
+    air();
+    air();
+    check('then the flight goes on', P.run('drawn > 0') && P.run('S.airT') > +first.split(' ')[1], [P.run('drawn'), P.run('S.airT')]);
+    // the limit Max starts with
+    const fps = l => P.run(`SW.gfx.level = () => '${l}'; SW.gfxOptions.get('fps')`);
+    check('FRAME RATE starts at 60 on Max, without a limit below it', fps('max') === 60 && fps('ultra') === 0 && fps('high') === 0);
+    P.run("SW.gfx.level = () => 'max'; SW.gfxOptions.set('fps', 0)");
+    check('and No limit can be picked there', P.run("SW.gfxOptions.get('fps')") === 0);
+    check('no errors', !P.errors.length, P.errors);
+  },
+
   /* One flight for each limit and screen: launch, prone, turns, pulling in and pushing out, with the same chance numbers. What is drawn takes
      its chance numbers from another list, since fewer pictures would take fewer of them. */
   async flight(limit, screen) {
@@ -238,7 +276,7 @@ if (part) {
       [0, 75],
       [30, 75]
     ]; // limit, the screen's own rate
-    const pages = ['phone', 'phoneAuto', 'phoneKept', 'phoneWeek', 'computer', 'slow'],
+    const pages = ['phone', 'phoneAuto', 'phoneKept', 'phoneWeek', 'computer', 'slow', 'ready'],
       [flights, results] = await Promise.all([
         Promise.all(FLIGHTS.map(([limit, screen]) => start('flight', limit, screen))),
         Promise.all(pages.map(name => start(name)))
