@@ -1,7 +1,7 @@
 """Downloads the ground that the Dolomites map (docs/DOLOMITES.md) is made from into tmp/dolomites, which git ignores.
      python3 -m venv tmp/dolomites/v && tmp/dolomites/v/bin/pip install rasterio pyproj
-     tmp/dolomites/v/bin/python tools/dolomites/fetch.py          everything (about 15 minutes)
-     tmp/dolomites/v/bin/python tools/dolomites/fetch.py launch   only that: all, towers or launch
+     tmp/dolomites/v/bin/python tools/dolomites/fetch.py          everything (about 20 minutes)
+     tmp/dolomites/v/bin/python tools/dolomites/fetch.py launch   only that: all, towers, launch, wide, sat or cover
    All of it is open and needs no account; the terms are in docs/DOLOMITES.md, "The data".
    Every grid is saved turned to the map's frame: metres, x to the east, z to the south, 0,0 at HOME; row 0 is the northernmost. Nothing known: NaN."""
 import io, json, os, sys, time, urllib.parse, urllib.request, zipfile
@@ -18,6 +18,9 @@ UTM = CRS.from_epsg(25832)
 BOXES = {
     'all': (-12500, -20500, 4401, 4401, 10),  # the whole square
     'towers': (-12500, -12000, 4000, 4000, 5),  # Rosengarten, Sassolungo, the north of the Sella: what lies in South Tyrol
+    'wide': (-31400, -39400, 2049, 2049, 40),  # to the horizon
+    'sat': (-31400, -39400, 4097, 4097, 20),
+    'cover': (-12500, -20500, 2201, 2201, 20),
     'launch': (-1500, -1000, 1500, 1900, 2),  # Col Rodella down to the fields at Campitello
 }
 
@@ -42,6 +45,14 @@ def bounds(name):
     """The box in UTM zone 32, as west, south, east, north"""
     x0, z0, nx, nz, s = BOXES[name]
     return Transformer.from_crs(FRAME, UTM, always_xy=True).transform_bounds(x0, -(z0 + nz * s), x0 + nx * s, -z0)
+
+
+def stream(out, t, url, how=Resampling.average):
+    """The same as into(), reading no more of a file on the web than the grid needs"""
+    with rasterio.open('/vsicurl/' + url) as d:
+        got = np.full_like(out, np.nan)
+        reproject(rasterio.band(d, 1), got, dst_transform=t, dst_crs=FRAME, resampling=how, src_nodata=0, dst_nodata=np.nan)
+        np.copyto(out, got, where=np.isnan(out))
 
 
 def into(out, t, d):
@@ -107,8 +118,40 @@ def launch():
     save('launch', out)
 
 
+def wide():
+    """Copernicus DEM GLO-30: the country round the map, Austria's side too (its summits are some tens of metres too low)"""
+    out, t = grid('wide')
+    for n in (46, 47):
+        for e in (11, 12):
+            f = f'Copernicus_DSM_COG_10_N{n}_00_E0{e}_00_DEM'
+            stream(out, t, f'https://copernicus-dem-30m.s3.amazonaws.com/{f}/{f}.tif')
+    save('wide', out)
+
+
+def sat():
+    """Sentinel-2 L2A of 2025-09-19, a day without a cloud: red, green, blue, near infrared"""
+    x0, z0, nx, nz, s = BOXES['sat']
+    out, t = np.full((4, nz, nx), np.nan, 'f4'), grid('sat')[1]
+    for zone, q in (('32', 'QS'), ('32', 'PS'), ('32', 'QT'), ('32', 'PT'), ('33', 'TM'), ('33', 'UM'), ('33', 'TN'), ('33', 'UN')):
+        for i, b in enumerate(('B04', 'B03', 'B02', 'B08')):
+            try:
+                stream(out[i], t, f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/{zone}/T/{q}/2025/9/S2C_{zone}T{q}_20250919_0_L2A/{b}.tif')
+            except rasterio.errors.RasterioIOError:
+                print('no picture', zone + q)
+                break
+    save('sat', out)
+
+
+def cover():
+    """ESA WorldCover 2021, 10 m: its class at every point (10 trees, 20 shrubs, 30 grass, 40 crops, 50 built, 60 bare, 70 snow, 80 water, 90 wetland, 100 moss)"""
+    out, t = grid('cover')
+    for q in ('N45E009', 'N45E012'):
+        stream(out, t, f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{q}_Map.tif', Resampling.mode)
+    save('cover', out)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    jobs = {'all': all_, 'towers': towers, 'launch': launch}
+    jobs = {'all': all_, 'towers': towers, 'launch': launch, 'wide': wide, 'sat': sat, 'cover': cover}
     for name in sys.argv[1:] or jobs:
         jobs[name]()

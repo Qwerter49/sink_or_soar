@@ -345,6 +345,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'dolomites',
+      group: 'world',
+      order: 4,
+      mins: 10,
+      phone: true,
+      builds: 'Build 811',
+      chose:
+        'Two launches on one map, both from the hang gliding list of the German federation: Col Rodella and Duca d’Aosta over Cortina. It is a calm September day, 2 PM at Rodella with cloud base at 12,100 ft, 11 AM at Cortina with base at 10,800 ft. Every glider may fly there. The towns are plain houses so far, the towers are soft at the edges, and there are no tasks yet.',
+      title: 'The Dolomites: Col Rodella to Campitello',
+      do: 'Launch, turn in the thermal just in front of the launch until you are high, then fly along the walls of the Sassolungo behind you. Land at Campitello, by the river. Then pick Duca d’Aosta in the menu: climb along the Tofana and land at Campo di Sotto, south of Cortina.',
+      look: 'Does it feel like a good day in the Dolomites, or is the lift too strong or too weak? Are these the right launches and fields? Do the mountains look right? Does it run smoothly on your phone?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'rio',
       group: 'world',
       order: 5,

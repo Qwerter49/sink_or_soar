@@ -29,7 +29,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Florida (DEV only) | `world/worlds/florida*.js`, `tools/florida/` | docs/FLORIDA.md |
 | Rio de Janeiro (DEV only) | `world/worlds/rio*.js`, `tools/rio/` | docs/RIO.md |
 | Moab, Utah (DEV only) | `world/worlds/moab*.js`, `tools/moab/` | docs/MOAB.md |
-| The Dolomites (planned) | none yet | docs/DOLOMITES.md |
+| The Dolomites (DEV only) | `world/worlds/dolomites*.js`, `tools/dolomites/` | docs/DOLOMITES.md |
 | After changing a site's texts or courses | `npm run site-cards` writes `world/worlds/site-cards.js` and the plan for the trees, `tree-plan-data.js` | |
 
 ## Career and competitions

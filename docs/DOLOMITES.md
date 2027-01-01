@@ -1,16 +1,21 @@
-# The Dolomites map (not built yet)
+# The Dolomites map (DEV only, step 1 of 4 since Build 811)
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
-https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what the map must do; so far it has the data and the weather.
+https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what is built, the data, and the weather the map has to have.
+
+**Files** (`src/world/worlds/`): `dolomites.js` (the two sites, their day, the thermals, what is built), `dolomites-ground.js` (heights, colours, woods), `dolomites-data.js` and, not on a phone,
+`dolomites-fine-data.js`. The air, rock, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.dolomites`. Test: `node tests/dolomites.cjs` (also flies from
+both launches to their fields). Pictures: `node tests/playtest/dolomites.cjs <folder> [view ...] [--site cortina] [--phone]`.
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields. 2 rock towers, scree, light. 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light. 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
 
 ## The data
 
-`tools/dolomites/fetch.py` downloads the heights into `tmp/dolomites` (not in git, about 15 minutes). Tried on 2027-01-01, works. What is still to write: make-data.py, colours and cover.
+`tools/dolomites/fetch.py` downloads the heights into `tmp/dolomites` (not in git, about 15 minutes). Tried on 2027-01-01, works. It also fetches the far ground (Copernicus, 40 m),
+a Sentinel-2 picture of 2025-09-19 (20 m) and ESA's land cover. `tools/dolomites/make-data.py` (1 minute) thins and packs them; then `npm run site-cards`. Terms: open-data/LICENSE-DATA.md.
 
 | Grid | Step | Covers | From | Terms |
 |---|---|---|---|---|
@@ -97,8 +102,26 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
 - Where two of them meet, the air rises a little (at most 1 m/s) and is rough (`turbAt`, at most 0.6): a band 400 m wide over the Sella Pass and the Grödner Joch.
 - Changing `windHere()` is a change to the flight model: only one thread at a time may do that.
 
-### To check when it is built
+### As built in step 1
 
-The test pilot gets from each launch to cloud base on Medium; a Falcon flies out to the Campitello field and can land there on High.
+| | Col Rodella (`rodella`) | Duca d'Aosta (`cortina`) |
+|---|---|---|
+| Launch | -454, 134, 2,387 m, facing 165° | 25359, -4482, 2,037 m, facing 95° |
+| Field | Campitello -632, 2210 | Campo di Sotto 28841, -2771 |
+| Hour, cloud base | 14:00, 3,700 m | 11:00, 3,300 m (our estimate) |
+| Wind in the valley, at the launch | 230°, 177° | 170°, 103° |
+
+- **Thermals:** `strong` is 1.1, not 1.2: 1.6 to 5.6 m/s. 1.2 gave up to 6.1. Two fields side by side (west and east of x 10500), about 220 on a computer and 150 on a phone.
+- **The valley wind at Rodella is from 230°**, not 215°: the valley bends east at Campitello, and the field lies along it.
+- **The walls lift** up to 4.0 m/s with the wind on them (Marmolada's south wall, Tofana di Rozes), a little over the sums below.
+- **The test pilot** climbs 450 m (Sport, Medium) and 900 m (Litespeed RX, Strong) from both launches and lands at their fields. A Falcon glides from Rodella to Campitello without a climb. From Duca d'Aosta
+  it first has to climb about 150 m: straight out it ends in the woods at Pocol.
+- **Colours:** meadows and woods are drawn greener than the September picture (up to 30%), and the Marmolada's glacier whiter.
+
+### Still rough
+
+- The summits are soft: the Cinque Torri, the Vajolet towers and the Cinque Dita need towers of their own (step 2). The Marmolada's snow and the scree are only colours.
+- Towns are plain houses where the land cover says built up; no roads, lifts, huts or waterfalls (step 3).
+- One wind for the whole map (step 4). No tasks. Not seen on a real phone or graphics card.
 
 Not found in any source: measured valley winds at Cortina, how cloud base rises through the day, climb rates on the Cortina side.

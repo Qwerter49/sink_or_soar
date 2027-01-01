@@ -73,7 +73,11 @@ SW.worldFileSizes = {
   "src/world/worlds/moab-launch.js": 3689,
   "src/world/worlds/moab-ground.js": 9574,
   "src/world/worlds/moab.js": 12239,
-  "src/world/worlds/moab-career.js": 3118
+  "src/world/worlds/moab-career.js": 3118,
+  "src/world/worlds/dolomites-data.js": 2188890,
+  "src/world/worlds/dolomites-fine-data.js": 2323998,
+  "src/world/worlds/dolomites-ground.js": 11639,
+  "src/world/worlds/dolomites.js": 17791
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -144,6 +148,10 @@ SW.fileMarks = {
   "src/world/worlds/moab-ground.js": "1zn18xppkjm",
   "src/world/worlds/moab.js": "1j0coamnmh9",
   "src/world/worlds/moab-career.js": "1vst6sp7tb2",
+  "src/world/worlds/dolomites-data.js": "17e0w3uxw03",
+  "src/world/worlds/dolomites-fine-data.js": "uiselgrwnm",
+  "src/world/worlds/dolomites-ground.js": "1gkee6ztfa8",
+  "src/world/worlds/dolomites.js": "pagakr18mh",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -342,6 +350,38 @@ Object.assign(SW.worlds, {
     "gliders": ["sport","gecko","rx","t3"],
     "cloudBase": 3600,
     "start": {"x":-151.2,"z":151.8},
+    "xcTasks": {
+
+    }
+  },
+  rodella: {
+    "key": "rodella",
+    "name": "Col Rodella",
+    "sub": "Dolomites · 7,830 ft · 3,200 ft AGL",
+    "tag": "DOLOMITES · ITALY",
+    "blurb": "The best known launch of the Dolomites: the steep meadow under the hut on Col Rodella, 3,200 ft over Campitello in the Val di Fassa. The towers of the Sassolungo stand right behind you, the walls of the Sella to your left and the glacier of the Marmolada ahead. The house thermal waits just in front of the launch. Climb in it, then follow the sunlit walls. The landing field lies by the river at the near end of Campitello.",
+    "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021",
+    "only": ["free"],
+    "feature": "dolomites",
+    "noTow": true,
+    "cloudBase": 3700,
+    "start": {"x":-454,"z":134},
+    "xcTasks": {
+
+    }
+  },
+  cortina: {
+    "key": "cortina",
+    "name": "Duca d’Aosta",
+    "sub": "Dolomites · 6,690 ft · 2,980 ft AGL",
+    "tag": "DOLOMITES · ITALY",
+    "blurb": "The launch above Cortina d’Ampezzo: a slope by the Duca d’Aosta hut, right under the red and grey walls of the Tofane, 3,000 ft over the valley. It faces east, so it is flown in the morning. Climb along the sunny side of the Tofana, with the Cinque Torri, the Croda da Lago and Monte Pelmo across the valley. The landing field is Campo di Sotto, on the valley floor south of the town.",
+    "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021",
+    "only": ["free"],
+    "feature": "dolomites",
+    "noTow": true,
+    "cloudBase": 3300,
+    "start": {"x":25359,"z":-4482},
     "xcTasks": {
 
     }

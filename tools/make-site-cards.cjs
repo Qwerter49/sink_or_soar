@@ -15,7 +15,7 @@ function makeCards(H) {
   const metres = v => Math.round(v * 10) / 10;
   const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
   const cards = {};
-  for (const key of ['lookout', 'hensons', 'hills', 'paradise', 'niederhorn', 'murren', 'schilthorn', 'mannlichen', 'rio', 'moab']) {
+  for (const key of ['lookout', 'hensons', 'hills', 'paradise', 'niederhorn', 'murren', 'schilthorn', 'mannlichen', 'rio', 'moab', 'rodella', 'cortina']) {
     const w = H.run(`SW.worlds.${key}`);
     if (!w) continue; // (a site behind a switch that is off on this page)
     const { name, sub, tag, blurb, credit, only, feature, towOnly, noTow, gliders, cloudBase } = w,
@@ -57,7 +57,7 @@ const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util
 for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
 
 if (require.main === module) {
-  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
+  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true, dolomites: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');

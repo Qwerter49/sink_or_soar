@@ -9,7 +9,7 @@ next release is v1.2.0 with the maps; a release without them would only be a pat
 
 - Rio: map and career trip on `dev`; the new statue and skies are being built.
 - Moab: step 1 of 4 and the career trip on `dev` (Build 808). The owner has to answer the questions in docs/MOAB.md.
-- Dolomites: step 1 of 4 being built; no career trip yet.
+- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly; no career trip yet.
 
 When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list, and its PLAYTEST steps have to
 pass like the others.
@@ -26,6 +26,7 @@ under it). Settle that before the release, or its check stays red: it is 1% over
 
 ## Waiting on DEV
 
+- **Build 811 (stays on DEV):** the Dolomites map, step 1 of 4, two sites behind `SW_FEATURES.dolomites` (docs/DOLOMITES.md): 1.7 MB to download on a phone, 3.5 on a computer. To try: PLAYTEST, "The Dolomites: Col Rodella to Campitello". Not seen on a real phone or a real graphics card.
 - **Build 810 (stays on DEV):** Rio's skies (docs/RIO.md, "Skies": `rio-mist.js`, `SKIES` in `rio.js`, `drawSkies` and the `skyPick` row in the menu for any world with `skies`) and the statue in more detail. To try: PLAYTEST, "Rio: sunset and a sea of cloud". Not seen on a real phone or graphics card.
 - **Build 809:** the red dots explained, van tips and Lookout's board for new pilots (`newHere` in `src/modes/career.js`), Joe at 14 flights, the vario tip at 18, the Sport 3 card three days after a rated start (docs/CAREER-TIMELINE.md). A career that has met Joe keeps his tasks. To try: PLAYTEST, "New pilot: the first days in the van" and "Suki bets on your landing", "I’m an H2" and "I’m soaring rated", on the phone. Suki's bet after flight 7 (`sukiSays` in `src/modes/career.js`, `xSuki` in `src/modes/career-tasks.js`) is for the flights with nothing new. Not tried on a real phone.
 - **Build 808 (stays on DEV):** the career's trip to Moab (`src/modes/career-moab.js`, docs/MOAB.md, "In career mode"; `node tests/career-moab.cjs`), behind `SW_FEATURES.moab`. To try: PLAYTEST, "Career: the trip to Moab". Not tried on a real phone.
@@ -67,7 +68,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, raceCourse, scenic, summitDrop), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, dolomites, raceCourse, scenic, summitDrop), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

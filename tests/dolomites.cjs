@@ -1,0 +1,84 @@
+/* The Dolomites map (docs/DOLOMITES.md) in Node, on the computer's build and on the phone's: both sites build, the real places are as high as they are, each launch falls away
+   in front of the pilot, the fields are level, the air does what docs/DOLOMITES.md says, and a glider gets from each launch to its field.
+   Run: node tests/dolomites.cjs            both builds, each in a process of its own (the game's scripts load once into a process)
+        node tests/dolomites.cjs --phone    the phone's build only; --computer the computer's
+   Ends with code 1 when a check fails.
+   Uses: tests/harness.cjs, tests/playtest/pilot-dolomites.js. */
+'use strict';
+const { spawn } = require('child_process');
+
+if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
+  const run = build => new Promise(done => spawn(process.execPath, [__filename, build], { stdio: 'inherit' }).on('exit', done));
+  Promise.all(['--computer', '--phone'].map(run)).then(codes => process.exit(codes.some(c => c) ? 1 : 0));
+} else {
+  const phone = process.argv.includes('--phone');
+  global.SW_FEATURES = { dolomites: true }; // (the map is behind a DEV switch: docs/DEV-ONLY.md)
+  if (phone) global.SW_PROFILE = 'phone';
+  const H = require('./harness.cjs')(undefined, 1, true),
+    PILOT = require('./playtest/pilot-dolomites.js');
+  let bad = H.errors.length;
+  H.errors.forEach(e => console.error('LOAD ERROR', e));
+  const check = (ok, what) => {
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${phone ? 'phone' : 'computer'}: ${what}`);
+    if (!ok) bad++;
+  };
+  const get = code => JSON.parse(H.run(`JSON.stringify(${code})`));
+  for (const site of ['rodella', 'cortina']) {
+    const t0 = Date.now(),
+      key = H.run(
+        `readInput = () => {}; store.set('mode', 'free'); mode = 'free'; worldKey = '${site}'; E.loadWorld('${site}'); E.world.key`
+      );
+    check(key === site, `${site} builds (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+
+    if (site === 'rodella') {
+      // As high as the maps say. A phone's ground has a point every 40 m, which rounds a tower off
+      const tops = get(`SW.dolomites.PLACES.filter(p => p.kind === 'peak').map(p => { let h = 0;
+        for (let a = -100; a <= 100; a += 10) for (let b = -100; b <= 100; b += 10) h = Math.max(h, E.world.height(p.x + a, p.z + b)); return [p.name, p.y, h]; })`);
+      const off = tops
+        .filter(([, real, h]) => Math.abs(h - real) > (phone ? 75 : 45))
+        .map(([n, real, h]) => `${n} ${h.toFixed(0)} (really ${real})`);
+      check(!off.length, `${tops.length} summits as high as they are${off.length ? ', but for ' + off.join(', ') : ''}`);
+    }
+
+    const run =
+      get(`(() => { const W = E.world, s = W.start, at = (u, v = 0) => E.groundAt(s.x + s.dx * u - s.dz * v, s.z + s.dz * u + s.dx * v);
+      let flat = 1e9, steep = 0, side = 0;
+      for (let u = 0; u + 2 <= s.runLen; u += 2) { const f = (at(u) - at(u + 2)) / 2; flat = Math.min(flat, f); steep = Math.max(steep, f); }
+      for (let u = 0; u <= s.runLen; u += 3) side = Math.max(side, at(u, 5) - at(u), at(u, -5) - at(u));
+      let clear = 1e9; for (let u = 30; u < 600; u += 10) clear = Math.min(clear, at(0) + 2 - u / 5 - at(u));
+      return { top: at(0), flat, steep, side, clear, lz: W.height(W.lz.x, W.lz.z), km: Math.hypot(W.lz.x - s.x, W.lz.z - s.z) / 1000 }; })()`);
+    check(
+      run.flat > 0.12 && run.steep < 0.75 && run.side < 2.5 && run.clear > 3,
+      `the run from ${run.top.toFixed(0)} m falls ${run.flat.toFixed(2)} to ${run.steep.toFixed(2)}, and a glide of 5 clears the ground by ${run.clear.toFixed(0)} m; the field: glide ${((run.km * 1000) / (run.top - run.lz)).toFixed(1)}`
+    );
+    const land = get(`(() => { const W = E.world, L = W.lzAt(W.start.x, W.start.z); let lo = 1e9, hi = -1e9, open = true;
+      for (let a = 0; a < 6.28; a += 0.5) for (const r of [0, L.r / 2, L.r * 0.95]) { const x = L.x + r * Math.cos(a), z = L.z + r * Math.sin(a), h = W.height(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); open = open && W.landable(x, z); }
+      return { name: L.name, rise: hi - lo, open }; })()`);
+    check(land.open && land.rise < 5, `${land.name} is level within ${land.rise.toFixed(1)} m`);
+
+    // The air (docs/DOLOMITES.md, "Where the slopes lift" and "What the sources say")
+    const air = get(`(() => { store.set('windLevel', '2'); resetRun(); const A = E.world.air(), V = new THREE.Vector3(), W = E.world;
+      const most = (x, z, r) => { let m = -9; for (let a = -r; a <= r; a += 100) for (let b = -r; b <= r; b += 100) { const y = W.height(x + a, z + b); for (const up of [60, 200]) m = Math.max(m, A.lift(V.set(x + a, y + up, z + b))); } return m; };
+      const T = W.rivalThermals(0), w = T.map(t => t.w).sort((a, b) => a - b);
+      return { marmolada: most(7320, 7400, 700), tofana: most(22620, -4200, 700), n: T.length, weak: w[0], strong: w[w.length - 1],
+        front: [0, 300, 600, 900, 1200, 1500].flatMap(s => W.rivalThermals(s)).filter(t => { const u = (t.x - W.start.x) * W.start.dx + (t.z - W.start.z) * W.start.dz; return u > 60 && u < 300 && Math.hypot(t.x - W.start.x, t.z - W.start.z) < 320; }).length, base: W.cloudBase }; })()`);
+    check(
+      air.marmolada > 1.3 && air.marmolada < 4.5 && air.tofana > 1.3,
+      `the sunny walls lift: Marmolada ${air.marmolada.toFixed(1)} m/s, Tofana ${air.tofana.toFixed(1)}`
+    );
+    check(
+      air.front >= 3 && air.n > 30 && air.strong > 4 && air.strong < 6,
+      `${air.n} thermals at work, ${air.weak.toFixed(1)} to ${air.strong.toFixed(1)} m/s, one in front of the launch in ${air.front} looks of 6; cloud base ${air.base} m`
+    );
+
+    // (A Falcon glides too short for the straight way over the woods under Duca d'Aosta: it climbs first)
+    // prettier-ignore
+    for (const [glider, wind, climb] of phone ? [['sport', 2, 0]] : site === 'rodella' ? [['falcon', 1, 0], ['rx', 3, 900]] : [['falcon', 1, 150], ['sport', 2, 450]]) {
+      if (!H.run(`!!GLIDERS['${glider}']`)) { check(false, `no glider ${glider}`); continue; }
+      H.run(`applyGlider('${glider}'); store.set('windLevel', '${wind}')`);
+      const r = PILOT.fly(code => H.run(code), () => {}, climb);
+      check(r.ok && r.lowest > 15, `${glider}, wind ${wind}, climb ${climb}: ${r.text}`);
+    }
+  }
+  process.exit(bad ? 1 : 0);
+}
