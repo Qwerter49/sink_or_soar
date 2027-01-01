@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 787: on a phone, the names on the things in your van are smaller. They are as big to tap as before.
 - Build 786: the van stands about 10 ft nearer the office. Dusty leans his head in at its door to wake you, and the choices are TO THE HILLS, I’M AN H2 and I’M SOARING RATED.
 - Build 786: other pilots no longer step onto the road on their way to the launch line.
 - Build 786: a pilot with a rating flies the whole flight, without being asked who flies to the field. The card for your free Falcon no longer says you can sell it.

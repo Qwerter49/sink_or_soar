@@ -413,10 +413,10 @@
       order: 10,
       mins: 4,
       phone: true,
-      builds: 'Builds 713, 717, 730, 734, 786',
+      builds: 'Builds 713, 717, 730, 734, 786, 787',
       title: 'Live in the van',
       do: 'Career, 6:40 AM. Read the one card, then tap or click the things: weather, stove, bed, work, map, tasks, phone, gear. From the gear, open the WORKSHOP and Done. GO OUTSIDE, then back in.',
-      look: 'Is the van about 10 ft nearer the office than before? One card and no more? Is each thing easy to find and tap, also on an upright phone? Does Done bring you back?',
+      look: 'Is the van about 10 ft nearer the office? Are the names on the things small enough now, and still easy to tap? One card and no more? Is each thing easy to find and tap, also on an upright phone? Does Done bring you back?',
       chose: 'The cards of the people you meet are cut to one to three short pages, and each waits at its thing in the van.',
       run: () =>
         career(
