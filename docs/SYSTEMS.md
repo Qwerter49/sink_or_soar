@@ -1,0 +1,69 @@
+# Where things are
+
+One line per system: the files, then the doc with the details. Paths are under `src/` unless they say otherwise. Each file
+opens with a header comment that says what it is for and what uses it, so read that before the file.
+
+Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end), `app/main-loop.js` (the frame),
+`app/run-state.js` (the game's states). README.md, "How it fits together", walks through it.
+
+## Flying
+| System | Files | Details |
+| --- | --- | --- |
+| Flight model, gliders | `sim/flight.js`, `sim/flight-state.js`, `config/gliders.js` | docs/PHYSICS.md; tuning guide above `GLIDERS` |
+| Launch | `sim/launch.js`, `sim/launch-stance.js`, `sim/tail-launch.js` | docs/LAUNCH-PLAN.md |
+| Landing, crashes, break-up | `sim/landing.js`, `sim/collision.js`, `sim/breakup.js`, `render/crash-fx.js` | |
+| Wingovers, loops, monkey bar, swoops | `sim/wingover.js`, `sim/tricks.js`, `sim/monkey-bar.js`, `sim/swoop-assist.js`, `modes/freestyle.js` | |
+| Aerotow | `sim/aerotow.js`, `render/tow-plane.js`, `render/tow-cart.js` | docs/AEROTOW.md |
+| Assists, 10x/20x | `app/tryouts.js`, `sim/coring.js`, `sim/thermal-ride.js`, `sim/glide-cruise.js`, `sim/fast-time.js`, `sim/autopilot.js` | docs/EASY-SOARING.md |
+| Wind, ridge and thermal lift | `sim/wind.js`, `world/ridge-lift.js`, `world/worlds/site-air.js`, `world/worlds/valley-thermals.js` | docs/PHYSICS.md |
+| The full day: clock, weather, cold | `sim/day*.js`, `sim/temperature.js`, `modes/forecast.js`, `render/day-*.js` | docs/FULL-DAY.md |
+
+## Places
+| System | Files | Details |
+| --- | --- | --- |
+| Terrain engine | `world/engine-world.js`, `world/terrain-tiles.js`, `world/world-files.js`, `util/unpack.js` | |
+| Lookout | `world/worlds/lookout*.js` | docs/CLIFFS.md |
+| Henson's Gap | `world/worlds/hensons*.js` | |
+| Training hills | `world/worlds/hills*.js`, `modes/lessons.js`, `sim/hill-flight.js` | docs/TRAINING-HILLS.md, docs/TUTORIAL-PLAN.md |
+| Swiss Alps | `world/worlds/jungfrau*.js`, `tools/jungfrau/` | docs/JUNGFRAU.md, docs/JUNGFRAU-MAX.md |
+| Florida (DEV only) | `world/worlds/florida*.js`, `tools/florida/` | docs/FLORIDA.md |
+| After changing a site's texts or courses | `npm run site-cards` writes `world/worlds/site-cards.js` | |
+
+## Career and competitions
+| System | Files | Details |
+| --- | --- | --- |
+| Career rules, money, gates | `modes/career.js` | |
+| Career cards, shop, logbook | `ui/career-ui.js`, `ui/career-cards.js` | |
+| Tasks, discovery, weather days | `modes/career-tasks.js`, `modes/discovery.js`, `modes/career-weather.js` | |
+| Swiss trip | `modes/career-alps.js`, `ui/career-alps-ui.js`, `ui/alps-guide.js` | docs/ALPS-TRIP.md |
+| The Tour (seasons, rivals) | `modes/tour.js`, `ui/tour-ui.js`, `ui/rival-words.js` | docs/TOUR.md |
+| Van, set-up area, walking, boxes | `ui/van-home.js`, `ui/setup-*.js`, `ui/glider-boxes.js`, `render/setup-*.js` | docs/VAN-HOME.md |
+| Talking characters, first flights | `ui/talk.js`, `ui/talk-words.js`, `ui/flight-talk.js`, `sim/school-ferry.js`, `ui/chalk-*.js` | |
+| Competitions and full-day flight types | `modes/comp.js`, `modes/full-day.js`, `modes/wingman.js`, `modes/xc.js` | docs/DAILY-FLYING.md |
+| Other pilots | `modes/rivals.js`, `modes/day-rivals.js`, `modes/launch-line.js`, `modes/pilot-gliders.js`, `modes/*-pilots.js` | |
+
+## Looks and sound
+| System | Files | Details |
+| --- | --- | --- |
+| Glider and pilot model | `render/glider-model.js`, `render/pilot-pose.js`, `render/airframe.js`, `render/sails.js` | docs/PILOT-POSE.md, docs/ASSETS.md, docs/GECKO.md, MALIBU.md, T3.md |
+| Workshop | `workshop/`, `config/glider-setup.js`, `render/sail-paint.js`, `render/sail-layouts.js` | |
+| Cameras | `render/camera.js`, `render/*-cam.js` | |
+| Graphics levels and settings | `render/gfx.js`, `render/gfx-options.js`, `render/ultra/` (Ultra and Max) | docs/PERFORMANCE.md, docs/MAX-PLAN.md |
+| Clouds | `render/cloud-*.js`, `world/cloud-*.js`, `render/glory.js` | docs/CLOUDS.md |
+| Instrument and VG rope | `render/vario.js`, `render/vario-screen.js`, `render/vg-rope.js` | docs/VARIO.md |
+| Menus and HUD | `ui/menus.js`, `ui/journal.*`, `ui/hud.js`, `ui/flight-hud.css`, `ui/analysis.js` | |
+| Sound and music | `audio/` | |
+| Scenes (dream, great day) | `scenes/` | |
+
+## Other
+| System | Files | Details |
+| --- | --- | --- |
+| Input (keys, touch, tilt, controller) | `input/` | |
+| Golden Hour | `golden/` | docs/GOLDEN-HOUR.md |
+| Scenic Route (DEV only) | `scenic/`, `audio/calm-sound.js` | docs/SCENIC-ROUTE.md |
+| Cloudland race (DEV only) | `modes/race.js`, `world/worlds/lookout-course.js` | |
+| Scoreboard, career linking | `services/`; servers in `tools/scores/`, `tools/careers/` (a push does not deploy them) | their READMEs |
+| Web address | `tools/domain/`, `app/move.js` | tools/domain/README.md |
+| DEV screen and test list | `dev/`, `testdrive/` | docs/DEV-ONLY.md |
+| Arcade (keep as it is) | `../arcade/` (it also loads some files from `src/`) | |
+| Level editor | `../level-editor/` | its README |

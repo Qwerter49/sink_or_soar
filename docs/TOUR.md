@@ -1,6 +1,6 @@
 # The Tour: the end game of career mode
 
-Asked for by the owner on 2026-12-31: competitions with personalities, dialog, rivalries and smack talk, running scores from comp to comp, comps of 1 to 7 days, a "next season" when you are too far behind to have fun, and Florida and the Alps as the longer, harder and higher rated comps. On DEV only, behind `SW_FEATURES.tour` (docs/DEV-ONLY.md).
+Asked for by the owner on 2026-12-31: competitions with personalities, dialog, rivalries and smack talk, running scores from comp to comp, comps of 1 to 7 days, a "next season" when you are too far behind to have fun, and Florida and the Alps as the longer, harder and higher rated comps. Live since v1.1.0, behind `SW_FEATURES.tour`.
 
 | Step | State |
 | --- | --- |

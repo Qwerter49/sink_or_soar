@@ -15,7 +15,7 @@ into the wind (`findStrip`), and with `towOnly` every flight there starts on the
 ## Steps
 
 1. **Built, DEV Build 682.** The models (`src/render/tow-plane.js`, `src/render/tow-cart.js`) and the whole tow (`src/sim/aerotow.js`), as a third LAUNCH choice in
-   free flight and freestyle at Lookout: "Aerotow from the field". DEV only (`SW_FEATURES.aerotow`, docs/DEV-ONLY.md).
+   free flight and freestyle at Lookout: "Aerotow from the field". Live since v1.1.0 (`SW_FEATURES.aerotow`).
 2. **Built, DEV Build 686.** North and south wind days, on a Full day ("Daily flying") where there is a tug: 1 day in 5 (`TOW` in `src/sim/day-weather.js`). The
    wind blows along the landing field from dawn to dusk at every height, which is across the launch (north) or over its back (south). The set-up area says
    "north wind, an aerotow day", TO THE RAMP reads AEROTOW FROM THE FIELD and starts on the cart (`src/ui/setup-area.js`), and the day's results say why.

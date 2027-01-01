@@ -2,7 +2,7 @@
 
 A new game mode, built on the night of 31 December 2026. It is an arcade game of its own inside the simulator: **you start in the air late
 in the afternoon and race the sunset along the whole mountain.** This file is the design and the contract between the files of the mode.
-On `dev` it is on the GOLDEN HOUR tab of the home page, behind `SW_FEATURES.golden` (docs/DEV-ONLY.md). Its try-out builds 690.1 to 690.94
+It is on the GOLDEN HOUR tab of the home page, live since v1.1.0, behind `SW_FEATURES.golden`. Its try-out builds 690.1 to 690.94
 were on the try-out page, where its start screen came before the menu; that front door is a switch of its own now,
 `SW_FEATURES.goldenFront` (`boot.js`), which `dev` does not set.
 

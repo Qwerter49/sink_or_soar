@@ -1,6 +1,6 @@
 # The van you live in
 
-Career mode's home, asked for by the owner on 2026-12-31: a starting menu for the day like the tent in the game Cairn, set in a converted Sprinter. Everything a day needs is decided in the van, so that the mountain is only for flying. On DEV only, behind `SW_FEATURES.vanHome` (docs/DEV-ONLY.md).
+Career mode's home, asked for by the owner on 2026-12-31: a starting menu for the day like the tent in the game Cairn, set in a converted Sprinter. Everything a day needs is decided in the van, so that the mountain is only for flying. Live since v1.1.0, behind `SW_FEATURES.vanHome`.
 
 | Step                                                                                           | State                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

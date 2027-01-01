@@ -4,7 +4,7 @@ A slow day out in the sky. The opposite of Golden Hour: no clock, no crash, noth
 games (relaxing music, a calm way of playing, no rapid button presses, planning things out, enjoying the view) and nothing of golf itself:
 no holes, strokes, par or scorecards, in rules, words or looks. Jay asked for exactly that on 2026-12-31.
 
-Branch `claude/project-thread-l03en4`. On `dev` it is the SCENIC ROUTE button on the DEV screen, behind `SW_FEATURES.scenic` (docs/DEV-ONLY.md;
+On `dev` it is the SCENIC ROUTE button on the DEV screen, behind `SW_FEATURES.scenic` (docs/DEV-ONLY.md;
 `src/scenic/boot.js`: without the switch there is no tile and no way in). Everything is in `src/scenic/`, `SW.scenic` in code (`N` below). Sound: `SW.calmSound`
 (`src/audio/calm-sound.js`). Things drawn in the world: `SW.scenicFx` (`src/scenic/fx/`).
 

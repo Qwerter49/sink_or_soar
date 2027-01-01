@@ -2,7 +2,7 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-Open **More** on the main menu to see the build set in `src/app/version.js`. [CHANGELOG.md](CHANGELOG.md) lists every release.
+Open **More** on the main menu to see the version or build set in `src/app/version.js`. [CHANGELOG.md](CHANGELOG.md) lists every release. To work on the code, start with [CLAUDE.md](CLAUDE.md) and the map in [docs/SYSTEMS.md](docs/SYSTEMS.md).
 
 The simulator starts its soundtrack on the first tap, click or key press. **Sound** on the main menu or pause screen opens the mixer. Choose Latch, Paper or Buckle and set music, buttons, wind, gear and vario levels. Settings are saved on this device. The existing vario switch still controls whether the instrument beeps.
 
@@ -28,12 +28,10 @@ All taken in the game on Ultra graphics, without the instruments and name tags. 
 
 Play online:
 
-- **The game:** https://qwerter49.github.io/sink_or_soar/ (the `main` branch).
-- **The test copy:** https://qwerter49.github.io/sink_or_soar/dev/ (the `dev` branch: newer, may be unfinished, marked DEV on the menu, with saves of its own).
+- **The game:** https://sinkorsoar.com/ (the `main` branch).
+- **The test copy:** https://sinkorsoar.com/dev/ (the `dev` branch: newer, may be unfinished, marked DEV on the menu, with saves of its own).
 
-The game is moving to its own address, sinkorsoar.com: [tools/domain/README.md](tools/domain/README.md).
-
-Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. Both share the score server (`tools/scores/`), each with its own lists.
+Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch, and served at the game's own address by a Cloudflare Worker ([tools/domain/README.md](tools/domain/README.md)). The old addresses under qwerter49.github.io send players on and take their saves along. Both copies share the score and career servers (`tools/scores/`, `tools/careers/`), the scoreboard with lists for each.
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
@@ -47,12 +45,12 @@ Graphics are picked per device: Ultra on computers that can run it (LEVEL in GRA
 
 ## Tech stack
 
-Everything runs in the browser. There is no server, no bundler and no build step: the files in this repo are the files the browser loads.
+The game runs in the browser, with no bundler and no build step: the files in this repo are the files the browser loads. Two small servers hold the shared scoreboard and linked careers; the game plays without them.
 
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (80 in the simulator plus its world files, 24 for Lookout and Henson's Gap and 4 for the training hills, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags, no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
@@ -62,15 +60,15 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
-| Shared scoreboard | A Cloudflare Worker and D1 database (`tools/scores/`) | Longest flights, competition days and aerobatics of all pilots (DEV only so far) | `src/services/online.js` |
-| One career on several devices | A Cloudflare Worker and D1 database (`tools/careers/`) | Career mode on a phone and a computer, linked by a code (DEV only so far) | `src/services/career-link.js`, `src/ui/career-link-ui.js` |
+| Shared scoreboard | A Cloudflare Worker and D1 database (`tools/scores/`) | Longest flights, competition days and aerobatics of all pilots | `src/services/online.js` |
+| One career on several devices | A Cloudflare Worker and D1 database (`tools/careers/`) | Career mode on a phone and a computer, linked by a code | `src/services/career-link.js`, `src/ui/career-link-ui.js` |
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono, and Bowlby One in the workshop | All text | `<link>` in `index.html` and `arcade/index.html`; `src/workshop/door.js` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
 | Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl` 10 (WebGL 2, for Ultra and Max), `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
 | Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs`; `tools/make-glory-table.mjs`; `tools/make-workshop-light.cjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values; the colours of the pilot's glory, from how water drops scatter light; the light in the workshop's garage, ray by ray | `npm run check`; `npm run site-cards` |
 | CI | GitHub Actions | `Check` (syntax, phone menu, smoke and controls) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
-| Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
+| Hosting | GitHub Pages (`main` at the site's root, `dev` under `/dev/`), at sinkorsoar.com through a Cloudflare Worker | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
 ### Map and terrain data
 
@@ -154,11 +152,15 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 
 ## What's in the game
 
+- **Career mode:** from the training hill to competitions. You live in a van by the set-up area, work, buy gliders and gear, and fly new places as you progress, ending in the Tour, a season against six rivals ([docs/VAN-HOME.md](docs/VAN-HOME.md), [docs/TOUR.md](docs/TOUR.md), [docs/TRAINING-HILLS.md](docs/TRAINING-HILLS.md)).
+- **The Swiss Alps:** four launches over Interlaken and the Lauterbrunnen valley, in Custom flight and as a career trip ([docs/JUNGFRAU.md](docs/JUNGFRAU.md), [docs/ALPS-TRIP.md](docs/ALPS-TRIP.md)).
+- **Aerotow** from the landing field at Lookout, behind a Dragonfly ([docs/AEROTOW.md](docs/AEROTOW.md)).
+- **Florida, on DEV only:** flatland flying by aerotow over the Green Swamp ([docs/FLORIDA.md](docs/FLORIDA.md)).
 - **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page; a crash can cost days: a broken tube 1, an injury 3, and a destroyed glider ends it, `SW.RECOVERY_DAYS` in `src/modes/comp.js`) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights and flight analysis.
 - **Daily flying, the Daily comp and the Wingman Weekend** (Lookout): one day from sunrise to sunset, five in a row against five other pilots, or three against ten where your best flight of each day counts, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/DAILY-FLYING.md](docs/DAILY-FLYING.md), [docs/FULL-DAY.md](docs/FULL-DAY.md)).
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Race, on DEV only:** the Cloudland run, 20 gates down Lookout Mountain with medals and a ghost (`src/world/worlds/lookout-course.js`, `src/modes/race.js`).
-- **Golden Hour, on DEV only:** an arcade mode of its own, the GOLDEN HOUR tab on the home page. You start in the air late in the afternoon and race the sunset along a line of lights, on seven courses (`src/golden/`; [docs/GOLDEN-HOUR.md](docs/GOLDEN-HOUR.md)).
+- **Golden Hour:** an arcade mode of its own, the GOLDEN HOUR tab on the home page. You start in the air late in the afternoon and race the sunset along a line of lights, on seven courses (`src/golden/`; [docs/GOLDEN-HOUR.md](docs/GOLDEN-HOUR.md)).
 - **Scenic Route, on DEV only:** the calm mode, the SCENIC ROUTE button on the DEV screen. A slow day in the sky in six legs: you pick where to glide next, the glider flies there, and what you find goes into a journal (`src/scenic/`; [docs/SCENIC-ROUTE.md](docs/SCENIC-ROUTE.md)).
 - **Switched off:** the older Lookout race to Covenant College (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
 - **Gliders:** Wills Wing Falcon 4 170 and Sport 3 155, Moyes Malibu 2 166 ([docs/MALIBU.md](docs/MALIBU.md)), Gecko 155 ([docs/GECKO.md](docs/GECKO.md)) and Litespeed RX 4, Wills Wing T3 144 ([docs/T3.md](docs/T3.md)). The Arcade has its own Stunt Wing.
@@ -185,6 +187,7 @@ src/golden/           Golden Hour, the race against the sunset: rules, courses, 
 src/scenic/           Scenic Route, the calm mode: rules, the route, the journal, its HUD and what it draws (fx/); docs/SCENIC-ROUTE.md
 src/services/         online.js (the shared scoreboard, its server is tools/scores/); career-link.js (one career on several devices, its server is tools/careers/); scoreboard.js (the older one of the claude.ai artifact viewer); clip-store.js keeps the photos and recordings in the browser
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
+src/testdrive/        DEV only, temporary: the TEST CHANGES list that steps through new changes (docs/DEV-ONLY.md)
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the Arcade: only what differs from the simulator
 tools/scores/         the shared scoreboard's server: a Cloudflare Worker and its database
@@ -255,11 +258,11 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 ## Branches
 
-- `main` is production: what https://qwerter49.github.io/sink_or_soar/ runs. Each release is one commit with a version number, major.minor.patch (since v1.1.0; build numbers ending in `r` before): a fix raises the patch, new things to play the minor, and the owner says when the major goes up. DEV keeps its plain build numbers, and CHANGELOG.md says which DEV build a version holds.
-- `dev` is the DEV build that is tested before release, at https://qwerter49.github.io/sink_or_soar/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
+- `main` is production: what https://sinkorsoar.com/ runs. Each release is one commit with a version number, major.minor.patch (since v1.1.0; build numbers ending in `r` before): a fix raises the patch, new things to play the minor, and the owner says when the major goes up. DEV keeps its plain build numbers, and CHANGELOG.md says which DEV build a version holds.
+- `dev` is the DEV build that is tested before release, at https://sinkorsoar.com/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, the version in `src/app/version.js` (a string without the v, `'1.1.0'`) and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` also sets `SW_FEATURES.thermalFallout = true` (the rougher fall out of a thermal, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` also sets `thermalFallout`, `florida`, `raceCourse` and `scenic` in `SW_FEATURES` (docs/DEV-ONLY.md), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 
