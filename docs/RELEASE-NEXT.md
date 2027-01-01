@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build 841 (stays on DEV, with Florida):** Florida's map moved to where the real tasks go, and seven tasks of the 2022 Nationals (docs/FLORIDA.md, "The map", "The tasks"), step 5 of its rework. Only Florida's own files. To try: PLAYTEST, "Florida: fly the 2022 Nationals tasks". Not seen on a real phone or a real graphics card.
 - **Build 839 (stays on DEV):** Florida's tows, wind days, two landing targets and house thermal (docs/FLORIDA.md, "Tows, wind and landing"), steps 3 and 4 of its rework. It touches shared files, each with something only Florida sets: `wind.js` (`world.rollDay`), `xc.js` (`world.taskStart`), `rivals.js` (`world.lzBest`), `aerotow.js` (`towField.ways`). To try: PLAYTEST, "Paradise: tows, landing and the house thermal". Not seen on a real phone or a real graphics card.
 - **Build 838 (stays on DEV, with Florida):** Florida's real lakes (docs/FLORIDA.md, "The lakes"): 0.6 MB more to download for that map; no shared file changed. To try: PLAYTEST, "Florida: the real lakes". Not seen on a real phone or a real graphics card.
 - **Build 837 (stays on DEV):** Florida's landing field as it really is (docs/FLORIDA.md, "The field"), step 2 of its rework. Only Florida's own files. To try: PLAYTEST, "Paradise: the real landing field". Not seen on a real phone or a real graphics card.

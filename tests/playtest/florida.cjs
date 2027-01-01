@@ -30,7 +30,10 @@ const VIEWS = {
   streets: [-9000, 2000, 16000, -9000, 2150, 0, 65], // along the cloud streets, back north
   down: [-3000, 2150, 9000, -3500, 0, 10500, 65], // the ground from cloud base
   low: [-8000, 350, 9000, -10000, 60, 11000, 65], // and from low over the swamp
-  edge: [28000, 2000, 10000, 60000, 1000, 12000, 65] // east past the edge of the map
+  harris: [-2000, 2150, -17000, 4000, 300, -28000, 65], // north to Lake Harris and Leesburg
+  panasoffkee: [-25000, 2100, -18000, -28000, 200, -28000, 65], // the goal and turnpoint in the north-west
+  wallaby: [13500, 1200, 29000, 15754, 50, 31095, 65], // the goal at Wallaby Ranch
+  edge: [25000, 2000, 10000, 57000, 1000, 12000, 65] // east past the edge of the map
 };
 
 // In the page: a picture from a fixed place.

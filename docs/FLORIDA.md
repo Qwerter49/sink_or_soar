@@ -8,20 +8,24 @@ World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md). First ver
 
 ## The map
 
-- Frame: metres, x east, z south, 0,0 in the middle of the airfield (28.5342 N, 81.8466 W: Wilotree Park, Groveland). 82 km square; the
-  field lies in the north, the swamp south-west of it. Past the edge the land goes on as its mirror image.
-- Data: `tools/florida/fetch.mjs` downloads (into `tmp/fl`, not in git), `tools/florida/make-data.mjs` makes `florida-data.js`, then
-  `node tools/pack-map-data.cjs src/world/worlds/florida-data.js`. Heights every 80 m, every 4 m from the 1 m lidar round the field, the
-  kind of ground every 40 m (NLCD 2021), the highways (OpenStreetMap). The lakes have data of their own (below).
+- Frame: metres, x east, z south, 0,0 in the middle of the airfield (28.5342 N, 81.8466 W: Wilotree Park, Groveland). 82 km square,
+  x -54000..27920, z -36000..45920; the field lies north-east of its middle, the swamp south-west of the field, the lakes of Leesburg at the north edge. Past the edge the land goes on as its mirror image.
+- **Moved in DEV Build 841:** 19 km north and 6 km west, for the real tasks. The owner: "build the map out bigger to fit the tasks, remove parts the the map the
+  tasks don't go near". A square of the same size fits nine of the ten tasks of the 2022 Nationals, so it costs nothing to download or draw. Gone: Lakeland and Winter Haven.
+- Data, in four steps, each with its how-to in its header: `tools/florida/fetch.mjs` (heights), `land.py` (kind of ground, highways), `make-data.mjs`
+  (makes `florida-data.js`), `lakes.py` (the lakes). The downloads go into `tmp/fl`, not in git; all of it works from a cloud session. Heights every 80 m,
+  every 4 m from the 1 m lidar round the field, the kind of ground every 40 m (the National Land Cover Database's classes, from the USDA's Cropland Data
+  Layer 2021), the highways (OpenStreetMap, from Overture Maps).
+- **To move the map again:** BOX in `frame.mjs`, AREA in `lakes.py`, X0 and Z0 in `florida-lakes.js`, then the four steps. The frame itself must stay: MID there is fixed.
 - `florida-lakes.js`: the lakes. `florida.js`: ground, colours, places, tasks. `florida-air.js`: thermals, streets and clouds. Both headers say how they work.
 
 ## The lakes
 
 The owner (2027-01-01): "you should really focus on getting the lakes accurate, even the small ones, thats the primary markers pilots use for
-directions." Since Build 838 every lake has its real outline: 8,700 lakes and ponds on the map, from 0.1 ha (a quarter of an acre) within 15 km of the
+directions." Since Build 838 every lake has its real outline: 8,100 lakes and ponds on the map, from 0.1 ha (a quarter of an acre) within 15 km of the
 field and 0.2 ha beyond.
 
-- **Which ones:** the National Hydrography Dataset has 18,470 outlines here, but half of the small ones are basins that are dry grass today. So
+- **Which ones:** the National Hydrography Dataset has 17,100 outlines here, but half of the small ones are basins that are dry grass today. So
   `tools/florida/lakes.py` holds each against the aerial photos of May to October 2025 and keeps what holds water, the wet part of a lake that has
   half dried up, and new ponds that only the photo shows. A dry basin of 1 ha or more is marsh in the land cover. Its header says how to run it.
 - **The big lakes at hand:** Big Bear Lake (-1270, -1240) is the pilots' "Mickey Mouse lake", as the owner confirmed: a head, two ears. Minnehaha
@@ -31,9 +35,6 @@ field and 0.2 ha beyond.
   0.4 to 1.6 m lower, and its colours know nothing of water. Past the edge of the map, where the land is its own mirror image, lakes are only painted.
 - **Ask it:** `shore(x, z)` (m to the nearest shore, over 0 on the water) and `lakeAt(x, z)` in `florida.js`. Woods, thermals, landing, roads and the chalk
   talk use them. The ponds on the airfield are the field's own.
-- **Ready for the bigger map:** the data also holds the square that the real competition tasks need, 19 km farther north and 6 km farther west (11,700
-  lakes in all); the game leaves those out until the map moves. Then: change X0, Z0, SIDE in `florida-lakes.js`, MAP and AREA in `lakes.py`, and make
-  the data again, so that lakes are no longer cut along the old edge.
 
 ## The field
 
@@ -81,7 +82,7 @@ Build 839. `TOWS` in `florida-field.js`, `rollDay` in `florida.js`.
 3. **Built, DEV Build 839.** The tows and the landing, "Tows, wind and landing". The owner: the tug goes north, south or east; "West wind days just shouldn't exist"; a standard downwind, base and final to
    any of the main runways, and the good ones land by the clubhouse.
 4. **Built, DEV Build 839.** The house thermal over Mickey Mouse lake (Big Bear Lake, middle at -1270, -1240).
-5. A bigger map for the real tasks, without the parts that no task goes near.
+5. **Built, DEV Build 841.** The map moved to where the real tasks go, and seven of them: "The map", "The tasks".
 
 ## The air
 
@@ -111,6 +112,20 @@ simple pilot of `tests/florida-tasks.cjs` in a light wind; it climbs to the top 
 | Polk City and back | open | 78 | 160 min Litespeed RX |
 | Lakes and swamp | open | 104 | 182 min Litespeed RX |
 | Across the swamp | open | 92 | 161 min Litespeed RX |
+| To Lake Panasoffkee (N) | sport | 41 | 65 min Sport 3, 101 min Falcon |
+| To Wallaby Ranch (N) | sport | 52 | 134 min Sport 3, 139 min Falcon |
+| West to Chinsegut (N) | sport | 62 | 125 min Sport 3, 141 min Falcon |
+| Cheryl and the Turnpike (N) | open | 68 | 94 min Litespeed RX |
+| Kokee and Baron (N) | open | 92 | 128 min Litespeed RX |
+| Northwest to Inverness (N) | open | 105 | 135 min Litespeed RX |
+| The big one (N) | open | 156 | 255 min Litespeed RX |
+
+(N), since Build 841: as flown at the Paradise Airsports Nationals of April 2022, with the real turnpoints and the real sizes of their cylinders. The winners took 80 min
+to Lake Panasoffkee, 116 to Wallaby Ranch, 102 to Chinsegut, 170 on Kokee and Baron and 269 on the big one; nobody finished the other two. A cylinder of 5 to 12 km, which pilots
+only touch, is one of 1.5 km where the shortest way touches it. Lengths here go from middle to middle, so they are 2 to 9 km longer than the official ones. Four
+of them end away from the field (`ENDS_AWAY`), on open ground; Wallaby Ranch's field was woods in the land cover and comes from the photo (FIELDS in
+`make-data.mjs`). Left out: the open one of 185 km, which needs twice the map, and the sport class's 101 km round the swamp: nobody finished it then, and the test
+pilot needs over 4 hours. The ten older tasks kept their keys and courses, so bests and saved competitions go on; the Tour's Florida comp flies only those ten.
 
 Since Build 735 the other pilots of `src/modes/rivals.js` fly these tasks too, in a comp of the Tour (docs/TOUR.md); outside career mode you fly alone. They appear at the end of their tow, 762 m over the field and
 40 seconds apart (`towStep`), and the race starts 8 minutes after your tow begins (`TOW_START_T` in `src/modes/xc.js`). `seeFar` and `lookEarly` in

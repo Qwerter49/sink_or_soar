@@ -19,8 +19,8 @@
   'use strict';
   const U = SW.util,
     { lerp, clamp } = U,
-    X0 = -48000, // the map's corner and its side, m
-    Z0 = -17000,
+    X0 = -54000, // the map's corner and its side, m (BOX in tools/florida/frame.mjs)
+    Z0 = -36000,
     SIDE = 81920;
 
   /* ---------- The outlines ---------- */
@@ -64,10 +64,7 @@
         L.rings.push(ring);
       }
       [x, z] = first;
-      // (the data reaches farther than the map: tools/florida/lakes.py)
-      const cx = (L.x0 + L.x1) / 2 - X0,
-        cz = (L.z0 + L.z1) / 2 - Z0;
-      if (cx > 0 && cz > 0 && cx < SIDE && cz < SIDE) lakes.push(L);
+      lakes.push(L);
     }
     SW.floridaLakesData.packed = ''; // (read once)
   })();

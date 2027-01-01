@@ -36,7 +36,7 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   const places = get('SW.florida.PLACES');
   console.log('     ' + places.map(p => `${p.name} ${JSON.stringify(at(p.x, p.z))}`).join('\n     '));
   const share = get(`(() => { const n = {}; let all = 0, warm = 0;
-    for (let x = -46000; x < 33000; x += 700) for (let z = -16000; z < 64000; z += 700) { all++; const k = SW.florida.kindAt(x, z); n[k] = (n[k] || 0) + 1; warm += SW.florida.heat(x, z); }
+    for (let x = -53000; x < 27000; x += 700) for (let z = -35000; z < 45000; z += 700) { all++; const k = SW.florida.kindAt(x, z); n[k] = (n[k] || 0) + 1; warm += SW.florida.heat(x, z); }
     return { n, all, warm: warm / all }; })()`);
   console.log('     ' + JSON.stringify(share));
 
@@ -45,7 +45,9 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     'Big Bear Lake (Mickey Mouse)': [-1270, -1240],
     'Lake Apopka': [21629, -9955],
     'Lake Minnehaha': [7300, 300],
-    'Lake Minneola': [7500, -4700]
+    'Lake Minneola': [7500, -4700],
+    'Lake Harris': [3500, -26500],
+    'Lake Panasoffkee': [-27300, -29500]
   };
   for (const [name, [x, z]] of Object.entries(LAKES)) {
     const l = get(
@@ -62,9 +64,19 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   const lakes = get('{ n: SW.floridaLakes.count, small: SW.floridaLakes.lakes.filter(l => l.x1 - l.x0 < 60).length }');
   check(lakes.n > 8000 && lakes.small > 1000, `${lakes.n} lakes, ${lakes.small} of them under 60 m wide`);
 
+  // The tasks: every turnpoint and goal lies on the map with its cylinder, and a goal away from the field has open ground to land on
+  const course = get(`(() => { const t = E.world.xcTasks, f = E.world.far; return { n: Object.keys(t).length,
+    off: Object.entries(t).flatMap(([k, q]) => [...q.tps, q.goal].filter(p => p.x - p.r < f.x0 || p.x + p.r > f.x1 || p.z - p.r < f.z0 || p.z + p.r > f.z1).map(p => k + ' ' + p.name)),
+    open: Object.entries(t).map(([k, q]) => { let n = 0, all = 0; for (let x = -400; x <= 400; x += 25) for (let z = -400; z <= 400; z += 25) if (Math.hypot(x, z) <= 400) { all++; n += E.world.landable(q.goal.x + x, q.goal.z + z) ? 1 : 0; } return [k, +(n / all).toFixed(2)]; }) }; })()`);
+  check(course.n === 17 && !course.off.length, `${course.n} tasks, all on the map ${course.off}`);
+  check(
+    course.open.every(([, o]) => o > 0.15),
+    `open ground within 400 m of each goal: ${course.open.map(o => o.join(' ')).join(', ')}`
+  );
+
   // The air: how strong the climbs are at 1,000 m, and how many lie round any place
   const air = get(`(() => { const got = []; SW.wind.level = 1; const F = E.world;
-    for (let x = -40000; x <= 28000; x += 8500) for (let z = -10000; z <= 58000; z += 8500) {
+    for (let x = -46000; x <= 22000; x += 8500) for (let z = -29000; z <= 39000; z += 8500) {
       S.pos.set(x, 1000, z); const l = F.rivalThermals(SW.wind.t); got.push({ n: l.length, best: Math.max(0, ...l.map(t => t.w)) }); }
     return { few: Math.min(...got.map(g => g.n)), mean: got.reduce((a, g) => a + g.n, 0) / got.length, best: got.reduce((a, g) => a + g.best, 0) / got.length }; })()`);
   check(

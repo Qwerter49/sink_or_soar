@@ -1,6 +1,6 @@
 """The lakes of the Florida map (docs/FLORIDA.md, "The lakes"): real outlines, and only those that hold water.
      python3 -m venv tmp/fl/v && tmp/fl/v/bin/pip install geopandas pyogrio shapely rasterio scipy
-     node tools/pack-map-data.cjs --raw src/world/worlds/florida-data.js      (the land cover, so that this can read it)
+     make-data.mjs must have run just before, or: node tools/pack-map-data.cjs --raw src/world/worlds/florida-data.js   (so that this can read the land cover)
      tmp/fl/v/bin/python tools/florida/lakes.py                               (downloads 600 MB into tmp/fl the first time; then a minute)
      node tools/pack-map-data.cjs src/world/worlds/florida-data.js
      npm run site-cards                                                       (records the new file sizes)
@@ -13,8 +13,6 @@
      else                   no lake; from 1 ha on, marsh in the land cover
    Water that only the photo shows (new ponds, canals) is added where ESA's WorldCover of 2021 has water too.
    Water levels: the USGS 1/3 arc-second heights, which are flat over lakes. All data is free; WorldCover is CC BY 4.0.
-   AREA is larger than today's map: it also holds the square that the real competition tasks need (19 km farther north, 6 km farther west).
-   Lakes are cut along the edge of today's MAP, and the game leaves out those beyond it.
    To change what is kept: SMALLEST, WET, SIMPLE."""
 import base64, glob, json, math, os, re, sys, time, urllib.request, warnings, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -42,10 +40,9 @@ FIELD = (-520, -620, 480, 480)  # x0, z0, x1, z1: ponds with their middle in her
 
 # The frame of tools/florida/frame.mjs: metres, x east, z south
 LAT0, LON0 = 28.5342, -81.8466
-MAP = (-48000, -17000, 33920, 64920)  # x0, z0, x1, z1: today's map (BOX in frame.mjs, and florida-lakes.js)
-AREA = (-54000, -36000, 33920, 64920)
+AREA = (-54000, -36000, 27920, 45920)  # x0, z0, x1, z1: the map (BOX in frame.mjs, and florida-lakes.js)
 X0, Z0, WIDE, DEEP = AREA[0], AREA[1], AREA[2] - AREA[0], AREA[3] - AREA[1]
-MID = math.radians(LAT0 - (MAP[1] + MAP[3]) / 2 / 110850)
+MID = math.radians(LAT0 - 23960 / 110850)  # as in frame.mjs
 PER_LON, PER_LAT = 111412.84 * math.cos(MID) - 93.5 * math.cos(3 * MID), 111132.92 - 559.82 * math.cos(2 * MID)
 BOX = (LON0 + X0 / PER_LON, LAT0 - (Z0 + DEEP) / PER_LAT, LON0 + (X0 + WIDE) / PER_LON, LAT0 - Z0 / PER_LAT)
 grid = lambda step: Affine(step / PER_LON, 0, BOX[0], 0, -step / PER_LAT, BOX[3])  # the map as a picture of degrees, `step` m a point
@@ -183,7 +180,6 @@ def inside(c, b):
 
 lakes = [p for p in lakes if p.area / 1e4 >= SMALLEST(km(p)) and not inside(p.centroid, FIELD)]
 lakes = [p.simplify(SIMPLE(p.area / 1e4)) for p in lakes]
-lakes = [r for p in lakes for r in ([p] if shapely.box(*MAP).contains(p) else [p.intersection(shapely.box(*MAP)), p.difference(shapely.box(*MAP))])]
 lakes = [q for p in lakes for q in shapely.get_parts(p) if q.geom_type == 'Polygon' and q.area > 500]
 lakes.sort(key=lambda p: -p.area)  # big ones first: the small ones can be left out far away
 ids = features.rasterize(zip(lakes, range(1, len(lakes) + 1)), SHAPE, transform=AT, dtype=np.int32)
@@ -275,7 +271,7 @@ water = cover == 4
 near = ndimage.distance_transform_edt(water, return_distances=False, return_indices=True)
 cover = cover[tuple(near)]
 if water.any():
-    marsh = features.rasterize(dry, (2049, 2049), transform=Affine(40, 0, MAP[0] - 20, 0, 40, MAP[1] - 20), dtype=np.uint8) > 0
+    marsh = features.rasterize(dry, (2049, 2049), transform=Affine(40, 0, AREA[0] - 20, 0, 40, AREA[1] - 20), dtype=np.uint8) > 0
     cover[marsh] = 3
 print(f'land cover: {water.sum()} points of water taken out')
 open(LAND, 'w').write(code[: raw.start(1)] + base64.b64encode(cover.tobytes()).decode() + code[raw.end(1) :])

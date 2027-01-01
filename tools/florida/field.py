@@ -41,7 +41,7 @@ TREES = 1100  # at most
 # Photo to game: the haze taken off, then each channel's strength, so that the mown grass comes out as the game's dry pasture
 HAZE, GAIN = np.array([44, 52, 50.0]), np.array([1.04, 1.12, 0.94])
 
-mid = math.radians(LAT - ((-17000 + 64920) / 2) / 110850)  # as in frame.mjs
+mid = math.radians(LAT - 23960 / 110850)  # as in frame.mjs
 PER_LON = 111412.84 * math.cos(mid) - 93.5 * math.cos(3 * mid)
 PER_LAT = 111132.92 - 559.82 * math.cos(2 * mid)
 R, K = 6378137, 1 / math.cos(math.radians(LAT))

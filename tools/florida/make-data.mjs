@@ -1,17 +1,14 @@
-/* Makes the map data of the Florida map (docs/FLORIDA.md) from what fetch.mjs downloaded. Step 2 of 2.
-     node tools/florida/make-data.mjs && node tools/pack-map-data.cjs src/world/worlds/florida-data.js
-     node tools/make-site-cards.cjs        (records the new file size)
-   It writes raw grids and lines into one file; the second command packs the grids. With --pictures it also writes tmp/fl/cover.png (the land
-   cover with the highways) and tmp/fl/relief.png (the ground round the airfield) to check by.
-   Afterwards run tools/florida/lakes.py: it takes the guessed water out of the land cover again, as the lakes have outlines of their own.
-   To change it: GRIDS (a finer step costs download), KINDS (which land cover class becomes which kind), ROADS (how many highways). */
+/* Makes the map data of the Florida map (docs/FLORIDA.md) from what fetch.mjs and land.py downloaded. Step 3 of 4.
+     node tools/florida/make-data.mjs
+   It writes raw grids and lines into one file. Then run tools/florida/lakes.py, which takes the guessed water out of the land cover again, as the
+   lakes have outlines of their own; its header has the last commands, which pack the grids. With --pictures it also writes tmp/fl/cover.png (the
+   land cover with the highways) and tmp/fl/relief.png (the ground round the airfield) to check by.
+   To change it: GRIDS (a finer step costs download), KINDS (which land cover class becomes which kind), FIELDS, ROADS (how many highways). */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { BOX, SIDE, RAW, root, lonLat, xz } from './frame.mjs';
 import { writePng } from './png.mjs';
 
-const { fromFile } = createRequire(path.join(RAW, 'tool', 'x.js'))('geotiff');
 const GRIDS = {
   base: { x0: BOX.x0, z0: BOX.z0, n: 1025, step: 80, unit: 0.25 }, // the whole map
   field: { x0: -1200, z0: -1200, n: 601, step: 4, unit: 0.1 } // round the airfield
@@ -20,12 +17,24 @@ const COVER = { n: 2049, step: 40 };
 /* The National Land Cover Database's classes as kinds: 0 pasture, 1 pine and oak woods, 2 cypress swamp, 3 marsh, 4 water, 5 crops and citrus,
    6 parks and gardens, 7 houses, 8 streets and roofs, 9 scrub and rough grass, 10 bare sand and pits. */
 const KINDS = { 11: 4, 21: 6, 22: 7, 23: 8, 24: 8, 31: 10, 41: 1, 42: 1, 43: 1, 52: 9, 71: 9, 81: 0, 82: 5, 90: 2, 95: 3 };
-// The database's own colours, which is how the server hands the classes out
-const COLOURS = {
-  11: [70, 107, 159], 21: [222, 197, 197], 22: [217, 146, 130], 23: [235, 0, 0], 24: [171, 0, 0], 31: [179, 172, 159], 41: [104, 171, 95],
-  42: [28, 95, 44], 43: [181, 197, 143], 52: [204, 184, 121], 71: [223, 223, 194], 81: [220, 217, 57], 82: [171, 108, 40], 90: [184, 217, 235],
-  95: [108, 159, 184]
-}; // prettier-ignore
+// Landing fields that the land cover has as woods: outlines from the aerial photo of 2025, m. They become pasture
+const FIELDS = {
+  'Wallaby Ranch': [
+    [15484, 30855],
+    [15574, 30750],
+    [15754, 30720],
+    [15934, 30855],
+    [16039, 31095],
+    [16069, 31185],
+    [15964, 31305],
+    [15754, 31320],
+    [15514, 31470],
+    [15409, 31515],
+    [15394, 31170],
+    [15574, 31155],
+    [15664, 30915]
+  ]
+};
 const ROADS = { motorway: 3, trunk: 2, primary: 1, secondary: 0 }; // kind -> how wide it is drawn (florida-roads.js)
 const STRAIGHT = 9; // m: a road's points nearer than this to the line between their neighbours are left out
 
@@ -49,7 +58,7 @@ function mean(G, px, py, r) {
     }
   return n ? s / n : NaN;
 }
-const TILES = ['n29w082', 'n29w083', 'n28w082', 'n28w083'].map(t => grid(`dem-${t}`)),
+const TILES = ['n29w082', 'n29w083'].map(t => grid(`dem-${t}`)),
   FIELD = grid('field');
 function coarse(x, z) {
   const [lon, lat] = lonLat(x, z);
@@ -98,42 +107,32 @@ function heights(name, at) {
 /* ---------- Land cover ---------- */
 const [W, N] = lonLat(BOX.x0 - 300, BOX.z0 - 300),
   [E, S] = lonLat(BOX.x1 + 300, BOX.z1 + 300),
-  PIECE = 700,
-  classes = new Uint8Array((4 * PIECE) ** 2);
-for (let j = 0; j < 4; j++)
-  for (let i = 0; i < 4; i++) {
-    const image = await (await fromFile(path.join(RAW, `nlcd-${i}${j}.tif`))).getImage(),
-      [v] = await image.readRasters(),
-      map = image.fileDirectory.ColorMap,
-      own = new Map(); // the picture's numbers -> classes
-    const classOf = q => {
-      if (!own.has(q)) {
-        const rgb = map ? [0, 1, 2].map(c => map[q + (c * map.length) / 3] / 257) : [q, q, q],
-          far = ([, c]) => Math.hypot(...c.map((x, k) => x - rgb[k])),
-          best = Object.entries(COLOURS).sort((a, b) => far(a) - far(b))[0];
-        if (far(best) > 12) console.log(`  colour ${rgb.map(Math.round)} read as class ${best[0]}`);
-        own.set(q, +best[0]);
-      }
-      return own.get(q);
-    };
-    for (let y = 0; y < PIECE; y++)
-      for (let x = 0; x < PIECE; x++) classes[(j * PIECE + y) * 4 * PIECE + i * PIECE + x] = classOf(v[y * PIECE + x]);
-  }
+  classes = fs.readFileSync(path.join(RAW, 'classes.u8')),
+  N0 = Math.sqrt(classes.length);
+const inside = (P, x, z) => {
+  let on = false;
+  P.forEach(([ax, az], i) => {
+    const [bx, bz] = P.at(i - 1);
+    if (az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az)) on = !on;
+  });
+  return on;
+};
 const cover = new Uint8Array(COVER.n * COVER.n),
   share = {};
 for (let j = 0; j < COVER.n; j++)
   for (let i = 0; i < COVER.n; i++) {
     const [lon, lat] = lonLat(BOX.x0 + i * COVER.step, BOX.z0 + j * COVER.step),
-      px = Math.round(((lon - W) / (E - W)) * 4 * PIECE - 0.5),
-      py = Math.round(((lat - N) / (S - N)) * 4 * PIECE - 0.5),
+      px = Math.round(((lon - W) / (E - W)) * N0 - 0.5),
+      py = Math.round(((lat - N) / (S - N)) * N0 - 0.5),
       count = {};
     // the most common kind of the 3 x 3 classes round the point; the middle one decides a tie
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
-        const k = KINDS[classes[(py + dy) * 4 * PIECE + px + dx]] ?? 0;
+        const k = KINDS[classes[(py + dy) * N0 + px + dx]] ?? 0;
         count[k] = (count[k] || 0) + (dx || dy ? 1 : 2.5);
       }
-    const k = +Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
+    const field = Object.values(FIELDS).some(P => inside(P, BOX.x0 + i * COVER.step, BOX.z0 + j * COVER.step)),
+      k = field ? 0 : +Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
     cover[j * COVER.n + i] = k;
     share[k] = (share[k] || 0) + 1;
   }
@@ -163,9 +162,9 @@ function thin(P) {
 }
 const inBox = ([x, z]) => x > BOX.x0 && x < BOX.x1 && z > BOX.z0 && z < BOX.z1;
 const byKind = {};
-for (const w of JSON.parse(fs.readFileSync(path.join(RAW, 'roads.json'))).elements) {
-  const P = w.geometry.map(g => xz(g.lon, g.lat)).filter(inBox);
-  if (P.length > 1) (byKind[ROADS[w.tags.highway]] ||= []).push(P);
+for (const { kind, line } of JSON.parse(fs.readFileSync(path.join(RAW, 'roads.json')))) {
+  const P = line.map(p => xz(...p)).filter(inBox);
+  if (P.length > 1) (byKind[ROADS[kind]] ||= []).push(P);
 }
 // Ways that go on from one another become one line
 function join(list) {
@@ -221,8 +220,9 @@ fs.writeFileSync(
    The frame: metres from the middle of the airfield of Wilotree Park, Groveland, x to the east, z to the south.
    base: ground height every 80 m over the whole square of 82 km, m = v * unit. field: the same every 4 m round the airfield.
    cover: the kind of ground every 40 m (the kinds: worlds/florida.js, KIND). roads: highways, each [width kind, x, z, steps to the next points].
-   Heights: USGS 3D Elevation Program (lidar), public domain. Cover: National Land Cover Database 2021, USGS, public domain.
-   Highways: © OpenStreetMap contributors, ODbL 1.0 (open-data/LICENSE-DATA.md).
+   Heights: USGS 3D Elevation Program (lidar), public domain. Cover: National Land Cover Database, USGS, by way of the
+   Cropland Data Layer 2021, USDA; public domain.
+   Highways: © OpenStreetMap contributors, Overture Maps, ODbL 1.0 (open-data/LICENSE-DATA.md).
    Each grid is packed without loss by tools/pack-map-data.cjs and turned into a typed array by SW.unpack (src/util/unpack.js).
    Uses: util/unpack.js. Used by: world/worlds/florida.js. */
 'use strict';
