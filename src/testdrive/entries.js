@@ -230,11 +230,11 @@
       group: 'career',
       order: 295,
       mins: 12,
-      builds: 'Builds 729, 735',
+      builds: 'Builds 729, 735, 817',
       title: 'The Tour in the Alps: the Jungfrau Cup',
-      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. Fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
+      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
-      chose: 'The Cup counts once a season, whenever you fly it, and for the most points of all: 350.',
+      chose: 'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
       run: () =>
         career(
           'alpsCup',
@@ -301,10 +301,10 @@
       order: 150,
       mins: 6,
       chose: 'Midday without your own gear on the thermal day, until 2 PM.',
-      builds: 'Build 715',
+      builds: 'Builds 715, 817',
       title: 'Career weather 4. gentle thermals, flight 13',
-      do: 'Read Dusty, SKIP TO noon, launch and find a thermal.',
-      look: 'Are the thermals gentle and findable on a baggy Falcon?',
+      do: 'Read Dusty, SKIP TO noon, launch and circle over one of the two little hills on the way to the field.',
+      look: 'Is there lift over both hills, and can you climb in it?',
       run: () => weatherDay('thermals', 12)
     },
     {
@@ -312,7 +312,8 @@
       group: 'must',
       order: 45,
       mins: 5,
-      builds: 'Builds 715, 813',
+      builds: 'Builds 715, 813, 817',
+      chose: 'Dusty says to move up once, and only while you have the school’s Falcon or the old one you were given.',
       title: 'Career weather 5. a bumpier day, flight 17',
       do: 'Read Dusty, SKIP TO 12:30, launch, once letting the bar go as you tap to run, and fly it to the field.',
       look: 'No stall off the ramp? Bumpy enough to learn from, and still landable?',

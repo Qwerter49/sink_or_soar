@@ -22,7 +22,7 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
    launch, and its open ones once you have made goal on a sport course there. The TASKS page lists those not open yet with what opens them (Build 767). Those far from the Niederhorn (the Eiger, the passes, the
    Schilthorn) are on its list only once Männlichen is open. Any double surface glider may fly both.
 6. **The Jungfrau Cup.** Eight Alpine tasks, one of them a course to goal, open it. Three days, one launch and one course a day: the Niederhorn, then two of
-   the others, drawn. Your best
+   the others, drawn. A day is noon to 4 PM with your glider set up (Build 817). Your best
    flight of the day counts, ten other pilots, a trophy.
 7. **Home** whenever you like. The next trip is another ticket, and the Cup is back seven days after the last one.
 

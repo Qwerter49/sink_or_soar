@@ -124,7 +124,9 @@
     told: false,
     flights: []
   });
-  const lastLaunch = () => day.DUSK;
+  // A competition day of career mode that is not a whole day has hours of its own, { from, to }, or null (SW.career.compHours)
+  const compDay = () => (kind() === 'career' ? SW.career.compHours() : null);
+  const lastLaunch = () => (compDay() || {}).to || day.DUSK;
   function record() {
     const k = kind();
     if (recs[k]) return recs[k];
@@ -234,6 +236,7 @@
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
     lessonDay(t);
+    compAir(t);
     blowAs(t);
     day.foggy = t.morning.foggy;
     day.fromBehind = t.morning.fromBehind;
@@ -306,6 +309,7 @@
     windOf(r);
     highOf(r);
     if (!r.flights.length && !r.told) lessonDay(r);
+    compAir(r);
     blowAs(r);
     keepMorning();
   }
@@ -321,6 +325,12 @@
     const side = Math.random() < 0.5 ? -1 : 1;
     r.wind = { mph: lesson.mph, level, cross: side * (lesson.cross || 0) };
     r.weather = SW.careerWeather.plan(lesson);
+    r.forecast = null;
+  }
+  // A competition day with hours of its own has no weather that shuts them: no wind over the back, no over-development
+  function compAir(r) {
+    if (!compDay() || weatherPick() !== 'chance' || !r.weather || r.weather.comp) return;
+    r.weather = { kind: 'usual', spells: [], over: null, comp: 1 };
     r.forecast = null;
   }
   // The wind, the warmth and the weather of a day that has them
@@ -604,6 +614,7 @@
       nextDay();
       moveTo(record());
       setAir(record());
+      if (compDay()) record().hour = Math.max(record().hour, compDay().from);
       day.start(record().hour);
       forecastOf(record());
       if (weekend() && (school() || (!record().flights.length && !record().done.length))) record().glider = GL.key; // (career mode may lend you another)
@@ -658,14 +669,14 @@
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
-        if (r.hour >= lastLaunch()) close(tube ? 'repair' : 'sunset');
+        if (r.hour >= lastLaunch()) close(compDay() ? 'window' : tube ? 'repair' : 'sunset');
       }
       save();
     },
     end() {
       if (record().over) return;
       SW.fullDay.keepHour();
-      close(day.hour >= lastLaunch() ? 'sunset' : 'ended');
+      close(day.hour >= lastLaunch() ? (compDay() ? 'window' : 'sunset') : 'ended');
       save();
     },
     // Seconds in the air as a clock, to the second, so that the flights of a day visibly add up to its total: "0:48", "25:10", "2:05:33".

@@ -1816,6 +1816,31 @@
       f.hk = heatK(f.x, f.z);
     });
     rollFoothills();
+    /* The house thermals of a new career's first thermal day (modes/career-weather.js): one over each of the two little hills between launch
+       and the field, HILLS[0] to the right and HILL_S to the left. They don't cycle, so a new pilot always finds them, from 11 AM into the
+       evening. Only on that day: every other flight has the air it had. Their clouds draw numbers of their own. */
+    const HOUSE_S = 2.4, // m/s in the core: a climb of about 200 ft a minute on a Falcon
+      schoolPuffs = U.makeRand(1311),
+      school = [HILLS[0], HILL_S].map(q => {
+        const f = { x: q.x, z: q.z, g0: gridH(q.x, q.z), R: 120, S: HOUSE_S, a: 0.3, done: 0.5, on: true, life: 1, top: 1, bot: 0 };
+        return { f, c: cloudGroup(8, 240, 160, 260, 90, 220, 0.58, schoolPuffs) };
+      });
+    // 0 when it is not that day or that hour, 1 when they work
+    const schoolWorks = () => {
+      const day = SW.day.on && SW.careerWeather && SW.careerWeather.today();
+      return day && day.key === 'thermals' ? smooth(10.5, 11, SW.day.hour) * smooth(18.5, 17.5, SW.day.hour) : 0;
+    };
+    const schoolWind = windBox();
+    function schoolLift(P, agl) {
+      const k = schoolWorks(),
+        top = colTop();
+      if (!k || P.y > top || agl < 6) return 0;
+      const Vm = meanWind(P.y, schoolWind),
+        capY = smooth(6, 45, agl) * smooth(top, top - 220, P.y);
+      let L = 0;
+      for (const { f } of school) if (inColumn(f, P, Vm, top, 0.55, 0.25, 2.8)) L += f.S * k * col.core * capY * col.lo * col.hi;
+      return L;
+    }
     // Lift at P from a list of cycling columns.
     const colWind = windBox();
     function columnsLift(list, P, t, agl) {
@@ -2072,6 +2097,8 @@
       };
       show(footVis, () => true);
       show(routeVis, inReach);
+      const schooled = schoolWorks();
+      for (const { f, c } of school) air.showColumnCloud(c, f, schooled, Vc, 2.8, 380, COL_K[level()]);
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -2175,6 +2202,7 @@
       const out = [],
         wl = level();
       for (const f of [...roTherms, ...fhTherms]) air.seeColumn(out, cycle(f, t), COL_K[wl], 2.8);
+      if (schoolWorks()) for (const { f } of school) air.seeColumn(out, f, 1, 2.8); // (the birds mark them)
       eachRidge(t, o => air.seeColumn(out, o, RT_K[wl], 2.5));
       air.seeCloudsAndBig(out, t, cloudBase() - 230);
       if (ST.ST.list.length && ST.wind())
@@ -2299,6 +2327,7 @@
       const columns =
         ridgeThermLift(P, t, agl) + columnsLift(fhTherms, P, t, agl) + (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, P, t, agl));
       L += columns;
+      L += schoolLift(P, agl);
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       // The glass-off, in the evening of a Full day (it counts as ridge lift: it is no thermal to circle in)
       if (SW.day.now.glass > 0) {

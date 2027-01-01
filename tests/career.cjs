@@ -1740,6 +1740,34 @@ const PARTS = {
       P.run(`SW.day.start(13), SW.career.timeShut() === null && SW.career.limits().to === 14`)
     );
     check('...and not after', P.run(`SW.day.start(14.5), !!SW.career.timeShut()`));
+    // A house thermal over each of the two little hills between launch and the field, on this day only
+    const HILLS = '[[486, -830], [-226, -1182]]',
+      best = () =>
+        P.run(`SW.day.start(12); ${HILLS}.map(([x, z]) => { let m = -9; for (let dx = -60; dx <= 60; dx += 20) for (let dz = -60; dz <= 60; dz += 20)
+          m = Math.max(m, E.liftAt(new V3(x + dx, E.groundAt(x, z) + 120, z + dz))); return m; })`),
+      marked = () => P.run(`SW.worlds.lookout.rivalThermals(0).filter(q => ${HILLS}.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 8)).length`);
+    const strong = best();
+    check(
+      '...with a thermal to circle in over each little hill',
+      strong.every(l => l > 1.5),
+      strong
+    );
+    check('...that the birds mark', marked() === 2, marked());
+    const dusty = () =>
+      P.run(`{ const s = SW.career.progress(); for (const k in s.seen) if (k.startsWith('wx') || k === 'upgradeTip') delete s.seen[k];
+        store.set('career', JSON.stringify(s)); SW.day.start(12); SW.talkWords.today(() => {}).map(p => p.text).join(' ') }`);
+    const hills = dusty();
+    check('...and Dusty points there', /two little hills/.test(hills), hills);
+    await newDay(16, kinds.slice(0, 4));
+    check('no house thermals on another day', marked() === 0, marked());
+    const old = dusty();
+    check('the bumpier day: on the school’s Falcon Dusty says to move up', /moved up/.test(old), old);
+    P.run(`{ const s = SW.career.progress(); s.wings.malibu = { h: 0, broken: 0 }; store.set('career', JSON.stringify(s)) }`);
+    const own = dusty();
+    check('...not to who has a glider of their own', !/moved up/.test(own), own);
+    P.run(`{ const s = SW.career.progress(); delete s.wings.malibu; store.set('career', JSON.stringify(s)) }`);
+    await newDay(12, ['cross', 'glass', 'ridge']);
+
     P.run(`SW.day.start(12.5); SW.careerWeather.flown(SW.career.progress())`);
     check(
       'a flight in thermals puts that kind behind you',
