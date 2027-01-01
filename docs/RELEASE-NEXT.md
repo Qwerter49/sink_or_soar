@@ -9,6 +9,10 @@ Draft for the next production release, made from `dev`. Production now: v1.1.2 (
 - The career dialogs still being changed (after Build 803) are on `dev`, or the release is cut before them.
 - Then: no more new things into the release, the release branch, its full check, a phone launch and landing, and the owner's word.
 
+A trial of Build 807 with the switches of `main`, no test list and no Scenic Route files went through every test on GitHub: all passed but one.
+`cloud-lift` at Henson's measures the steepest change of lift over the middle of a cloud as 0.121 m/s per m, and its limit is 0.12 (`dev` itself is
+under it). Settle that before the release, or its check stays red: it is 1% over, in one cloud of a random day, so look at the limit first.
+
 ## Waiting on DEV
 
 - **Build 806 (stays on DEV):** no aerotow at Moab (`noTow` in `src/world/worlds/moab.js`), no Falcon or Malibu (`gliders`), and the HUD goes by the nearer of its two fields (`lzAt`). To try: PLAYTEST, "Moab: off the cliff at Antichrist".
