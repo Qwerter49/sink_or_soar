@@ -136,14 +136,15 @@
         S.at(...spot(u, v, planks), turn, 0.94 + 0.12 * rand());
         R.person(S, poses[(rand() * poses.length) | 0], R.anyone(rand, kind));
       };
+    // (the rear left of the deck is free: in career mode your own glider stands there, rio-career.js)
     [
-      [-24.5, -3.2, 0.5, 0],
-      [-17.5, 3.6, -0.45, 2]
-    ].forEach(([u, v, turn, sail]) => {
+      [-37.5, 9.5, 0.3, 0, false],
+      [-17.5, 3.6, -0.45, 2, true]
+    ].forEach(([u, v, turn, sail, planks]) => {
       // prettier-ignore
-      S.at(...spot(u, v, true), down + turn);
+      S.at(...spot(u, v, planks), down + turn);
       R.glider(S, R.SAILS[sail], R.SAILS[sail + 1]);
-      someone(u + 0.3, v + (v < 0 ? 2.4 : -2.4), true, down + turn + 1.2 * Math.sign(v), ['hips', 'stand']);
+      someone(u + 0.3, v - 2.4, planks, down + turn + 1.2, ['hips', 'stand']);
     });
     someone(-12.2, -7.3, true, down + 0.2, ['look', 'hips']);
     someone(-12.6, 7.5, true, down - 0.3, ['photo', 'stand']);

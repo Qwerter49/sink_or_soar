@@ -51,7 +51,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -776,6 +776,40 @@
               }
             );
           }
+        )
+    },
+    {
+      id: 'rioTicket',
+      group: 'must',
+      order: 5,
+      mins: 5,
+      phone: true,
+      builds: 'Build 802',
+      chose:
+        'The ticket is $200, Dusty brings the postcard, and a new pilot, Bia, meets you there. Five flights count in total, on either glider. Careers that have flown them already are invited at once. A Litespeed or a T3 does not count.',
+      title: 'Career: the trip to Rio',
+      do: 'You have five flights on a Sport 3 behind you. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the flight in, or SKIP. Hear Bia, set up your glider on the deck and fly her points down to the beach.',
+      look: 'Is $200 right, so early in a career? Is the flight in beautiful? Do your glider and your van stand well at the ramp? Are the three points easy to follow?',
+      run: () => career('rio', s => read(s, ...ALL_CARDS.filter(k => !['rio', 'talk_rio', 'rioRun', 'rioDone'].includes(k))))
+    },
+    {
+      id: 'rioDay',
+      quick: true,
+      group: 'career',
+      order: 270,
+      mins: 8,
+      builds: 'Build 802',
+      chose:
+        'Nine tasks and 15 places to find. Rocinha and back opens the Christ Run, which pays $100 and ends the trip’s story. No competition there, and you go home when you like.',
+      title: 'Career: a day in Rio, with the Christ Run open',
+      do: 'Look at TASKS & LOGBOOK, WORK and WHERE TO FLY in the van. Then fly the Christ Run (10x helps), or press FLY IT FOR ME. Fly home from WHERE TO FLY the next morning.',
+      look: 'Are the tasks worth flying, and the pay fair? Does Bia say too much or too little?',
+      run: () =>
+        career(
+          'rioDay',
+          s => read(s, ...ALL_CARDS.filter(k => k !== 'rioRun' && k !== 'rioDone')),
+          () => {},
+          true
         )
     },
     {

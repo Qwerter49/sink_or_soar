@@ -13,8 +13,9 @@
      ['path', [[x, z], ...], words]   a way to fly                        ['danger', [[x, z], ...], words]   a line to keep clear of
      ['nogo', words, [x, z]]          hatches the ground you can't land on, with the words at the place
      ['text', [x, z], words]           ['name', [x, z], words]  the name of a place, small
-   close: the last page, { text, wind }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch.
-   On the Jungfrau map the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES).
+   close: the last page, { text, wind, along }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch; along = [dx, dz] the
+     way of the final, where it is not straight into the wind.
+   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES).
    A site without an entry gets a short talk of launch and landing field.
    Uses: ui/chalk-map.js, ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
 'use strict';
@@ -86,6 +87,31 @@ SW.chalk = (() => {
       ],
       close: {
         text: 'Here’s the field from above. Final goes up the board, along the mown strip. Know where the wires and the trees are first.'
+      }
+    },
+    rio: {
+      who: 'bia',
+      points: [
+        ['Oi, I’m Bia! Run hard down the ramp, toward the sea. The breeze comes up the slope into your face.', ['launch'], ['wind']],
+        [
+          'Circle straight out in front and climb. Then past Pedra da Gávea, on your right: the breeze goes up its face.',
+          ['thermal', [260, 420], 'CLIMB HERE', true],
+          [
+            'lift',
+            [
+              [-60, 800],
+              [-60, 1050],
+              [-130, 1350]
+            ],
+            ''
+          ]
+        ],
+        ['You land right on the sand, by our club. The sea is no landing field, okay?', ['field'], ['text', [300, 2100], 'ATLANTIC']]
+      ],
+      close: {
+        text: 'Final goes east along the beach, the surf on your right. I’ll have a coconut ready.',
+        wind: [-0.87, -0.5],
+        along: [0.95, -0.3]
       }
     },
     niederhorn: {
@@ -251,6 +277,7 @@ SW.chalk = (() => {
   }
   // The heading of the final: along the field's own line where it has one (lz.hx, hz), the end that faces the wind; else straight into it
   function final(world, talk) {
+    if (talk.close.along) return unit(...talk.close.along);
     const [wx, wz] = windAt(world, talk),
       z = field(world);
     if (typeof z.hx !== 'number') return [-wx, -wz];
@@ -572,10 +599,10 @@ SW.chalk = (() => {
     return stroke(`M${f1(u - l)} ${v - 4}v4h${f1(l)}v-4`, 'white') + words(u - l / 2, v - 6, text, 'white', 'middle');
   }
 
-  /* Names of peaks, villages and lakes on the Jungfrau map, the most important first, where they lie clear of the marks, of each other and
+  /* Names of peaks, villages and lakes on the Jungfrau and Rio maps, the most important first, where they lie clear of the marks, of each other and
      of the board's edge */
   function names(world, F, marks, said) {
-    const places = world.feature === 'jungfrau' && SW.jungfrau ? SW.jungfrau.PLACES : [],
+    const places = world.feature === 'jungfrau' && SW.jungfrau ? SW.jungfrau.PLACES : world.key === 'rio' ? SW.rio.PLACES : [],
       taken = marks.flatMap(m => m.points).map(p => F.at(...p)),
       out = [];
     for (const { name, x, z } of [...places].sort((a, b) => a.rank - b.rank)) {

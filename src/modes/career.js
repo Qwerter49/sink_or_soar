@@ -14,6 +14,8 @@
                             day, or at the set-up area until your first flight. Events are flown at Lookout. Behind SW_FEATURES.hensonsCareer
      The Swiss Alps         a trip that opens some flights after your first Sport 3 or Gecko: a ticket, three launches, tasks and a Cup of their own
                             (modes/career-alps.js, docs/ALPS-TRIP.md). While you are there only that file's tasks and events count. Behind SW_FEATURES.alpsCareer
+     Rio de Janeiro         a shorter, cheaper trip of the same kind, before the Alps: after five flights on a Sport 3 or a Gecko (modes/career-rio.js, docs/RIO.md).
+                            Behind SW_FEATURES.rio
      Payment plans          half now and the rest by the day, one at a time (PLAN).
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
@@ -34,7 +36,7 @@
      career      see fresh()
      callsign    the pilot's name (ui/scoreboard-ui.js). Not part of the career: starting it again keeps it
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
-   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, modes/career-alps.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
+   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, modes/career-alps.js, modes/career-rio.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
    Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
      sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
@@ -139,9 +141,13 @@
 
   /* ---------- Sites ---------- */
   const HENSONS = { flights: 20, price: 100 }; // flights behind you, and $ once
+  // The trips. Both files answer the same questions (siteOf, todo, goal, ...): away(s) is the one you are on, while abroad(s)
   const Alps = SW.careerAlps,
-    mountain = site => site === 'lookout' || site === 'hensons' || Alps.isSite(site),
-    abroad = s => daily(s) && Alps.there(s);
+    Rio = SW.careerRio,
+    far = site => Alps.isSite(site) || Rio.isSite(site),
+    mountain = site => site === 'lookout' || site === 'hensons' || far(site),
+    away = s => (Rio.there(s) ? Rio : Alps),
+    abroad = s => daily(s) && (Alps.there(s) || Rio.there(s));
   const sitesOpen = s =>
     !!(window.SW_FEATURES || {}).hensonsCareer && daily(s) && !(s.event && !s.event.over) && (!!s.hensons || s.flights >= HENSONS.flights);
   // Where the day is flown
@@ -149,16 +155,17 @@
     s.event && !s.event.over && s.event.tour
       ? s.event.tour.site
       : abroad(s)
-        ? Alps.siteOf(s)
+        ? away(s).siteOf(s)
         : s.site === 'hensons' && s.hensons && sitesOpen(s)
           ? 'hensons'
           : 'lookout';
   // May you still go to the other site today? Until your first flight of the day
-  const siteOpen = s => s.flew !== s.day && (abroad(s) ? !Alps.cupOn(s) : sitesOpen(s) || tripOpen(s));
-  const tripOpen = s => daily(s) && !(s.event && !s.event.over) && Alps.invited(s);
+  const siteOpen = s => s.flew !== s.day && (abroad(s) ? !away(s).cupOn(s) : sitesOpen(s) || tripOpen(s) || tripOpen(s, Rio));
+  const tripOpen = (s, trip = Alps) => daily(s) && !(s.event && !s.event.over) && trip.invited(s);
   // Is the day to start with the question? Once a day for a member, and once to tell you about it
   const sitePickDue = s =>
-    siteOpen(s) && (abroad(s) ? Alps.of(s).siteDay !== s.day && Alps.choice(s) : s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons));
+    siteOpen(s) &&
+    (abroad(s) ? away(s).choice(s) && away(s).of(s).siteDay !== s.day : s.siteDay !== s.day && (!!s.hensons || !s.seen.hensons));
   const joinHensons = () =>
     change(s => {
       if (s.hensons || !sitesOpen(s) || s.money < HENSONS.price) return false;
@@ -168,6 +175,7 @@
     });
   const pickSite = site =>
     change(s => {
+      if (Rio.there(s)) return; // (one launch)
       if (abroad(s)) {
         const a = Alps.of(s);
         if (Alps.open(s, site)) a.site = site;
@@ -179,10 +187,11 @@
       s.seen.hensons = 1;
     });
 
-  // To Switzerland or home again: you land the next morning, rested. Returns whether you went
-  const travel = out =>
+  // To trip ('alps' or 'rio'), or home again: you land the next morning, rested. Returns whether you went
+  const travel = (out, trip = 'alps') =>
     change(s => {
-      if (!daily(s) || (s.event && !s.event.over) || !Alps.travel(s, out)) return false;
+      if (!daily(s) || (s.event && !s.event.over) || (out && abroad(s))) return false;
+      if (!(out ? (trip === 'rio' ? Rio : Alps) : away(s)).travel(s, out)) return false;
       nextDay(s);
       s.energy = Math.min(ENERGY.most, s.energy + REST.sleep);
       s.night = false;
@@ -398,6 +407,7 @@
     hensons: 0, // 1: a member at Henson's Gap
     hensonsFlights: 0, // flown there
     alps: Alps.fresh(), // the trip to the Swiss Alps (modes/career-alps.js)
+    rio: null, // the trip to Rio (modes/career-rio.js fresh), from your first mountain flight on
     site: 'lookout', // where you fly your days
     siteDay: 0, // the day you last picked it on
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
@@ -549,7 +559,7 @@
     const T = SW.careerTasks,
       step = STEPS[s.step];
     if (s.event || step.lessons) return [];
-    if (abroad(s)) return Alps.todo(s);
+    if (abroad(s)) return away(s).todo(s);
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
     // A new pilot's first crosswind has a task of its own (modes/career-weather.js)
     const day = SW.careerWeather.today();
@@ -640,7 +650,7 @@
       title:
         Alps.cupOn(s) && abroad(s)
           ? `${Alps.CUP.name}, day ${Alps.of(s).cup.days.length + 1} of ${Alps.CUP.days}, ${Alps.SITES[at.site].name}`
-          : `Flight ${s.flights + 1}${at.site === 'hensons' ? ' at Henson\u2019s Gap' : abroad(s) ? `, ${Alps.SITES[at.site].name}` : ''}`,
+          : `Flight ${s.flights + 1}${at.site === 'hensons' ? ' at Henson\u2019s Gap' : abroad(s) ? `, ${away(s).SITES[at.site].name}` : ''}`,
       task: s.flights >= FREE_AT ? '' : task ? task.text : 'You have done all the school tasks. Fly as you like.'
     };
   }
@@ -727,7 +737,7 @@
   const OUT_M = 1.3;
   function landedOut() {
     if (!current || !mountain(current.site) || SW.xc.reachedGoal || !landArea()) return false;
-    if (Alps.isSite(current.site)) return !Alps.fieldAt(S.pos.x, S.pos.z); // (either valley's field will do)
+    if (far(current.site)) return !(Rio.isSite(current.site) ? Rio : Alps).fieldAt(S.pos.x, S.pos.z); // (either valley's field will do, and all of the beach)
     return E.world.lzM(S.pos.x, S.pos.z) > OUT_M;
   }
   const ON_GROUND = ['ground', 'belly', 'whack', 'balloon', 'lawndart']; // crashes that are a bad landing
@@ -779,9 +789,11 @@
       s.energy -= takes;
       notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flew = s.day;
+      Rio.count(s, current.glider); // (before s.flights: what an older save has flown is worked out from it)
       s.flights++;
       if (current.site === 'hensons') s.hensonsFlights++;
       if (Alps.isSite(current.site)) Alps.flew(s, current.site, f);
+      if (Rio.isSite(current.site)) Rio.flew(s, current.site, f);
       if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
       s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
@@ -1531,7 +1543,7 @@
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
     if (hillsDue(s) && !s.event && !abroad(s)) return 'fly to the training hills, 5 miles south-west, and land there';
-    if (abroad(s)) return Alps.goal(s);
+    if (abroad(s)) return away(s).goal(s);
     if (s.event && !s.event.over) {
       if (s.event.kind !== 'wing') return s.event.tour ? `win the ${eventName(s.event)}` : 'win the competition';
       return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
@@ -1546,7 +1558,7 @@
       [!s.kit.helmet, 'a full face helmet'],
       [!s.kit.chute, 'a parachute']
     ].filter(([no]) => no);
-    const trip = Alps.goalHome(s);
+    const trip = (Alps.invited(s) && Alps.goalHome(s)) || Rio.goalHome(s) || Alps.goalHome(s);
     if (trip && !lacks.length) return trip;
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
     // What is still to fly for a gate (SPORT_CLASS, SENIOR, OPEN_CLASS), in words
@@ -1584,7 +1596,7 @@
     if (!daily(s) || s.event) return [];
     const list = [];
     if (abroad(s)) {
-      const cup = Alps.cupOffer(s);
+      const cup = away(s).cupOffer(s);
       return cup ? [{ kind: 'cup', ...cup }] : [];
     }
     const missing = (kind, price = ENTRY) =>
@@ -1700,7 +1712,7 @@
   /* ---------- The other pilots of a day ---------- */
   // Who flies on a day of daily flying (src/modes/day-rivals.js): midday, once you may fly at midday yourself; aero, once their crew came over. null: nobody
   function company() {
-    if (!current || !current.daily || Alps.isSite(current.site)) return null; // (in daily flying there are always the beginners)
+    if (!current || !current.daily || far(current.site)) return null; // (in daily flying there are always the beginners)
     const s = look(),
       midday = !limitsOf(s) && fullKit(s),
       aero = s.flights >= CREW_AT;
@@ -1740,6 +1752,7 @@
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['sport3', s => daily(s) && flown(s, SPORT_CLASS) && !senior(s)], // (the Sport 3 and the Gecko are for sale)
+    ['rio', s => daily(s) && Rio.invited(s)], // (Dusty brings Bia's postcard)
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
     ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
     ['comps', compsOpen],
@@ -1755,10 +1768,17 @@
     ['alpsSummit', s => Alps.open(s, 'schilthorn')],
     ['alpsCup', s => Alps.cupOpen(s)]
   ];
+  // ...and in Rio Bia
+  const RIO_CARDS = [
+    ['rioRun', s => Rio.runOpen(s) && !s.done[Rio.RUN.key]],
+    ['rioDone', s => !!s.done[Rio.RUN.key]]
+  ];
   function cards() {
     const s = look();
     if (s.event && !s.event.over) return [];
-    return (abroad(s) ? ALPS_CARDS : CARDS).filter(([key, when]) => !s.seen[key] && when(s)).map(([key]) => key);
+    return (!abroad(s) ? CARDS : Rio.there(s) ? RIO_CARDS : ALPS_CARDS)
+      .filter(([key, when]) => !s.seen[key] && when(s))
+      .map(([key]) => key);
   }
   const card = () => cards()[0] || null;
   /* The chalk talk that is due: the site you are at, the first time you are there (ui/chalk-talk.js). Lookout's is Dusty's to give in the
@@ -1796,7 +1816,9 @@
       ...{ step: 4, day: 45, flights: 40, hensonsFlights: 6, air: SPORT_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 44 },
       hensons: 1
     },
-    ALPS_IN = { from: 28, there: 1, trips: 1, main: 1, siteDay: 45 };
+    ALPS_IN = { from: 28, there: 1, trips: 1, main: 1, siteDay: 45 },
+    RIO_AT = { step: 4, day: 24, flights: 29, air: 4.5 * 3600, xc: 130 },
+    RIO_IN = { ...Rio.fresh(), big: 5, there: 1, trips: 1 };
   const STAGES = [
     ['start', 'The welcome card', {}],
     ['h1', 'H1, the big hill', { lesson: 1 }],
@@ -1819,6 +1841,9 @@
       'Open class gliders',
       { step: 4, day: 50, flights: OPEN_CLASS.flights, air: OPEN_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 49 }
     ],
+    ['rioSoon', 'Rio: one flight before the invitation', { ...RIO_AT, rio: { ...Rio.fresh(), big: 4 } }],
+    ['rio', 'Rio: invited', { ...RIO_AT, rio: { ...Rio.fresh(), big: 5 } }],
+    ['rioDay', 'In Rio, the Christ Run open', { ...RIO_AT, rio: RIO_IN, done: { 'rio.first': 1, 'rio.rocinha': 1 } }],
     ['alps', 'The Swiss Alps: invited', { ...ALPS_AT }],
     ['alpsDay', 'On the Niederhorn', { ...ALPS_AT, alps: { ...Alps.fresh(), ...ALPS_IN } }],
     [
@@ -1857,6 +1882,9 @@
     comps: 'xc', // (Greg on cross-country, then the comps card)
     promoted: 'promoted',
     open: 'open',
+    rioSoon: 'rio',
+    rio: 'rio',
+    rioDay: 'rio',
     alps: 'alps',
     alpsDay: 'alps',
     alpsCup: 'alps',
@@ -1879,6 +1907,14 @@
         if (course) s.done[course.key] = 1;
         s.alps.arrived = 1;
         delete s.alpsCup;
+      }
+    }
+    if (key.startsWith('rio')) {
+      Object.assign(s, { money: 450, wings: { ...ownFalcon(), sport: withParts('sport') }, fly: 'sport' });
+      s.done.hills = 1;
+      if (key === 'rioDay') {
+        s.seen.rio = 1;
+        s.rio.arrived = s.rio.guided = 1;
       }
     }
     if ('tourAt' in at) {
@@ -1947,11 +1983,17 @@
     joinHensons,
     pickSite,
     travel,
-    // Are you in the Swiss Alps (modes/career-alps.js)?
+    // Are you on a trip (modes/career-alps.js, career-rio.js)? inRio: on that one. trip: your part of its save
     abroad: () => abroad(look()),
+    inRio: () => abroad(look()) && Rio.there(look()),
+    trip: () => away(look()).of(look()),
+    // The points of a first flight at `site` that are still to be flown (ui/alps-guide.js), or null
+    guide: site => (Rio.isSite(site) ? Rio : Alps).guide(look(), site),
     alpsOf: () => Alps.of(look()),
     tripOpen: () => tripOpen(look()),
-    seenArrival: () => change(s => (Alps.of(s).arrived = Alps.of(s).trips)),
+    rioTrips: () => Rio.feat() && Rio.of(look()).trips,
+    rioOpen: () => tripOpen(look(), Rio),
+    seenArrival: () => change(s => (away(s).of(s).arrived = away(s).of(s).trips)),
     cupRead: () => change(s => Alps.read(s)),
     site: () => siteOf(look()),
     PHOTO_PAY,
@@ -2055,7 +2097,7 @@
     next,
     goal,
     tasks: () => tasksOf(look()),
-    shutCourses: () => (abroad(look()) ? Alps.shut(look()) : []), // (courses of an Alps launch that open later)
+    shutCourses: () => (abroad(look()) ? away(look()).shut(look()) : []), // (courses over there that open later)
     course: () => courseOf(look()),
     pickCourse: key => change(s => (s.course = key)),
     judge,

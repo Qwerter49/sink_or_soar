@@ -19,13 +19,13 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), with free flight a
 - **Data:** `tools/rio/fetch.py` downloads (into `tmp/rio`, not in git), `tools/rio/make-data.py` makes `rio-data.js`. Its header has the commands.
   Terms and credits: `open-data/LICENSE-DATA.md`.
 
-| Grid | Step | Covers |
-|---|---|---|
-| `ramp` | 10 m | 6.5 x 3.4 km: Pedra Bonita, Pedra da Gávea, São Conrado, Rocinha, Dois Irmãos; heights only |
-| `top` | 10 m | 1.7 x 1.8 km: Corcovado; heights only |
-| `fine` | 20 m | All of the Christ Run: Barra to Niterói, Maracanã to the islands off Ipanema |
-| `base` | 40 m | 41 x 41 km |
-| `wide` | 160 m | 82 x 82 km, the hills to the north |
+| Grid   | Step  | Covers                                                                                      |
+| ------ | ----- | ------------------------------------------------------------------------------------------- |
+| `ramp` | 10 m  | 6.5 x 3.4 km: Pedra Bonita, Pedra da Gávea, São Conrado, Rocinha, Dois Irmãos; heights only |
+| `top`  | 10 m  | 1.7 x 1.8 km: Corcovado; heights only                                                       |
+| `fine` | 20 m  | All of the Christ Run: Barra to Niterói, Maracanã to the islands off Ipanema                |
+| `base` | 40 m  | 41 x 41 km                                                                                  |
+| `wide` | 160 m | 82 x 82 km, the hills to the north                                                          |
 
 The other three have heights and the distance to the shore; `fine` and `base` also the kind of ground, `fine` the distance to a beach and how light the satellite
 sees each point.
@@ -105,13 +105,13 @@ treetops opens round every house.
 
 **What it costs.** Download: 160 KB (the map's other data: 1.6 MB). Building it: 0.07 s of 0.5 for the phone's world in Node on a server. Drawn, the whole frame with shadows, pictures of 840 x 390:
 
-| View | Phone, without city | Phone | High, without city | High |
-|---|---|---|---|---|
-| On the ramp | 747k triangles, 163 draws | 995k, 298 | 1,540k, 416 | 2,341k, 676 |
-| Over São Conrado | 518k, 129 | 766k, 262 | 1,182k, 365 | 2,021k, 625 |
-| Rocinha | 516k, 137 | 763k, 269 | 1,221k, 389 | 2,060k, 649 |
-| Ipanema | 407k, 110 | 652k, 240 | 1,024k, 349 | 1,858k, 605 |
-| *Lookout's ramp, to compare* | | *1,495k, 289* | | *1,559k, 375* |
+| View                         | Phone, without city       | Phone         | High, without city | High          |
+| ---------------------------- | ------------------------- | ------------- | ------------------ | ------------- |
+| On the ramp                  | 747k triangles, 163 draws | 995k, 298     | 1,540k, 416        | 2,341k, 676   |
+| Over São Conrado             | 518k, 129                 | 766k, 262     | 1,182k, 365        | 2,021k, 625   |
+| Rocinha                      | 516k, 137                 | 763k, 269     | 1,221k, 389        | 2,060k, 649   |
+| Ipanema                      | 407k, 110                 | 652k, 240     | 1,024k, 349        | 1,858k, 605   |
+| _Lookout's ramp, to compare_ |                           | _1,495k, 289_ |                    | _1,559k, 375_ |
 
 So a phone draws less than at Lookout, a computer on High about half as much again. Frame rates were not measured: that needs a real device. To save:
 `TINY`, `SEEN`, `GARDEN` in `rio-city.js`.
@@ -160,16 +160,44 @@ the hills of Gávea; climb there; the statue; one more climb on the way home. Wh
 **Can it be flown?** `node tests/rio-task.cjs` flies it with a simple pilot down to a landing on the sand, each flight under its own sky. It knows when a thermal works, and uses no slope lift.
 Flights that got home, and their mean time from the start of the race, by wind level:
 
-| Glider | 0 none | 1 weak | 2 medium | 3 high | 4 very strong |
-|---|---|---|---|---|---|
-| Sport 3 | 4 of 4, 51 min | 4 of 4, 70 min | 4 of 4, 60 min | 2 of 4, 90 min | 0 of 3 |
-| Falcon | 2 of 4, 66 min | 8 of 8, 75 min | 2 of 4, 69 min | 1 of 3, 184 min | not flown |
-| Litespeed RX | not flown | 4 of 4, 36 min | not flown | not flown | not flown |
+| Glider       | 0 none         | 1 weak         | 2 medium       | 3 high          | 4 very strong |
+| ------------ | -------------- | -------------- | -------------- | --------------- | ------------- |
+| Sport 3      | 4 of 4, 51 min | 4 of 4, 70 min | 4 of 4, 60 min | 2 of 4, 90 min  | 0 of 3        |
+| Falcon       | 2 of 4, 66 min | 8 of 8, 75 min | 2 of 4, 69 min | 1 of 3, 184 min | not flown     |
+| Litespeed RX | not flown      | 4 of 4, 36 min | not flown      | not flown       | not flown     |
 
 The weak spot is the flat ground behind Leblon: most of those who do not get home leave it too low for the hills. One Falcon in no wind made goal at 50 m and then crashed
 by the water, a fault of the landing pilot, which needs more height than that. None that got home came nearer to the statue than 300 m. In a high wind a Falcon hardly moves against it. Nobody has flown it by hand yet.
 
+## In career mode
+
+Since Build 802, behind the map's own switch `SW_FEATURES.rio`. The owner (2027-01-01): "Add Rio to career mode. You get offered to buy a ticket there after 5 flights on a sport 3 or gecko."
+It works like the trip to the Alps (docs/ALPS-TRIP.md), smaller and earlier. The rules are in `src/modes/career-rio.js`, the pages in `src/ui/career-rio-ui.js`, the set-up
+area, van and places in `src/world/worlds/rio-career.js`, the flight in in `src/scenes/alps-arrival.js` (`WAYS`). `career.js` asks the trip you are on through `away(s)`:
+both files answer the same questions, so a third trip needs a third such file.
+
+1. **The invitation:** five career flights on a Sport 3 or a Gecko, both together, of any kind (`s.rio.big`). A Litespeed or a T3 does not count. Careers from before did not count by glider:
+   `before()` takes all flights not flown on a Falcon, a Malibu or the Alpha, which includes a Litespeed's. That is about flight 30, before the Alps (10 flights on, and Henson's).
+2. **The ticket:** there and back, every trip, with your own glider, pod, helmet and parachute. You sleep on the plane and fly the next morning.
+3. **The stay:** as long as you like, one launch. Day pay and work by the hour go on; no tow, boxes, office, big jobs, events or other pilots.
+4. **Nine tasks and the Christ Run,** which "Rocinha and back" opens, on any glider. All sand within 420 m of the landing spot is "your beach".
+
+Numbers Claude picked (the owner may change any): ticket $200 (the Alps $300: this one is smaller and comes first, about five days' pay). Tasks pay $20 to $70 and 15 to 45 recognition, the
+Christ Run $100 and 90, all once: $430 and 300 in all. 15 places to find.
+
+**When somebody speaks** (`CARDS`, `RIO_CARDS` in `career.js`; words in `ui/talk-words.js`, `ui/chalk-talk.js`):
+
+| When                                                                                                     | Who                                    | Card       | Pages |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------- | ----- |
+| At home, from the fifth flight on a Sport 3 or Gecko: at the van's map, after `sport3`, before `weekend` | Dusty, with Bia's postcard             | `rio`      | 3     |
+| First morning in Rio, in the van, on the way out                                                               | Bia, chalk talk                        | `talk_rio` | 4     |
+| First flight there                                                                                       | one line for each of 3 points, no card | `GUIDE`    |       |
+| After "Rocinha and back"                                                                                 | Bia: the Christ Run is open            | `rioRun`   | 2     |
+| After the Christ Run                                                                                     | Bia: well done                         | `rioDone`  | 1     |
+
 ## Checks
+
+- `node tests/career-rio.cjs`: the trip in career mode, from the invitation (also in an older save) to the flight home.
 
 - `node tests/rio.cjs`: heights, the statue's size and the way it looks, sea, beach, ramp, air, and flights from the ramp to a landing on the beach by `tests/playtest/pilot-rio.js`. In all four winds
   and on three gliders (Falcon, Sport 3, Litespeed RX) it lands on the sand.

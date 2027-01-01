@@ -37,6 +37,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Career cards, shop, logbook | `ui/career-ui.js`, `ui/career-cards.js` | |
 | Tasks, discovery, weather days | `modes/career-tasks.js`, `modes/discovery.js`, `modes/career-weather.js` | |
 | Swiss trip | `modes/career-alps.js`, `ui/career-alps-ui.js`, `ui/alps-guide.js` | docs/ALPS-TRIP.md |
+| Rio trip (DEV only) | `modes/career-rio.js`, `ui/career-rio-ui.js`, `world/worlds/rio-career.js` | docs/RIO.md, "In career mode" |
 | The Tour (seasons, rivals) | `modes/tour.js`, `ui/tour-ui.js`, `ui/rival-words.js` | docs/TOUR.md |
 | Van, set-up area, walking, boxes | `ui/van-home.js`, `ui/setup-*.js`, `ui/glider-boxes.js`, `render/setup-*.js` | docs/VAN-HOME.md |
 | Talking characters, first flights | `ui/talk.js`, `ui/talk-words.js`, `ui/flight-talk.js`, `sim/school-ferry.js`, `ui/chalk-*.js` | |

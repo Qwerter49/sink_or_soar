@@ -112,11 +112,15 @@
     const t = togo(s);
     return !!t && !t.flights && !t.hensons;
   };
-  // Why you can't fly there now, '' when you can
-  function noTicket(s) {
+  // Why you can't fly there now, '' when you can. price: another trip's ticket (modes/career-rio.js)
+  function noTicket(s, price = RULE.price) {
     const own = Object.keys(s.wings).some(k => k !== 'school' && s.wings[k].broken < 3);
     if (!own || !s.kit.pod || !s.kit.helmet || !s.kit.chute) return 'You need your own glider, a pod, a full face helmet and a parachute';
-    return s.money < RULE.price ? `$${RULE.price - s.money} short` : '';
+    return s.money < price ? `$${price - s.money} short` : '';
+  }
+  // On a trip you fly a glider of your own that is in one piece
+  function pack(s) {
+    if (s.fly === 'school' || s.wings[s.fly].broken >= 3) s.fly = Object.keys(s.wings).find(k => k !== 'school' && s.wings[k].broken < 3);
   }
   // Off to Switzerland, or home. Both ways you sleep on the plane and fly the next morning
   function travel(s, out) {
@@ -128,7 +132,7 @@
       a.trips++;
       a.site = MAIN;
       a.siteDay = s.day + 1;
-      if (s.fly === 'school' || s.wings[s.fly].broken >= 3) s.fly = Object.keys(s.wings).find(k => k !== 'school' && s.wings[k].broken < 3);
+      pack(s);
     } else {
       if (!a.there || a.cup) return false;
       s.site = 'lookout';
@@ -662,6 +666,7 @@
     togo,
     invited,
     noTicket,
+    pack,
     travel,
     siteOf,
     todo,
