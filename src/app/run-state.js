@@ -117,8 +117,6 @@ function resetPilot() {
   S.lightSt = 0;
   S.lightStall = false;
   S.swoopDive = false;
-  S.acroT = 0;
-  S.rkK = 0;
   S.ldT = 0;
   S.lwK = 0;
   S.rollOn = false;

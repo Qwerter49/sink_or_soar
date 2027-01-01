@@ -6,10 +6,8 @@
      down      after the touchdown: beside the pilot, looking toward the spot
    It runs after the game's own camera (app/main-loop.js calls SW.scenic.frame last), so it only has to say where the camera should be;
    `mix` carries it over from the chase camera and back without a jump.
-   It also draws plain stand-ins for the field, the windsock, the line to the place that was picked and the ring where the glide ends, until
-   the effects (src/scenic/fx/, SW.scenicFx) take them over (N.view.plain = false).
-   Uses: scenic/core.js, scenic/flight.js; in a trip world/engine-world.js (E, camera, skyObj, scene), sim/flight-state.js (S),
-     sim/wind.js (windHere), util/util.js, THREE. Used by: scenic/hud.js (N.view.yaw), scenic/rules.js through the `frame` and `phase` events. */
+   Uses: scenic/core.js, scenic/flight.js; in a trip world/engine-world.js (E, camera, skyObj), sim/flight-state.js (S),
+     util/util.js, THREE. Used by: scenic/hud.js (N.view.yaw), scenic/rules.js through the `frame` and `phase` events. */
 'use strict';
 (() => {
   const N = SW.scenic,
@@ -225,116 +223,5 @@
     if (to === 'off') mix = 0;
   });
 
-  /* ---------- Stand-ins for the field, the windsock, the line and the ring where the glide ends ----------
-     Plain shapes, so that the mode can be flown before the effects are in. SW.scenicFx switches them off (N.view.plain = false) when it
-     builds its own, which is after the first leg has started: so they are also taken away while a leg is on. */
-  const props = { group: null, sock: null, reach: null, line: null };
-  const SEG = 72,
-    SOCK = { x: 21, z: 16 }; // m from the spot: where the windsock stands, off to one side so that nobody lands on it
-  // A flat band round (x, z), from radius r - w to r + w, laid on the ground. Returns the mesh; ringAt() moves it.
-  function band(color, opacity) {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEG + 1) * 6), 3));
-    const index = [];
-    for (let i = 0; i < SEG; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    geo.setIndex(index);
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: true });
-    mat.polygonOffset = true;
-    mat.polygonOffsetFactor = -2;
-    mat.polygonOffsetUnits = -2;
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 2;
-    return mesh;
-  }
-  function ringAt(mesh, x, z, r, w, lift = 0.35) {
-    const P = mesh.geometry.attributes.position;
-    for (let i = 0; i <= SEG; i++) {
-      const t = (i / SEG) * Math.PI * 2,
-        c = Math.cos(t),
-        s = Math.sin(t);
-      for (let j = 0; j < 2; j++) {
-        const rr = r + (j ? w : -w),
-          px = x + c * rr,
-          pz = z + s * rr;
-        P.setXYZ(i * 2 + j, px, E.groundAt(px, pz) + lift, pz);
-      }
-    }
-    P.needsUpdate = true;
-  }
-  function clearProps() {
-    if (!props.group) return;
-    scene.remove(props.group);
-    props.group.traverse(o => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) o.material.dispose();
-    });
-    props.group = props.sock = props.reach = props.line = null;
-  }
-  function buildProps(leg) {
-    clearProps();
-    if (!N.view.plain) return;
-    const g = (props.group = new THREE.Group()),
-      { field } = leg,
-      L = cfg.land;
-    const rings = [
-      [L.field, 0.8, 0xfff6dc, 0.5],
-      [L.spot, 0.5, 0xffffff, 0.9]
-    ];
-    for (const [r, w, color, opacity] of rings) {
-      const m = band(color, opacity);
-      ringAt(m, field.x, field.z, r, w);
-      g.add(m);
-    }
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
-    pole.position.set(field.x + SOCK.x, field.y + 3.5, field.z + SOCK.z);
-    g.add(pole);
-    const sock = (props.sock = new THREE.Mesh(
-      new THREE.ConeGeometry(0.55, 3.2, 10, 1, true),
-      new THREE.MeshLambertMaterial({ color: 0xe8642a, side: THREE.DoubleSide })
-    ));
-    sock.geometry.rotateX(-Math.PI / 2).translate(0, 0, 1.6); // (it points along +z from the pole)
-    sock.position.set(field.x + SOCK.x, field.y + 6.7, field.z + SOCK.z);
-    g.add(sock);
-    props.reach = band(0xffffff, 0.9);
-    props.reach.material.fog = false;
-    g.add(props.reach);
-    const line = (props.line = new THREE.Line(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
-      new THREE.LineBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.75, fog: false })
-    ));
-    line.frustumCulled = false;
-    g.add(line);
-    scene.add(g);
-  }
-  const _wind = { x: 0, z: 0, speed: 0 };
-  function frameProps() {
-    const leg = N.leg;
-    if (!props.group || !leg) return;
-    if (!N.view.plain) return clearProps();
-    windHere(props.sock.position, _wind, false);
-    props.sock.rotation.set(-0.35 + Math.min(0.3, _wind.speed * 0.1), Math.atan2(_wind.x, _wind.z), 0, 'YXZ');
-    const ring = N.phase === 'fly' && !leg.reach.far && S.agl > 6;
-    props.reach.visible = ring;
-    if (ring) {
-      ringAt(props.reach, leg.reach.x, leg.reach.z, 9, 1.1, 0.6);
-      props.reach.material.color.setHex(leg.reaches ? 0xffd27a : 0xffffff);
-    }
-    // the line: to the place looked at while planning, to the place picked while gliding
-    const to = N.phase === 'plan' ? leg.aim : N.phase === 'fly' ? leg.target : null;
-    props.line.visible = !!to;
-    if (to) {
-      const P = props.line.geometry.attributes.position;
-      P.setXYZ(0, S.pos.x, S.pos.y - 1.5, S.pos.z);
-      P.setXYZ(1, to.x, to.kind === 'field' ? to.y + 3 : to.y, to.z);
-      P.needsUpdate = true;
-    }
-  }
-  N.on('legStart', ({ leg }) => buildProps(leg));
-  N.on('frame', frameProps);
-  N.on('phase', ({ to }) => {
-    if (to === 'off') clearProps();
-  });
-
-  N.view = { plain: true, buildProps, clearProps, yaw: () => yaw, looking: () => looking };
+  N.view = { yaw: () => yaw, looking: () => looking };
 })();

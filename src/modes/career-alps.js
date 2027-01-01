@@ -653,7 +653,6 @@
     of,
     there,
     tasksDone,
-    coursesDone,
     places,
     open,
     early,

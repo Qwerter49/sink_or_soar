@@ -19,7 +19,6 @@
     vibT = 0,
     thumpT = 0,
     nPrev = 1,
-    sinceHigh = 9,
     vigEl = null;
   const sm = SW.util.smooth;
   gf.setVib = on => {
@@ -60,7 +59,6 @@
     if (!have) {
       pv.copy(S.vel);
       have = true;
-      sinceHigh = 9;
       return;
     }
     _a.copy(S.vel)
@@ -81,7 +79,6 @@
     gf.creak = sm(1.5, 3.2, n);
     applyVig();
     // Phone: a rumble that grows with g, and a thump when the pull-out bites after a dive.
-    sinceHigh += dt;
     vibT -= dt;
     thumpT -= dt;
     if (nPrev < 2 && n >= 2 && thumpT <= 0 && S.vario < -2) {

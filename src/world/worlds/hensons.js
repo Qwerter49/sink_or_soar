@@ -208,7 +208,7 @@
     main: LZD.main,
     edge: { len: ELEN, at: (s, n) => ({ x: EA[0] + ETX * s + ENX * n, z: EA[1] + ETZ * s + ENZ * n }) }
   });
-  const { RAMP, rampAt, rampY, rampHW, rampW } = BUILT;
+  const { RAMP, rampAt, rampY, rampW } = BUILT;
   const segs = []; // the roads as a point every 6 m, w = road width
   for (const [P, w] of [
     [HGR, 6],
@@ -368,11 +368,10 @@
 
   function build(api) {
     SW.worlds.hensons.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 };
-    const { THREE, lin, add, gridH, rand } = api,
+    const { THREE, add, gridH, rand } = api,
       H = api.sampleH,
       parts = PARTS.builder(api),
-      { mat, decal, quad, houseList, dropHouses, rockBand, road, draped, pathPoints, targetRings, mowStripes, stripeOverlay, windsock } =
-        parts;
+      { mat, decal, houseList, dropHouses, rockBand, road, draped, pathPoints, targetRings, mowStripes, stripeOverlay } = parts;
     BUILT.build(api, parts);
     // Sandstone cap rock along the working face: a broken band of weathered grey-brown rock just under the lip, none at the ramp.
     const brow = [];

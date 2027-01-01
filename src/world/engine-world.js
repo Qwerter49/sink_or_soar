@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const U = SW.util,
-    { clamp, lerp, smooth, vnoise, lin } = U;
+    { clamp, lerp, vnoise, lin } = U;
   const V3 = THREE.Vector3,
     Q = THREE.Quaternion;
   const E = (SW.engine = {});

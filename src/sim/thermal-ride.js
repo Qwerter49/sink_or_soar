@@ -42,7 +42,6 @@
   let dir = 1, // the turn, 1 right
     turned = 0, // rad turned one way in this thermal, + right
     level = 0, // s the wings have been level
-    flown = 0, // s of the ride
     other = 0, // s that another thermal has counted for more
     left = null, // the thermal that a ride has just ended in: not again by itself
     climb = 0, // m/s, averaged over some 10 s
@@ -70,7 +69,7 @@
     if (left === core.of || Math.abs(turned) < RIDE.turned) return 0;
     const side = S.vdir.x * (core.z - S.pos.z) - S.vdir.z * (core.x - S.pos.x); // + : the middle is to the right
     dir = Math.sign(Math.abs(bank) > 5 * DEG ? bank : side) || 1;
-    weak = out = turned = flown = other = 0;
+    weak = out = turned = other = 0;
     climb = Math.max(climb, core.climb * 0.6);
     pulled = input.pitch;
     ride.on = true;
@@ -117,7 +116,6 @@
     else if (a > RIDE.best[0]) o.ph -= h;
   }
   function steer(h) {
-    flown += h;
     stayAlive(h);
     S.v = Math.max(S.v, V_STALL * 1.12); // (the rough air under a cloud can't stall it out of the thermal)
     axes();

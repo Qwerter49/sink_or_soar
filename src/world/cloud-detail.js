@@ -22,7 +22,7 @@
 (function () {
   'use strict';
   const E = SW.engine,
-    { clamp, lerp, smooth, hash, vnoise, lin } = SW.util,
+    { clamp, lerp, smooth, hash, vnoise } = SW.util,
     { scene, camera } = E;
 
   /* ---------- Numbers to tune ----------

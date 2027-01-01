@@ -15,7 +15,7 @@
   'use strict';
   SW.worldHooks = SW.worldHooks || [];
   const U = SW.util,
-    { smooth, clamp, lerp, vnoise, fbm, hash } = U;
+    { smooth, vnoise } = U;
 
   // A tiling treetop texture: round crowns lit from the sun side, dark gaps between them.
   let crownTex = null;

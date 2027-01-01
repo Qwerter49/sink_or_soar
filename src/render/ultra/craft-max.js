@@ -14,7 +14,7 @@
   'use strict';
   const X = SW.ultra,
     G = X.gear,
-    { smooth, clamp: limit } = SW.util,
+    { clamp: limit } = SW.util,
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     NEAR = [40, 46], // m: detailed from here on in, plain again from here on out

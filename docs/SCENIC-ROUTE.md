@@ -64,7 +64,7 @@ A sight is seen from within 330 m. Each has a cloud of its own close by, since o
 | `src/scenic/air.js` | the mode's own sky: the hour's light, a low cloud base, one cumulus over every thermal, the lift under it |
 | `src/scenic/flight.js` | the calm flight: soft hands, the line, the circle under a cloud, the landing, where the glide reaches |
 | `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
-| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) and plain stand-in shapes |
+| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) |
 | `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
 | `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, and by the player with the camera button or F; shown in the journal, kept only in memory |
 | `src/scenic/boot.js` | the button on the DEV screen, the way in and out |

@@ -6,6 +6,8 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 775: tidying only. About 150 lines of code that nothing used any more are gone. Nothing looks or flies differently.
+
 ## v1.1.1 (2026-12-31): your first Swiss flights are guided
 
 Two things from DEV Build 770 that v1.1.0 left switched off by mistake.

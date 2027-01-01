@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
-Nothing yet.
+- **Build 775:** code that nothing used is gone (unused names, and Scenic Route's stand-in shapes from before its effects were built). Nothing to try: no change for players.
 
 ## Already shipped
 

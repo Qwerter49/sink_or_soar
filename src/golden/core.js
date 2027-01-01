@@ -326,7 +326,6 @@
     bumps: 0,
     crashes: 0, // hits that cost daylight: each costs more than the last
     unlocks: [], // what the camps of this run have opened: [{ glider } | { course }]
-    offT: 0, // s flown away from the course
     topSpeed: 0,
     over: false,
     reason: ''

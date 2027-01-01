@@ -21,7 +21,7 @@
      render/ultra/tree-air.js, ui/setup-area.js, dev/dev-screen.js. */
 (function () {
   'use strict';
-  const { clamp, lerp, smooth } = SW.util,
+  const { lerp, smooth } = SW.util,
     day = SW.day;
 
   const SWELL = 0.2, // the share of the wind's swells and swings that is left in the smoothest hour

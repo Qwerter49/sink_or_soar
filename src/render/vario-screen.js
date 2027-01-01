@@ -578,7 +578,6 @@ SW.varioScreen = (() => {
       ROWS = 3, // a frame
       sheets = {}; // scale (m across the map) -> { now, next }
     const col = new THREE.Color();
-    let makes = null;
     function begin(scale) {
       const cv = document.createElement('canvas');
       cv.width = cv.height = n;

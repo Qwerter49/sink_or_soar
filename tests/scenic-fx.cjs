@@ -2,7 +2,7 @@
    plays the mode's events at it and checks that nothing throws and that the pieces answer. No picture is drawn: shaders are checked by
    eye with tools/scenic-fx-shots.cjs.
    Run: node tests/scenic-fx.cjs
-   Uses: npm three@0.128.0. Stands in for the page (window), SW.scenic (events, phase, leg, air, route, view), SW.engine, S and windHere. */
+   Uses: npm three@0.128.0. Stands in for the page (window), SW.scenic (events, phase, leg, air, route), SW.engine, S and windHere. */
 'use strict';
 const fs = require('fs'),
   path = require('path'),
@@ -13,7 +13,6 @@ const listeners = {};
 const N = {
   active: true,
   phase: 'plan',
-  view: { plain: true },
   leg: null,
   air: {
     thermals: [
@@ -99,7 +98,6 @@ leg(1, { kind: 'cloud', x: 1500, y: 900, z: -200 });
 frames(30);
 const P = FX.stage.pieces;
 check('pieces are built on the first leg', !!(P && P.field && P.line && P.lift && P.reach && P.puff && P.leaves && P.mist && P.flies));
-check("the mode's stand-in shapes are switched off", N.view.plain === false);
 check('six sights stand', FX.stage.sights.length === 6 && FX.stage.sights.every(s => s.group.parent === scene));
 check('the field lies where the leg says', Math.abs(P.field.group.position.x - 4000) < 1 || scene.children.length > before);
 check('Ultra draws the glow brighter', FX.u.gain.value === FX.tune.hdrGain);
