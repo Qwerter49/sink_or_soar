@@ -252,6 +252,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'florida-lakes',
+      group: 'world',
+      order: 5,
+      mins: 5,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'About half of the small basins in the official data are dry grass on the 2025 air photos, so those are not water here. Lakes that have partly dried up have the shape of the photo. The smallest ponds are a quarter of an acre near the field and half an acre farther out.',
+      title: 'Florida: the real lakes',
+      do: 'Take the tow at Paradise Airsports. Off the rope, look north-west for the Mickey Mouse lake, a mile from the field, then east to the big lakes at Clermont. Climb to cloud base and look round.',
+      look: 'Do you know where you are by the lakes? Is a lake you steer by missing, in the wrong place or the wrong shape? Is a pond there that should be dry? Does it run smoothly?',
+      saved: { world: 'paradise', mode: 'free', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'whatsNew120',
       group: 'must',
       order: 80,

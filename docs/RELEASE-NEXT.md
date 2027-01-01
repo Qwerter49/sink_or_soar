@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build @@@ (stays on DEV, with Florida):** Florida's real lakes (docs/FLORIDA.md, "The lakes"): 0.6 MB more to download for that map; no shared file changed. To try: PLAYTEST, "Florida: the real lakes". Not seen on a real phone or a real graphics card.
 - **Build 821 (stays on DEV):** the Dolomites, step 2 of 4: sharp rock (docs/DOLOMITES.md, "The rock"). It touches shared files: `terrain-tiles.js` (`world.tileReach`), `engine-world.js` (`dressGround`, `shadowsDrawn`), `gfx.js` (`applyTo` returns its material); other worlds don't use them. To try: PLAYTEST, "The Dolomites: sharp rock towers". Not seen on a real phone or a real graphics card.
 - **Build 811 (stays on DEV):** the Dolomites map, step 1 of 4, two sites behind `SW_FEATURES.dolomites` (docs/DOLOMITES.md): 1.7 MB to download on a phone, 3.5 on a computer. To try: PLAYTEST, "The Dolomites: Col Rodella to Campitello". Not seen on a real phone or a real graphics card.
 

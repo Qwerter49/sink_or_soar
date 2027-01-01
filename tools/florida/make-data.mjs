@@ -3,6 +3,7 @@
      node tools/make-site-cards.cjs        (records the new file size)
    It writes raw grids and lines into one file; the second command packs the grids. With --pictures it also writes tmp/fl/cover.png (the land
    cover with the highways) and tmp/fl/relief.png (the ground round the airfield) to check by.
+   Afterwards run tools/florida/lakes.py: it takes the guessed water out of the land cover again, as the lakes have outlines of their own.
    To change it: GRIDS (a finer step costs download), KINDS (which land cover class becomes which kind), ROADS (how many highways). */
 import fs from 'node:fs';
 import path from 'node:path';
