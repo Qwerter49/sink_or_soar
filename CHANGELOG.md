@@ -2,6 +2,13 @@
 
 The version or build in play is shown on the main menu. The live game has version numbers since v1.1.0 (build numbers ending in r before that); DEV has build numbers.
 
+## v1.1.1 (2026-12-31): your first Swiss flights are guided
+
+Two things from DEV Build 770 that v1.1.0 left switched off by mistake.
+
+- Career mode, the Swiss Alps: on your first flight off each launch, what Lena drew on her board stands in the air as points to fly to, one after another.
+- Career mode: with your glider still in its bag, TO THE RAMP tells you to set it up first.
+
 ## v1.1.0 (2026-12-31): live out of a van, fly the Swiss Alps, take an aerotow, and race the sunset
 
 DEV Builds 675 to 774 on top of Build 672.1r, at the owner's word. The first release with a version number. It holds DEV Build 774. Held back on DEV: Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 6ba604b.
