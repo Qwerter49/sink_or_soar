@@ -1,10 +1,10 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: v1.1.1 (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
-- **Build 805:** the ramp button never goes dead: it says why a career pilot can't launch and until when, and a press opens the card (`blocked` and `opensAt` in `src/modes/career.js`, `hours` in `src/ui/career-ui.js`, docs/VAN-HOME.md). A player on v1.1.1 was stuck on this. To try: PLAYTEST, "Career: why you can't launch, and when you can". Not tried on a real phone or controller.
+- **Build 805 (live since v1.1.2, there as the button, not the tag):** the ramp button never goes dead: it says why a career pilot can't launch and until when, and a press opens the card (`blocked` and `opensAt` in `src/modes/career.js`, `hours` in `src/ui/career-ui.js`, docs/VAN-HOME.md). A player on v1.1.1 was stuck on this. To try: PLAYTEST, "Career: why you can't launch, and when you can". Not tried on a real phone or controller.
 - **Build 804 (stays on DEV):** the Moab map, step 1 of 4, behind `SW_FEATURES.moab` (docs/MOAB.md): 1.4 MB to download. To try: PLAYTEST, "Moab: off the cliff at Antichrist". Not seen on a real phone or a real graphics card.
 - **Build 803:** Dusty explains the day and the van to pilots with a rating (`ratedNew` in `src/modes/career.js`, docs/CAREER-TIMELINE.md with every career dialog in order; `npm run rated-start`), and the order of a few introductions is put right. To try: PLAYTEST, "I’m soaring rated" and "I’m an H2", on the phone. A career with a rating that is less than five flights old gets the new tips too. Not tried on a real phone or controller.
 - **Build 802 (stays on DEV):** the career's trip to Rio (`src/modes/career-rio.js`, docs/RIO.md, "In career mode"; `node tests/career-rio.cjs`), behind `SW_FEATURES.rio`. To try: PLAYTEST, "Career: the trip to Rio" and "Career: a day in Rio". With the switch off a save only counts its flights on a Sport 3 or a Gecko. Not tried on a real phone.

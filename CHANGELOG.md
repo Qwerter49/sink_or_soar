@@ -4,7 +4,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 ## Next release (on `dev`, not released yet)
 
-v1.1.1 holds DEV Build 774. Still on DEV only: Florida, Rio, Moab, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
+v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
 - Build 805: when you can't launch in career mode, the ramp says why and until when, such as TOO WINDY UNTIL 7:30 PM. A tap explains it: how hard it blows, how much wind your flight number allows, and the hour you can go, with a button to rest until then. Before, the button just did nothing, and the launch hours card promised 5 PM even when it was too windy for you.
 - Build 804 (DEV only): a new place to fly, Moab in Utah. You run off the bare cliff edge of Anticline Overlook, which pilots call Antichrist, 1,800 ft over the Colorado River. Climb in front of the red walls, then glide round the end of the mesa to Kane Creek valley, or straight ahead to the sand by the river. The cliffs, canyons and the snowy La Sal Mountains have their real shapes and colors.
@@ -44,6 +44,12 @@ v1.1.1 holds DEV Build 774. Still on DEV only: Florida, Rio, Moab, the Cloudland
 - Build 776: maps, mountain photos and music stay on your device. After an update only what changed is downloaded, so a mountain you have flown before no longer has to come over the network again. A download that breaks off is tried again by itself, and Lookout and the training hills are built a little faster.
 - Build 776: when your browser has no room left to save, drawings of old flights make way for your career, and if that isn't enough the game says so. Your browser is asked to keep your career when the device runs low on space. MY CLIPS shows how much all your clips take.
 - Build 775: tidying only. About 150 lines of code that nothing used any more are gone. Nothing looks or flies differently.
+
+## v1.1.2 (2027-01-01): the ramp says why you can't launch
+
+One fix, from DEV Build 805. A new pilot could be stuck at the set-up area with a TO THE RAMP button that did nothing.
+
+- Career mode: when you can't launch, the ramp button says why and until when, such as TOO WINDY UNTIL 7:30 PM. Tap it to see how hard it blows, how much wind your flight number allows and when you can go, with a button to rest until then. The launch hours card no longer promises 5 PM when it is too windy for you.
 
 ## v1.1.1 (2026-12-31): your first Swiss flights are guided
 
