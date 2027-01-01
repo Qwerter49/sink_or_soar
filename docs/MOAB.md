@@ -10,11 +10,10 @@ World key `moab`, behind `SW_FEATURES.moab` (docs/DEV-ONLY.md): free flight, and
 3. Moab town, roads, the potash works, the La Sals.
 4. A task. Launch to Moab was really flown (13.6 km).
 
-## For the owner to say
+## Settled by the owner
 
-- **Which way the launch goes.** Ours is off the north-west cliff; the mesa also has a north-east one.
-- **Where pilots land.** No source names a field.
-- **May players fly over Arches?** In real life the park is closed to hang gliders. Nothing in the game stops them so far.
+On Build 809 (2027-01-01) the owner flew the map and marked it good, with these choices: the launch goes off the north-west cliff, pilots land in Kane Creek
+valley or on the nearer field by the river, and nothing stops a player from flying over Arches (in real life the park is closed to hang gliders).
 
 ## The map
 

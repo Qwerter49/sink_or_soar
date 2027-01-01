@@ -2,23 +2,30 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 807, 2027-01-01)
+## What has to happen before it ships (looked at on Build 812, 2027-01-01)
 
 **On hold for the new maps.** The owner, 2027-01-01 18:04 UTC: "id like to hold off until we can ship the new maps and have them in career mode". So the
-next release is v1.2.0 with the maps; a release without them would only be a patch version. Where they stand on that day:
+next release is v1.2.0 with the maps; a release without them would only be a patch version. Where they stand:
 
-- Rio: map and career trip on `dev`; the new statue and skies are being built.
-- Moab: step 1 of 4 and the career trip on `dev` (Build 808). The owner has to answer the questions in docs/MOAB.md.
-- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly; no career trip yet.
+- Rio: passed on the owner's phone on Build 809, the map, the Christ Run and the career trip. The reshaped statue and the
+  skies (Build 810) need a look.
+- Moab: the map passed on Build 809, with its launch direction, landing fields and free flying over Arches. The career trip did not (below).
+- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly; no career trip yet. Whether v1.2.0 waits for it is asked, not answered.
 
-When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list, and its PLAYTEST steps have to
-pass like the others.
+When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list.
 
+**Marked not good on Build 809, to be fixed and tried again** (the group "Must pass before a release"):
 
-- The group "Must pass before a release" of the PLAYTEST list, 12 steps, about 40 minutes, on a real phone. Most of them answer something the owner
-  marked not good.
-- The career dialogs changed after Build 803 are on `dev` since Build 809: try them.
-- Then: nothing new after the maps, the release branch, its full check, a phone launch and landing, and the owner's word.
+- The glider still stalls after the launch: career weather 3 (ridge lift) and 5 (a bumpier day).
+- The snap push-out is too snappy at too small inputs: only at trim speed, a brief rise of the nose without a climb, then quickly to the fastest descent.
+- Aerotow: towing should be 80% pitch and 20% roll; the line is cut off before the camera in first person; the RELEASE button doesn't say that it
+  lets go of the tow.
+- The trip to Moab: that it is too windy shows only on the ramp, and on an upright phone the set-up button there is covered.
+
+Also not good, in parts that are live already, so they don't hold the release back: a sure house thermal over the two foothills on the thermal day (career
+weather 4), and the Tour's comps to be flown in the peak hours only. The Alps summit start (DEV only) should be over the Jungfrau.
+
+**After that:** nothing new after the maps, the release branch, its full check, a launch and landing on a phone, and the owner's word.
 
 A trial of Build 807 with the switches of `main`, no test list and no Scenic Route files went through every test on GitHub: all passed but one.
 `cloud-lift` at Henson's measures the steepest change of lift over the middle of a cloud as 0.121 m/s per m, and its limit is 0.12 (`dev` itself is
