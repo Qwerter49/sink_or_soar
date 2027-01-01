@@ -18,7 +18,7 @@ FRAME = CRS.from_proj4(f'+proj=tmerc +lat_0={HOME[0]} +lon_0={HOME[1]} +k=1 +x_0
 BOXES = {
     'all': (-19000, -21000, 3601, 3601, 10),  # the whole square
     'north': (-19000, -21000, 3601, 1901, 10),  # where INEGI has its 5 m ground: the lake, the town, Saucos
-    'lago': (-5400, -15400, 601, 641, 5),  # the lake field, Santa Maria and the town's shore
+    'lago': (-5400, -15400, 801, 641, 5),  # the lake field, Santa Maria and the town's shore
     'wide': (-40000, -44000, 2049, 2049, 40),  # to the horizon, past the Nevado de Toluca
     'sat': (-19000, -21000, 3601, 3601, 10),
     'satwide': (-40000, -44000, 1025, 1025, 80),

@@ -3,11 +3,12 @@
 
    Heights come from grids that lie inside each other (NEST; tools/valle/make-data.py): wide (160 m, to the Nevado de Toluca), base (40 m, the whole map), on a
    computer mesa (20 m, all that the tasks fly over), and for everybody bowl (10 m, the rock, the Wall and the Piano), lago (10 m, the town and the south of the
-   lake), penon (5 m, the launch), crag (5 m, the rock and the Wall, shaped by hand) and shore (5 m, the lake field). Where a grid ends it gives way to the next one over its `edge`.
+   lake), penon and torre (5 m, the launches), crag (5 m, the rock and the Wall, shaped by hand) and shore (5 m, the lake field). Where a grid ends it gives way to the next one over its `edge`.
+   Under the lake the ground is a bed, lower than the water's level; the water itself is valle-lake.js.
    Colours are the satellite's of 19 February 2026, with the sun taken out of them: straw fields, red earth, dark woods, a green lake.
 
    SW.valleGround: { height, slope, flat, color, shares, land, kind, share, isWater, woods, canopy, canopyCol, treeDensity, green, open, COVERS, KIND, MAPS, CRAG, BASE, WIDE, MAX_H }.
-   Uses: util/util.js, world/worlds/valle-data.js, valle-fine-data.js (not on a phone). Used by: world/worlds/valle.js. */
+   Uses: util/util.js, world/worlds/valle-data.js, valle-fine-data.js (not on a phone), valle-lake-data.js. Used by: world/worlds/valle.js. */
 (function () {
   'use strict';
   const U = SW.util,
@@ -50,7 +51,7 @@
     return G.off + G.unit * (0.5 * (0.5 - v) * (0.5 - v) * r0 + (0.75 - v * v) * r1 + 0.5 * (0.5 + v) * (0.5 + v) * r2);
   }
   // The grids from the coarsest in, and over how many metres each one comes in at its edge.
-  const NEST = [['base', 1200], ['mesa', 300], ['bowl', 200], ['crag', 60], ['lago', 200], ['shore', 60], ['penon', 60]] // prettier-ignore
+  const NEST = [['base', 1200], ['mesa', 300], ['bowl', 200], ['crag', 60], ['lago', 200], ['shore', 60], ['penon', 60], ['torre', 60]] // prettier-ignore
     .filter(([name]) => DATA[name])
     .map(([name, edge]) => ({ G: DATA[name], edge }));
   function height(x, z) {
@@ -97,7 +98,9 @@
       is = n => (G.cells[n] === k ? 1 : 0);
     return (is(i) * (1 - tx) + is(i + 1) * tx) * (1 - tz) + (is(i + G.nx) * (1 - tx) + is(i + G.nx + 1) * tx) * tz;
   }
-  const isWater = (x, z) => share(KIND.water, x, z) > 0.5;
+  const LEVEL = SW.valleLakeData.level, // m: the lake's
+    onLake = (x, z) => x > -9800 && x < -2900 && z > -18100 && z < -11900,
+    isWater = (x, z) => onLake(x, z) && height(x, z) < LEVEL;
   /* The woods, 0 none .. 1 solid, with an edge that wanders; thin where the land cover says shrubs. None on a cliff or right at its rim.
      Both are given by valle.js. clear(x, z): 0 at the launch and on the landing fields, 1 away from them; paint(x, z, out): what is painted on the picture there. */
   const open = { clear: () => 1, paint: () => {} };
@@ -107,9 +110,11 @@
     const near = k => 0.4 * share(k, x, z) + 0.3 * (share(k, x + 14, z + 14) + share(k, x - 14, z - 14)),
       s = near(KIND.trees) + 0.35 * near(KIND.scrub);
     if (s <= 0.03) return 0;
+    const y = height(x, z);
     return (
       clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) *
-      smooth(4000, 3800, height(x, z)) * // (only the Nevado stands over its tree line)
+      smooth(4000, 3800, y) * // (only the Nevado stands over its tree line)
+      (onLake(x, z) ? smooth(LEVEL + 0.4, LEVEL + 1.4, y) : 1) *
       open.clear(x, z) *
       smooth(1.2, 0.85, slope(x, z, 15)) *
       smooth(1.2, 0.9, slope(x, z, 40))
@@ -165,20 +170,28 @@
     }
     return out;
   }
-  const next = new THREE.Color(),
-    onLake = (x, z) => x > -9700 && x < -3000 && z > -18000 && z < -12000;
+  const next = new THREE.Color();
   let C = null;
   const now = [0, 0]; // how much of the last colour asked for was bare rock, and how much snow (never any)
   // The colour of the ground at (x, y, z); ny: the up part of its normal; cell: how far apart the points are that ask, m
   function color(x, y, z, ny, out, cell = 0) {
-    C = C || { rock: U.lin(0x7d6756), dark: U.lin(0x433a33), ochre: U.lin(0x946a4b), lake: U.lin(0x25412f), now: new THREE.Color() };
+    C = C || {
+      rock: U.lin(0x7d6756),
+      dark: U.lin(0x433a33),
+      ochre: U.lin(0x946a4b),
+      lake: U.lin(0x25412f),
+      shore: U.lin(0x8a7457),
+      now: new THREE.Color()
+    };
     picture(x, z, cell, out);
-    // (a sharp shore: the picture's points are 10 to 40 m wide)
-    const wet = onLake(x, z) ? smooth(0.35, 0.6, share(KIND.water, x, z)) : 0;
-    if (wet > 0) out.lerp(C.lake, wet);
-    if (wet >= 1) {
-      now[0] = 0;
-      return out.multiplyScalar(1 + 0.05 * vnoise(x * 0.004, z * 0.007));
+    if (onLake(x, z) && y < LEVEL + 2) {
+      out.lerp(C.shore, 0.6 * smooth(LEVEL + 1.6, LEVEL + 0.5, y)); // the bare earth that the lake leaves as it falls through the dry season
+      const wet = smooth(LEVEL - 0.1, LEVEL - 1.5, y);
+      if (wet > 0) out.lerp(C.lake, wet); // (the bed: what shows where the water's sheet ends at the map's far, coarse ground)
+      if (wet >= 1) {
+        now[0] = 0;
+        return out;
+      }
     }
     // (close up it is measured over 16 m, on the 2 m grid round the launch as on the 10 m tiles beside it, so that no edge shows between the two)
     const own = Math.sqrt(1 / Math.max(0.01, ny * ny) - 1),

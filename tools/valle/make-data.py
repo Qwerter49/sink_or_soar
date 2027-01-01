@@ -1,5 +1,5 @@
 """Makes the map data of Valle de Bravo (docs/VALLE.md) from what fetch.py downloaded into tmp/valle. Step 2 of 2:
-     tmp/valle/v/bin/pip install scipy pillow
+     tmp/valle/v/bin/pip install scipy pillow contourpy shapely
      tmp/valle/v/bin/python tools/valle/make-data.py
      node tools/pack-map-data.cjs src/world/worlds/valle-data.js src/world/worlds/valle-fine-data.js && npm run site-cards
    It writes raw grids into the two data files; the third line packs them. Pictures to check them by: tmp/valle/check-*.png.
@@ -22,6 +22,7 @@ GRIDS = {
     'shore': (-4400, -14000, 201, 201, 5, 0.1, ''),  # the lake field at Santa Maria
     'bowl': (-4500, -1600, 601, 511, 10, 0.5, ''),  # the rock, the Wall, and the Piano
     'crag': (-4900, -1000, 591, 351, 5, 0.25, ''),  # the rock and the Wall, shaped by hand: crag()
+    'torre': (-2840, -14010, 161, 161, 5, 0.1, ''),  # the launch at La Torre
     'lago': (-7000, -17000, 601, 551, 10, 0.5, ''),  # the town, the south end of the lake, La Torre
     'base': (-19000, -21000, 901, 901, 40, 1, ''),  # the whole square
     'wide': (-40000, -44000, 513, 513, 160, 2, ''),  # the horizon
@@ -33,7 +34,8 @@ KIND = dict(bare=0, grass=1, trees=2, built=3, water=4, scrub=5)
 LIGHT, TINT = 0.125, 0.1  # the units of light and tints, in doublings
 SUN = (140, 51.3)  # where it stood when the satellite passed, 17:18 UTC (degrees: compass, height)
 LAKE = 1779.4  # m: the lake's level in INEGI's 5 m ground
-FIELD = (-3910, -13482)  # the middle of the lake field, as the satellite shows it: a strip of straw 45 x 85 m that ends at the water
+FIELD = [(-3953, -13525), (-3941, -13514), (-3934, -13503), (-3929, -13480), (-3924, -13455), (-3899, -13453), (-3902, -13469), (-3900, -13494), (-3908, -13521), (-3905, -13530)]  # the lake field's outline (OpenStreetMap contributors, "El Aterrizaje")
+TORRE = (-2436, -13612, 2206)  # the top of the run at La Torre: x, z, height
 PIANO = (-1462, 2084)
 RED = (1.05, 1.22, 0.8)  # red light beside green: over the first the woods are thin, over the second there are none, under the third it is all leaves
 raw = {k: np.load(os.path.join(RAW, k + '.npy')) for k in BOXES}
@@ -83,7 +85,7 @@ print('the 5 m ground covers', round(100 * float(known.sum() / best.size)), '%')
 
 
 def shaped(h, x, z):
-    """What the data is too coarse for, or wrong about: the launch, and the two landing fields"""
+    """What the data is too coarse for: the two launches and the Piano"""
     # The launch: one even slope of 20 degrees to the south-west, 70 m wide. The 15 m data has steps of up to 4 m there, a real launch has none
     a = np.radians(225)
     ux, uz = np.sin(a), -np.cos(a)
@@ -95,10 +97,47 @@ def shaped(h, x, z):
     d = np.hypot(x - PIANO[0], z - PIANO[1])
     tilt = 1775.5 - 0.012 * (x - PIANO[0]) - 0.012 * (z - PIANO[1])
     h = h + smooth(190, 110, d) * (tilt - h)
-    # The lake field: 45 m wide, 85 m long, falling 2.4 m to the water at its south end. The survey took half of it for lake
-    u, v = np.abs(x - FIELD[0]), z - FIELD[1]
-    k = smooth(36, 24, u) * smooth(-58, -44, v) * smooth(52, 44, v)
-    return h + k * (LAKE + 0.35 + 0.028 * np.clip(44 - v, 0, 90) - h)
+    # La Torre: the run down its concrete platform, 22 degrees to the west; the slope under it is as steep as the survey has it, 30 degrees and more
+    u, v = TORRE[0] - x, z - TORRE[1]
+    plane = TORRE[2] - np.where(u > -5, 0.4 * u, -2 + 0.12 * (u + 5))
+    k = smooth(20, 9, np.abs(v)) * smooth(-22, -9, u) * smooth(32, 17, u)
+    return h + k * (plane - h)
+
+
+# ---------- The lake ----------
+def lake_of(h, x, z):
+    """Where the ground lies at the lake's level, in one piece"""
+    wet = (np.abs(h - LAKE) < 0.12) & (x > -9700) & (x < -3000) & (z > -18000) & (z < -12000)
+    part, n = nd.label(wet)
+    return part == 1 + np.argmax(nd.sum(wet, part, range(1, n + 1)))
+
+
+def offshore(wet, step):
+    """m to the shore: over 0 on the water, under 0 on land"""
+    d = nd.distance_transform_edt(wet) - nd.distance_transform_edt(~wet)
+    return nd.gaussian_filter(d.astype('f4'), 0.8) * step
+
+
+lake = lake_of(best, *points(*BOXES['all'][:4], 10))
+out10 = offshore(lake, 10)
+fine = lake_of(raw['lago'], *points(*BOXES['lago'][:4], 5))  # the shore at the town, every 5 m
+out5 = offshore(fine, 5)
+
+
+def shore(x, z):
+    """offshore() at (x, z), from the finer of the two where it reaches"""
+    x0, z0, nx, nz, s = BOXES['lago']
+    edge = np.minimum(np.minimum(x - x0, x0 + (nx - 1) * s - x), np.minimum(z - z0, z0 + (nz - 1) * s - z))
+    k = smooth(20, 120, edge)
+    return at(out10, 'all', x, z) * (1 - k) + at(out5, 'lago', x, z) * k
+
+
+def bed(h, x, z):
+    """A bed under the water, which the surveys have as a level floor, so that the ground comes up through the lake's sheet (valle-lake.js) just at the shore. Its depth is made up."""
+    d = shore(x, z)
+    low = np.maximum(h, LAKE + np.minimum(0.15 - 0.08 * d, 1))
+    land = h + (low - h) * smooth(-60, -25, d)  # (only along the shore: the lowland in the south-west lies hundreds of metres under the lake)
+    return np.where(d > 0, LAKE - np.minimum(0.3 * d, 12), land)
 
 
 # ---------- The rock and the Wall ----------
@@ -202,9 +241,11 @@ def heights(name):
         return crag(at(best, 'all', x, z, 3), x, z, s)
     if name == 'wide':
         return at(mean(raw['wide'], 40, s), 'wide', x, z)
-    if name == 'shore':
-        return shaped(at(raw['lago'], 'lago', x, z), x, z)
-    h = shaped(at(mean(best, 10, s), 'all', x, z, 3 if s < 10 else 1), x, z)
+    if name == 'shore':  # the survey's own 5 m, in which the lake field is a tongue of land with a level top 4 m over the water
+        return bed(nd.gaussian_filter(at(raw['lago'], 'lago', x, z), 0.7), x, z)
+    if name == 'torre':
+        return shaped(nd.gaussian_filter(at(raw['lago'], 'lago', x, z), 0.7), x, z)
+    h = bed(shaped(at(mean(best, 10, s), 'all', x, z, 3 if s < 10 else 1), x, z), x, z)
     if name == 'bowl':  # the same rock here, for the far side of the fine grid's border and for the map of shadows (dolomites-rock.js)
         x0, z0, nx, nz, t = GRIDS['crag'][:5]
         fine = nd.gaussian_filter(heights('crag'), 0.8)[::2, ::2]
@@ -260,10 +301,9 @@ for k, v in {10: 'trees', 20: 'scrub', 50: 'built', 60: 'bare', 80: 'water'}.ite
     kind[c == k] = KIND[v]
 # The lake is where the ground lies at its level: the land cover saw the water plants of 2021 as fields
 x, z = points(*BOXES['all'][:4], 10)
-lake = (np.abs(best - LAKE) < 0.12) & (x > -9700) & (x < -3000) & (z > -18000) & (z < -12000)
-part, n = nd.label(lake)
-lake = part == 1 + np.argmax(nd.sum(lake, part, range(1, n + 1)))
-field = (np.abs(x - FIELD[0]) < 30) & (z > FIELD[1] - 50) & (z < FIELD[1] + 46)
+ground = Image.new('L', kind.shape[::-1])
+ImageDraw.Draw(ground).polygon([((a - x[0, 0]) / 10, (b - z[0, 0]) / 10) for a, b in FIELD], fill=1, outline=1)
+field = np.asarray(ground) > 0
 near = nd.binary_dilation(lake, iterations=6)
 kind[near & ~lake & (kind == KIND['water'])] = KIND['grass']
 kind[lake] = KIND['water']
@@ -274,7 +314,6 @@ bowl = (x > -6500) & (x < 2500) & (z > -2500) & (z < 4500)
 kind[bowl & (kind == KIND['trees']) & (red > RED[0])] = KIND['scrub']
 kind[bowl & np.isin(kind, [KIND['grass'], KIND['bare'], KIND['scrub']]) & (red < RED[2])] = KIND['trees']
 kind[bowl & np.isin(kind, [KIND['trees'], KIND['scrub']]) & (red > RED[1])] = KIND['grass']
-lake &= ~field
 print('the lake:', round(lake.sum() / 1e4, 1), 'km2')
 for name, s in KINDS.items():
     x0, z0, file = GRIDS[name][0], GRIDS[name][1], GRIDS[name][6]
@@ -310,8 +349,24 @@ for name, s in COLOURS.items():
     look = np.clip(np.stack([r, g, b], -1) * 2.6, 0, 1) ** (1 / 2.2)
     Image.fromarray((look * 255).astype('u1')).save(os.path.join(RAW, f'check-{name}.png'))
 
+# ---------- The lake's outline, for its sheet of water ----------
+# 25 m wider than the lake: the ground cuts it off at the shore
+import shapely
+from contourpy import contour_generator
+
+x0, z0, nx, nz, _ = BOXES['all']
+x, z = points(-9800, -18200, 1401, 1281, 5)
+ring = shapely.Polygon(max(contour_generator(x, z, shore(x, z)).lines(0), key=len)).buffer(25).simplify(5).exterior.coords
+with open(os.path.join(ROOT, 'src/world/worlds/valle-lake-data.js'), 'w') as f:
+    f.write(f'''/* The outline of the lake of Valle de Bravo, 25 m outside its shore: x, z, x, z ... in metres (docs/VALLE.md). Made by tools/valle/make-data.py from INEGI's 5 m ground.
+   Terms: open-data/LICENSE-DATA.md. Used by: world/worlds/valle-lake.js. */
+// prettier-ignore
+SW.valleLakeData = {{ level: {LAKE}, ring: {json.dumps([round(v) for c in ring[:-1] for v in c], separators=(',', ':'))} }};
+''')
+print('the lake has', len(ring), 'corners')
+
 for file, grids in data.items():
-    what = 'mesa (20 m), which a phone does without' if file else 'penon, shore and crag (5 m), bowl and lago (10 m), base (40 m), wide (160 m)'
+    what = 'mesa (20 m), which a phone does without' if file else 'penon, torre, shore and crag (5 m), bowl and lago (10 m), base (40 m), wide (160 m)'
     HEAD = f'''/* Valle de Bravo: map data. Made by tools/valle/make-data.py, which says how to make it again and what each grid is (docs/VALLE.md).
    The frame: metres, x to the east, z to the south, 0,0 at the launch of El Penon. A cell v means off + v * unit.
    {what}: ground heights; ...Light, ...Red, ...Blue: the ground's colour, as

@@ -13,7 +13,9 @@ function fly(run, shot, climb = 450) {
       w = wind.level ? wind.mean(E.world.height(LZ.x, LZ.z) + 20, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
       UP = globalThis.PILOT_UP || { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind, or the way a field asks for (tests/valle.cjs)
       BEATS = (E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way)
-      HOLD = E.world.key === 'rodella' ? { x: LZ.x + 160, z: LZ.z } : { x: LZ.x - UP.x * 130, z: LZ.z - UP.z * 130 }; // it circles here, downwind of the field (at Campitello along the meadows, clear of the wooded slope)
+      OVER_WATER = globalThis.PILOT_OVER_WATER, // for a small field that is reached over water (Valle de Bravo's lake): { back: m before the field to circle at, glide: the final's, turn: m of height that the turn to it takes, aim: m before the target where it ends }
+      FIELD_Y = E.world.height(LZ.x, LZ.z),
+      HOLD = OVER_WATER ? { x: LZ.x - UP.x * OVER_WATER.back, z: LZ.z - UP.z * OVER_WATER.back } : E.world.key === 'rodella' ? { x: LZ.x + 160, z: LZ.z } : { x: LZ.x - UP.x * 130, z: LZ.z - UP.z * 130 }; // it circles here, downwind of the field (at Campitello along the meadows, clear of the wooded slope)
     const o = { LZ, phase: 'launch', beat: 0, highest: 0, time: 0, lowest: 1e9 };
     state = 'ready';
     for (let n = 0; n < 60 * 90; n++) { wind.t += DT; E.update(DT, 0); updateLaunchWind(DT); if (n > 30 && launchWindGrade()[1]) break; } // (it waits for a good cycle, as the game tells a player to)
@@ -30,6 +32,7 @@ function fly(run, shot, climb = 450) {
     function steer() {
       const P = S.pos, h = S.agl, ahead = (P.x - LZ.x) * UP.x + (P.z - LZ.z) * UP.z, side = (P.z - LZ.z) * UP.x - (P.x - LZ.x) * UP.z;
       input.pitch = 0;
+      const spare = P.y - FIELD_Y - 3 + (ahead + (OVER_WATER ? OVER_WATER.aim : 15)) / (OVER_WATER ? OVER_WATER.glide : 7); // m over the line that ends a little before the target
       if (o.phase === 'climb') {
         // The nearest thermal that stands clear of the slope at this height; without one the lift along the slope
         const m = wind.mean(P.y, { x: 0, z: 0, speed: 0 }), near = E.world.rivalThermals(wind.t)
@@ -52,10 +55,18 @@ function fly(run, shot, climb = 450) {
         const a = Math.atan2(P.z - HOLD.z, P.x - HOLD.x), r = Math.hypot(P.z - HOLD.z, P.x - HOLD.x), t = a + 1.57 + clampTo((r - 60) / 40, 1),
           off = head(Math.cos(t), Math.sin(t), 0.9);
         input.pitch = h > 120 ? 0.35 : 0.1;
-        if (h < LOW && ahead < -100 && S.vdir.x * UP.x + S.vdir.z * UP.z > 0.5 && off < 1) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
+        if (OVER_WATER) {
+          // (from 100 m up it flies away from the field beside the line of its final, and turns back as soon as the way home is a glide and no longer a dive)
+          if (P.y - FIELD_Y < 100 && S.vdir.x * UP.x + S.vdir.z * UP.z < -0.8) o.phase = 'away';
+        } else if (h < LOW && ahead < -100 && S.vdir.x * UP.x + S.vdir.z * UP.z > 0.5 && off < 1) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
+      } else if (o.phase === 'away') {
+        const over = Math.sign(side || 1) * 70 - side; // m to the line it flies along
+        head(-UP.x * 80 - UP.z * over, -UP.z * 80 + UP.x * over, 0.7);
+        if (ahead < -100 && spare < OVER_WATER.turn) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
       } else {
-        head(UP.x * 60 + UP.z * side, UP.z * 60 - UP.x * side, h < 4 ? 0.5 : 0.8);
-        input.pitch = Math.max(0, clampTo((h - 4 + ahead * 0.14) / 20, 0.6));
+        const firm = OVER_WATER ? 22 : 60; // (the wind blows across that field)
+        head(UP.x * firm + UP.z * side, UP.z * firm - UP.x * side, h < 4 ? 0.5 : 0.8);
+        input.pitch = Math.max(0, OVER_WATER ? clampTo(spare / 14, 0.7) : clampTo((h - 4 + ahead * 0.14) / 20, 0.6));
         if (h < 13) goUpright();
         if (h < 6) input.pitch = (o.flare = o.flare || h < 2.2) ? -1 : 0; // (once it flares it holds it, also over a dip in the field)
       }

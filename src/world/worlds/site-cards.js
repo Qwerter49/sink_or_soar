@@ -87,12 +87,15 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-rock.js": 19017,
   "src/world/worlds/dolomites-torri.js": 8550,
   "src/world/worlds/dolomites.js": 18261,
-  "src/world/worlds/valle-data.js": 1795959,
-  "src/world/worlds/valle-fine-data.js": 2076609,
-  "src/world/worlds/valle-ground.js": 11649,
-  "src/world/worlds/valle-houses.js": 11361,
-  "src/world/worlds/valle-bowl.js": 16187,
-  "src/world/worlds/valle.js": 14228
+  "src/world/worlds/valle-data.js": 1812657,
+  "src/world/worlds/valle-fine-data.js": 2078573,
+  "src/world/worlds/valle-lake-data.js": 7463,
+  "src/world/worlds/valle-ground.js": 12146,
+  "src/world/worlds/valle-houses.js": 80965,
+  "src/world/worlds/valle-bowl.js": 16997,
+  "src/world/worlds/valle-lake.js": 4588,
+  "src/world/worlds/valle-shore.js": 16896,
+  "src/world/worlds/valle.js": 16081
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -176,12 +179,15 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-rock.js": "13pqn135egx",
   "src/world/worlds/dolomites-torri.js": "gkk9ill1sf",
   "src/world/worlds/dolomites.js": "1sxi9zkd3ua",
-  "src/world/worlds/valle-data.js": "10jiaxmdh1p",
-  "src/world/worlds/valle-fine-data.js": "aiog9hz1lc",
-  "src/world/worlds/valle-ground.js": "2gm0jv5cz0y",
-  "src/world/worlds/valle-houses.js": "2372z405b2p",
-  "src/world/worlds/valle-bowl.js": "1z7ftnbeu7p",
-  "src/world/worlds/valle.js": "1b1pfonch5g",
+  "src/world/worlds/valle-data.js": "1q8xtr62ol4",
+  "src/world/worlds/valle-fine-data.js": "99yrpmkwda",
+  "src/world/worlds/valle-lake-data.js": "21rcrv7aiw6",
+  "src/world/worlds/valle-ground.js": "20hzn7cyocw",
+  "src/world/worlds/valle-houses.js": "1n6ir89y3bv",
+  "src/world/worlds/valle-bowl.js": "sqp1d6at86",
+  "src/world/worlds/valle-lake.js": "1h1wyfkqa17",
+  "src/world/worlds/valle-shore.js": "976laaedui",
+  "src/world/worlds/valle.js": "20nxvl3qah",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -453,11 +459,26 @@ Object.assign(SW.worlds, {
     "sub": "Valle de Bravo · 7,690 ft · 1,860 ft AGL",
     "tag": "VALLE DE BRAVO · MEXICO",
     "blurb": "Mexico’s best known launch, a wide grass slope facing south-west on the edge of a high plateau. The rock it is named for, the Devil’s Rock, stands a mile and a half to your right. Climb in the house thermal in front of the launch, then follow the sunny edge west. The Piano, the big open field on the plateau below, is an easy glide. With height to spare turn north instead: over the pine woods, past the round volcano of Cerro Gordo and down to the small field on the shore of the lake, nine miles away.",
-    "credit": "Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline and the houses below it: © OpenStreetMap contributors",
+    "credit": "Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline, houses and the landing field: © OpenStreetMap contributors",
     "only": ["free"],
     "feature": "valle",
     "cloudBase": 3900,
     "start": {"x":14.1,"z":-14.1},
+    "xcTasks": {
+
+    }
+  },
+  torre: {
+    "key": "torre",
+    "name": "La Torre",
+    "sub": "Valle de Bravo · 7,240 ft · 1,390 ft AGL",
+    "tag": "VALLE DE BRAVO · MEXICO",
+    "blurb": "The first launch of Valle de Bravo, flown by hang gliders since the late seventies: a small, steep concrete platform on Monte Alto, 1,400 ft straight above the lake. The west wind off the water holds you up along the ridge until the evening, with the red roofs of the town on your right. The field at Santa María lies right below on the shore. It is tiny: come in low over the water, heading north.",
+    "credit": "Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline, houses and the landing field: © OpenStreetMap contributors",
+    "only": ["free"],
+    "feature": "valle",
+    "cloudBase": 3900,
+    "start": {"x":-2436,"z":-13612},
     "xcTasks": {
 
     }

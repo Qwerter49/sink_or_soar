@@ -26,8 +26,11 @@ const quietWarn = () => S.upright && S.agl < FINAL_AGL * 2; // upright low down 
 /* Landing only happens where the world allows it (Lookout lands in the valley only, never on the ridge); worlds without landableland anywhere. */
 const landArea = () => {
   const w = E.world;
-  return !w || !w.landable || w.landable(S.pos.x, S.pos.z);
+  return !w || !w.landable || w.landable(S.pos.x, S.pos.z) || overFinal();
 };
+/* On the way in to a field that can only be reached low over the water (Valle de Bravo's lake field: world.finalOver). The pilot goes upright and flares there as over
+   the field itself; touching down there is still no landing (canLand, src/sim/scoring.js). */
+const overFinal = () => !!E.world && !!E.world.finalOver && E.world.finalOver(S.pos.x, S.pos.z);
 // Racing low through the gates (src/modes/race.js) is no final: only a pilot who slows down, or has passed the last gate, means to land.
 const racingLow = () => SW.race.here() && nextGate < E.gates.length && S.v > V_STALL * 1.4;
 const onFinal = () => state === 'flying' && !S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea() && !racingLow();
