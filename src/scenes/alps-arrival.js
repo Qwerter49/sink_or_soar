@@ -209,7 +209,7 @@ SW.alpsArrival = (() => {
     }
     part('arrivalName').classList.toggle('on', !!name);
     part('arrivalDark').style.opacity = Math.max(0, 1 - now / FADE, (now - END + FADE) / FADE);
-    SW.gfx.render();
+    if (!SW.gfx.prepare()) SW.gfx.render(); // (else Max is not ready yet: the frame loop waits for it)
   }
   part('btnArrivalSkip').addEventListener('click', close);
   // The game's keys mean nothing here

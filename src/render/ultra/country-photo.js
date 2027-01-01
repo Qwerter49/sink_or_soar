@@ -60,8 +60,9 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
   let crowns = null, // { hard, pine }: the pictures
     heights = null; // the same: how high the crowns stand. Only kept in a Full day, whose sun moves: 64 MB on the graphics card
   const lit = new THREE.Vector3(); // the sun they are lit for now
-  // Lights the treetops for a sun (toward it). keep: it will move again.
-  function light(sun, keep) {
+  /* Lights the treetops for a sun (toward it). keep: it will move again. how: in pieces at once, as in flight, or over the next frames (X.drawInPieces
+     in textures.js) */
+  function light(sun, keep, how = X.now) {
     if (lit.equals(sun)) return;
     lit.copy(sun);
     if (!heights) {
@@ -69,18 +70,17 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
       for (const kind in KINDS) {
         const m = X.pass(KINDS[kind] + X.NOISE + HEIGHTS);
         heights[kind] = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, type: THREE.HalfFloatType });
-        X.draw(m, heights[kind]);
-        m.dispose();
+        X.drawInPieces(m, heights[kind], 8, how, () => m.dispose());
       }
     }
     for (const kind in KINDS) {
       const m = X.pass(LIT, { tH: { value: heights[kind].texture }, uSun: { value: sun } });
-      X.draw(m, crowns[kind]);
-      m.dispose();
+      X.drawInPieces(m, crowns[kind], 4, how, () => m.dispose());
     }
     if (!keep) {
-      free(heights);
+      const used = heights;
       heights = null;
+      how.last(() => free(used));
     }
     E.renderer.setRenderTarget(null);
   }
@@ -90,7 +90,7 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
       new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
     crowns = { hard: picture(), pine: picture() };
     lit.set(0, 0, 0);
-    light(E.PAINT_SUN);
+    light(E.PAINT_SUN, false, X.later('country', 0.5));
   }
   const free = targets => targets && Object.values(targets).forEach(t => t.dispose());
   function freeCrowns() {

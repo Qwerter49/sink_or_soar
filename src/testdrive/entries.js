@@ -251,10 +251,11 @@
       order: 4,
       mins: 8,
       max: true,
-      builds: 'Builds 684, 716, 720, 741, 742, 745',
+      builds: 'Builds 684, 716, 720, 741, 742, 745, 828',
+      chose: 'FRAME RATE starts at 60 on Max. What you picked there yourself stays.',
       title: 'Max: switching, sharp ground, far woods, clear air',
-      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round.',
-      look: 'The flight goes on after picking Max. Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
+      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
+      look: 'The flight stands still for a second or two after picking Max, then goes on. The far ground sharpens in the first second of a flight: is that in your way? Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
       run: ramp
     },
     {

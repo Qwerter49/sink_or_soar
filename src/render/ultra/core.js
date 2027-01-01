@@ -217,6 +217,46 @@ vec3 swSky(vec3 d) { // all the way out
     t0: 0
   });
 
+  /* ---------- Big pictures, a piece at a time ----------
+     A level or a map that starts needs big pictures: bark, rock, treetops, the noise in the clouds, the ground seen from above. All of them in one go
+     take the graphics card from rest to full load in a single frame. So they are cut into pieces that wait here, and the frame loop has one share of
+     them painted in each frame (prepare) before the first picture is drawn; nobody flies meanwhile.
+       add(tag, run, size)   run() paints a piece; size: the share of a frame's work it is (1: all of it)
+       last(tag, run)        what has to be done after them, also when they are dropped: give back what they were painted from
+       drop(tag)             leave out what is still waiting with that tag: what it is for is going away
+       step(), finish()      one frame's share, or all at once; both return true when nothing is left
+     Who draws without prepare() (tests, tools) gets everything at once. */
+  let waiting = [];
+  const work = (X.work = {
+    add: (tag, run, size = 1) => waiting.push({ tag, run, size }),
+    last: (tag, run) => waiting.push({ tag, run, size: 0, always: true }),
+    drop(tag) {
+      const gone = waiting.filter(w => w.tag === tag);
+      waiting = waiting.filter(w => w.tag !== tag);
+      for (const w of gone) if (w.always) w.run();
+    },
+    step(share = 1) {
+      if (!waiting.length) return true;
+      const r = E.renderer;
+      // (what costs nothing still goes with the frame's last piece)
+      while (waiting.length && (share > 1e-6 || !waiting[0].size)) {
+        const w = waiting.shift();
+        share -= w.size;
+        w.run();
+        r.getContext().flush(); // (each piece is a job of its own for the graphics card)
+      }
+      r.setRenderTarget(null);
+      return !waiting.length;
+    },
+    finish: () => work.step(Infinity)
+  });
+  /* For the frame loop, once the camera has its place: paints what has to be there before a picture can be shown, one share of it. Returns true while
+     there is more to come: then draw nothing (the last picture stays on the screen), stand still, and call it again in the next frame. */
+  X.prepare = () => {
+    if (!X.max) return !work.finish();
+    return !work.step() || X.country.prepare();
+  };
+
   /* The game's depth is logarithmic, which three.js works out per pixel; the graphics card then cannot tell a hidden pixel before it has shaded
      it. X.quickDepth(sh), for a material's onBeforeCompile, works it out at the corners instead, so hidden pixels cost next to nothing. Right
      only for faces that are small for their distance: leaves, treetops, far ground (a 40 m face 800 m away is off by 0.25 m). */
