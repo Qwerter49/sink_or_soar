@@ -254,7 +254,7 @@
       group: 'must',
       order: 70,
       mins: 2,
-      builds: 'Builds 735, 766, 789',
+      builds: 'Builds 735, 766, 790',
       title: 'The Tour: your first comp',
       do: 'One day at Lookout. Read the page before the day, press FLY DAY 1, then FLY IT FOR ME at the top of the screen: you are round the course and down at once. Read what one of them says after it. Then look at the results: your place, the standings, what changed and the money, with no paragraph. TURN OVER has everybody’s flights. Then EVENTS on the phone, STANDINGS.',
       look: 'Are they funny? Is it clear what a season is and what you play for? Is the fee of $50 right?',
@@ -634,6 +634,25 @@
         )
     },
     {
+      id: 'setup-hud',
+      group: 'career',
+      order: 94,
+      mins: 2,
+      phone: true,
+      chose:
+        'The windsock’s tag says the wind now and at 2 PM. Temperature, fog and lift words are gone from there (the radio has them). The card, its money and tasks are in the van’s notebook, CHALK TALK is on its map. Daily flying and comps outside career keep the old box.',
+      builds: 'Build 789',
+      title: 'A career day: only the time, and tags on real things',
+      do: 'Look about at the set-up area: find the windsock and your van. Tap the van’s tag. Hold SPEED UP THE DAY.',
+      look: 'Is the time easy to read, top left? Do the tags sit on their things without getting in the way? Is anything from the old box missed?',
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => SW.fullDay.setHour(10)
+        )
+    },
+    {
       id: 'setup-pilots',
       group: 'career',
       order: 95,
@@ -641,10 +660,10 @@
       phone: true,
       chose:
         'Who each of the ten is and every word they say. The six of the Tour are the same people here. Nobody on half the days, three at most.',
-      builds: 'Builds 705, 757',
+      builds: 'Builds 705, 757, 789',
       title: 'Pilots to talk to at the set-up area',
-      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y), more than once. Walk round and talk to the others. Fly, and come back.',
-      look: 'Each is somebody: first what is on their mind, another thing each time, then the day in their own words. The wind, the lift and their plan should still fit the day.',
+      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y), then tap the bubble over their head. Walk away while one talks. Walk round and talk to the others. Fly, and come back.',
+      look: 'Is the bubble easy to read and out of the way? Each is somebody: first what is on their mind, another thing each time, then the day in their own words. The wind, the lift and their plan should still fit the day.',
       saved: { setupPilots: '3' },
       run: () =>
         career(
@@ -966,7 +985,7 @@
       order: 100,
       mins: 3,
       phone: true,
-      builds: 'Builds 698, 789',
+      builds: 'Builds 698, 790',
       title: 'Jordan and your first aerotow',
       do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Leave your glider in its bag: it goes on the cart ready. Fly the tow (2\u00d7 once past the field), land, and read what Jordan says.',
       look: 'Is 2\u00d7 on the rope easy enough to fly? Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
@@ -1138,7 +1157,7 @@
       phone: true,
       chose:
         'Dusty takes the bar 5 s after take-off and gives it back on final at about 65 ft. From flight 2 he takes you to the red house. The box pattern is first named on flight 3.',
-      builds: 'Builds 733, 736, 761, 789',
+      builds: 'Builds 733, 736, 761, 790',
       title: 'First mountain flights: you launch and land, then the approach is yours',
       do: 'Fly the launch yourself. Dusty flies the rest; you land. While Dusty flies, drag one finger to look around. LAUNCH AGAIN goes on to flight 2: the approach from the red house is yours, along the arrows.',
       look: '2\u00d7 to the end of the downwind leg, then normal speed? Small cards that never stop the flight and never cover what you need? Are DOWNWIND, BASE and FINAL easy to find and follow?',

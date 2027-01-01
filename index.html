@@ -70,6 +70,8 @@
 
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
+  <!-- Career mode: tags on the windsock and your van (src/ui/setup-tags.js) -->
+  <div id="setupTags"></div>
   <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button><button class="btn ghost" id="careerShow" hidden>SHOW CARD</button><button class="btn ghost" id="btnChalk" hidden>CHALK TALK</button></div>
   <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
   <div id="setupCareer" hidden>
@@ -761,6 +763,7 @@ SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog'
 <script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-stages.js"></script>
 <script src="src/ui/van-home.js"></script>
+<script src="src/ui/setup-tags.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <!-- Golden Hour, the arcade mode (docs/GOLDEN-HOUR.md). Its rules load before the main loop, which calls them; its screens and its door after. -->
 <script src="src/golden/core.js"></script>
