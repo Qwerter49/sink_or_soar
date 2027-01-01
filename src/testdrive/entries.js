@@ -1095,10 +1095,12 @@
       order: 100,
       mins: 3,
       phone: true,
-      builds: 'Builds 698, 790',
+      builds: 'Builds 698, 790, 801',
       title: 'Jordan and your first aerotow',
-      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Leave your glider in its bag: it goes on the cart ready. Fly the tow (2\u00d7 once past the field), land, and read what Jordan says.',
-      look: 'Is 2\u00d7 on the rope easy enough to fly? Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
+      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Fly the tow and tap the picture a few times: nothing lets go. When the tug rocks its wings, stay on and count: after 10 s it drops you. Land and read what Jordan says.',
+      look: 'Is the RELEASE button easy to find and out of the way? Can you tell when to release? Is the lesson clear about both?',
+      chose:
+        'The button sits bottom middle and turns red at your height. The tug rocks its wings and waves, and the speed drops to 1\u00d7. The old start 2,000 ft over launch uses the same button.',
       run: () => towStart(false, () => SW.careerUi.page('tow'))
     },
     {
@@ -1106,10 +1108,10 @@
       group: 'career',
       order: 70,
       mins: 3,
-      builds: 'Build 698',
+      builds: 'Builds 698, 801',
       title: 'Career tow: $10 to 1,000 ft',
-      do: 'You start on the cart. Tap, wings level, then stay behind the tug until it lets you go.',
-      look: 'It lets go at 1,000 ft over launch. Enough to get to lift? Is $10 right?',
+      do: 'You start on the cart. Tap, wings level, then stay behind the tug. Press RELEASE when it rocks its wings.',
+      look: 'The signal comes at 1,000 ft over launch. Enough to get to lift? Is $10 right?',
       run: () => towStart(true, () => setupArea.tow(0))
     },
     {
@@ -1117,10 +1119,10 @@
       group: 'career',
       order: 80,
       mins: 5,
-      builds: 'Build 698',
+      builds: 'Builds 698, 801',
       title: 'Career tow: $20 to 3,500 ft',
-      do: 'You start on the cart. About four minutes on the rope. A tap lets go sooner.',
-      look: 'It lets go at 3,500 ft over the field. Too long on the rope? Worth $20?',
+      do: 'You start on the cart. About four minutes on the rope. RELEASE lets go sooner.',
+      look: 'The signal comes at 3,500 ft over the field. Too long on the rope? Worth $20?',
       run: () => towStart(true, () => setupArea.tow(1))
     },
     {

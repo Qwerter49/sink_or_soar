@@ -12,18 +12,20 @@
              glider back (SAVE). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
              Once out of the field the sim speed goes to OUT.speed by itself. It drops to 1x while there is a warning (drifting, too high, too low),
              comes back once you have held your place for OUT.calm s, and is 1x again at the release. A speed that you pick stays (pace()).
+             Only the RELEASE button (Space, A on a controller) lets go: a tap on the picture never does.
      'free'  released: the flight model has the glider again (src/sim/flight.js), from where and how it was. The tug turns away left and goes down.
 
    The tug: rolls to V_TOW through the air, climbs CLIMB m/s without a pause, straight down the field to TURN_AGL, then a wide circle to the left around
-   a point between the field and the mountain (circle()). Where it meets lift (WAVE_LIFT) its pilot waves; a tap releases, as at any time. At TOP m over
-   the field the tug pilot waves and lets go.
+   a point between the field and the mountain (circle()). Where it meets lift (WAVE_LIFT) its pilot waves. At TOP m over the field (or the height bought)
+   the tug rocks its wings and its pilot waves: release now. STAY_S real seconds later the tug pilot lets go.
 
      SW.aerotow.on()         is the glider on the cart or on the rope? main-loop.js then calls step() in place of the flight model
      SW.aerotow.picked()     is this start chosen in the menu? (menus.js: LAUNCH on the Glider and wind page; scoreboard-ui.js starts it)
      SW.aerotow.start()      puts everything in the field, from the end that the wind comes over (after beginCountdown has made a fresh run)
      SW.aerotow.step(dt)     one step of the game
      SW.aerotow.dropPicked() DEV switch: is free flight set to begin released over the Alps' highest summit? SW.aerotow.drop() does it
-     SW.aerotow.tapped()     a tap or Space: true when it was used up (launch.js launchTap)
+     SW.aerotow.tapped()     a tap on the cart, Space or A: true when it was used up (launch.js launchTap)
+     SW.aerotow.pictureTap() true on a rope (also the old start's, src/dev/dev-tools.js), where a tap on the picture does nothing (input/devices.js)
      SW.aerotow.draw(dt)     the plane, the cart and the rope, once a picture (main-loop.js)
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
@@ -50,7 +52,10 @@
     WAVE_LIFT = 1.3, // m/s of rising air at the tug: its pilot waves
     WAVE_S = 2.5, // s of waving
     WAVE_AGAIN = 25, // s before the next
-    WAVE_AGL = 120; // m over the field: no waving below
+    WAVE_AGL = 120, // m over the field: no waving below
+    STAY_S = 10, // real s on the rope after the signal to release, then the tug pilot lets go
+    NAG_S = 3.5, // real s between the words on the screen after that signal
+    ROCK = { bank: 0.35, rate: 3.6 }; // the tug's wings rocking for that signal: rad to each side, rad/s
   // On the cart
   const WAIT_S = 4,
     NOSE_UP = 9 * DEG, // how the glider sits on the cart
@@ -111,7 +116,9 @@
       wave: 0,
       waveT: 0,
       sinceWave: 99,
-      top: false,
+      top: false, // the signal to release has been given...
+      held: 0, // ...this many real s ago
+      nagT: 0,
       end: null,
       dropped: false // (released without a tow: no cart to show)
     },
@@ -177,7 +184,13 @@
       mid = new V3((n.x + s.x) / 2, 0, (n.z + s.z) / 2),
       to = new V3(st.x - mid.x, 0, st.z - mid.z),
       far = to.length();
-    field = { n, s, mid, half: Math.hypot(s.x - n.x, s.z - n.z) / 2, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
+    field = {
+      n,
+      s,
+      mid,
+      half: Math.hypot(s.x - n.x, s.z - n.z) / 2,
+      hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250))
+    };
   }
   /* The same for a site with runways of its own (world.towField.strips: each [one end, the other], { x, z }): the runway, and the way along it,
      that points best into the wind W, and a circle that the tug goes straight into from the end of its climb-out. The first in calm air. */
@@ -191,7 +204,11 @@
       }
     const { a, b, h } = best,
       mid = new V3((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
-    field = { mid, half: Math.hypot(b.x - a.x, b.z - a.z) / 2, hill: new V3(b.x + h.x * 250 + h.z * CIRCLE_R, 0, b.z + h.z * 250 - h.x * CIRCLE_R) }; // (to the left of the way it flies)
+    field = {
+      mid,
+      half: Math.hypot(b.x - a.x, b.z - a.z) / 2,
+      hill: new V3(b.x + h.x * 250 + h.z * CIRCLE_R, 0, b.z + h.z * 250 - h.x * CIRCLE_R)
+    }; // (to the left of the way it flies)
     return best;
   }
   // end: where the tug pilot lets go, { ft, from: 'launch' } or { ft, from: 'field' }; nothing: TOP over the field
@@ -229,6 +246,8 @@
       waveT: 0,
       sinceWave: 99,
       top: false,
+      held: 0,
+      nagT: 0,
       end: end || null,
       dropped: false,
       pace: 0, // the sim speed the tow has set: 0 none yet, -1 the player has picked one
@@ -432,7 +451,7 @@
     if (high >= 1) return release('TOO HIGH · THE TUG PILOT RELEASED YOU', true);
     if (low >= 1 && S.pos.y > floor + 0.5) return release('TOO LOW · THE TUG PILOT RELEASED YOU', true);
     const drifting = out > WARN_K || (held < 0.5 && side + DRIFT.ahead * A.vx * Math.sign(A.x) > DRIFT.out);
-    pace(dt, drifting || high > WARN_K || (low > WARN_K && S.pos.y > floor + 0.5));
+    pace(dt, A.top || drifting || high > WARN_K || (low > WARN_K && S.pos.y > floor + 0.5));
     warn(
       dt,
       drifting
@@ -461,20 +480,31 @@
     const want = trouble ? 1 : A.calmT > OUT.calm ? OUT.speed : A.pace;
     if (want !== A.pace) SW.setSimSpeed((A.pace = want));
   }
-  // The tug pilot's arm: a wave in lift, and at the top the wave and the release
+  // The tug pilot's signals: a wave of the arm in lift, and at the height the wings rocking too: release. STAY_S later they let go themselves
   function signals(dt) {
-    const over = T.pos.y - T.lz;
+    const over = T.pos.y - T.lz,
+      real = dt / (gamePace * simSpeed); // s of the player's time, whatever the sim speed
     A.sinceWave += dt;
-    if (A.waveT > 0) {
-      A.waveT -= dt;
-      if (A.waveT <= 0 && A.top) return release(`${topWords()} · RELEASED`);
-    } else if (over >= topOver()) {
+    if (!A.top && over >= topOver()) {
       A.top = true;
-      A.waveT = 1.2;
-    } else if (over > WAVE_AGL && A.sinceWave > WAVE_AGAIN && E.liftAt(T.pos) > WAVE_LIFT) {
+      A.held = A.nagT = 0;
+      beep(880, 0.15, 0.14);
+      vibrate(60);
+    }
+    if (A.top) {
+      A.held += real;
+      A.nagT -= real;
+      A.waveT = 1; // (the arm stays out until you are off)
+      if (A.held >= STAY_S) return release(`${topWords()} · THE TUG PILOT RELEASED YOU`);
+      if (A.nagT <= 0 && A.warnT <= 0) {
+        A.nagT = NAG_S;
+        showFlash(`${topWords()} · PRESS RELEASE`, 'trick');
+      }
+    } else if (A.waveT > 0) A.waveT -= dt;
+    else if (over > WAVE_AGL && A.sinceWave > WAVE_AGAIN && E.liftAt(T.pos) > WAVE_LIFT) {
       A.waveT = WAVE_S;
       A.sinceWave = 0;
-      showFlash('THERMAL · TAP TO RELEASE', 'trick');
+      showFlash('THERMAL · RELEASE HERE IF YOU LIKE', 'trick');
     }
   }
   // Where the tug pilot lets go: m over the field, and in words
@@ -544,6 +574,31 @@
     else if (A.phase === 'tow') release('RELEASED');
     return true;
   }
+  // The rope of the old start in the air (src/dev/dev-tools.js) is let go the same way
+  const oldRope = () => !!(SW.tow && SW.tow.on);
+  const onRope = () => state === 'flying' && (A.phase === 'tow' || oldRope());
+  function letGo() {
+    if (!onRope()) return;
+    if (oldRope()) SW.tow.release();
+    else release('RELEASED');
+  }
+
+  /* ---------- The RELEASE button ---------- */
+  const btn = document.getElementById('btnRelease');
+  // At once under a finger, also while another one steers. (A click without a pointer: Enter on the button)
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    letGo();
+  });
+  btn.addEventListener('click', e => {
+    if (!e.detail) letGo();
+  });
+  function drawButton() {
+    const show = onRope();
+    if (btn.hidden === show) btn.hidden = !show;
+    btn.classList.toggle('now', show && A.phase === 'tow' && A.top);
+  }
 
   /* ---------- DEV: released over the highest summit (SW_FEATURES.summitDrop, the DEV screen's ALPS SUMMIT switch) ---------- */
   // No tow up: free flight and freestyle begin at the release, DROP_FT over the Finsteraarhorn, heading for the Jungfraujoch
@@ -612,6 +667,7 @@
     at.needsUpdate = true;
   }
   function draw(dt) {
+    drawButton();
     if (!plane) return;
     const shown = A.phase !== 'off' && !['menu', 'ready', 'launch', 'loading', 'watch'].includes(state);
     if (!shown || (A.phase === 'free' && T.after > 45)) {
@@ -645,7 +701,7 @@
     plane.rotation.set(
       T.air ? 0.05 + T.vy * 0.012 : SW.towPlane.GROUND_PITCH * (1 - tail),
       Math.atan2(-T.h.x, -T.h.z),
-      clamp(T.turn * 7, -0.6, 0.6),
+      clamp(T.turn * 7, -0.6, 0.6) + (A.phase === 'tow' && A.top ? ROCK.bank * Math.sin(elapsed * ROCK.rate) : 0),
       'YXZ'
     );
     plane.userData.prop.rotation.z += dt * (A.phase === 'wait' ? 25 : 70);
@@ -661,5 +717,26 @@
     }
   }
 
-  SW.aerotow = { CAM_UP, GUST, TURN, INSIDE, on, picked, feat, dropPicked, dropSite, drop, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
+  SW.aerotow = {
+    CAM_UP,
+    GUST,
+    TURN,
+    INSIDE,
+    on,
+    picked,
+    feat,
+    dropPicked,
+    dropSite,
+    drop,
+    start,
+    step,
+    tapped,
+    pictureTap: onRope,
+    draw,
+    state: A,
+    tug: T,
+    cart: CART,
+    TOP,
+    ROPE
+  };
 })();

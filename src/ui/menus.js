@@ -323,7 +323,7 @@ radioGroup(
   $('launchKinds'),
   [
     { key: 'ramp', name: 'From launch', sub: 'run off the ramp' },
-    { key: 'tow', name: 'Aerotow', sub: 'tap to release, 2000 ft over launch' },
+    { key: 'tow', name: 'Aerotow', sub: 'let go any time, 2000 ft over launch' },
     // (DEV, Lookout only: from the cart in the landing field, src/sim/aerotow.js)
     ...(SW.aerotow && SW.aerotow.feat()
       ? [{ key: 'field', name: 'Aerotow from the field', sub: 'Lookout: off the cart behind the tug' }]
