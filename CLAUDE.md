@@ -3,6 +3,9 @@
 A browser hang-gliding game (three.js r128, plain scripts, no build step). Find code with [docs/SYSTEMS.md](docs/SYSTEMS.md)
 before searching the repo.
 
+**Reading this on `main`?** Work starts on `dev`: `git fetch origin dev && git checkout -B <your branch> origin/dev`. Most of
+the files linked below are only there until a release brings them over.
+
 ## Branches and releases
 - All work goes to `dev`, one commit per DEV build. Clones start on `main`: check out `origin/dev`.
 - `main` is production. Push to it only on the owner's word. A release is one commit with a semantic version and a CHANGELOG
