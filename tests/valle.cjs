@@ -1,0 +1,93 @@
+/* The Valle de Bravo map (docs/VALLE.md) in Node, on the computer's build and on the phone's: it builds, the real places are as high as they are, the launch falls away in
+   front of the pilot, the fields are level, the lake is flat water, the air does what docs/VALLE.md says, and a glider gets from El Peñón to the Piano and in over the water to
+   the lake field.
+   Run: node tests/valle.cjs            both builds, each in a process of its own (the game's scripts load once into a process)
+        node tests/valle.cjs --phone    the phone's build only; --computer the computer's
+   Ends with code 1 when a check fails.
+   Uses: tests/harness.cjs, tests/playtest/pilot-dolomites.js. */
+'use strict';
+const { spawn } = require('child_process');
+
+if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
+  const run = build => new Promise(done => spawn(process.execPath, [__filename, build], { stdio: 'inherit' }).on('exit', done));
+  Promise.all(['--computer', '--phone'].map(run)).then(codes => process.exit(codes.some(c => c) ? 1 : 0));
+} else {
+  const phone = process.argv.includes('--phone');
+  global.SW_FEATURES = { valle: true }; // (the map is behind a DEV switch: docs/DEV-ONLY.md)
+  if (phone) global.SW_PROFILE = 'phone';
+  const H = require('./harness.cjs')(undefined, 1, true),
+    PILOT = require('./playtest/pilot-dolomites.js');
+  let bad = H.errors.length;
+  H.errors.forEach(e => console.error('LOAD ERROR', e));
+  const check = (ok, what) => {
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${phone ? 'phone' : 'computer'}: ${what}`);
+    if (!ok) bad++;
+  };
+  const get = code => JSON.parse(H.run(`JSON.stringify(${code})`));
+  const t0 = Date.now(),
+    key = H.run(`readInput = () => {}; store.set('mode', 'free'); mode = 'free'; worldKey = 'penon'; E.loadWorld('penon'); E.world.key`);
+  check(key === 'penon', `builds (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+
+  // As high as the maps say (the Nevado lies on the coarse far ground). A phone has a point every 40 m outside the launch bowl and the town
+  const tops = get(`SW.valle.PLACES.filter(p => p.kind === 'peak' && p.x < 20000).map(p => { let h = 0;
+    for (let a = -150; a <= 150; a += 10) for (let b = -150; b <= 150; b += 10) h = Math.max(h, E.world.height(p.x + a, p.z + b)); return [p.name, p.y, h]; })`);
+  const off = tops
+    .filter(([, real, h]) => Math.abs(h - real) > (phone ? 30 : 20))
+    .map(([n, real, h]) => `${n} ${h.toFixed(0)} (really ${real})`);
+  check(!off.length, `${tops.length} summits as high as they are${off.length ? ', but for ' + off.join(', ') : ''}`);
+
+  const lake = get(`(() => { const W = E.world, out = []; for (const [x, z] of [[-5000, -13300], [-7000, -14500], [-4400, -13000], [-3910, -13400]]) out.push([W.height(x, z), SW.valleGround.isWater(x, z), W.landable(x, z)]); return out; })()`); // prettier-ignore
+  check(
+    lake.every(([h, wet, land]) => Math.abs(h - 1779.4) < 1 && wet && !land),
+    `the lake lies at ${lake.map(l => l[0].toFixed(1)).join(', ')} m and is no place to land`
+  );
+
+  const run =
+    get(`(() => { const W = E.world, s = W.start, at = (u, v = 0) => E.groundAt(s.x + s.dx * u - s.dz * v, s.z + s.dz * u + s.dx * v);
+    let flat = 1e9, steep = 0, side = 0;
+    for (let u = 0; u + 2 <= s.runLen; u += 2) { const f = (at(u) - at(u + 2)) / 2; flat = Math.min(flat, f); steep = Math.max(steep, f); }
+    for (let u = 0; u <= s.runLen; u += 3) side = Math.max(side, at(u, 5) - at(u), at(u, -5) - at(u));
+    let clear = 1e9; for (let u = 30; u < 600; u += 10) clear = Math.min(clear, at(0) + 2 - u / 5 - at(u));
+    return { top: at(0), flat, steep, side, clear, lz: W.height(W.lz.x, W.lz.z), km: Math.hypot(W.lz.x - s.x, W.lz.z - s.z) / 1000 }; })()`);
+  check(
+    run.flat > 0.25 && run.steep < 0.5 && run.side < 1 && run.clear > 3 && Math.abs(run.top - 2340) < 10,
+    `the run from ${run.top.toFixed(0)} m falls ${run.flat.toFixed(2)} to ${run.steep.toFixed(2)}, and a glide of 5 clears the ground by ${run.clear.toFixed(0)} m; the Piano: glide ${((run.km * 1000) / (run.top - run.lz)).toFixed(1)}`
+  );
+  for (const name of ['PIANO', 'LAKE']) {
+    const f =
+      get(`(() => { const W = E.world, L = SW.valle.${name}, [a, b] = L.half || [L.r * 0.7, L.r * 0.7]; let lo = 1e9, hi = -1e9, open = true;
+      for (let i = -0.9; i <= 0.9; i += 0.3) for (let j = -0.9; j <= 0.9; j += 0.3) { const x = L.x + a * i, z = L.z + b * j, h = W.height(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); open = open && W.landable(x, z) && W.canopy(x, z) < 0.3; }
+      return { rise: hi - lo, open }; })()`);
+    check(f.open && f.rise < 5, `${name}: open, level within ${f.rise.toFixed(1)} m`);
+  }
+
+  // The air (docs/VALLE.md, "As built")
+  const air = get(`(() => { store.set('windLevel', '2'); resetRun(); const A = E.world.air(), V = new THREE.Vector3(), W = E.world;
+    const most = (x, z, r) => { let m = -9; for (let a = -r; a <= r; a += 100) for (let b = -r; b <= r; b += 100) { const y = W.height(x + a, z + b); for (const up of [60, 200]) m = Math.max(m, A.lift(V.set(x + a, y + up, z + b))); } return m; };
+    const T = W.rivalThermals(0), w = T.map(t => t.w).sort((a, b) => a - b);
+    return { rock: most(-2434, 250, 300), wall: most(-3300, -450, 500), lake: most(-7000, -14500, 300), n: T.length, weak: w[0], strong: w[w.length - 1],
+      front: [0, 300, 600, 900, 1200, 1500].flatMap(s => W.rivalThermals(s)).filter(t => Math.hypot(t.x + 140, t.z - 140) < 60).length, base: W.cloudBase }; })()`);
+  check(
+    air.rock > 1.3 && air.wall > 1.3 && air.rock < 4.5 && air.lake < 0.3,
+    `the slopes lift: the rock ${air.rock.toFixed(1)} m/s, the Wall ${air.wall.toFixed(1)}; the lake ${air.lake.toFixed(1)}`
+  );
+  check(
+    air.front >= 3 && air.n > 30 && air.strong > 4 && air.strong < 6,
+    `${air.n} thermals at work, ${air.weak.toFixed(1)} to ${air.strong.toFixed(1)} m/s, one in front of the launch in ${air.front} looks of 6; cloud base ${air.base} m`
+  );
+
+  const fly = (glider, wind, climb, shot = () => {}) => {
+    H.run(`applyGlider('${glider}'); store.set('windLevel', '${wind}')`);
+    return PILOT.fly(code => H.run(code), shot, climb);
+  };
+  // prettier-ignore
+  for (const [glider, wind, climb] of phone ? [['sport', 2, 450]] : [['falcon', 1, 0], ['sport', 2, 450], ['rx', 3, 900]]) {
+    const r = fly(glider, wind, climb);
+    check(r.ok && r.lowest > 15, `${glider}, wind ${wind}, climb ${climb}: ${r.text}`);
+  }
+  // The lake field: put over the bay, then the way in over the water, to the north
+  H.run(`globalThis.PILOT_UP = { x: 0, z: -1 }; E.world.lz = { ...E.world.lz, x: SW.valle.LAKE.x, z: SW.valle.LAKE.z }`);
+  const r = fly('falcon', 1, 0, name => name === 'fly-1-off' && H.run(`S.pos.set(-4400, 2030, -12700)`));
+  check(r.ok && r.lowest > 15, `the lake field over the water: ${r.text}`);
+  process.exit(bad ? 1 : 0);
+}

@@ -31,6 +31,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Moab, Utah (DEV only) | `world/worlds/moab*.js`, `tools/moab/` | docs/MOAB.md |
 | Wilson Arch, on the Moab map (DEV only) | `world/worlds/wilson*.js` | docs/MOAB.md, "Wilson Arch" |
 | The Dolomites (DEV only) | `world/worlds/dolomites*.js`, `tools/dolomites/` | docs/DOLOMITES.md |
+| Valle de Bravo (DEV only) | `world/worlds/valle*.js`, `tools/valle/` | docs/VALLE.md |
 | After changing a site's texts or courses | `npm run site-cards` writes `world/worlds/site-cards.js` and the plan for the trees, `tree-plan-data.js` | |
 
 ## Career and competitions

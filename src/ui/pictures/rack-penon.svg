@@ -1,0 +1,16 @@
+<!-- El Peñón, Valle de Bravo: the rock on the edge of the plateau, the lake behind it site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="190" cy="32" r="20" fill="#dfa54e"/>
+ <path fill="#a88755" d="M0 66Q30 54 62 60T120 52L168 34 178 32 190 44 240 60V90H0Z"/>
+ <path fill="#3f7350" d="M0 72Q40 66 84 70T150 72V80H0Z"/>
+ <path fill="#8c2a1f" d="M96 88L106 50 114 36 126 30 138 34 146 46 150 62 160 88Z"/>
+ <path fill="#181613" d="M126 30L138 34 146 46 150 62 160 88H138L132 60ZM106 50l4 14-6 22-8 2Z"/>
+ <path fill="#efe6cf" d="M114 36l12-6-3 12-8 8Z"/>
+ <path fill="#181613" d="M0 78Q50 70 104 84L96 96H0ZM150 82Q196 70 240 76V98H158Z"/>
+ <path fill="#dfa54e" d="M0 94Q70 82 130 92T240 92V120H0Z"/>
+ <path fill="#a88755" d="M0 106Q60 98 112 108T240 106V120H0Z"/>
+ <g transform="translate(20 20) rotate(4)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

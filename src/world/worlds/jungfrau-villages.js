@@ -6,9 +6,9 @@
    that much taller, the way a chalet stands on its stone base. On level ground the houses of one block share their street's way.
    None on water, on ground steeper than STEEP, at a launch or on a landing field, or outside the flying area.
 
-   SW.jungfrauVillages.make(api, { cover, built, box, height, keep }): cover: the land cover grid { x0, z0, step, nx, nz, cells };
+   SW.jungfrauVillages.make(api, { cover, built, box, height, keep, timber, roof }): cover: the land cover grid { x0, z0, step, nx, nz, cells };
    built: the kind in it that is built up; box: { x0, z0, x1, z1 }, m, where houses may stand; height(x, z): the ground, m;
-   keep(x, z): false where no house may stand. Returns the number of houses.
+   keep(x, z): false where no house may stand; timber, roof: another TIMBER and ROOF, optional. Returns the number of houses.
    To change: SHARE (how dense), STEEP, SIZE, TIMBER, ROOF.
    Uses: util/util.js, world/engine-world.js (api.chalets). Used by: world/worlds/jungfrau.js.
 */
@@ -26,6 +26,7 @@
 
   function make(api, o) {
     const G = o.cover,
+      timber = o.timber === undefined ? TIMBER : o.timber,
       H = o.height,
       list = [],
       ix0 = Math.max(1, Math.ceil((o.box.x0 - G.x0) / G.step)),
@@ -70,10 +71,10 @@
           d,
           h: lerp(SIZE.h[0], SIZE.h[1], hash(ix + 211, iz + 211)) + (y - low),
           rot,
-          wood: hash(ix + 53, iz + 71) < TIMBER
+          wood: hash(ix + 53, iz + 71) < timber
         });
       }
-    api.chalets(list, ROOF);
+    api.chalets(list, o.roof || ROOF);
     return list.length;
   }
 
