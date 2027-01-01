@@ -1,0 +1,18 @@
+--- a/src/modes/career.js	2026-12-30 22:30:06.000000000 +0000
++++ b/src/modes/career.js	2026-12-31 22:54:48.180787618 +0000
+@@ -163,6 +163,15 @@
+     usedRx: glider('rx', 'Used Litespeed', true, 1500, OPENS),
+     rx: glider('rx', 'Litespeed', false, 4000, OPENS)
+   };
++  // Gliders of the release after this one, which a career may already own (it was taken back): they fly as the nearest one there is here, stay in the
++  // save, and are not in the shop (which lists what can be enumerated)
++  for (const [k, like, name] of [
++    ['usedMalibu', 'usedFalcon', 'Used Malibu'],
++    ['malibu', 'falcon', 'Malibu'],
++    ['usedT3', 'usedRx', 'Used T3'],
++    ['t3', 'rx', 'T3']
++  ])
++    Object.defineProperty(WINGS, k, { value: { ...WINGS[like], name } });
+   // Made hill instructor, and may buy the gliders above the Falcon?
+   const senior = s => s.flights >= SENIOR.flights && s.air >= SENIOR.air * 3600,
+     wage = s => (senior(s) ? WAGE.hill : WAGE.odd),

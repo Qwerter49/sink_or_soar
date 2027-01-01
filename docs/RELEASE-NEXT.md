@@ -1,8 +1,12 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 672.1r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: v1.1.1 (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
+
+Nothing yet.
+
+## Not checked by the owner one by one before v1.1.0 went out
 
 Build 774: production has version numbers (the owner, 2026-12-31); the next release is **v1.1.0**. `SW_BUILD.name` in `src/app/version.js` is what players read, on the main menu, in SEND FEEDBACK and over WHAT’S NEW. Only the type of `SW_BUILD.n` matters to the code (a number is DEV), so a version is as safe as the `r` numbers were; the score server keeps it as text. Nothing to try on DEV, which looks as before.
 
@@ -587,7 +591,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `online` only (thermalFallout stays off), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, raceCourse, scenic), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
@@ -596,10 +600,11 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `o
 - On a phone: whatever changed in the menus, and one launch and landing.
 - In a browser that still holds the files of the build now live (open that one first, then the new one, without clearing anything): the menu, a flight and the workshop load. A fresh browser hides mix-ups of old and new files, as after 672r. Code that loads a file by itself adds `SW.fresh` to its address (`src/util/util.js`).
 
-## Rollback from 672r
+## Rollback from v1.1.0
 
-Keep `.github/workflows/pages.yml` as it is, and `SW.fresh` where the files use it: without them browsers mix files of the two builds and freeze on BUILDING WORLD.
+Two ways back, the small one first. Keep `.github/workflows/pages.yml` as it is, and `SW.fresh` where the files use it.
 
-Production returns to 658r by putting the game files of commit e07e73e back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 658r was not made for a career save that 672r has played on (it does not know the Gecko, for one).
+1. **Switch one part off:** take its name out of the `SW_FEATURES` line in `index.html` (and bump the build). `vanHome`, `tour`, `setupStages`, `golden`, `aerotow`, `chalkTalk`, `careerLink`, `flightLog`, `payPlans` and `alpsCareer` can each go alone; `jungfrau` takes `alpsCareer` and the Swiss course of Golden Hour with it.
+2. **All of it, back to 672.1r** (as the next free patch version: a version is never used twice): put the game files of commit b0bbe20 back on `main` (`index.html`, `src/`, `arcade/`) **and apply `docs/rollback-672.1r.patch`** (`git apply`). 672.1r does not know the Malibu 2 and the T3: without the patch, career mode does not start for anybody who flies one of them. With it they fly as the Falcon and the Litespeed and stay in the save. Tried: eight careers played on in this release and then flown in 672.1r, and one each with a T3 and a Malibu 2 with the patch. A career abroad or on the Tour comes back to Lookout.
 
-To switch off only the shared scoreboard: remove `online` from the `SW_FEATURES` line in `index.html`.
+The score server and the career server work with both builds and need nothing.
