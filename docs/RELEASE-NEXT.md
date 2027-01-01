@@ -1,6 +1,6 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: v1.1.1 (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 

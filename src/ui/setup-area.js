@@ -115,8 +115,7 @@ const setupArea = (() => {
   const toRamp = () => {
     if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
-    if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
-    if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
+    if (SW.career.stop()) return SW.careerUi.page('hours'); // (career mode: not now, not in this air or not with this gear: why, and when)
     if (notSetUp()) return;
     fadeTo(() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
@@ -139,7 +138,7 @@ const setupArea = (() => {
   // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
-    if (SW.career.timeShut()) return SW.careerUi.page('hours');
+    if (SW.career.timeShut() || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
     if (notSetUp()) return;
     SW.careerUi.page('tow');
   };
@@ -577,22 +576,22 @@ const setupArea = (() => {
     );
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
-    write(rampBtn.lastElementChild, rampHint);
-    const stopped = !!SW.careerUi.setupLine(), // (career mode: its own line and buttons)
-      shut = SW.career.timeShut();
+    const why = SW.careerUi.setupLine(), // (career mode: its own line and buttons)
+      shut = SW.career.timeShut(),
+      no = why && SW.career.blocked(); // (the ramp then says why, and a press when you can)
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;
     towBtn.disabled = !shut && !!SW.career.stop(0);
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
-    rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
-    rampBtn.classList.toggle('shut', !!shut);
+    rampBtn.classList.toggle('shut', !!no);
+    write(rampBtn.lastElementChild, no && coarseUI() ? 'tap to see why' : rampHint);
     write(
       rampBtn.firstElementChild,
       performance.now() < toldUntil
         ? 'SET UP YOUR GLIDER FIRST'
-        : shut
-          ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
+        : no
+          ? SW.careerUi.launchWords(no, SW.career.opensAt()).toUpperCase()
           : towDay
             ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
             : 'TO THE RAMP'

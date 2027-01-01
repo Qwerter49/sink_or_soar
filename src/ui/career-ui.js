@@ -441,6 +441,19 @@ SW.careerUi = (() => {
   }
 
   /* ---------- At the set-up area ---------- */
+  // What the ramp says when you may not launch: no: SW.career.blocked(), at: the hour it opens today, or null
+  function launchWords({ kind }, at) {
+    const till = at ? `until ${SW.day.text(at)}` : 'today';
+    return {
+      hours: at ? `No launch ${till}` : 'No more launches today',
+      wind: `Too windy ${till}`,
+      behind: `Wind from behind ${till}`,
+      tired: 'Too tired to fly',
+      wing: 'Your glider can\u2019t fly',
+      grounded: 'You are grounded',
+      money: 'No money for a tow'
+    }[kind];
+  }
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -821,36 +834,67 @@ SW.careerUi = (() => {
         }
       });
     },
+    // Why you can't launch, and when you can: what a press on the ramp button brings then
     hours() {
-      const shut = C.timeShut(),
-        s = C.look(),
+      const no = C.blocked();
+      if (!no) return close();
+      const s = C.look(),
+        now = C.limits(),
+        at = C.opensAt(),
+        from = at && SW.day.text(at),
         evening = SW.day.text(C.MIDDAY[1]),
-        now = C.limits();
-      if (!shut) return close();
-      const top = C.LIMITS[C.LIMITS.length - 1].flights,
-        row = (mine, words) => `<li>${mine ? `<b>You: ${words}</b>` : words}</li>`,
-        rows = C.LIMITS.map((l, i) =>
-          row(now === l, `Flights ${i ? C.LIMITS[i - 1].flights + 1 : 1}\u2013${l.flights}: before ${SW.day.text(l.to)}, ${l.wind} mph`)
-        );
+        van = SW.vanHome.on(),
+        toVan = ['TO THE VAN', () => (close(), SW.vanHome.enter())],
+        title = launchWords(no, at);
+      // (the clock doesn't help: a tired pilot, a broken glider, no parachute)
+      if (!['hours', 'wind', 'behind'].includes(no.kind))
+        return show({
+          tag: 'NOT READY TO FLY',
+          title,
+          goal: '',
+          html: `<p class="lede">${no.words}</p>`,
+          buttons: [['BACK', close, true], ...(van ? [toVan] : C.offHours() && no.kind !== 'tired' ? [['SHOP', PAGES.shop]] : [])]
+        });
+      const mph = Math.ceil(SW.dayWind.atLaunch({}).speed / 0.44704),
+        gear = (C.timeShut() || {}).gear,
+        flight = `On flight ${s.flights + 1} you`,
+        why = {
+          hours: gear ? 'Midday air takes all your own gear.' : `${flight} are rated for the calmer hours.`,
+          wind: now && `The wind is ${mph} mph. ${flight} may launch in up to ${now.wind} mph.`,
+          behind: 'The wind blows from behind, down the mountain.'
+        }[no.kind],
+        when = !at
+          ? `That lasts until dark. Sleep, and try in the morning${now ? `, before ${SW.day.text(now.to)}` : ''}.`
+          : no.kind === 'hours'
+            ? at > C.MIDDAY[1] + 0.05 && now
+              ? `The hours open at ${evening}, but the wind is over your ${now.wind} mph until about ${from}.`
+              : `You can launch from ${from}.`
+            : `You can launch from about ${from}.`,
+        tug = C.towOpen() && !SW.fullDay.towDay() && !C.stop(0) ? ' The tug can still take you up.' : '',
+        top = C.LIMITS[C.LIMITS.length - 1].flights,
+        mine = now && C.LIMITS.find(l => s.flights < l.flights),
+        row = (you, words) => `<li>${you ? `<b>You: ${words}</b>` : words}</li>`,
+        rows = C.LIMITS.map((l, i) => {
+          const { to, wind } = l === mine ? now : l; // (a weather day allows more)
+          return row(
+            l === mine,
+            `Flights ${i ? C.LIMITS[i - 1].flights + 1 : 1}\u2013${l.flights}: before ${SW.day.text(to)}, up to ${wind} mph`
+          );
+        });
       rows.push(row(!now, `From ${top + 1}: any time, midday with all your own gear`));
       show({
-        tag: 'LAUNCH HOURS',
-        title: `No launches until ${evening}`,
+        tag: 'WHEN YOU CAN LAUNCH',
+        title,
         goal: '',
         html:
-          `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${shut.gear ? 'Midday air takes all your own gear.' : `On flight ${s.flights + 1} you are rated for the calmer hours.`} Everyone may fly from ${evening}.</p>` +
+          `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${why} ${when}${tug}</p>` +
           `<ul class="ccList">${rows.join('')}</ul>` +
-          `<p class="fine">Work meanwhile, or rest until ${evening}: ${C.NAP} energy an hour, same day.</p>`,
-        buttons: SW.vanHome.on()
-          ? [
-              ['BACK', close, true],
-              ['TO THE VAN', () => (close(), SW.vanHome.enter())]
-            ]
-          : [
-              ['BACK', close, true],
-              ['WORK', PAGES.work, true],
-              [`REST UNTIL ${evening}`, restTillEvening]
-            ]
+          `<p class="fine">From ${evening} the hours are open to everyone, but your wind limit still counts.${at ? ` Resting gives ${C.NAP} energy an hour, same day.` : ''}</p>`,
+        buttons: [
+          ['BACK', close, true],
+          ...(van ? [at ? [...toVan, true] : toVan] : [['WORK', PAGES.work, true]]),
+          ...(at ? [[`REST UNTIL ${from}`, () => restTill(at)]] : [])
+        ]
       });
     },
 
@@ -1384,8 +1428,8 @@ SW.careerUi = (() => {
     if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
     SW.fullDay.pass(hours);
   }
-  function restTillEvening() {
-    const hours = C.nap();
+  function restTill(at) {
+    const hours = C.nap(at);
     if (hours) pass(hours);
     close();
   }
@@ -1479,6 +1523,7 @@ SW.careerUi = (() => {
     refit,
     planWords,
     setupLine,
+    launchWords,
     hud,
     corner,
     pattern,

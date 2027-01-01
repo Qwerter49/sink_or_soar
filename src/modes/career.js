@@ -908,7 +908,7 @@
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
   /* Is it the hour that keeps you on the ground? { words, gear: it is your gear that is missing for midday }, or null. The evening, from
-     MIDDAY[1] on, is open to everybody. */
+     MIDDAY[1] on, is open to everybody, in the wind they may fly in. */
   function hoursShut(s, hour) {
     const l = limitsOf(s);
     if (l && hour >= l.to && hour < MIDDAY[1])
@@ -931,9 +931,9 @@
       shut = why && hoursShut(look(), SW.day.hour);
     return shut && shut.words === why ? shut : null;
   }
-  // Rest at the flight park until the evening, without ending the day. Returns the hours it takes (the caller moves the clock on)
-  function nap() {
-    const hours = MIDDAY[1] - SW.day.hour;
+  // Rest at the flight park until the hour `till`, without ending the day. Returns the hours it takes (the caller moves the clock on)
+  function nap(till) {
+    const hours = till - SW.day.hour + 1e-6; // (never a hair before it)
     if (!(hours > 0)) return 0;
     change(s => (s.energy = Math.min(ENERGY.most, s.energy + Math.round(NAP * hours))));
     return hours;
@@ -969,36 +969,67 @@
   // Where you mend, change and buy things
   const garage = () => (SW.vanHome && SW.vanHome.on() ? 'van' : 'shop');
 
-  /* Why you may not launch right now, in a few words; '' when you may. In an event the air is your own
+  /* Why you may not launch right now: { kind, words }, or null when you may. kind: 'tired', 'wing' (the glider), 'grounded', 'hours', 'money' (for a
+     tow), 'behind' or 'wind'. In an event the air is your own
      call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
   /* tow: the number of the aerotow asked about (TOWS), null for the ramp. A tow leaves the mountain's wind behind, but not a wind that is
      too strong for a new pilot (on a north or south day the wind limits don't count at all). */
-  function stop(tow = SW.fullDay.towDay() ? 0 : null) {
-    if (!current || (current.event && current.event !== 'wing') || !mountain(current.site) || !SW.day.on) return '';
+  function blocked(tow = SW.fullDay.towDay() ? 0 : null) {
+    if (!current || (current.event && current.event !== 'wing') || !mountain(current.site) || !SW.day.on) return null;
     const s = look(),
-      hour = SW.day.hour;
-    if (s.energy < ENERGY.flight) return `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`;
+      hour = SW.day.hour,
+      no = (kind, words) => ({ kind, words });
+    if (s.energy < ENERGY.flight)
+      return no('tired', `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`);
     const wing = s.wings[s.fly],
       { speed, from } = SW.dayWind.atLaunch(_air),
       head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
       l = limitsOf(s);
-    if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
+    if (wing.broken >= TOTAL) return no('wing', `Totaled. ${newOne(s)}`);
     const rental = s.fly !== 'school' && mayFly(s, 'school') ? ' Or take the school’s Falcon there.' : '';
-    if (wing.broken) return `Broken: fix the glider in the ${garage()} first (${costs(fixPrice(s, s.fly))}).${rental}`;
+    if (wing.broken) return no('wing', `Broken: fix the glider in the ${garage()} first (${costs(fixPrice(s, s.fly))}).${rental}`);
     if (wing.torn)
-      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the ${garage()} first (${costs(tearPrice(s, s.fly))}).${rental}`;
-    if (current.event) return '';
-    if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
+      return no(
+        'wing',
+        `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the ${garage()} first (${costs(tearPrice(s, s.fly))}).${rental}`
+      );
+    if (current.event) return null;
+    if (s.grounded)
+      return no('grounded', s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.');
     const shut = hoursShut(s, hour);
-    if (shut) return shut.words;
+    if (shut) return no('hours', shut.words);
     // (a north or south day: the mountain is shut whatever it blows, and the tug flies from the landing field)
     if (tow !== null) {
       const { price } = TOWS[tow];
-      if (s.money < price) return `A tow costs $${price}: work first.`;
-      if (SW.fullDay.towDay()) return ''; // (the mountain is shut whatever it blows, and the tug flies along the field)
-    } else if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
-    if (l && speed > Math.max(CALM, l.wind) * MPH) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
-    return '';
+      if (s.money < price) return no('money', `A tow costs $${price}: work first.`);
+      if (SW.fullDay.towDay()) return null; // (the mountain is shut whatever it blows, and the tug flies along the field)
+    } else if (l && head < -BEHIND) return no('behind', 'Wind from behind: wait until it turns.');
+    if (l && speed > Math.max(CALM, l.wind) * MPH) return no('wind', `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`);
+    return null;
+  }
+
+  // The same in words alone, '' when you may
+  const stop = tow => (blocked(tow) || { words: '' }).words;
+  /* The hour today from which you may launch, for OPEN_H at least, when only the clock can help (the hours, the wind); null: not today. It tries the
+     hours ahead on the day's own weather, and keeps the answer: this is asked once a frame (ui/setup-area.js). */
+  const OPEN_H = 0.25, // h
+    EVERY = 12; // tries an hour
+  let opens = { key: '', from: 0, at: null };
+  function opensAt() {
+    const b = blocked();
+    if (!b || !['hours', 'behind', 'wind'].includes(b.kind)) return null;
+    const s = look(),
+      { hour, blow, fromBehind } = SW.day,
+      key = [s.day, s.flights, s.fly, s.energy, current.site, blow, fromBehind, JSON.stringify(SW.day.weather)].join();
+    if (opens.key === key && hour >= opens.from && (opens.at === null || hour < opens.at)) return opens.at;
+    const open = h => (SW.day.start(h), !blocked()),
+      last = SW.fullDay.lastLaunch() - OPEN_H;
+    let at = null;
+    for (let i = Math.floor(hour * EVERY) + 1; at === null && i / EVERY <= last; i++)
+      if (open(i / EVERY) && open(i / EVERY + OPEN_H)) at = i / EVERY;
+    SW.day.start(hour);
+    opens = { key, from: hour, at };
+    return at;
   }
 
   // Aerotow: the tug pilot takes you once you have TOW_AT flights (docs/AEROTOW.md), and each tow is paid before the cart rolls
@@ -2048,7 +2079,9 @@
     CREW_AT,
     beat,
     dayOver: () => change(dayPasses),
+    blocked,
     stop,
+    opensAt,
     timeShut,
     nap,
     NAP,

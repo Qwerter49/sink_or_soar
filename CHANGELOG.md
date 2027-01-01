@@ -2,6 +2,12 @@
 
 The version or build in play is shown on the main menu. The live game has version numbers since v1.1.0 (build numbers ending in r before that); DEV has build numbers.
 
+## v1.1.2 (2027-01-01): the ramp says why you can't launch
+
+One fix, from DEV Build 805. A new pilot could be stuck at the set-up area with a TO THE RAMP button that did nothing.
+
+- Career mode: when you can't launch, the ramp button says why and until when, such as TOO WINDY UNTIL 7:30 PM. Tap it to see how hard it blows, how much wind your flight number allows and when you can go, with a button to rest until then. The launch hours card no longer promises 5 PM when it is too windy for you.
+
 ## v1.1.1 (2026-12-31): your first Swiss flights are guided
 
 Two things from DEV Build 770 that v1.1.0 left switched off by mistake.
