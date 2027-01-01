@@ -26,6 +26,8 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
    flight of the day counts, ten other pilots, a trophy.
 7. **Home** whenever you like. The next trip is another ticket, and the Cup is back seven days after the last one.
 
+The trip to Rio (docs/RIO.md, "In career mode"; DEV only) comes before this one and works the same way.
+
 ## Numbers Claude picked (the owner may change any)
 
 With the Tour (docs/TOUR.md) the Cup also pays Tour points, once a season, and its field is the Tour's six rivals, Lena, Reto, Anouk and Greg.

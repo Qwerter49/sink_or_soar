@@ -106,8 +106,8 @@ SW.careerUi = (() => {
     if (!C.on() && !back) back = { world: worldKey, mode, glider: GL.key };
     const f = C.begin();
     apply(f, C.freshEvent());
-    // (the first morning in Switzerland: over the peaks first, src/scenes/alps-arrival.js)
-    const arriving = C.abroad() && C.alpsOf().arrived !== C.alpsOf().trips;
+    // (the first morning of a trip: the flight in first, src/scenes/alps-arrival.js)
+    const arriving = C.abroad() && C.trip().arrived !== C.trip().trips;
     const go = () => {
       close();
       ensureWorld(arriving ? arrive : towAway, toMenu); // (BACK on the loading screen)
@@ -172,8 +172,8 @@ SW.careerUi = (() => {
     if (!C.daily()) return;
     const c = C.course(),
       f = C.current();
-    // (your first flight off a Swiss launch follows Lena's points, ui/alps-guide.js, unless you picked a course yourself)
-    const guided = f && SW.FEAT.alpsGuide && SW.careerAlps.guide(C.look(), f.site) && c && C.look().course !== c.key;
+    // (your first flight off a launch on a trip follows the points of its chalk talk, ui/alps-guide.js, unless you picked a course yourself)
+    const guided = f && SW.FEAT.alpsGuide && C.guide(f.site) && c && C.look().course !== c.key;
     if (c && !guided) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
   }
@@ -361,6 +361,7 @@ SW.careerUi = (() => {
     return (
       list('lookout', 'PLACES FOUND') +
       (s.hensons ? list('hensons', 'FOUND AT HENSON\u2019S GAP') : '') +
+      (C.rioTrips() ? list('rio', 'FOUND IN RIO') : '') +
       (C.alpsOf().trips ? list('murren', 'FOUND IN THE ALPS') : '') +
       `<p class="fine">Fly over a place for discovery points. A photo of one (the button at the top, or K) pays $${C.PHOTO_PAY} once.</p>`
     );
@@ -853,7 +854,7 @@ SW.careerUi = (() => {
 
     // Where to fly today. A membership at Henson's Gap is bought here, once
     site() {
-      if (C.abroad()) return SW.careerAlpsUi.site();
+      if (C.abroad()) return C.inRio() ? SW.careerRioUi.site() : SW.careerAlpsUi.site();
       const s = C.look(),
         { flights, price } = C.HENSONS,
         member = !!s.hensons,
@@ -867,7 +868,7 @@ SW.careerUi = (() => {
         };
       show({
         tag: 'WHERE TO FLY',
-        title: member ? 'Which hill today?' : 'Henson\u2019s Gap',
+        title: member || C.rioOpen() ? 'Which hill today?' : 'Henson\u2019s Gap',
         goal: `You have ${money(s.money)}.`,
         html:
           (member
@@ -882,6 +883,7 @@ SW.careerUi = (() => {
                   : `Membership ${money(price)}, paid once. New places to find, and a short, punchy ridge`,
                 member ? button('go:hensons', 'FLY HERE') : button('join:1', `JOIN \u00b7 ${money(price)}`, s.money < price)
               )) +
+          SW.careerRioUi.ticket() +
           SW.careerAlpsUi.ticket() +
           (member
             ? ''
@@ -889,6 +891,7 @@ SW.careerUi = (() => {
         act: {
           go,
           ticket: SW.careerAlpsUi.go,
+          rio: SW.careerRioUi.go,
           join() {
             if (C.joinHensons()) PAGES.site();
           }
@@ -967,12 +970,16 @@ SW.careerUi = (() => {
         return show({
           tag: 'THE MAP',
           title: 'Where to fly',
-          html: Object.entries(SW.careerAlps.SITES)
-            .map(([key, { name, about }]) =>
-              line(name, about, key === C.site() ? '<em>YOU ARE HERE</em>' : '', key === C.site() ? 'on' : '')
-            )
-            .join(''),
-          goal: 'You pick the launch in the morning, before your first flight. The way home is there too.',
+          html: C.inRio()
+            ? SW.careerRioUi.map()
+            : Object.entries(SW.careerAlps.SITES)
+                .map(([key, { name, about }]) =>
+                  line(name, about, key === C.site() ? '<em>YOU ARE HERE</em>' : '', key === C.site() ? 'on' : '')
+                )
+                .join(''),
+          goal: C.inRio()
+            ? 'The way home is here in the morning, before your first flight.'
+            : 'You pick the launch in the morning, before your first flight. The way home is there too.',
           buttons: [CLOSE, ...again]
         });
       const { flights } = C.HENSONS,
@@ -993,6 +1000,9 @@ SW.careerUi = (() => {
             now ? '<em>YOU ARE HERE</em>' : '',
             now ? 'on' : ''
           ) +
+          (C.rioOpen()
+            ? line('Rio de Janeiro', C.event() ? 'Not during an event' : 'You have flown today. The plane to Rio leaves in the morning', '')
+            : '') +
           (C.tripOpen()
             ? line(
                 'The Swiss Alps',
@@ -1084,7 +1094,9 @@ SW.careerUi = (() => {
         more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
         list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
       const T = SW.careerTasks,
-        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, ...T.EXTRA, T.HILLS_TASK, ...SW.careerAlps.all()].filter(t => s.done[t.key]),
+        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, ...T.EXTRA, T.HILLS_TASK, ...SW.careerAlps.all(), ...SW.careerRio.all()].filter(
+          t => s.done[t.key]
+        ),
         extras = C.extras();
       const open = s.flights >= C.FREE_AT;
       show({
@@ -1156,7 +1168,7 @@ SW.careerUi = (() => {
         goal: '', // (it stands on the set-up card, TASKS and the LOGBOOK)
         title: 'Work',
         html:
-          `<p class="lede">${C.abroad() ? 'Lena knows everybody in the village: hay to turn, chalets to paint, bags to carry to the cable car.' : C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
+          `<p class="lede">${C.inRio() ? 'Bia knows everybody on the beach: chairs to carry, boards to wax, coconuts to open.' : C.abroad() ? 'Lena knows everybody in the village: hay to turn, chalets to paint, bags to carry to the cable car.' : C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
           (big.length ? head('BIG JOBS') : '') +
           big
             .map(g =>
@@ -1310,6 +1322,7 @@ SW.careerUi = (() => {
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}${cell('DISCOVERY', s.disc)}</dl>` +
           (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
+          SW.careerRioUi.inTheLog(s) +
           SW.careerAlpsUi.inTheLog(s) +
           SW.tourUi.line() +
           assistantWords(s) +
@@ -1318,7 +1331,7 @@ SW.careerUi = (() => {
           `<dl class="stats">${bests()
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
-          '<p class="fine">Flights at Lookout Mountain, Henson\u2019s Gap and in the Alps. Altitude is above sea level.</p>',
+          `<p class="fine">Flights at Lookout Mountain, Henson\u2019s Gap${C.rioTrips() ? ', in Rio' : ''} and in the Alps. Altitude is above sea level.</p>`,
         act: { name: () => PAGES.name(PAGES.log), tour: () => PAGES.tour() },
         buttons: SW.vanHome.inside() && !C.event() ? [CLOSE, ['TASKS', PAGES.tasks, true]] : [CLOSE]
       });

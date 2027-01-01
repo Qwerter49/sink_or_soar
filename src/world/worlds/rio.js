@@ -136,9 +136,10 @@
     SW.rioSea.make(api, { coast: G.COAST, sand: SW.rioData.fineSand, sky: [W.skyGrad.hor, W.skyGrad.top] });
     L.draw(api);
     B.make(api, { height, sand: G.sand, coast: G.coast });
-    const { mat, windsock } = SW.siteParts.builder(api),
+    const { mat, windsock, parkVan } = SW.siteParts.builder(api),
       sock = L.at(-L.RAMP.long - 1, L.DECK.wide / 2 + 2);
     windsock(sock[0], sock[1], mat(0xd8d6d0), 0.6);
+    if (W.setup) parkVan(W.setup.van, 0.05); // (yours: rio-career.js)
     SW.rioChrist.make(api, CHRIST);
     SW.rioCity.make(api, { height, sand: G.sand, coast: G.coast, palm: B.palm, sun: SUN, keep: free });
     SW.jungfrauLabels.make(api, { places: PLACES, height });

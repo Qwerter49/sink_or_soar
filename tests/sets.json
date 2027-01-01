@@ -28,7 +28,7 @@
     ["^arcade/", ["arcade", "steering"]],
     ["^src/world/worlds/florida", ["florida", "florida-climb"]],
     ["^src/world/worlds/jungfrau", ["jungfrau", "jungfrau-tasks", "career-alps", "alps-guide"]],
-    ["^src/world/worlds/rio", ["rio", "rio-task"]],
+    ["^src/world/worlds/rio", ["rio", "rio-task", "career-rio"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
   "seconds": {
@@ -44,6 +44,7 @@
     "career": 654,
     "career-alps": 18,
     "career-link": 2,
+    "career-rio": 12,
     "chalk": 30,
     "check": 7,
     "cine-cam": 43,

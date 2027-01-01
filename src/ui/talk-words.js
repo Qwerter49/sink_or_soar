@@ -172,6 +172,24 @@ SW.talkWords = (() => {
           dusty(
             `The school wants you instructing at the training hills, dude, like me. $${C.DAILY.hill} for every day you fly now, and work pays $${C.WAGE.hill} an hour.`
           ),
+        rio: () => {
+          const [first, card, last] = says(
+            'dusty',
+            'Dude, mail. From Rio! Bia, my old wing buddy. I told her you fly a real glider now.',
+            '“Run off our ramp in the forest and land on the beach. Water is warm. Come! Bia”',
+            `$${SW.careerRio.RULE.price}, there and back, gliders on board. Buy the ticket any morning: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerRioUi.POSTCARD;
+          return [first, card, last];
+        },
+        rioRun: () =>
+          says(
+            'bia',
+            'You came back from Rocinha! Then you are ready for our big one, the Christ Run.',
+            'Rocinha, Leblon, turn at the statue and home to the beach. Leave Leblon high: the next climb is far. It is under TASKS.'
+          ),
+        rioDone: () =>
+          says('bia', 'To the Christ and back! Pilots here wait years for that day. Stay as long as you like. The way home is under SITE.'),
         alps: () => {
           const [, second, ...rest] = says(
             'greg',
@@ -473,7 +491,7 @@ SW.talkWords = (() => {
   // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
   function today(skipTo) {
     const lesson = weatherDay(skipTo);
-    if (SW.careerWeather.today() || SW.career.abroad()) return lesson; // (that says it all; and Dusty stays at home when you go to the Alps)
+    if (SW.careerWeather.today() || SW.career.abroad()) return lesson; // (that says it all; and Dusty stays at home when you travel)
     const C = SW.career,
       s = C.look(),
       l = C.limits(),

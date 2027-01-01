@@ -67,7 +67,7 @@ SW.vanHome = (() => {
       name: 'WHERE TO FLY',
       short: 'MAP',
       open: page('map'),
-      cards: ['alps'],
+      cards: ['rio', 'alps'],
       dot: () => C.siteOpen() && !C.look().seen.hensons,
       at: [0.04, -0.06],
       tallAt: [0, -0.04]

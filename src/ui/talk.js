@@ -121,6 +121,21 @@ SW.talk = (() => {
             `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
         )
     },
+    bia: {
+      name: 'Bia',
+      role: 'Pilot from São Conrado, Rio',
+      pitch: 310,
+      face: () =>
+        face(
+          '#9c6444',
+          '#e0a526',
+          filled('M28 62Q16 40 32 24Q46 8 64 12Q92 10 96 36Q106 56 94 74Q98 92 84 98L36 98Q22 90 28 62Z', '#2b1a12'),
+          filled('M33 46Q32 22 60 22T87 46Q74 36 60 38T33 46Z', '#2b1a12') +
+            line('M34 39Q60 26 86 39', '#1f8f6a', 6) +
+            line('M42 47Q48 43 55 46M65 46Q72 43 78 47', INK) +
+            `<g fill="#e0a526" stroke="${INK}" stroke-width="2"><circle cx="32" cy="70" r="4"/><circle cx="88" cy="70" r="4"/></g>`
+        )
+    },
     bev: {
       name: 'Bev',
       role: 'Flatland pilot, Florida',

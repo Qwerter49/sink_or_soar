@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 802 (stays on DEV):** the career's trip to Rio (`src/modes/career-rio.js`, docs/RIO.md, "In career mode"; `node tests/career-rio.cjs`), behind `SW_FEATURES.rio`. To try: PLAYTEST, "Career: the trip to Rio" and "Career: a day in Rio". With the switch off a save only counts its flights on a Sport 3 or a Gecko. Not tried on a real phone.
 - **Build 801:** on an aerotow only the RELEASE button, Space or A lets go; a tap on the picture does not. The tug signals at the height and drops a pilot 10 s later (`STAY_S` in `src/sim/aerotow.js`). To try: PLAYTEST, "Jordan and your first aerotow", on the phone. Not tried on a real phone or controller.
 - **Build 800:** easier early crosswind (`cross` in `src/modes/career-weather.js`, `EASE` in `src/modes/career.js`, docs/FULL-DAY.md), a task for that day, and no training hills task before flight 21. To try: PLAYTEST, "Career weather 1" and "Fly the whole flight yourself", on the phone. Measured with simulated launches, not on a real phone.
 - **Build 799:** a phone's Auto resolution starts at 100% and goes down only when a flight runs slowly (`phoneAuto` in `src/render/gfx-options.js`; docs/PERFORMANCE.md, "Auto resolution on a phone"; `npm run graphics`). To try: PLAYTEST, "Sharp picture on the phone", and on an older phone if there is one. The glider's shadow is kept above the ground at every resolution (`steadyOffsets` in `src/world/engine-world.js`). Heat and memory on a real phone not measured.

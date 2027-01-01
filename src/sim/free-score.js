@@ -18,7 +18,7 @@
 'use strict';
 const ffOn = () =>
   (mode === 'free' || xcMode()) &&
-  (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) || (SW.career.on() && SW.careerAlps.isSite(worldKey))); // (they all score alike)
+  (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) || (SW.career.on() && (SW.careerAlps.isSite(worldKey) || SW.careerRio.isSite(worldKey)))); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },

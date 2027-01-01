@@ -1,17 +1,17 @@
-/* Your first flight off each Swiss launch in career mode: the points of Lena's chalk talk as task points in the air. The next one stands as a
+/* Your first flight off each Swiss launch, and in Rio, in career mode: the points of the chalk talk there as task points in the air. The next one stands as a
    see-through post with its name (a climb also has a ring at the height to reach), the HUD's pointer leads to it, and one line at the top says
    what to do there. None of it holds the flight. Behind SW_FEATURES.alpsGuide.
      SW.alpsGuide.step()     once a picture (app/main-loop.js)
      SW.alpsGuide.target()   { x, z, r } of the next point, or null (ui/hud.js)
      SW.alpsGuide.now()      the next point, or null (for tests)
-   The points and when they are over: modes/career-alps.js GUIDE. A point is also over when you reach a later one, and a climb when you have
+   The points and when they are over: modes/career-alps.js and career-rio.js GUIDE. A point is also over when you reach a later one, and a climb when you have
    sunk LOST m under the launch, so a weak day traps nobody.
-   Uses: modes/career-alps.js, modes/career.js, app/run-state.js, app/shared.js, sim/flight-state.js, util/util.js, THREE (three.js r128,
+   Uses: modes/career.js (guide), app/run-state.js, app/shared.js, sim/flight-state.js, util/util.js, THREE (three.js r128,
      loaded from index.html). Used by: app/main-loop.js, ui/hud.js. Test: tests/alps-guide.cjs. */
 'use strict';
 SW.alpsGuide = (() => {
   const LOST = 150, // m under launch: the climb is given up
-    FIELD = 150, // m: the radius of the ring round the landing field
+    FIELD = 150, // m: the radius of the ring round the landing field, where the world has none of its own (fieldR)
     TALL = 500, // m: how high a post stands over its ground
     NEXT = 0xffb300,
     DONE = 0x38d27a,
@@ -46,7 +46,7 @@ SW.alpsGuide = (() => {
   function mark(p, n) {
     const land = p.kind === 'land',
       { x, z } = land ? E.world.lz : p,
-      r = land ? FIELD : p.r,
+      r = land ? E.world.fieldR || FIELD : p.r,
       ground = E.groundAt(x, z),
       alt = p.kind === 'climb' ? E.world.launchAlt + p.up : null,
       top = alt === null ? ground + (land ? 120 : TALL) : alt,
@@ -89,7 +89,7 @@ SW.alpsGuide = (() => {
   function begin() {
     const C = SW.career,
       f = C.on() && C.current(),
-      points = f && !f.event && !onTask() && SW.FEAT.alpsGuide && SW.careerAlps.guide(C.look(), E.world.key);
+      points = f && !f.event && !onTask() && SW.FEAT.alpsGuide && C.guide(E.world.key);
     if (!points) return;
     run = { site: E.world.key, points, at: 0, marks: points.map((p, i) => mark(p, i + 1)) };
   }
@@ -126,7 +126,7 @@ SW.alpsGuide = (() => {
 
   function step() {
     if (run && (!E.world || E.world.key !== run.site || (!LIVE.includes(state) && state !== 'paused'))) end();
-    if (!run && LIVE.includes(state) && E.world && SW.careerAlps.GUIDE[E.world.key]) begin();
+    if (!run && LIVE.includes(state) && E.world && SW.career.on() && SW.career.abroad()) begin();
     if (run && state === 'ready') run.at = 0;
     if (run && state === 'flying') advance();
     if (run || shown) draw();
