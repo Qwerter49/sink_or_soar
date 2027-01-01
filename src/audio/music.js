@@ -1,11 +1,12 @@
-/* The background music: the first set, and on DEV two more to choose in the sound mix (SW_FEATURES.music2, audio/music/second/ and lime/).
+/* The background music, chosen in the sound mix: Mix (audio/music/second/, what you get) or Classic, the first set (SW_FEATURES.music2), and on
+   DEV also Lime (SW_FEATURES.musicLime, audio/music/lime/).
    Only the chosen set's files are downloaded. Uses SW.audio, SW.feedback.mix, SW.workshop, util/kept-files.js and run-state.js.
    Synced by audio.js, workshop/door.js and the mixer. No audio work before the first gesture. */
 'use strict';
 SW.music = (() => {
-  // Who the two other sets are by, as the sound mix shows it (the menu's credit line says it too: app/version.js)
+  // Who Mix and Lime are by, as the sound mix shows it (the menu's credit line says it too: app/version.js)
   const CREDIT = 'Static Music';
-  /* The two other sets, mix.set 1 and 2: the clean parts of two songs ('second': the only two no voice was found in), and all from one song ('lime').
+  /* Mix and Lime, mix.tracks 1 and 2 (0 is Classic): the clean parts of two songs ('second': the only two no voice was found in), and all from one song ('lime').
      loop: where a file goes round, in seconds (what lies before it plays once); no loop: played once. file: another set's file. */
   const LEVELS = { menu: 0.55, walk: 0.41, shop: 0.49, air: 0.23, race: 0.2, landing: 0.3 };
   const SETS = {
@@ -47,8 +48,11 @@ SW.music = (() => {
 
   // The track for a scene: the other sets have their own for competitions and for the walk away from a landing
   function track(s, workshop) {
-    const set = window.SW_FEATURES?.music2 && ['', 'second', 'lime'][SW.feedback.mix.set];
+    // "Flight music: off" in the sound mix: from the launch run until you are down, only the wind and the vario
+    if (SW.feedback.mix.flight === false && !workshop && scene(s) === 'air') return '';
+    let set = window.SW_FEATURES?.music2 && ['', 'second', 'lime'][SW.feedback.mix.tracks];
     if (!set) return scene(s, workshop);
+    if (set === 'lime' && !window.SW_FEATURES.musicLime) set = 'second'; // (Lime picked on DEV, where this page has no Lime)
     let key = scene(s, workshop);
     if (key === 'air' && (racing() || isComp())) key = 'race';
     if (!key && s === 'landed') key = 'landing';

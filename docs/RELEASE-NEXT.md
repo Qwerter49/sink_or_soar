@@ -26,6 +26,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 
 ## Waiting on DEV
 
+- **Build @@@:** MIX is the default music and FLIGHT MUSIC goes on and off, both asked by the owner for v1.2 (`SW_FEATURES.music2`; LIME stays behind `musicLime`). To try: PLAYTEST, "Mix from the start".
 - **Build 831:** WHAT'S NEW for v1.1.0 and v1.2.0 on one card, at the owner's word (`RELEASE` in `src/ui/whats-new.js`) and the sources of Rio and Moab in the credits line (`src/app/version.js`). To try: PLAYTEST, "What's New for v1.2.0", on the phone. Seen in a browser at phone sizes only.
 - **Build 828:** Max paints its big pictures a piece in each frame, on every map, and FRAME RATE starts at 60 there (docs/MAX-LOAD.md, "What is gentler"). It may make the resets of the owner's graphics card rarer; nobody can promise that. To try: PLAYTEST, "Max: switching, sharp ground, far woods, clear air", only when the owner says the card may be used. Not run on a real graphics card.
 - **Build 826:** five new site pictures for Custom Flight (`src/ui/pictures/rack-*.svg`), and the page-turn row fits an upright phone (`journal.css`; also wrong in the live game until the release). To try: PLAYTEST, "Custom Flight: pictures and TURN BACK", on the phone. Seen in a browser at phone sizes only.
