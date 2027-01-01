@@ -730,6 +730,10 @@ html #soundMix.overlay .card :is(.btn, .opt) {
   text-transform: uppercase;
   text-align: center;
 }
+#mixSet p {
+  margin: 0.5em 0 0;
+  font: 13px var(--f-type);
+}
 #mixLevels label {
   display: grid;
   grid-template-columns: 5em 1fr 3em;
@@ -757,15 +761,23 @@ html #soundMix.overlay .card :is(.btn, .opt) {
     display: none;
   }
   #soundMix .card {
-    gap: 8px;
-    padding: 10px 20px;
+    gap: 6px;
+    padding: 7px 20px;
   }
   html #soundMix.overlay .card :is(.btn, .opt) {
     padding: 0.4em 0.25em;
     font-size: 16px;
   }
+  #soundMix h2 {
+    font-size: 20px;
+  }
+  #mixSet p {
+    margin: 2px 0 0;
+    font-size: 11px;
+    line-height: 1.2;
+  }
   #mixLevels label {
-    min-height: 28px;
+    min-height: 26px;
   }
 }
 @media (max-width: 370px) {

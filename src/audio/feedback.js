@@ -3,12 +3,13 @@
 'use strict';
 SW.feedback = (() => {
   const labels = { music: 'Music', menu: 'Buttons', wind: 'Wind', gear: 'Gear', vario: 'Vario' };
-  const mix = { music: 42, menu: 75, wind: 85, gear: 78, vario: 100, kit: 0, muted: false };
+  const mix = { music: 42, menu: 75, wind: 85, gear: 78, vario: 100, kit: 0, set: 0, muted: false };
   try {
     const saved = JSON.parse(store.get('soundMix') || '{}');
     for (const key of Object.keys(labels)) if (Number.isFinite(saved[key])) mix[key] = clamp(saved[key], 0, 100);
     if ([0, 1, 2].includes(saved.kit)) mix.kit = saved.kit;
     mix.muted = saved.muted === true;
+    if (saved.set === 1) mix.set = 1;
   } catch {
     /* keep defaults for a damaged save */
   }
@@ -178,6 +179,9 @@ SW.feedback = (() => {
     $('clickKits')
       .querySelectorAll('button')
       .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kit === mix.kit)));
+    $('mixSet')
+      .querySelectorAll('button')
+      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.set === mix.set)));
   }
   function save() {
     store.set('soundMix', JSON.stringify(mix));
@@ -205,6 +209,15 @@ SW.feedback = (() => {
     save();
     play('open');
   });
+  // The second music set (DEV only): which one plays, and who it is by
+  $('mixSet').hidden = !window.SW_FEATURES?.music2;
+  $('mixSet').addEventListener('click', e => {
+    if (e.target.dataset.set === undefined) return;
+    mix.set = Number(e.target.dataset.set);
+    refresh();
+    save();
+  });
+  $('mixCredit').textContent = SW.music?.credit ? 'New music by ' + SW.music.credit : '';
   mute.addEventListener('click', () => {
     mix.muted = !mix.muted;
     refresh();

@@ -2,7 +2,7 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 822, 2027-01-01)
+## What has to happen before it ships (looked at on Build 823, 2027-01-01)
 
 **v1.2.0 waits for Rio and Moab, both in career mode.** The owner, 2027-01-01: "id like to hold off until we can ship the new maps and have them in
 career mode" (18:04 UTC) and "yes we can release without the dolomites" (19:01 UTC). The Dolomites switch stays off on `main`. The switches `rio` and `moab`
@@ -16,7 +16,7 @@ aerotow, the warning of wind before the ramp (Build 816); Rio's skies and statue
 - Wilson Arch: the cliff wall comes up halfway through the arch, and the launch shows a second, ghosted cliff side.
 - The trip to Moab: the flight in should end on the Anticline cliff, showing its side, not go over the top to the valley.
 
-The Tour's peak hours and the house thermal on the thermal day are on `dev` (Build 822), for the owner to fly. What is live is no worse, so the release doesn't wait for them.
+The Tour's peak hours and the house thermal on the thermal day are on `dev` (Build 823), for the owner to fly. What is live is no worse, so the release doesn't wait for them.
 
 **Put aside by the owner, not flown:** Golden Hour ("we won't test it for awhile") and the Tour's Final with the next season. Both are live already. Don't put
 them back on the PLAYTEST list until the owner asks.
@@ -28,7 +28,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 
 ## Waiting on DEV
 
-- **Build 822:** a house thermal over each of the two little hills on a new career's thermal day (`schoolLift` in `lookout.js`), Dusty's advice to move up on the bumpier day, and Jungfrau Cup days from noon to 4 PM (`CUP.hours`; docs/TOUR.md, docs/FULL-DAY.md). To try: PLAYTEST, "Career weather 4", "Career weather 5" and "The Tour in the Alps". Not tried on a real phone.
+- **Build 823:** a house thermal over each of the two little hills on a new career's thermal day (`schoolLift` in `lookout.js`), Dusty's advice to move up on the bumpier day, and Jungfrau Cup days from noon to 4 PM (`CUP.hours`; docs/TOUR.md, docs/FULL-DAY.md). To try: PLAYTEST, "Career weather 4", "Career weather 5" and "The Tour in the Alps". Not tried on a real phone.
 - **Build 821 (stays on DEV):** the Dolomites, step 2 of 4: sharp rock (docs/DOLOMITES.md, "The rock"). It touches shared files: `terrain-tiles.js` (`world.tileReach`), `engine-world.js` (`dressGround`, `shadowsDrawn`), `gfx.js` (`applyTo` returns its material); other worlds don't use them. To try: PLAYTEST, "The Dolomites: sharp rock towers". Not seen on a real phone or a real graphics card.
 - **Build 820:** the flight in on a career trip builds its ground ahead of the camera, and all ground builds more than twice as fast (docs/HOSTING-AND-STORAGE.md, "The flight in on a career trip"; `node tests/arrival-ground.cjs`). To try: PLAYTEST, "Career: the trip to Moab", on the phone. Not seen on a real phone.
 - **Build 818:** aerotow starts at Lookout only, and at Paradise Airsports, where every flight is one (`SW.towChoice` in `src/ui/menus.js`, `hasTug` in `src/modes/full-day.js`). Live players lose the start in the air, 2,000 ft over launch, at Henson's Gap and in the Alps. To try: PLAYTEST, "Rio: sunset and a sea of cloud".

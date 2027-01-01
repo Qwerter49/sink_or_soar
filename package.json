@@ -8,6 +8,8 @@
     "test:quick": "node tools/test.mjs --quick",
     "test:all": "node tools/test.mjs --all",
     "test:browser": "node tools/test.mjs --browser",
+    "land": "node tools/land.mjs",
+    "side-by-side": "node tools/side-by-side.mjs",
     "test:map": "node tools/test.mjs --map",
     "check": "node tools/check.mjs",
     "tour": "node tests/tour.cjs",

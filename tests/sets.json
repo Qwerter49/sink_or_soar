@@ -24,6 +24,7 @@
     ["^tools/rio/", ["rio"]],
     ["^tools/moab/", ["moab", "wilson"]],
     ["^tools/dolomites/", ["dolomites"]],
+    ["^tools/(land|side-by-side)", ["land"]],
     ["^tools/", []],
     ["^tests/golden/controls\\.json", ["controls"]],
     ["^tests/golden/arcade\\.json", ["arcade"]],

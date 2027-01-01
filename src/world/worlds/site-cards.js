@@ -168,7 +168,13 @@ SW.fileMarks = {
   "src/audio/music/menu.mp3": "19gz1xqakpy",
   "src/audio/music/walk.mp3": "1x3yoe3e9re",
   "src/audio/music/shop.mp3": "s6l7qilhkl",
-  "src/audio/music/air.mp3": "esiaqgitdk"
+  "src/audio/music/air.mp3": "esiaqgitdk",
+  "src/audio/music/second/menu.mp3": "1wk0bql723d",
+  "src/audio/music/second/walk.mp3": "r4ld1zz4hw",
+  "src/audio/music/second/shop.mp3": "2bdp9a8786e",
+  "src/audio/music/second/air.mp3": "10ymujls69y",
+  "src/audio/music/second/race.mp3": "h2hfdtb63z",
+  "src/audio/music/second/landing.mp3": "15le2mza6pv"
 };
 Object.assign(SW.worlds, {
   lookout: {

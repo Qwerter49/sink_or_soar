@@ -50,6 +50,9 @@ const SW = {
 };
 const env = {
   state: 'menu',
+  window: { SW_FEATURES: { music2: true } },
+  racing: () => false,
+  isComp: () => env.comp === true,
   SW,
   AbortController,
   console,
@@ -128,6 +131,39 @@ const finish = async key => {
   await finish('menu');
   assert.ok(!SW.music.active() && requests.at(-1).signal.aborted);
   console.log('ok   four loops, crossfades, resume, mixer volume, stale requests and hidden tabs');
+  // The second set (SW_FEATURES.music2): its own files and loop points, a piece for competitions and one after the landing
+  env.document.hidden = false;
+  mix.set = 1;
+  change('menu');
+  await finish('second/menu');
+  assert.ok(played.at(-1).loop && played.at(-1).loopEnd > 30);
+  change('flying');
+  await finish('second/air');
+  ctx.currentTime += 110; // past the loop's end: a pause keeps the place inside the loop
+  change('paused');
+  change('flying');
+  await finish('second/air');
+  const { offset, loopStart, loopEnd } = played.at(-1);
+  assert.ok(offset >= loopStart && offset < loopEnd, String(offset));
+  change('landed');
+  await finish('second/landing');
+  const landing = played.at(-1);
+  assert.equal(landing.loop, false);
+  landing.onended();
+  assert.ok(!SW.music.active(), 'the landing piece plays once');
+  env.comp = true;
+  change('ready');
+  await finish('second/walk');
+  change('launch');
+  await finish('second/race');
+  change('ready');
+  await finish('second/walk');
+  env.window.SW_FEATURES.music2 = false;
+  const before = requests.length;
+  change('menu');
+  await finish('menu');
+  assert.equal(requests.length, before + 1, 'without the switch only the first set');
+  console.log('ok   the second set: loops, competitions, one landing piece, and off without its switch');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;
