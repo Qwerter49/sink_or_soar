@@ -4,10 +4,21 @@ Draft for the next production release, made from `dev`. Production now: v1.1.2 (
 
 ## What has to happen before it ships (looked at on Build 807, 2027-01-01)
 
+**On hold for the new maps.** The owner, 2027-01-01 18:04 UTC: "id like to hold off until we can ship the new maps and have them in career mode". So the
+next release is v1.2.0 with the maps; a release without them would only be a patch version. Where they stand on that day:
+
+- Rio: map and career trip on `dev`; the new statue and skies are being built.
+- Moab: step 1 of 4 and the career trip on `dev` (Build 808). The owner has to answer the questions in docs/MOAB.md.
+- Dolomites: step 1 of 4 being built; no career trip yet.
+
+When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list, and its PLAYTEST steps have to
+pass like the others.
+
+
 - The group "Must pass before a release" of the PLAYTEST list, 12 steps, about 40 minutes, on a real phone. Most of them answer something the owner
   marked not good.
 - The career dialogs still being changed (after Build 803) are on `dev`, or the release is cut before them.
-- Then: no more new things into the release, the release branch, its full check, a phone launch and landing, and the owner's word.
+- Then: nothing new after the maps, the release branch, its full check, a phone launch and landing, and the owner's word.
 
 A trial of Build 807 with the switches of `main`, no test list and no Scenic Route files went through every test on GitHub: all passed but one.
 `cloud-lift` at Henson's measures the steepest change of lift over the middle of a cloud as 0.121 m/s per m, and its limit is 0.12 (`dev` itself is
