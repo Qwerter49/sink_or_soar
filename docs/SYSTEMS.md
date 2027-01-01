@@ -12,7 +12,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Flight model, gliders | `sim/flight.js`, `sim/flight-state.js`, `config/gliders.js` | docs/PHYSICS.md; tuning guide above `GLIDERS` |
 | Launch | `sim/launch.js`, `sim/launch-stance.js`, `sim/tail-launch.js` | docs/LAUNCH-PLAN.md |
 | Landing, crashes, break-up | `sim/landing.js`, `sim/collision.js`, `sim/breakup.js`, `render/crash-fx.js` | |
-| Wingovers, loops, monkey bar, swoops | `sim/wingover.js`, `sim/tricks.js`, `sim/monkey-bar.js`, `sim/swoop-assist.js`, `modes/freestyle.js` | |
+| Wingovers, loops, monkey bar, swoops, snap push-out | `sim/wingover.js`, `sim/tricks.js`, `sim/monkey-bar.js`, `sim/swoop-assist.js`, `sim/snap-push.js`, `modes/freestyle.js` | |
 | Aerotow | `sim/aerotow.js`, `render/tow-plane.js`, `render/tow-cart.js` | docs/AEROTOW.md |
 | Assists, 10x/20x | `app/tryouts.js`, `sim/coring.js`, `sim/thermal-ride.js`, `sim/glide-cruise.js`, `sim/fast-time.js`, `sim/autopilot.js` | docs/EASY-SOARING.md |
 | Wind, ridge and thermal lift | `sim/wind.js`, `world/ridge-lift.js`, `world/worlds/site-air.js`, `world/worlds/valley-thermals.js` | docs/PHYSICS.md |
