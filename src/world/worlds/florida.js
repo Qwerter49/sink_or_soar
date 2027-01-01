@@ -258,7 +258,13 @@
     { key: 'deanStill', name: 'Dean Still Road', x: 2404, z: 31431 },
     { key: 'polkCity', name: 'Polk City', x: 2220, z: 38976 },
     { key: 'fourCorners', name: 'Four Corners', x: 16628, z: 19855 },
-    { key: 'lakeland', name: 'Lakeland', x: -10121, z: 54829 },
+    { key: 'wallaby', name: 'Wallaby Ranch', x: 15754, z: 31095 },
+    { key: 'howey', name: 'Howey-in-the-Hills', x: 7179, z: -20248 },
+    { key: 'leesburg', name: 'Leesburg', x: -3070, z: -30654 },
+    { key: 'mountDora', name: 'Mount Dora', x: 19820, z: -29734 },
+    { key: 'centerHill', name: 'Center Hill', x: -14318, z: -12800 },
+    { key: 'bushnell', name: 'Bushnell', x: -26116, z: -14496 },
+    { key: 'inverness', name: 'Inverness', x: -47447, z: -33425 },
     { key: 'dadeCity', name: 'Dade City', x: -34258, z: 18782 },
     { key: 'lacoochee', name: 'Lacoochee', x: -31846, z: 7588 },
     { key: 'tarrytown', name: 'Tarrytown', x: -20409, z: -2326 },
@@ -276,9 +282,34 @@
     lacoochee: [-31846, 7588, 1500, 'LACOOCHEE', 'Lacoochee'],
     tarrytown: [-20409, -2326, 1500, 'TARRYTOWN', 'Tarrytown'],
     polkCity: [2220, 38976, 1500, 'POLK CITY', 'Polk City'],
-    i4: [18429, 31050, 1500, 'HWY 27 AND DEAN STILL', 'Highway 27']
+    i4: [18429, 31050, 1500, 'HWY 27 AND DEAN STILL', 'Highway 27'],
+    /* The turnpoints of the Paradise Airsports Nationals, April 2022, with their own places and sizes (project files: paradise/waypoints-2022.json,
+       tasks-2022-nationals.json). A cylinder of 5 to 12 km, which pilots only touch, is one of 1.5 km at the place on its edge where the
+       shortest way goes, so that the way is as long as theirs was. */
+    liveOak: [7584, 12206, 1000, 'LIVE OAK', 'Live Oak'],
+    n474: [2279, 17449, 1000, 'HWY 33 AND 474', 'Highways 33 and 474'],
+    fantasy: [6104, 36074, 1500, 'FANTASY OF FLIGHT', 'Fantasy of Flight'],
+    fantasyWest: [895, 36484, 1500, 'FANTASY OF FLIGHT', 'Fantasy of Flight'],
+    wallaby: [15754, 31095, 400, 'WALLABY RANCH', 'Wallaby Ranch'],
+    centerHill: [-14906, -13068, 2000, 'CENTER HILL', 'Center Hill'],
+    cheryl: [-23529, -15174, 1000, 'CHERYL', 'Cheryl'],
+    panasoffkee: [-28016, -26387, 3000, 'PANASOFFKEE', 'Lake Panasoffkee'],
+    panGoal: [-28016, -26387, 400, 'PANASOFFKEE', 'Lake Panasoffkee'],
+    kokee: [-29652, -6723, 1000, 'KOKEE', 'Kokee'],
+    kokeeOpen: [-29652, -6723, 2000, 'KOKEE', 'Kokee'],
+    gross: [-36418, -12312, 1000, 'GROSS', 'Gross'],
+    chinsegut: [-50979, -8566, 2000, 'CHINSEGUT', 'Chinsegut'],
+    chinEast: [-45986, -13472, 1500, 'CHINSEGUT', 'Chinsegut'],
+    r75: [-30240, 232, 1500, 'I-75 AND HWY 98', 'Interstate 75'],
+    n98: [-20512, 31646, 3000, 'HWY 98 AND 471', 'Highways 98 and 471'],
+    turn33: [-4900, -20012, 1000, 'TURNPIKE AND 33', 'the Turnpike at 33'],
+    baron: [-8717, -29547, 3000, 'BARON', 'Baron'],
+    coleman: [-17973, -18532, 1500, 'COLEMAN', 'Coleman'],
+    r471: [-20336, -2317, 1000, 'HWY 50 AND 471', 'Highways 50 and 471'],
+    inverness: [-46084, -25251, 1500, 'INVERNESS', 'Inverness']
   };
-  // By mode key: the task's name, a good time (s, for the speed points: sim/free-score.js) and its turnpoints in order. The goal is the field.
+  // By mode key: the task's name, a good time (s, for the speed points: sim/free-score.js) and its turnpoints in order. The goal is the field,
+  // or the last turnpoint of a task in ENDS_AWAY.
   const TASKS = {
     xc: ['Down 33 and back', 3000, 'gliderport'],
     xs2: ['Clermont and 474', 4500, 'clermont', 'r474'],
@@ -289,13 +320,24 @@
     xcp: ['The east side', 7500, 'i4', 'polkCity'],
     xcs: ['Across the swamp', 7200, 'tarrytown', 'r98'],
     xcr: ['Polk City and back', 6300, 'polkCity'],
-    xct: ['Lakes and swamp', 8200, 'clermont', 'deanStill', 'tarrytown']
+    xct: ['Lakes and swamp', 8200, 'clermont', 'deanStill', 'tarrytown'],
+    // As flown at the Nationals of 2022, without the two longest: 185 km (off the map) and the sport class's 101 km, which nobody finished
+    xs6: ['To Wallaby Ranch', 5300, 'liveOak', 'n474', 'fantasy', 'wallaby'],
+    xs7: ['To Lake Panasoffkee', 4200, 'centerHill', 'cheryl', 'panGoal'],
+    xs8: ['West to Chinsegut', 6000, 'cheryl', 'kokee', 'gross', 'chinsegut'],
+    xcn: ['Cheryl and the Turnpike', 5200, 'cheryl', 'turn33'],
+    xc7: ['Kokee and Baron', 6700, 'kokeeOpen', 'baron'],
+    xc8: ['Northwest to Inverness', 7800, 'coleman', 'r471', 'panasoffkee', 'gross', 'chinEast', 'inverness'],
+    xc9: ['The big one', 11800, 'panasoffkee', 'r75', 'n98', 'fantasyWest']
   };
+  const ENDS_AWAY = ['xs6', 'xs7', 'xs8', 'xc8'],
+    NATIONALS = ['xs6', 'xs7', 'xs8', 'xcn', 'xc7', 'xc8', 'xc9'];
   function tasks() {
     const out = {},
-      goal = { x: 60, z: -20, r: 400, name: 'LZ GOAL' }; // (by the clubhouse, over both targets)
+      home = { x: 60, z: -20, r: 400, name: 'LZ GOAL' }; // (by the clubhouse, over both targets)
     for (const [mode, [title, ref, ...turns]] of Object.entries(TASKS)) {
-      const tps = turns.map(k => ({ x: TURNS[k][0], z: TURNS[k][1], r: TURNS[k][2], name: TURNS[k][3] }));
+      const tps = turns.map(k => ({ x: TURNS[k][0], z: TURNS[k][1], r: TURNS[k][2], name: TURNS[k][3] })),
+        goal = ENDS_AWAY.includes(mode) ? { ...tps.pop(), name: `${TURNS[turns[turns.length - 1]][3]} GOAL` } : home;
       let km = 0,
         prev = START;
       for (const p of [...tps, goal]) {
@@ -305,7 +347,7 @@
       out[mode] = {
         name: `Florida: ${title}`,
         short: title,
-        sub: `${turns.map(k => TURNS[k][4]).join(', ')}, ${Math.round(km)} km`,
+        sub: `${turns.map(k => TURNS[k][4]).join(', ')}, ${Math.round(km)} km${NATIONALS.includes(mode) ? ' · 2022 Nationals' : ''}`,
         solo: true, // (the other pilots of modes/rivals.js launch off a ramp)
         ref,
         tps,

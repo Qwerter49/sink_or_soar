@@ -295,6 +295,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'floridaTasks',
+      mins: 10,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'The map is the same size as before, moved 12 miles north and 4 miles west, so Lakeland and Winter Haven are gone. Seven tasks of the 2022 Nationals are in, with their real turnpoints. Left out: the 115 mile one, which needs a map twice as big, and the 63 mile sport class one, which nobody finished. The Tour’s Florida comp still flies the older tasks.',
+      title: 'Florida: fly the 2022 Nationals tasks',
+      do: 'This starts the shortest one, Center Hill, Cheryl and Lake Panasoffkee, 25 miles to goal. Look north from cloud base to Lake Harris. Then open the task list and pick another, like the one to Wallaby Ranch.',
+      look: 'Do the tasks go the way you know them? Are the turnpoints and goals in the right places, and is a name wrong? Does the north look right from the air? Is a part of the map gone that you want back?',
+      saved: { world: 'paradise', mode: 'xs7', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'paradiseTows',
       mins: 8,
       phone: true,

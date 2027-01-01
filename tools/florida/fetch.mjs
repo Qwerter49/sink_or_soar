@@ -1,10 +1,8 @@
-/* Downloads what the Florida map is made from into tmp/fl (docs/FLORIDA.md). Step 1 of 2; make-data.mjs is the next.
-     npm install geotiff@2   (in tmp/fl/tool, once), then   node tools/florida/fetch.mjs
-   It skips what is there; delete a file to fetch it again. All of it together is some 40 MB.
-     dem-<tile>.f32   ground heights every 40 m or so, from the USGS 1/3 arc-second model (made from lidar here): the parts of four tiles
+/* Downloads the ground heights of the Florida map into tmp/fl (docs/FLORIDA.md). Step 1 of 4: then land.py, make-data.mjs, lakes.py.
+     npm install geotiff@2   (in tmp/fl/tool, once), then   NODE_USE_ENV_PROXY=1 node tools/florida/fetch.mjs
+   It skips what is there; delete a file to fetch it again.
+     dem-<tile>.f32   ground heights every 40 m or so, from the USGS 1/3 arc-second model (made from lidar here): the parts of two tiles
      field.f32        ground heights every metre round the airfield, from the USGS 1 m lidar model FL Peninsular 2018 D18
-     nlcd-<ij>.tif    land cover, 30 m: the National Land Cover Database 2021
-     roads.json, airfield.json  highways, and the airfield's runways and buildings, from OpenStreetMap
    Each .f32 has a .json beside it that says which part of the world it holds. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,26 +44,10 @@ async function heights(url, name, [w, s, e, n], step) {
   fs.writeFileSync(at(`${name}.json`), JSON.stringify(head));
   console.log(name, JSON.stringify(head));
 }
-async function file(name, url, body) {
-  if (have(name)) return;
-  const answer = await fetch(
-    url,
-    body
-      ? { method: 'POST', body, headers: { 'User-Agent': 'map-tool/1.0' }, signal: AbortSignal.timeout(50000) }
-      : { signal: AbortSignal.timeout(50000) }
-  );
-  if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-  fs.writeFileSync(at(name), Buffer.from(await answer.arrayBuffer()));
-  console.log(name, fs.statSync(at(name)).size, answer.headers.get('content-type'));
-}
-const overpass = q => new URLSearchParams({ data: `[out:json][timeout:200];${q}` });
 
 const jobs = [];
-for (const lat of [29, 28])
-  for (const lon of [83, 82])
-    jobs.push(
-      heights(`${S3}/13/TIFF/current/n${lat}w0${lon}/USGS_13_n${lat}w0${lon}.tif`, `dem-n${lat}w0${lon}`, [W, S, E, N], 40 / 111000)
-    );
+for (const lon of [83, 82])
+  jobs.push(heights(`${S3}/13/TIFF/current/n29w0${lon}/USGS_13_n29w0${lon}.tif`, `dem-n29w0${lon}`, [W, S, E, N], 40 / 111000));
 // UTM zone 17 north, m: 1.4 km to each side of the airfield
 jobs.push(
   heights(
@@ -73,33 +55,6 @@ jobs.push(
     'field',
     [415750, 3155100, 418750, 3158100],
     1
-  )
-);
-// The land cover in 4 x 4 pieces of 700 x 700 points: the server drops one large picture
-for (let j = 0; j < 4; j++)
-  for (let i = 0; i < 4; i++) {
-    const w = W + ((E - W) * i) / 4,
-      n = N + ((S - N) * j) / 4;
-    jobs.push(
-      file(
-        `nlcd-${i}${j}.tif`,
-        'https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&styles=' +
-          `&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:4326&bbox=${w},${n + (S - N) / 4},${w + (E - W) / 4},${n}&width=700&height=700&format=image/geotiff8`
-      )
-    );
-  }
-jobs.push(
-  file(
-    'roads.json',
-    'https://overpass-api.de/api/interpreter',
-    overpass(`way[highway~'^(motorway|trunk|primary|secondary)$'](${S},${W},${N},${E});out geom tags;`)
-  )
-);
-jobs.push(
-  file(
-    'airfield.json',
-    'https://overpass-api.de/api/interpreter',
-    overpass('(way(28.522,-81.862,28.548,-81.830);nwr[building](28.522,-81.862,28.548,-81.830););out geom tags;')
   )
 );
 for (const r of await Promise.allSettled(jobs)) if (r.status === 'rejected') console.error('FAILED', r.reason.message);

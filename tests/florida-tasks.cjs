@@ -32,7 +32,7 @@ const PLAN = {
   intoThermal: 150, // m over the ground where a thermal starts, at the least, to go to it
   top: 200, // m under cloud base: the climb ends here (the game's own thermal ride ends 150 to 250 m under it)
   least: 1.8, // m/s: weaker thermals are not taken
-  limit: 4 * 3600 // s of the game: the flight is given up
+  limit: 5 * 3600 // s of the game: the flight is given up
 };
 
 // Runs in the game's page (H.run): one task flown. Returns { ok, why, time, ... }.

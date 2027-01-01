@@ -14,6 +14,8 @@ v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV on
 
 - DEV Build 839 (Florida stays on DEV): at Paradise Airsports the tug takes you south from the road, north from the south hangars or east out of the slot, whichever way the wind blows, and there are no west wind days any more. Land on the big target where the runways cross, or on the small one near the clubhouse. The house thermal stands over Mickey Mouse lake, just northwest of the field.
 
+- DEV Build @@@ (Florida stays on DEV): fly seven real tasks of the 2022 Paradise Airsports Nationals, 25 to 97 miles, with the turnpoints the pilots used. Four of them end away from home, one at Wallaby Ranch. The map reaches 12 miles farther north and 4 miles farther west for them, with Lake Harris, Leesburg and Lake Panasoffkee, and no longer has Lakeland and Winter Haven.
+
 ## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there
 
 DEV Builds 775 to 833 on top of v1.1.2, at the owner's word. Held back on DEV: the Dolomites (not finished), the Lime music set, Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit adc0235.
