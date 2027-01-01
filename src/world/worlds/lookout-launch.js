@@ -107,7 +107,7 @@
       [53, 19.5]
     ];
     const setup = {
-      you: { x: -28.7, z: rimZ(-28.7) + 23.4, look: 0.48, up: 0.19 },
+      you: { x: -28.7, z: rimZ(-28.7) + 19.4, look: 0.48, up: 0.19 },
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       boxes: boxPlaces(),
       pilots: [
@@ -129,7 +129,7 @@
         [-37.3, 19.1, [-34, 17], ...OFFICE_WAY],
         [-42.1, 15.6, [-40, 17], ...OFFICE_WAY],
         [-48, 19.4, [-46, 17], ...OFFICE_WAY],
-        [-36, 22.7, [-33, 18], ...OFFICE_WAY]
+        [-37.5, 22.7, [-33, 18], ...OFFICE_WAY] // (its wing tip just clears the van)
       ].map(([x, d, ...way]) => ({ x, z: rimZ(x) + d, yaw: 0, way: way.map(([x, d]) => [x, rimZ(x) + d]) })), // prettier-ignore
       // the line for the ramp (modes/launch-line.js): from the top of the ramp to the right, along the kerb on the grass and gravel beside the road
       line: [
@@ -145,7 +145,7 @@
         [62, 19.5]
       ].map(([x, d]) => [x, rimZ(x) + d]),
       // your van (render/van.js), on the shoulder beside the set-up area and along the road: its middle, and the way its front points (rad to the left of +x)
-      van: { x: -22.25, z: rimZ(-22.25) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
+      van: { x: -28.35, z: rimZ(-28.35) + 23.1, yaw: Math.PI, half: [3.6, 1.15], high: 3.3 },
       shop: { ...shopPlace(), yaw: 0, half: SHOP.size.map(m => m / 2), high: SHOP.wall + SHOP.roof }, // a click on it opens the workshop
       walk: {
         x: [-85.6, 44],

@@ -729,6 +729,26 @@
         )
     },
     {
+      id: 'ramp-van-tags',
+      group: 'career',
+      order: 94.5,
+      mins: 3,
+      phone: true,
+      chose:
+        'The two tags wait at the side of the screen when you look away from the ramp or the van. A talk ends about 5 m from the pilot. A tap on the picture only goes on with the talk, also when it lands on a box or the van.',
+      builds: 'Build 798',
+      title: 'Ramp and van tags, and pilot talk',
+      do: 'Look about at the set-up area and tap the tags To the ramp and Your van. Talk to a pilot, tap beside the bubble, then talk again and walk away.',
+      look: 'Can you always find the ramp and the van? Is the van far enough toward the office? Does the talk go on and close as you expect?',
+      saved: { setupPilots: '3' },
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => SW.fullDay.setHour(10)
+        )
+    },
+    {
       id: 'setup-pilots',
       group: 'career',
       order: 95,

@@ -1908,8 +1908,17 @@ body.watching #hud #btnWatch {
   text-align: left;
   pointer-events: none;
 }
+.setupTag.ramp,
 .setupTag.van {
   pointer-events: auto;
+}
+.setupTag:disabled {
+  color: #55504a;
+  border-left-color: #55504a;
+}
+/* (career mode: what is left of the buttons there stands in the middle) */
+#setup.lean #setupBtns {
+  justify-content: center;
 }
 .setupTag[hidden] {
   display: none;

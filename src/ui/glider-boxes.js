@@ -331,7 +331,13 @@ const gliderBoxes = (() => {
     if (go) go();
   }
   // (a tap past an open poster pins it back, and does nothing else)
-  const tap = (px, py) => here() && !SW.setupShop.pinBack() && use(pointedOnPage(px, py));
+  // While a pilot talks, a tap anywhere on the picture goes on with them; a tap on another pilot turns to that one
+  function tap(px, py) {
+    if (!here() || SW.setupShop.pinBack()) return;
+    const on = pointedOnPage(px, py);
+    if (SW.setupPilots.talking() && !(on && on.what === 'pilot')) SW.setupPilots.next();
+    else use(on);
+  }
 
   let mouse = null, // where the mouse is on the picture: [x, y] of the page
     held = false, // it is on the button: that goes on being about the same thing
