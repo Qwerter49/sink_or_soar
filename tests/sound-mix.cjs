@@ -152,12 +152,15 @@ const finish = async key => {
   landing.onended();
   assert.ok(!SW.music.active(), 'the landing piece plays once');
   env.comp = true;
-  change('ready');
-  await finish('second/walk');
+  change('ready'); // the set-up area and the great day's scene play the workshop's piece
+  await finish('second/shop');
+  const count = requests.length;
+  change('show');
+  assert.equal(requests.length, count, 'the same piece goes on');
   change('launch');
   await finish('second/race');
   change('ready');
-  await finish('second/walk');
+  await finish('second/shop');
   env.window.SW_FEATURES.music2 = false;
   const before = requests.length;
   change('menu');

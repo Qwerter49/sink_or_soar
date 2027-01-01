@@ -170,7 +170,6 @@ SW.fileMarks = {
   "src/audio/music/shop.mp3": "s6l7qilhkl",
   "src/audio/music/air.mp3": "esiaqgitdk",
   "src/audio/music/second/menu.mp3": "1wk0bql723d",
-  "src/audio/music/second/walk.mp3": "r4ld1zz4hw",
   "src/audio/music/second/shop.mp3": "2bdp9a8786e",
   "src/audio/music/second/air.mp3": "10ymujls69y",
   "src/audio/music/second/race.mp3": "h2hfdtb63z",

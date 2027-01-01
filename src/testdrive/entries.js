@@ -328,9 +328,9 @@
       id: 'newMusic',
       mins: 8,
       phone: true,
-      builds: 'Build 822',
+      builds: 'Builds 822, 825',
       chose:
-        'Six places: menu, set-up area, workshop, flying, competitions and after a landing. The flying song starts from its quiet opening at each launch. Competitions and races get their own faster piece. A crash stays silent, as before. The classic music stays the one you start with.',
+        'The garage track also plays at the set-up area and in the great day intro, in place of the only piece I found singing in. Others: menu, flying, competitions and after a landing. The flying song starts from its quiet opening at each launch. Competitions and races get their own faster piece. A crash stays silent, as before. The classic music stays the one you start with.',
       title: 'New music by Static Music',
       do: 'Tap SOUND on the menu and pick NEW MUSIC. Stay on the menu for a minute, go to the workshop, fly from Lookout for at least three minutes and land. Then fly a competition day. Switch back to CLASSIC MUSIC at the end if you like it better.',
       look: 'Does each piece fit its place? Do you hear a bump where a loop starts over (menu after 35 s, flying after 1 min 45 s)? Can you still hear the vario and the wind well? Is any piece too loud or too quiet next to the classic set?',

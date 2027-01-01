@@ -8,7 +8,6 @@ SW.music = (() => {
   /* The second set. loop: where its file goes round, in seconds (what lies before it plays once); no loop: played once. */
   const SECOND = {
     menu: { level: 0.55, loop: [0.05, 34.959] },
-    walk: { level: 0.41, loop: [0.05, 39.638] },
     shop: { level: 0.49, loop: [0.05, 46.315] },
     air: { level: 0.23, loop: [35.184, 105.002] },
     race: { level: 0.2, loop: [0.05, 61.49] },
@@ -32,12 +31,16 @@ SW.music = (() => {
     return '';
   }
 
-  // The track for a scene: the second set has its own for competitions and for the walk away from a landing
+  /* The track for a scene: the second set has its own for competitions and for the walk away from a landing. It has none for the set-up area and
+     the great day's scene (state 'show'): the workshop's piece plays there too (the only one with singing stood there, the owner: too much). */
   function track(s, workshop) {
     if (!SW.feedback.mix.set || !window.SW_FEATURES?.music2) return scene(s, workshop);
     let key = scene(s, workshop);
     if (key === 'air' && (racing() || isComp())) key = 'race';
     if (!key && s === 'landed') key = 'landing';
+    // Its flight pieces start from the top at the next launch (a pause or the workshop keeps their place)
+    if (!workshop && (key === 'menu' || key === 'walk')) for (const k of ['air', 'race', 'landing']) delete positions['second/' + k];
+    if (key === 'walk') key = 'shop';
     return key && 'second/' + key;
   }
   // Where a source that has played for `t` seconds stands in its recording
@@ -106,8 +109,6 @@ SW.music = (() => {
     }
     if (key === wanted) return;
     wanted = key;
-    // The second set's flight pieces start from the top at the next launch (a pause or the workshop keeps their place)
-    if (key === 'second/menu' || key === 'second/walk') for (const k of ['air', 'race', 'landing']) delete positions['second/' + k];
     generation++;
     request?.abort();
     request = null;
