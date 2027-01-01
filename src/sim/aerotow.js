@@ -20,6 +20,7 @@
      SW.aerotow.picked()     is this start chosen in the menu? (menus.js: LAUNCH on the Glider and wind page; scoreboard-ui.js starts it)
      SW.aerotow.start()      puts everything in the field, from the end that the wind comes over (after beginCountdown has made a fresh run)
      SW.aerotow.step(dt)     one step of the game
+     SW.aerotow.dropPicked() DEV switch: is free flight set to begin released over the Alps' highest summit? SW.aerotow.drop() does it
      SW.aerotow.tapped()     a tap or Space: true when it was used up (launch.js launchTap)
      SW.aerotow.draw(dt)     the plane, the cart and the rope, once a picture (main-loop.js)
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
@@ -27,8 +28,9 @@
    To change: every number is in the constants below, with its unit.
    Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, rig, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
-     (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
-   Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
+     (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G, store), util/util.js (U.smooth), world/worlds/jungfrau.js (SW.jungfrau.PLACES, its sites' feature), modes/full-day.js, modes/career.js,
+     the globals S, E, GL, input, state, mode, worldKey.
+   Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js, testdrive/entries.js. */
 (function () {
   'use strict';
   const FT = 0.3048;
@@ -107,7 +109,8 @@
       waveT: 0,
       sinceWave: 99,
       top: false,
-      end: null
+      end: null,
+      dropped: false // (released without a tow: no cart to show)
     },
     T = { pos: new V3(), h: new V3(0, 0, -1), v: 0, vy: 0, air: false, turn: 0, s: 0, after: 0, lz: 0 }, // the tug
     CART = { pos: new V3(), yaw: 0, v: 0, pitch: 0, seat: null }, // the cart; seat: how the glider sits on it
@@ -223,7 +226,8 @@
       waveT: 0,
       sinceWave: 99,
       top: false,
-      end: end || null
+      end: end || null,
+      dropped: false
     });
     // the cart 30 m out from the pavilion, the tug a rope's length further
     CART.pos.set(from.x + h.x * 30, 0, from.z + h.z * 30);
@@ -516,6 +520,43 @@
     return true;
   }
 
+  /* ---------- DEV: released over the highest summit (SW_FEATURES.summitDrop, the DEV screen's ALPS SUMMIT switch) ---------- */
+  // No tow up: free flight and freestyle begin at the release, DROP_FT over the Finsteraarhorn, heading for the Jungfraujoch
+  const DROP = { site: 'murren', peak: 'Finsteraarhorn', toward: 'Jungfraujoch', ft: 800 };
+  const dropOn = () => !!(window.SW_FEATURES && window.SW_FEATURES.summitDrop && window.SW_FEATURES.jungfrau);
+  const dropPicked = () =>
+    dropOn() && store.get('summitDrop') === '1' && (mode === 'free' || mode === 'trick') && !SW.fullDay.picked() && !SW.career.on();
+  // The Alps site to go to before the run, or '' when the site picked is one of the Alps' already (they share one map)
+  const inAlps = () => (SW.worlds[worldKey] || {}).feature === 'jungfrau';
+  const dropSite = () => (dropPicked() && !inAlps() ? DROP.site : '');
+  // After beginCountdown has made a fresh run: false when the map built is not the Alps
+  function drop() {
+    if (!inAlps()) return false;
+    const at = name => SW.jungfrau.PLACES.find(p => p.name === name),
+      { x, z, y: top } = at(DROP.peak),
+      to = at(DROP.toward),
+      h = new V3(to.x - x, 0, to.z - z).normalize();
+    if (!plane) build();
+    vTow = Math.max(V_TOW_MIN, TOW_K * GL.vStall);
+    placeFlying(h, x, Math.max(top, E.groundAt(x, z)) + DROP.ft * FT, z);
+    S.vel.copy(h).multiplyScalar(vTow);
+    // the tug just ahead on its rope, as at any release: it turns away left and goes down
+    T.h.copy(h);
+    T.pos.copy(S.pos).addScaledVector(h, Math.sqrt(ROPE * ROPE - UP * UP));
+    T.pos.y -= UP;
+    Object.assign(T, { v: vTow, vy: 0, air: true, turn: 0, s: 0, after: 0, lz: T.pos.y });
+    trail.length = 0;
+    trail.push({ x: T.pos.x, z: T.pos.z, hx: h.x, hz: h.z, s: 0 });
+    CART.v = 0;
+    Object.assign(A, { t: 0, x: 0, vx: 0, y: 0, vy: 0, bank: 0, wave: 0, waveT: 0, end: null, dropped: true });
+    release(`${DROP.ft} FT OVER THE ${DROP.peak.toUpperCase()}`);
+    return true;
+  }
+  const dropBox = document.getElementById('optSummit');
+  document.getElementById('devSummitRow').hidden = !dropOn();
+  dropBox.checked = store.get('summitDrop') === '1';
+  dropBox.addEventListener('change', () => store.set('summitDrop', dropBox.checked ? '1' : '0'));
+
   /* ---------- The picture ---------- */
   /* The tow line on the glider's side: a leg from each of the pilot's shoulders, past the head, to a ring just ahead of the base tube, and from there
      the rope to the tug. The line always runs over the base tube: where it would pass lower than CLEAR over it, it rests on the tube.
@@ -550,7 +591,7 @@
     const shown = A.phase !== 'off' && !['menu', 'ready', 'launch', 'loading', 'watch'].includes(state);
     if (!shown || (A.phase === 'free' && T.after > 45)) {
       plane.visible = rope.visible = false;
-      cart.visible = shown;
+      cart.visible = shown && !A.dropped;
       SW.tugSound.set(0, 0);
       if (!shown) A.phase = 'off';
       return;
@@ -572,7 +613,8 @@
       CART.pos.z -= Math.cos(CART.yaw) * CART.v * dt;
       CART.pos.y = E.groundAt(CART.pos.x, CART.pos.z);
     }
-    plane.visible = cart.visible = true;
+    plane.visible = true;
+    cart.visible = !A.dropped;
     plane.position.copy(T.pos);
     const tail = U.smooth(vTow * 0.35, vTow * 0.75, T.v); // the tail comes up as it gathers speed
     plane.rotation.set(
@@ -594,5 +636,5 @@
     }
   }
 
-  SW.aerotow = { CAM_UP, GUST, TURN, INSIDE, on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
+  SW.aerotow = { CAM_UP, GUST, TURN, INSIDE, on, picked, feat, dropPicked, dropSite, drop, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
 })();

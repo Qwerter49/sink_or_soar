@@ -361,6 +361,7 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row" id="devSummitRow" hidden><span class="eyebrow">ALPS SUMMIT</span><label class="toggle"><input type="checkbox" id="optSummit"> Aerotow release 800 ft over the Finsteraarhorn: FLY (free flight, freestyle) goes to the Alps and starts at the release, no tow up</label></div>
     <div class="row"><span class="eyebrow">SCENES</span><button class="btn ghost" id="btnGreatDay" title="Lookout's set-up area on a great flying day. You only watch">GREAT FLYING DAY</button></div>
     <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. Custom slows down for wingovers and landing. The launch keeps the original speed.</span></div>
     <div class="row"><span class="eyebrow">ASSISTS IN CUSTOM FLIGHTS</span><div class="row" id="devTry"></div></div>
@@ -565,7 +566,7 @@
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* On dev and not on main: thermalFallout (the rougher fall out of a thermal), florida, raceCourse, scenic. The rest is on both (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, summitDrop: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/kept-files.js"></script>
 <script src="src/services/save-room.js"></script>

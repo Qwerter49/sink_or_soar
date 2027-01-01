@@ -526,7 +526,7 @@ applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
 const bestKey = () =>
-  `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && SW.aerotow.picked()), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
+  `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && (SW.aerotow.picked() || SW.aerotow.dropPicked())), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
 // world: whose task it is. A task that got another course under its old key (rev) starts afresh
 function bestSuffix(m, tow, day, world = worldKey) {
   const t = ((SW.worlds[world] || {}).xcTasks || {})[m];

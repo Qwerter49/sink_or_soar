@@ -303,7 +303,8 @@ function beginCountdown() {
   if (SW.fullDay.picked() && setupArea.backToResults()) return;
   if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
   SW.lessons.again(); // (after a pass the next try is the next lesson)
-  ranked = !SW._towing && !SW.towOn() && !(SW.aerotow && SW.aerotow.picked()); // (a start in the air doesn't go on the shared scoreboard)
+  const summit = !!(SW.aerotow && SW.aerotow.dropPicked()); // (DEV: released over the highest summit of the Alps)
+  ranked = !SW._towing && !summit && !SW.towOn() && !(SW.aerotow && SW.aerotow.picked()); // (a start in the air doesn't go on the shared scoreboard)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -315,7 +316,8 @@ function beginCountdown() {
   if (SW.fullDay.picked()) setupArea.enter(SW._towing); // a Full day starts at the set-up area (_towing: a DEV start in the air)
   stillMenu.wake(); // the frame loop stood still on the menu
   SW.feedback.play('go');
-  if (SW.towOn() && !SW._towing) {
+  if (summit && !SW._towing && SW.aerotow.drop()) SW.flightLog.begin('air');
+  else if (SW.towOn() && !SW._towing) {
     SW._towing = true;
     try {
       startAirborne('l2000');
@@ -337,6 +339,7 @@ $('btnFly').addEventListener('click', () => {
   initAudio();
   tryFullscreen();
   requestWake();
+  if (SW.aerotow && SW.aerotow.dropSite()) switchWorld(SW.aerotow.dropSite()); // (DEV: ALPS SUMMIT)
   perm.then(() => (isComp() ? compNextDay(beginCountdown) : ensureWorld(beginCountdown))); // (a 14-day competition changes site after day 7)
 });
 $('btnAgain').addEventListener('click', () => {

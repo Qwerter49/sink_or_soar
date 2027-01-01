@@ -122,7 +122,7 @@
       g = 'groundhorny.';
     // every test starts from the same place: no career, no whole day or competition under way, the game's own assists and speed
     for (const k of Object.keys(s))
-      if (/^groundhorny\.(career|careerBack|fullDay|day[A-Z].*|dayTracks.*|tryouts|flySpeed|thermalLevel|designs|compSel)$|^comp\./.test(k))
+      if (/^groundhorny\.(career|careerBack|fullDay|day[A-Z].*|dayTracks.*|tryouts|flySpeed|thermalLevel|designs|compSel|summitDrop)$|^comp\./.test(k))
         s.removeItem(k);
     // (career mode asks a pilot without a name who they are)
     if (!s.getItem(g + 'callsign')) s.setItem(g + 'callsign', 'Test Pilot');

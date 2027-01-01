@@ -1393,6 +1393,21 @@
       run: () => flight('free')
     },
     {
+      id: 'summit-drop',
+      group: 'world',
+      order: 88,
+      mins: 4,
+      phone: true,
+      builds: 'Build 782',
+      title: 'Released over the highest mountain of the Alps',
+      do: 'Nothing to set: you start 800 ft over the Finsteraarhorn. Fly. Later, the same from DEV > ALPS SUMMIT, then FLY on free flight.',
+      look: 'No tow up: you are at the release, the tug turns away to the left, and the mountain is under you. Is this the mountain you meant?',
+      chose:
+        'The Finsteraarhorn (4,274 m) is the highest on our map, higher than the Jungfrau (4,158 m). You head for the Jungfraujoch. While the switch is on, every free flight and freestyle starts there; no scoreboard.',
+      saved: { summitDrop: '1', mode: 'free', world: 'murren' },
+      run: () => ramp()
+    },
+    {
       id: 'joined-files',
       group: 'world',
       order: 87,

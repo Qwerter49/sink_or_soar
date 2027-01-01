@@ -1,5 +1,7 @@
 # Aerotow from the field
 
+**Released over the Alps' highest summit (DEV, Build 782).** DEV screen, ALPS SUMMIT: free flight and freestyle start at the release, 800 ft over the Finsteraarhorn (4,274 m), heading for the Jungfraujoch, at towing speed, the tug turning away. No tow up. Numbers: `DROP` in `src/sim/aerotow.js`.
+
 A plan and a guide for the aerotow that starts on a cart in Lookout's landing field. The owner's brief (2026-12-30): a higher detail Dragonfly; the launch in the
 landing field in front of the pavilion, from the north or the south end by the wind; the glider on a cart behind the tug; wings level and the bar left alone
 until the glider flies off the cart; then stay behind the tug (a lockout to the side is dangerous, too high or low disturbs the tug, and too far any way the tug
