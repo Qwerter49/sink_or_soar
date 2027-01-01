@@ -25,12 +25,12 @@ about 2 s to download and 15 to 20 s to unpack and build. Since Build 781 that i
 
 The first launch at Lookout, phone settings, processor slowed down to a quarter, 10 Mbit/s with 80 ms delay, drawing itself left out:
 
-| | Build 778 | Build 781 |
-| --- | --- | --- |
-| Map downloaded and unpacked | 4.0 s | 2.1 s |
-| Map built | 11.3 s | 3.4 s |
-| Loading screen gone | 16.9 s | 9.1 s |
-| The picture moves | 19.4 s | 9.4 s |
+|                             | Build 778 | Build 781 |
+| --------------------------- | --------- | --------- |
+| Map downloaded and unpacked | 4.0 s     | 2.1 s     |
+| Map built                   | 11.3 s    | 3.4 s     |
+| Loading screen gone         | 16.9 s    | 9.1 s     |
+| The picture moves           | 19.4 s    | 9.4 s     |
 
 From one run to the next it differs by about 0.4 s. Until the picture moves, Henson's Gap went from 14.9 to 6.8 s and the training hills from 4.6 to 3.8 s. A computer at full
 speed on the same line, Lookout on High: 9.9 to 6.9 s.
@@ -72,20 +72,18 @@ A map file that fails is tried twice more by itself (once more when it stalled) 
 
 ## Where it runs, and its limits
 
-| Part                                | Service                                     | Limit                                                                             | Today                      |
-| ----------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------- |
-| The files                           | GitHub Pages                                | site 1 GB; 100 GB of traffic a month (soft)                                       | three copies, 44 MB packed |
-| sinkorsoar.com until the move below | Worker `sinkorsoar`, Workers Free           | **100,000 requests a day, one for each file; then error 1027 until midnight UTC** | 21,899 on 2026-12-31       |
-| Scoreboard and careers              | two Workers and D1 in another account, free | 100,000 requests and 100,000 rows written a day, 500 MB a database                | see their READMEs          |
+| Part                   | Service                                                                      | Limit                                                              | Today                      |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------- |
+| The files              | GitHub Pages                                                                 | site 1 GB; 100 GB of traffic a month (soft)                        | three copies, 44 MB packed |
+| sinkorsoar.com         | Worker `sinkorsoar-files` on Cloudflare, static files only, since 2027-01-01 | **no limit on requests, no charge**; 20,000 files, 25 MiB a file   | 1,267 files                |
+| www.sinkorsoar.com     | Worker `sinkorsoar`, Workers Free                                            | 100,000 requests a day, one for each visitor who types `www`       | a few                      |
+| Scoreboard and careers | two Workers and D1 in another account, free                                  | 100,000 requests and 100,000 rows written a day, 500 MB a database | see their READMEs          |
 
-A first visit with one flight was some 310 requests on a phone and 350 on a PC: about 300 first visits a day, and after that the whole game is unreachable at its
-own address. With the page's files joined (`tools/join-files.mjs`, DEV Build 780, on the live page from the next release) it is some 85 and 125, so 800 to 1,200
-visits a day.
+### Why the files are on Cloudflare
 
-### The files as Workers static assets
-
-The owner chose this on 2027-01-01. Cloudflare serves the published files itself, from the same address, so saves stay where they are. Requests for static files are
-free and without a limit; 20,000 files a version and 25 MiB a file (the game: about 1,250 files with all three copies, the largest 4.6 MB). An unchanged file keeps its
+Until 2027-01-01 a Worker passed every file on from GitHub Pages, and each one counted against 100,000 free requests a day. A first visit with one flight is some 310
+requests on a phone and 350 on a PC, or some 85 and 125 with the page's files joined (`tools/join-files.mjs`): 300 to 1,200 first visits a day, and after that the
+whole game was unreachable until midnight UTC. Requests for static files are free and not counted, and the address and the saves stayed as they were. An unchanged file keeps its
 ETag from one publish to the next, so a browser that asks is told "unchanged". R2 is not needed: it asks for a payment method and charges past its free part.
 
 How it is set up, checked and undone: [tools/domain/README.md](../tools/domain/README.md).
