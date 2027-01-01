@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 779: on a phone with tilt, the launches at Lookout, Henson's Gap and in the Alps now wait for you to hold the phone still before they ask for the bar (HOLD THE PHONE STILL). Before, a phone tipped to bring the nose down could become "level", and you then flew with the bar pushed out.
 - Build 778: the speed, height and score boxes and the VG rope take less work in every frame, which helps most on phones. They look and read the same.
 - Build 777: flying at several mountains in one visit no longer fills your phone's memory. Each map now leaves it when you load the next one; before, every one of them stayed until you closed the page.
 - Build 776: maps, mountain photos and music stay on your device. After an update only what changed is downloaded, so a mountain you have flown before no longer has to come over the network again. A download that breaks off is tried again by itself, and Lookout and the training hills are built a little faster.

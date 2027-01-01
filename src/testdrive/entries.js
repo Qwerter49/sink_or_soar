@@ -204,6 +204,16 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'tilt-mountain',
+      builds: 'Build 779',
+      title: 'Tilt on a mountain launch',
+      do: 'On the phone, on tilt. Start with the phone low, bring it to where you fly, hold it still, then pull in and run.',
+      look: 'HOLD THE PHONE STILL comes first. After that the nose floats up, and in the air level feels level.',
+      phone: true,
+      saved: { world: 'lookout', steer: 'tilt' },
+      run: () => flight('free')
+    },
+    {
       id: 'tour-first',
       group: 'must',
       order: 70,

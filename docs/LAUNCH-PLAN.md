@@ -84,7 +84,7 @@ The help on the hills fades over the lessons: full in lesson 1, no cues in lesso
 | --- | --- | --- |
 | Keyboard | S or down, A and D or left and right. A held key settles in the band instead of running to full | Space |
 | Controller | Stick | A |
-| Phone, tilt | Tilt. Level is taken once the phone is held still after you step onto the launch, no longer at the start of the run. At the training hills the wing stands level until then (DEV Build 667) | Tap |
+| Phone, tilt | Tilt. Level is taken once the phone is held still after you step onto the launch, no longer at the start of the run. The wing stands level until then: at the training hills (DEV Build 667) and on the mountains (DEV Build 779) | Tap |
 | Phone, touch | First finger is the bar, as in flight | Tap with a second finger |
 
 - On touch, one finger looks around today while standing. That moves to a second finger that slides.

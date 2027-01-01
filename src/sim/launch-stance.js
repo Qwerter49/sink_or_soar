@@ -119,7 +119,7 @@
   const levelAgain = () => Object.assign(phone, { open: true, t: 0, still: 0, roll: tilt.roll, pitch: tilt.pitch });
   function takeLevel(s) {
     if (!phone.open) return;
-    if (staysUpright() && SW.careerUi.open()) levelAgain(); // (reading a card, the phone is not held as it will be flown)
+    if (SW.careerUi.open()) levelAgain(); // (reading a card, the phone is not held as it will be flown)
     phone.t += s;
     phone.still += s;
     if (Math.max(Math.abs(tilt.roll - phone.roll), Math.abs(tilt.pitch - phone.pitch)) > LEVEL.within)
@@ -128,9 +128,9 @@
     if ((phone.t >= LEVEL.least && phone.still >= LEVEL.still) || phone.t >= LEVEL.most) phone.open = false;
   }
   const levelling = () => phone.open;
-  /* At the training hills nothing asks for the bar until the phone has its level: the wing stands still and level. Otherwise a new pilot tips the phone
-     to bring the nose down, that becomes level, and the glider then flies with the bar pushed out. */
-  const settling = () => state !== 'launch' && phone.open && staysUpright() && steering.by() === 'tilt';
+  /* Nothing asks for the bar until the phone has its level: the wing stands still and level. Otherwise a pilot tips the phone to bring the nose
+     down, that becomes level, and the glider then flies with the bar pushed out. */
+  const settling = () => state !== 'launch' && phone.open && steering.by() === 'tilt';
   function hold(dt) {
     takeLevel(dt / simSpeed);
     const go = (now, to, most) => now + clamp((to - now) * 2.5, -most, most) * dt;
