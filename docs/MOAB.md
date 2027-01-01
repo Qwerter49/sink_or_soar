@@ -49,7 +49,7 @@ light and how rich they are. A picture from above shows nothing of a wall, so st
 **Gliders:** Sport 3, Gecko, Litespeed RX and T3 (`gliders` in moab.js). The owner, 2027-01-01: "dont allow a falcon here for sure ... this is more a topless sight". The Malibu is out too, as a
 single-surface glider: our reading.
 
-On foot only (the owner, 2027-01-01): `noTow` hides the launch choice and ignores a start on tow picked at another site.
+On foot only (the owner, 2027-01-01): the tug flies at Lookout and Paradise Airsports only (docs/AEROTOW.md).
 
 `moab-launch.js`. `LIP` (x -158, z 145) is a level, clean edge 215 m south-west of the tip, at 1,734 m; the run goes to 315°. Behind it the slab is flat; in front it falls 17 m at once to a ledge,
 then 100 m more within 25 m. By hand: the last 14 m of the slab are smoothed to fall 1 in 10, and no ground stands in front of the edge. To move it: `LIP` and `BEARING`, then `rim` in make-data.py.

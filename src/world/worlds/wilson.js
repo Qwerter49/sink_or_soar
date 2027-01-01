@@ -164,7 +164,6 @@
     only: ['free'],
     feature: 'moab', // the switch of the Moab map (SW.FEAT, docs/DEV-ONLY.md)
     gliders: ['sport', 'gecko', 'rx', 't3'], // as at Antichrist
-    noTow: true,
     xcTasks: {},
     cloudBase: CLOUD_BASE,
     bearing: 0,

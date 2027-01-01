@@ -285,7 +285,8 @@
   }
   // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). In career mode from
   // the flight the tug pilot takes you (SW.career.mayTow); not in a competition or a Wingman Weekend.
-  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow() && !away()));
+  const hasTug = () =>
+    !!(SW.aerotow && SW.aerotow.feat()) && worldKey === SITE && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow()));
   // A career day away from Lookout (Henson's Gap), where there is no tug
   const away = () => school() && typeof worldKey !== 'undefined' && worldKey !== SITE;
   /* A career day that was drawn, or left, at the other site: its weather comes with you, its other pilots and tracks don't. A north or south

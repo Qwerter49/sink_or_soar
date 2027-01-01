@@ -166,7 +166,6 @@
     only: ['free'],
     feature: 'moab', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
     gliders: ['sport', 'gecko', 'rx', 't3'], // no Falcon or Malibu: it is a site for topless gliders (the owner, 2027-01-01)
-    noTow: true, // launched on foot only: a start on tow picked at another site does not count here (ui/menus.js)
     xcTasks: {},
     cloudBase: CLOUD_BASE,
     bearing: 0, // the compass bearing of -z: the map lies north up

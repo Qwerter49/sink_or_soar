@@ -1,5 +1,7 @@
 # Aerotow from the field
 
+**Where (Build 818).** Lookout and Paradise Airsports only. The owner: "There should be no aero tow release option other than for devs anywhere but Lookout (and paradise)". `SW.towChoice` in `src/ui/menus.js` shows the LAUNCH choice and lets a remembered tow count; `hasTug` in `src/modes/full-day.js` is for whole days. The DEV screen's starts work everywhere.
+
 **Mostly height (Build 816).** The owner: "Towing should be 80% pitch, 20% roll. Roll is too important currently". Before, a simulated pilot (0.3 s late, moves the bar only once off the place) spent 7 to 9% of the work on the bar on pitch, and every tow without roll ended in a lockout after 10 to 40 s. Now the rope keeps the wing at the tug's bank (`KEEP`) and takes the glider round the tug's turn from both sides (`TURN`), the air rolls it a little less, and pushes it up and down more and longer, 6.5 s at a time (`GUST.lift`, `GUST.liftS`, `HOLD_UP`).
 
 | 60 tows each, light and strong wind | Before | Build 816 |

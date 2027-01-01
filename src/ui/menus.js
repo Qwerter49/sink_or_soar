@@ -331,14 +331,10 @@ drawSkies();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () =>
-  (mode === 'free' || mode === 'trick') &&
-  worldKey !== 'hills' &&
-  !SW.worlds[worldKey].towOnly &&
-  !SW.worlds[worldKey].noTow &&
-  store.get('launchKind') === 'tow' &&
-  !SW.fullDay.picked() &&
-  !SW.career.on();
+// The tug flies at Lookout only (and at Paradise Airsports, where every flight starts behind it: towOnly). A start on tow picked at Lookout is
+// remembered, and counts for nothing at another site.
+SW.towChoice = () => worldKey === 'lookout' && (mode === 'free' || mode === 'trick') && !SW.fullDay.picked();
+SW.towOn = () => SW.towChoice() && store.get('launchKind') === 'tow' && !SW.career.on();
 radioGroup(
   $('launchKinds'),
   [
@@ -594,8 +590,7 @@ function refreshMenu() {
   drawDays();
   drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
-  $('launchPick').hidden =
-    !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills' || !!w.towOnly || !!w.noTow; // (no tow at the hills and Moab, nothing else in Florida)
+  $('launchPick').hidden = !SW.towChoice();
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
   drawSkies();
