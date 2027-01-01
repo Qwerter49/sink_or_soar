@@ -37,6 +37,7 @@ is(
 );
 run(`fly()`);
 is(`[R.of(C.look()).big, R.invited(C.look()), C.cards().includes('rio')]`, [5, true, true], 'the fifth brings the invitation');
+is(`/Rio/.test(C.goal())`, false, '...and the goal line goes back to the career: the trip is no duty');
 
 // Careers from before the trip was there
 const old = (flights, falcon, from, wings = { school: {}, sport: {} }) =>

@@ -206,10 +206,10 @@
     const n = left(s).length;
     return n ? `${n} more Rio task${n === 1 ? '' : 's'}` : 'fly as you like: the way home is under SITE';
   }
-  // Before the trip, or '' when there is nothing to say
+  // Before the trip: how far the invitation is, or ''. Once invited the postcard and the map say so, and the line goes back to the
+  // career's own goal: a trip nobody has to take must not hide the next class or the Wingman Weekend.
   function goalHome(s) {
-    if (!feat() || of(s).trips) return '';
-    if (invited(s)) return `save $${RULE.price} for the ticket to Rio: the map, in the morning`;
+    if (!feat() || of(s).trips || invited(s)) return '';
     const n = togo(s);
     return of(s).big || GLIDERS_IN.includes(SW.career.WINGS[s.fly].GL)
       ? `${n} more flight${n === 1 ? '' : 's'} on a Sport 3 or a Gecko to an invitation to Rio`
