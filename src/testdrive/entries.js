@@ -808,11 +808,12 @@
       order: 120,
       mins: 2,
       phone: true,
-      chose: 'A push rolls you level at 60% of full roll, steering against a bank at 70%, and a turn held with roll stays.',
-      builds: 'Build 701',
+      chose:
+        'Up to about three quarters of the way out the bar only slows you. The stall needs nearly all of it, held for 2 to 5 s depending on the glider. Flares, launches, wingovers and loops keep the old bar.',
+      builds: 'Builds 701, 785',
       title: 'Push out to level the wings',
-      do: 'You start in a steep turn on the Litespeed. Push out a little. Bank again, and steer against it.',
-      look: 'Wings level in a second or two, without steering. A turn that you hold stays a turn, also a little pushed out.',
+      do: 'You start in a steep turn on the Litespeed. Push out a little and hold it, then let go. Then push all the way out and hold.',
+      look: 'A little push levels the wings and slows you, with no dive, also when you let go. Only all the way out, held for some seconds, drops the nose.',
       saved: { glider: 'rx' },
       run: () =>
         air('l2000', () => {

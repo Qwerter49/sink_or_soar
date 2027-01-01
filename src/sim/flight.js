@@ -586,15 +586,35 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
   }
   return { rr, slip };
 }
+/* A little push out only slows the glider down (commandedSpeed): it mushes at GL.vSlow, above the stall, for as long as you like. Only the end of
+   the bar's travel asks for less than that, and only once it has been held there (the owner, 2027-01-01). Coming in faster than trim a push
+   asks for all of it at once, so zooms, wingovers and loops keep their pull. PUSH_EASY is the older, quicker way to the stall. It stays upright
+   (the flare), just off the ramp, where a badly held launch has to go wrong, at the training hills and on the monkey bar. */
+const PUSH_DEEP = [0.78, 0.95], // of the bar's travel: from here on, and wholly from there, a push means the stall
+  PUSH_HOLD = [1, 2.8], // s held that deep: from the first to the second the speed it asks for goes down below the stall
+  PUSH_FAST = [1.15, 1.4], // x trim speed: slower than the first the hold counts; faster than the second it does not
+  PUSH_EASY = [0.505, 0.78], // (see above)
+  DEEP_RELEASED_S = [3.2, 4], // s: a push that deep for longer than this, let go, becomes a dive (pushDive); on the keys, which are slow to come back
+  OUT_MEM_S = 4, // s after a push that the nose goes back to trim gently (noseTarget)
+  easyPush = () => S.upright || staysUpright() || SW.monkey.on() || !!(S.ldT0 && S.airT < OFF_RAMP_S);
+// How much a push to p (< 0) asks for the stall, 0 .. 1.
+function pushToStall(p) {
+  if (easyPush()) return U.smooth(...PUSH_EASY, -p);
+  const fast = U.smooth(GL.vTrim * PUSH_FAST[0], GL.vTrim * PUSH_FAST[1], S.v);
+  return lerp(U.smooth(...PUSH_DEEP, -p) * U.smooth(...PUSH_HOLD, S.deepT || 0), U.smooth(...PUSH_EASY, -p), fast);
+}
 /* 6. Deep push-out held. */
 function holdPushOut(dt, c, fastSim) {
   const { p } = c;
+  S.deepT = p < -PUSH_DEEP[0] ? (S.deepT || 0) + dt : Math.max(0, (S.deepT || 0) - 2 * dt);
   if (!S.upright && !fastSim) {
     // deep push-out held (any time in the air, stall or not): released, it becomes a recovery dive (pushDive)
-    const deep = U.smooth(0.5, 0.85, -p);
+    const easy = easyPush(),
+      deep = easy ? U.smooth(0.5, 0.85, -p) : U.smooth(...PUSH_DEEP, -p),
+      least = easy ? (input.kb ? 2.6 : 1.2) : DEEP_RELEASED_S[input.kb ? 1 : 0];
     if (deep > 0.05 && !S.stalled) S.pushT = (S.pushT || 0) + dt * deep;
     else if (!S.stalled) {
-      if ((S.pushT || 0) > (input.kb ? 2.6 : 1.2)) pushDive(S.pushT - (input.kb ? 1.4 : 0));
+      if ((S.pushT || 0) > least) pushDive(S.pushT - (input.kb ? 1.4 : 0));
       S.pushT = 0;
     } // (keys reach full push in 1.6 s: they need a longer hold)
   }
@@ -655,7 +675,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
     // The target speed never drops below a margin over the stall speed in this bank (it rises with the load), and a wing slower than its
     // target noses down firmly. (Pushed all the way out it stalls at 2x and 5x, but not at 10x and 20x, where that takes a fraction of a second: src/sim/fast-time.js.)
     const vBank = (V_STALL * 1.18) / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
-    const vcF = Math.max(pe < 0 ? vc0 : pullSpeed(p), pe < -0.7 && !SW.fastTime.noStall() ? 0 : vBank);
+    const vcF = Math.max(pe < 0 ? vc0 : pullSpeed(p), pushToStall(p) > 0.5 && !SW.fastTime.noStall() ? 0 : vBank);
     S.vHold = vcF;
     gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
     // 2x: a firm pull-in holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the speed is reached.
@@ -694,7 +714,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
    the speed remembered from a dive (S.vHold), so letting the bar out after a dive bleeds the speed off gently instead of ballooning.
    dm (S.dvMem, 0..1): how much of a recent dive is still remembered. */
 function commandedSpeed(dt, p, pe, gam, fastSim) {
-  const vc0 = pe < 0 ? lerp(lerp(GL.vTrim, GL.vSlow, -pe), GL.vSlow - PUSHED_OUT_HELD_SLOWER, U.smooth(0.62, 0.84, -pe)) : GL.vTrim;
+  const vc0 = pe < 0 ? lerp(lerp(GL.vTrim, GL.vSlow, -pe), GL.vSlow - PUSHED_OUT_HELD_SLOWER, pushToStall(p)) : GL.vTrim;
   if (p > 0.2) S.vHold = Math.max(S.vHold || 0, S.v * Math.min(1, p * 1.4)); // speed built up in a dive is remembered
   if (bar.letGo > 0 && p > 0.02 && !fastSim) {
     S.vHold = Math.max(S.vHold || 0, S.v);
@@ -745,12 +765,16 @@ function pullNose(p, vMin) {
    each m/s too fast / too slow, then the dive a pull-in holds, the push-then-pull dive, feathering a dive, and pitch damping.
    ppK (0..1): how much of a push-then-pull dive is on (it also speeds up the nose-down rate in 7a). */
 function noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim) {
+  // The bar back near neutral (near) with flying speed left (back): the nose goes down gently for the speed that is missing. After a push out
+  // (S.outMem, 1 .. 0) that holds down to just over the stall, so that letting the bar go is no dive.
+  S.outMem = p < -0.15 && !easyPush() ? 1 : Math.max(0, (S.outMem || 0) - dt / OUT_MEM_S);
+  const near = fastSim ? 0 : 1 - U.smooth(0.12, 0.3, Math.abs(p)),
+    back = Math.max(U.smooth(V_STALL * 1.2, V_STALL * 1.45, S.v), S.outMem * U.smooth(V_STALL * 1.05, V_STALL * 1.2, S.v));
   let gt = clamp(
     -g0 +
       (S.v - vc) *
         (S.v < vc
-          ? lerp(GL.kVd, GL.kV * 0.8, fastSim ? 0 : (1 - U.smooth(0.12, 0.3, Math.abs(p))) * U.smooth(V_STALL * 1.2, V_STALL * 1.45, S.v)) *
-            (1 + 0.8 * mush)
+          ? lerp(GL.kVd, GL.kV * 0.8, near * back) * (1 + 0.8 * mush * (1 - 0.6 * near * S.outMem))
           : GL.kV * (1 + 2 * Math.max(0, -pe))) *
         DEG,
     -GL.maxDn,

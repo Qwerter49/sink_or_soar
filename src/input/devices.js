@@ -1025,7 +1025,8 @@ function readInput(dt) {
   if (p < 0) p *= SW.cold.grip;
   // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead. On the way out of a full
   // dive (S.deepK, src/sim/flight.js) that fades toward a full pull, so the bar answers there from the start as well.
-  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1);
+  // A push gets less of it from 0.4 to 0.8 of the travel, so that the stall is as far out as with the VG loose.
+  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1 - U.smooth(0.4, 0.8, -p));
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   [r, p] = SW.monkey.bar(r, p, dt); // feet on the bar: not much of it is left

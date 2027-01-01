@@ -104,7 +104,7 @@ function resetPilot() {
   S.spinRec = 0;
   S.spinAcc = 0;
   S.diveT = 0;
-  S.pushT = 0;
+  S.pushT = S.deepT = S.outMem = 0;
   S.dvMem = 0;
   S.deepK = 0;
   S.vhRel = 0;
