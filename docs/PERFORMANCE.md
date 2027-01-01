@@ -8,6 +8,8 @@ Target for pilot builds: **30 fps or better** at Lookout on a mid-range laptop a
 2. Lookout Mountain, Free flight, Falcon 4, Medium wind, default graphics for the device (full on PC, phone profile on phones).
 3. Launch, fly the ridge to the right for 60 s, then turn back over launch. Read the meter every ~15 s; note the lowest average and the lowest 1% low.
 4. Repeat once with 5x sim speed on for 20 s (the heaviest case).
+   On a phone with a 120 Hz screen, keep a finger moving on the screen while you read it. Left alone such a screen can fall back to 60 Hz, and the average then sinks toward
+   60 whatever the game does.
 5. Note the device, browser, screen size and whether it was plugged in.
 
 Pass: average 30 or more throughout; 1% low 20 or more.
@@ -16,7 +18,12 @@ Pass: average 30 or more throughout; 1% low 20 or more.
 
 | Date | Build | Device | Browser | Graphics | Avg (worst) | 1% low (worst) | Pass |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2027-01-01 | before 781 | Android phone, model not noted | not noted | PHONE (AUTO) | 97, standing on the ramp | 27 | the ramp only, not a whole run |
+| 2027-01-01 | before 783 | Samsung phone, 120 Hz screen | not noted | PHONE (AUTO) | 97 and 73, standing on the ramp | 27 and 48 | the ramp only, not a whole run |
+| 2027-01-01 | 783 | the same | not noted | PHONE (AUTO) | 66 and 62, standing on the ramp | 51 and 51 | the same; most likely the screen at 60 Hz (below) |
+
+Why 62 to 97 on one phone: Builds 780, 781 and 783 do the same work on that ramp once the map is filled in (cloud test, 25 s in: 1.72, 1.69 and 1.69 million triangles a frame,
+272 to 275 draw calls, 2.6 to 2.8 ms of script). All four averages lie between 60 and 120, as a screen gives that spends part of the five seconds at each, and the same phone model is known
+to run web games at 60 until it is touched. Not proven on the phone: a graphics chip that needs a little over 8 ms a frame would read the same.
 
 Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ultra goes to High when a flight's first 6 s run under 24 fps, or its third 6 s under 42; High goes to Low when 6 s run under 28. Record the graphics the meter run ended on, and set everything in GRAPHICS SETTINGS back to the level first.
 

@@ -64,7 +64,8 @@ Almost half of a phone's triangles (590,000 of 1.28 million in the air) are draw
 - **Not now, 2027-01-01.** The owner's phone on Lookout's ramp (PHONE, AUTO; the build before 781): 97 fps, 1% low 27, worst 20. At 97 fps triangles are not what holds this phone
   back, and the target is 30. Take it up again if an older phone averages under 40.
 - **The low numbers** are about five slow frames in the meter's five seconds. In the cloud test one frame a second stood out: the instrument on the bar drew and sent its 480 x 800
-  picture every second, 9 px tall on the screen. **Build 783** stops that. Whether it was all of it, a second reading on the phone says.
+  picture every second, 9 px tall on the screen. **Build 783** stops that. Later readings: 48 just before that build, 51 twice with it, so the cause is
+  likely but not proven. The averages are explained in [PERFORMANCE.md](PERFORMANCE.md), Results.
 
 ### 5. Stop writing what is already on the screen
 The flight display writes to the page 39 times a frame, and 32 of those write the same words or state again. The browser lays the page out again each time.
