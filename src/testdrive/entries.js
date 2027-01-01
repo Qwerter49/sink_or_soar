@@ -594,6 +594,25 @@
         )
     },
     {
+      id: 'setup-hud',
+      group: 'career',
+      order: 94,
+      mins: 2,
+      phone: true,
+      chose:
+        'The windsock’s tag says the wind now and at 2 PM. Temperature, fog and lift words are gone from there (the radio has them). The card, its money and tasks are in the van’s notebook, CHALK TALK is on its map. Daily flying and comps outside career keep the old box.',
+      builds: 'Build 789',
+      title: 'A career day: only the time, and tags on real things',
+      do: 'Look about at the set-up area: find the windsock and your van. Tap the van’s tag. Hold SPEED UP THE DAY.',
+      look: 'Is the time easy to read, top left? Do the tags sit on their things without getting in the way? Is anything from the old box missed?',
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => SW.fullDay.setHour(10)
+        )
+    },
+    {
       id: 'setup-pilots',
       group: 'career',
       order: 95,
@@ -601,10 +620,10 @@
       phone: true,
       chose:
         'Who each of the ten is and every word they say. The six of the Tour are the same people here. Nobody on half the days, three at most.',
-      builds: 'Builds 705, 757',
+      builds: 'Builds 705, 757, 789',
       title: 'Pilots to talk to at the set-up area',
-      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y), more than once. Walk round and talk to the others. Fly, and come back.',
-      look: 'Each is somebody: first what is on their mind, another thing each time, then the day in their own words. The wind, the lift and their plan should still fit the day.',
+      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y), then tap the bubble over their head. Walk away while one talks. Walk round and talk to the others. Fly, and come back.',
+      look: 'Is the bubble easy to read and out of the way? Each is somebody: first what is on their mind, another thing each time, then the day in their own words. The wind, the lift and their plan should still fit the day.',
       saved: { setupPilots: '3' },
       run: () =>
         career(

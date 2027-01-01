@@ -299,7 +299,8 @@ const gliderBoxes = (() => {
   function offer({ what, i }) {
     if (what === 'stage') return setupStages.offer(i);
     if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
-    if (what === 'pilot') return { words: 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
+    if (what === 'pilot')
+      return { words: SW.setupPilots.talking() === i ? 'NEXT' : 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
     if (what === 'van') return { words: 'GO IN', name: 'Your van', go: SW.vanHome.enter };
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],

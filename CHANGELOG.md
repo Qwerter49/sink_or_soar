@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 789: a career day at the set-up area is cleaner. The box at the top is gone: the time sits in small text, top left, the wind is a tag on the windsock and your van has a tag you can tap to go in. The other pilots now talk in a small bubble over their heads, not on a full-screen card. SKIP SET-UP no longer lies over the card's CLOSE button.
 - Build 788: the cliff at Henson's Gap looks like a cliff. A mile and a half of it now stands where the real one does, measured by laser from the air: layered sandstone, up to 150 ft high and tallest under the ramp, with trees along its edge and woods right up to its foot. The grey band and the bare green strip are gone. The ridge lift is the same.
 - Build 787: on a phone, the names on the things in your van are smaller. They are as big to tap as before.
 - Build 786: the van stands about 10 ft nearer the office. Dusty leans his head in at its door to wake you, and the choices are TO THE HILLS, I’M AN H2 and I’M SOARING RATED.
