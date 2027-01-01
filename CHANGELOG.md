@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 814 (DEV only): on a phone the playtest run leaves out the steps for Max graphics. On a computer CONTINUE takes them only when nothing else is left.
 - Build 813: a launch no longer stalls because you let the bar go as you start to run, or never held it. The glider leaves the ramp slower and lower, and its nose now drops by itself to get the speed back. Before, in wind, it stalled two or three seconds off the ramp with your hands still. A nose that pops up or a wing that lifts on the run still spoils the launch.
 - Build 813: the snap push-out takes a real throw and no longer climbs. At normal speed push all the way out and, at once, pull all the way in: the nose lifts a few degrees for a moment, then snaps down into the steepest dive. A quick push by itself, or a small flick, is just a push again. On the keys: two quick taps out, then pull in.
 - Build 812 (DEV only): the playtest list is down to 14 steps. The 24 that passed on Build 809 are out.

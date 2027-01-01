@@ -5,6 +5,7 @@
    Fixed since you tried it: a mark keeps the build it was made in. Once the entry names a newer build (builds: 'Builds 719, 753'), the step is to
    do again, comes in a group of its own (not one of 'must') and shows the earlier mark and note. COPY RESULTS puts what is new since the last copy first.
    Graphics: a step loads in High, which is quick, unless it is marked max: true (or names a level, gfx); those come last, in a group of their own.
+   A phone never gets them, and CONTINUE takes them only when nothing else is left to do.
    Only the in-memory copy is set, so your own setting is what you have again outside a step. A level picked during a step is kept for that step.
 
    Your saves are never touched. While a test is open (a mark in sessionStorage) the whole page runs on a copy of localStorage that lives in memory
@@ -35,6 +36,7 @@
       ['flying', 'Flying and gliders'],
       ['max', 'Max graphics, computer only'] // (every entry with max: true, so that the level changes once)
     ],
+    onPhone = window.SW_PROFILE === 'phone' || (!!window.matchMedia && matchMedia('(pointer: coarse)').matches),
     PASSES = { phone: c => c.phone, decide: c => c.chose },
     real = (() => {
       try {
@@ -130,7 +132,7 @@
       s.setItem(g + k, String(v));
     // the step's graphics, over your own: the level as it comes, without settings changed by hand
     for (const k of ['gfxOwn', 'gfxDev', 'gfxBoot', 'profile']) s.removeItem(g + k);
-    s.setItem(g + 'gfx', t.max ? 'max' : t.gfx || 'high');
+    s.setItem(g + 'gfx', t.max && !onPhone ? 'max' : t.gfx || 'high');
     s.setItem(g + 'gfxFx', '0');
     s.setItem(g + 'gfxUltra', '1'); // (or a saved High becomes Ultra: ui/menus.js)
     let before = null;
@@ -180,7 +182,11 @@
     // (what was fixed is settled as the page loads: a mark given now moves the step on the next page, not under your finger)
     const then = results(),
       again = new Set(window.TEST_CHANGES.filter(c => changed(c, then[c.id])).map(c => c.id)),
-      changes = inOrder(window.TEST_CHANGES, again),
+      // (a phone can't show Max: those steps wait for a computer. One that is open already stays, to be left.)
+      changes = inOrder(
+        window.TEST_CHANGES.filter(c => !c.max || !onPhone || c.id === TD.current),
+        again
+      ),
       group = c => groupOf(c, again),
       // the mark that still counts: none once a newer build has changed the step
       current = (c, marks = results()) => (changed(c, marks[c.id]) ? null : marks[c.id]);
@@ -215,8 +221,9 @@
       },
       // the first step of `steps` that is not marked, from step `from` on and round again
       unmarked = (steps, from = 0) => {
-        const marks = results();
-        return [...steps.slice(from), ...steps.slice(0, from)].find(c => !current(c, marks));
+        const marks = results(),
+          left = [...steps.slice(from), ...steps.slice(0, from)].filter(c => !current(c, marks));
+        return left.find(c => !c.max) || (onPhone ? undefined : left[0]);
       };
     if (here) real.setItem(AT, here.id);
     const open = (c, only = pass) => {

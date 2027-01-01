@@ -2,22 +2,24 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 812, 2027-01-01)
+## What has to happen before it ships (looked at on Build 814, 2027-01-01)
 
 **On hold for the new maps.** The owner, 2027-01-01 18:04 UTC: "id like to hold off until we can ship the new maps and have them in career mode". So the
-next release is v1.2.0 with the maps; a release without them would only be a patch version. Where they stand:
+next release is v1.2.0 with Rio and Moab, both in career; a release without them would only be a patch version. Where they stand:
 
 - Rio: passed on the owner's phone on Build 809, the map, the Christ Run and the career trip. The reshaped statue and the
   skies (Build 810) need a look.
 - Moab: the map passed on Build 809, with its launch direction, landing fields and free flying over Arches. The career trip did not (below).
-- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly; no career trip yet. Whether v1.2.0 waits for it is asked, not answered.
+- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly. Not part of v1.2.0 (the owner, 2027-01-01 19:01 UTC: "yes we can release
+  without the dolomites"): its switch stays off on `main`.
 
 When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list.
 
 **Marked not good on Build 809, to be fixed and tried again** (the group "Must pass before a release"):
 
-- The glider still stalls after the launch: career weather 3 (ridge lift) and 5 (a bumpier day).
+- The glider still stalls after the launch: career weather 3 (ridge lift) and 5 (a bumpier day). Fixed in Build 813, to try again.
 - The snap push-out is too snappy at too small inputs: only at trim speed, a brief rise of the nose without a climb, then quickly to the fastest descent.
+  Made anew in Build 813, to try again.
 - Aerotow: towing should be 80% pitch and 20% roll; the line is cut off before the camera in first person; the RELEASE button doesn't say that it
   lets go of the tow.
 - The trip to Moab: that it is too windy shows only on the ramp, and on an upright phone the set-up button there is covered.
