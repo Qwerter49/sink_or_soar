@@ -35,7 +35,7 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     floor = (s, t) => E.groundAt(...A.fromArch(s, t)), T = [-3, 0, 3, 6, 9, 12];
     return { middle: Math.min(...T.map(t => p(0, 1887, t))), tips: Math.min(...T.flatMap(t => [p(-5.5, 1887, t), p(5.5, 1887, t)])), floor: Math.max(...T.map(t => floor(0, t))),
       roof: T.map(t => Math.round(A.roof(0, t))), over: p(0, 1899, 3), left: p(-22.5, 1887, 0), right: p(13.5, 1887, 2), above: p(0, 1906, 3), before: p(0, 1887, 40) }; })()`);
-  check(hole.middle > 3 && hole.tips > 1 && hole.floor < 1882.5, `the opening is clear: ${JSON.stringify(hole)}`);
+  check(hole.middle > 3 && hole.tips > 1 && hole.floor < 1870, `the opening is clear: ${JSON.stringify(hole)}`);
   check(
     hole.over < 0 && hole.left < 0 && hole.right < 0 && hole.above > 0.5 && hole.before > 10,
     'the span over it and the rock on both sides are solid, the air round them is not'
