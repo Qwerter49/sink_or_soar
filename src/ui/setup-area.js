@@ -61,6 +61,7 @@ const setupArea = (() => {
     SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
     state = 'setup';
+    if (SW.career.compHours()) setupStages.finish(); // (on a competition day your glider stands ready)
   }
   // The camera: your eyes, where you stand, rocking as you walk. The view stays where you leave it.
   function look(dt) {
@@ -303,6 +304,7 @@ const setupArea = (() => {
     hurt: 'You are hurt, and that ends the day.',
     repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
     school: 'You did what this school day was for.',
+    window: 'The competition’s flying window is shut for today.',
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const why = d => WHY[d.out ? 'out' : d.why] || '';
@@ -561,7 +563,8 @@ const setupArea = (() => {
   // you may not go to the ramp.
   function leanWords(comp, d, n, why) {
     const tired = SW.career.look().energy < SW.tired.FROM ? 'Tired' : '',
-      task = SW.wingman.on() ? todayWords(d, n) : '';
+      hours = SW.career.compHours(),
+      task = SW.wingman.on() ? todayWords(d, n) : hours ? ` \u00b7 launch by ${SW.day.text(hours.to)}` : '';
     return [comp + task, tired, why || '']
       .map(s => s.replace(/^ \u00b7 /, ''))
       .filter(Boolean)

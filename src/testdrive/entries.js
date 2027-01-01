@@ -211,30 +211,16 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
-      id: 'tour-final',
-      quick: true,
-      group: 'career',
-      order: 300,
-      mins: 8,
-      builds: 'Builds 735, 739',
-      title: 'The Tour: the seven-day Final, and the next season',
-      do: 'Two comps are behind you, on a Litespeed. The page before the day has your rival and DROP OUT. Fly a day or two, then drop out to see the season end, and press NEXT SEASON.',
-      look: 'Does a rivalry come across? Do they say too much or too little? Is it fun to be behind, and to be ahead?',
-      chose:
-        'A sport season is now 3 comps and 6 days, an open one 3 comps and 11 days. The rivals fly for real, and all get a little better after each season you win. Three days lie between comps.',
-      run: () => tour('tourFinal', undefined, 'open')
-    },
-    {
       id: 'tour-alps',
       quick: true,
       group: 'career',
       order: 295,
       mins: 12,
-      builds: 'Builds 729, 735',
+      builds: 'Builds 729, 735, 823',
       title: 'The Tour in the Alps: the Jungfrau Cup',
-      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. Fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
+      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
-      chose: 'The Cup counts once a season, whenever you fly it, and for the most points of all: 350.',
+      chose: 'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
       run: () =>
         career(
           'alpsCup',
@@ -244,17 +230,6 @@
           },
           () => SW.careerUi.page('events')
         )
-    },
-    {
-      id: 'golden',
-      group: 'world',
-      order: 20,
-      mins: 10,
-      builds: 'Build 725',
-      title: 'Golden Hour',
-      do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is on the home page’s GOLDEN HOUR tab. What you win here is not kept.',
-      look: 'Is a run fun, is it clear what to do, and do you want another go?',
-      run: () => later(() => SW.golden.open())
     },
     {
       id: 'alps-max',
@@ -287,11 +262,23 @@
       order: 150,
       mins: 6,
       chose: 'Midday without your own gear on the thermal day, until 2 PM.',
-      builds: 'Build 715',
+      builds: 'Builds 715, 823',
       title: 'Career weather 4. gentle thermals, flight 13',
-      do: 'Read Dusty, SKIP TO noon, launch and find a thermal.',
-      look: 'Are the thermals gentle and findable on a baggy Falcon?',
+      do: 'Read Dusty, SKIP TO noon, launch and circle over one of the two little hills on the way to the field.',
+      look: 'Is there lift over both hills, and can you climb in it?',
       run: () => weatherDay('thermals', 12)
+    },
+    {
+      id: 'weather2-bumpy',
+      group: 'career',
+      order: 155,
+      mins: 2,
+      builds: 'Builds 715, 813, 823',
+      chose: 'Dusty says to move up once, and only while you have the school’s Falcon or the old one you were given.',
+      title: 'Career weather 5. a bumpier day: Dusty says to move up',
+      do: 'Read Dusty in the van.',
+      look: 'Does he tell you to get a better glider, and does it read well?',
+      run: () => weatherDay('bumpy', 16)
     },
     {
       id: 'wilson-arch',
@@ -321,21 +308,6 @@
       do: 'Launch from Col Rodella, climb in the thermal in front of the launch, turn round and fly along the Sassolungo and the Cinque Dita, far off first and then close by. Then pick Duca d’Aosta in the menu and fly south-west to the Cinque Torri, 2.5 miles away.',
       look: 'Do the towers look like real Dolomite rock, from far away and close up? Are the cracks too strong or too weak, is the rock too orange or too gray? Does it still run smoothly, on your phone too?',
       saved: { world: 'rodella', mode: 'free', windLevel: '2' },
-      run: () => world(beginCountdown)
-    },
-    {
-      id: 'rio-sky',
-      group: 'must',
-      order: 65,
-      mins: 8,
-      phone: true,
-      builds: 'Builds 810, 818',
-      chose:
-        'The skies are looks only: wind and lift are the same under each, and flying through the cloud does not turn the screen white. The sunset and sunrise are the game’s own hours, not Rio’s real ones. I put the cloud’s top at 1,300 ft. The statue is reshaped from your photos; its face is still simple from close.',
-      title: 'Rio: sunset and a sea of cloud',
-      do: 'In the menu pick Rio and free flight, and under SKY pick Sea of cloud. Look round from the deck, launch, fly over the cloud and come down through it to the beach. Then pick Sunset and the strongest wind, and fly east to the statue, 5 miles away, with 10x.',
-      look: 'Is the sea of cloud beautiful from the ramp, and does it hold up when you fly low over it and through it? Is the sunset one you would film? Does the statue look like the real one now? Does it still run smoothly on your phone? Is the aerotow gone from the menu here, also after you pick it at Lookout?',
-      saved: { world: 'rio', mode: 'free', 'sky.rio': 'clouds' },
       run: () => world(beginCountdown)
     },
     {

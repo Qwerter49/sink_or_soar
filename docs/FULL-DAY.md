@@ -221,6 +221,8 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 
 **A new pilot's launch run** (Build 800). While career mode still limits your wind and hours (before flight 21), a crosswind lifts a wing with a quarter of its force on the run (`EASE` in `src/modes/career.js`; the sway and gusts you feel standing are unchanged, and the training hills keep all of it). In simulated launches in the school Falcon on the crosswind day, a pilot who never leans got away 97 to 100 times in 100 at 10 AM to 7 PM (62 at 5 PM before), and one who leans late 97 to 100. Keep the day's angle under about 20 deg: from 22 deg on the run pushes a wing up hard.
 
+**House thermals on the thermal day** (Build 823). At Lookout, one stands over each of the two little hills between launch and the field (`HILLS[0]` and `HILL_S` in `lookout.js`): 2.4 m/s in the core, radius 120 m, no cycle, from 11 AM until about 6 PM. No other day has them.
+
 A kind is behind you after a flight that met it, or after three days flown on it. All other days come by chance.
 
 **The turns.** The share of the time that the wind is off, on a usual day: none before 9:30, 10% at 10:30, 20% at noon, 35% at 2 PM, 40% at 4, 10% at 7. Some days have half of that, some half as much again. At first one turn in four comes from behind, by 4 PM every second one. A turn takes 12 minutes of the day.

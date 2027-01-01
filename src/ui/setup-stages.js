@@ -99,7 +99,10 @@ const setupStages = (() => {
   function finish() {
     if (!here()) return;
     const mine = gliderBoxes.present().find(g => g.yours);
-    if (mine) ready(mine.id);
+    if (mine) {
+      ready(mine.id);
+      SW.fullDay.keepHad(mine.id); // (or the next frame takes it for another glider, and bags it again)
+    }
     show(false);
   }
   function restart() {
