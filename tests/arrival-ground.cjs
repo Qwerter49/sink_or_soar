@@ -37,6 +37,8 @@ H.run(`
       passed(33);
       A.frame(0, 0.033);
       if (!A.on()) break;
+      const { position: p } = E.camera, s = E.world.start, look = new V3(s.x - p.x, 0, s.z - p.z).normalize();
+      out.end = { deep: p.y - E.groundAt(p.x, p.z), facing: look.dot(E.camera.getWorldDirection(new V3())) };
       out.frames++;
       const { late } = E.tiles.stats();
       if (late) out.late++;
@@ -62,6 +64,15 @@ H.run(`
       r.frames > 700 && !r.late,
       `${r.late} of ${r.frames} not, ${r.worst} pieces at worst`
     );
+    if (key === 'moab') {
+      // (the owner: it ends facing the launch cliff, not on top of it looking at the valley)
+      const { deep, facing } = r.end;
+      check(
+        'moab: it ends outside the cliff, looking at the launch',
+        deep > 150 && facing > 0.9,
+        `${Math.round(deep)} m over the ground, ${facing.toFixed(2)}`
+      );
+    }
     check(`${key}: a short wait`, r.wait < WAIT, `${Math.round(r.wait)} ms`);
     check(`${key}: building goes on after it`, r.after < 3000, `${r.after} pictures`);
   }

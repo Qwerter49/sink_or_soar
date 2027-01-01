@@ -29,7 +29,7 @@ GRIDS = {
 }
 # Wilson Arch, in a file of its own (wilson-data.js), which only that launch downloads
 WILSON = {
-    'wilsonNear': (21980, 21340, 451, 361, 2, 0.25),  # the launch, the arch and the landing field
+    'wilsonNear': (21980, 21340, 511, 361, 2, 0.25),  # the launch, the arch and the landing field
     'wilson': (20000, 19200, 481, 481, 10, 0.5),  # the country round it
 }
 SOURCE = {'wilsonNear': 'wilson', 'wilson': 'wilsonWide'}  # the download each is made from; the others: near up to 5 m, far
@@ -51,13 +51,17 @@ def along(x, z):
 
 
 def under(h):
-    """The survey from the air has the top of the span. Under it goes the floor of the opening: laser points from the side have it on both sides at 1,881 and 1,864 m;
-    how it falls between them is a guess."""
+    """The survey from the air has the top of the span. Under it goes the floor of the opening. Laser points from the side have it at 1,864 m on the side of the launch and at
+    1,881 m, a step of rock, on the other. Seen from the launch that step is a wall that fills the lower half of the arch, and the owner wants it gone (Build 820): so the floor
+    is one even ramp through the opening and out on the far side."""
     x0, z0, nx, nz, step = BOXES['wilson']
     x, z = np.meshgrid(x0 + step * np.arange(nx), z0 + step * np.arange(nz))
     s, t = along(x, z)
-    floor = np.interp(t, (-6, -3, 0, 4, 8, 12, 17), (1877.5, 1881, 1878, 1870, 1866, 1864.5, 1864))
-    inside = (s > -24) & (s < 13) & (t > -7) & (t < 18)
+    floor = np.interp(t, (-22, -14, -6, 0, 8, 17), (1871, 1870, 1869, 1867.5, 1865.5, 1864))
+    # on the far side the ground beside the ramp slopes down to it; under the span the fin stands right beside it
+    beside = np.maximum(np.maximum(-24 - s, s - 13), 0)
+    floor = floor + beside * np.interp(t, (-16, -7), (0.8, 2.5))
+    inside = np.where(t < -7, (t > -24) & (beside < 16), (beside == 0) & (t < 18))
     return np.where(inside, np.minimum(h, floor), h)
 
 

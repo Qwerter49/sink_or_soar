@@ -8,7 +8,7 @@
    the level beds of the canyon country from strata().
 
    SW.moabGround: { height, slope, flat, color, shares, land, kind, isWater, woods, canopy, KIND, BASE, WIDE, MAX_H }.
-   add(data, nest, pictures, ground): more grids, from the file of a place that lies apart (wilson-data.js). drawn(near, cell): the ground as the engine draws it.
+   add(data, nest, pictures, ground): more grids, from the file of a place that lies apart (wilson-data.js). drawn(near, cell, ease): the ground as the engine draws it.
    Uses: util/util.js, world/worlds/moab-data.js, world/worlds/moab-launch.js. Used by: world/worlds/moab.js, world/worlds/wilson.js. */
 (function () {
   'use strict';
@@ -132,6 +132,9 @@
     bed[1] = smooth(0.15, 0.55, vnoise(h * 0.028, 21.7) + 0.4 * vnoise(h * 0.16, 2.9));
     return bed;
   }
+  // m: the finest streamed cells (CELL in moab.js, wilson.js). They take the same pictures and the same measure of a wall as the 2 m grid round the launch, or its border shows
+  const FINEST = SW.PHONE ? 20 : 10,
+    COARSE = SW.PHONE ? 4 : 2.5;
   let C = null;
   const rock = [0]; // how much of the last colour asked for was bare wall
   // The colour of the ground at (x, y, z); ny: the up part of its normal; cell: how far apart the points are that ask, m
@@ -140,7 +143,7 @@
     // The finest picture whose points do not lie closer than those that ask, and the next one where it ends
     let done = false;
     for (const P of ALL) {
-      if (P.L.step * 2.5 < cell && P !== LAST) continue;
+      if (P.L.step * COARSE < cell && P !== LAST) continue;
       const d = inside(P.L, x, z);
       if (d <= 0 && P !== LAST) continue;
       const k = P === LAST ? 1 : smooth(0, P.edge, d);
@@ -156,7 +159,7 @@
     }
     // (close up it is measured over 16 m, on the 2 m grid round the launch as on the 10 m tiles beside it, so that no edge shows between the two)
     const own = Math.sqrt(1 / Math.max(0.01, ny * ny) - 1),
-      steep = own > 0.35 && cell < 12 ? 1.15 * slope(x, z, 8) : own,
+      steep = own > 0.35 && cell <= FINEST ? 1.15 * slope(x, z, 8) : own,
       wall = smooth(0.75, 1.5, steep);
     rock[0] = wall;
     if (wall > 0.01) {
@@ -170,7 +173,7 @@
         .lerp(C.varnish, 0.45 * smooth(0.1, 0.5, run) * smooth(1.2, 2.5, steep));
       out.lerp(C.now, 0.9 * wall);
     }
-    if (cell < 12 && y < 2600) {
+    if (cell <= FINEST && y < 2600) {
       // (what 5 m points cannot show: sand, gravel and low brush)
       out.multiplyScalar(1 + 0.1 * vnoise(x * 0.3, z * 0.3) + 0.08 * vnoise(x * 0.9, z * 0.9));
     }
@@ -201,20 +204,23 @@
     ALL.unshift(...pictures.map(([name, edge]) => ({ L: data[name + 'Light'], R: data[name + 'Red'], B: data[name + 'Blue'], edge })));
   }
   /* The ground as it is drawn round a launch. At its border the fine ground (near: the world's near grid) takes the shape of the streamed ground's cells, or the sky
-     would show between the two on a cliff. Everywhere else it is the survey's. */
-  const drawn = (near, cell) => (x, z) => {
-    const y = height(x, z),
-      d = Math.min(x - near.x0, near.x1 - x, z - near.z0, near.z1 - z); // m inside the border
-    if (d < 0 || d >= 16) return y;
-    const { x0, z0 } = DATA.wide,
-      fx = (x - x0) / cell,
-      fz = (z - z0) / cell,
-      ix = Math.floor(fx),
-      iz = Math.floor(fz),
-      at = (i, j) => height(x0 + (ix + i) * cell, z0 + (iz + j) * cell),
-      row = j => (fx > ix ? lerp(at(0, j), at(1, j), fx - ix) : at(0, j));
-    return lerp(fz > iz ? lerp(row(0), row(1), fz - iz) : row(0), y, smooth(0, 16, d));
-  };
+     would show between the two on a cliff. Everywhere else it is the survey's.
+     ease: over how many metres it does so. */
+  const drawn =
+    (near, cell, ease = 16) =>
+    (x, z) => {
+      const y = height(x, z),
+        d = Math.min(x - near.x0, near.x1 - x, z - near.z0, near.z1 - z); // m inside the border
+      if (d < 0 || d >= ease) return y;
+      const { x0, z0 } = DATA.wide,
+        fx = (x - x0) / cell,
+        fz = (z - z0) / cell,
+        ix = Math.floor(fx),
+        iz = Math.floor(fz),
+        at = (i, j) => height(x0 + (ix + i) * cell, z0 + (iz + j) * cell),
+        row = j => (fx > ix ? lerp(at(0, j), at(1, j), fx - ix) : at(0, j));
+      return lerp(fz > iz ? lerp(row(0), row(1), fz - iz) : row(0), y, smooth(0, ease, d));
+    };
   const MAX_H = 3950; // m: nothing on the map is higher (Mount Peale, 3,877)
   SW.moabGround = {
     add,

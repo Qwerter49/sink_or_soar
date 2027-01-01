@@ -28,6 +28,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 
 ## Waiting on DEV
 
+- **Build @@@:** the rock picture on cliffs lies on the cliff itself (`OUT` in `src/world/worlds/jungfrau-rock.js`; Low and High, also in the live Alps), not half a metre in front of it. On DEV only: no wall in Wilson Arch, and the flight in to Moab ends facing the launch (docs/MOAB.md). To try: PLAYTEST, "Wilson Arch: through the opening" and "Career: the trip to Moab", on the phone. Not seen on a real phone.
 - **Build 821 (stays on DEV):** the Dolomites, step 2 of 4: sharp rock (docs/DOLOMITES.md, "The rock"). It touches shared files: `terrain-tiles.js` (`world.tileReach`), `engine-world.js` (`dressGround`, `shadowsDrawn`), `gfx.js` (`applyTo` returns its material); other worlds don't use them. To try: PLAYTEST, "The Dolomites: sharp rock towers". Not seen on a real phone or a real graphics card.
 - **Build 820:** the flight in on a career trip builds its ground ahead of the camera, and all ground builds more than twice as fast (docs/HOSTING-AND-STORAGE.md, "The flight in on a career trip"; `node tests/arrival-ground.cjs`). To try: PLAYTEST, "Career: the trip to Moab", on the phone. Not seen on a real phone.
 - **Build 818:** aerotow starts at Lookout only, and at Paradise Airsports, where every flight is one (`SW.towChoice` in `src/ui/menus.js`, `hasTug` in `src/modes/full-day.js`). Live players lose the start in the air, 2,000 ft over launch, at Henson's Gap and in the Alps. To try: PLAYTEST, "Rio: sunset and a sea of cloud".

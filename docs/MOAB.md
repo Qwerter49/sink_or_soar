@@ -77,11 +77,13 @@ his launch point and what the arch was". Free flight only, the same four gliders
 - **The launch is a guess** (`LIP`, `BEARING` in `wilson-arch.js`): a level ledge on the cliff edge, 454 m from the opening, 50 m over it and in line with it (310 degrees). Of the whole edge only this place
   has both a level run and the way clear. A glide of about 9 leads into the opening.
 - **Measured:** the ground and the top of the span (1 m laser survey), and from single laser points under it the opening: 33 m wide at the far side and 19 m at yours, its roof at 1,890 to 1,896 m and its
-  floor at 1,881 (the Bureau of Land Management says 28 m wide, 14 m high). `OPENING` has the numbers. The rock between those points is a smooth curve: **invented**.
+  floor at 1,881 on the far side, 1,864 on yours (the Bureau of Land Management says 28 m wide, 14 m high). `OPENING` has the numbers. The rock between those points is a smooth curve: **invented**.
+- **The floor is not the real one** since Build @@@. That step of 17 m is a wall across the lower half of the arch as you fly at it, and the owner marked it NOT GOOD ("the arch has the cliff wall coming up
+  halfway through"). Now one ramp leads through, from 1,864 to 1,871 m (`under()` in make-data.py): the hole is some 28 m high.
 - **The ground leaves the span out** (`under()` in make-data.py), and `wilson-arch.js` draws it as one mesh and makes it solid (`clear()`).
 - **Two fields, chosen on the map:** across the highway (`LZ` in `wilson.js`, x 22060, z 21728), for a Litespeed or T3, and by the road straight behind the arch (`ROAD`, x 22302, z 21422), for who comes out low. The
   ground under both targets is evened out. Nothing drives on the highway, and the houses south of the arch are left out on purpose: people live there.
-- **Data:** `wilson-data.js`, 0.23 MB more than the Moab map; grids `wilsonNear` (2 m, 900 x 720 m) and `wilson` (10 m, 4.8 km). A phone downloads 1.6 MB for this launch.
+- **Data:** `wilson-data.js`, 0.23 MB more than the Moab map; grids `wilsonNear` (2 m, 1,020 x 720 m) and `wilson` (10 m, 4.8 km). A phone downloads 1.6 MB for this launch.
 - **Checks:** `node tests/wilson.cjs` (the opening is open, the rock solid, a pilot flies through on all four gliders and hits the rock when they aim beside it) and
   `node tests/playtest/wilson.cjs <folder> [view ...] [--level max] [--phone]` for pictures.
 
@@ -89,7 +91,7 @@ his launch point and what the arch was". Free flight only, the same four gliders
 
 Since Build 808, behind the map's own switch. The owner (2027-01-01): "you dont have the option to visit until you have at least a sport 3 but this is more a topless sight. Give the option earlier
 for gecko pilots than sport 3 pilots". It is a trip like the one to Rio (docs/RIO.md): the rules in `src/modes/career-moab.js`, the pages in `src/ui/career-moab-ui.js`, set-up area, van and places in
-`src/world/worlds/moab-career.js`, the flight in in `src/scenes/alps-arrival.js`. `career.js` has the three trips in `TRIPS`.
+`src/world/worlds/moab-career.js`, the flight in in `src/scenes/alps-arrival.js`: since Build @@@ it ends outside the cliff, facing the launch, as the owner asked, and in the site's own afternoon light. `career.js` has the three trips in `TRIPS`.
 
 1. **The invitation** takes 16 points (`RULE`): a flight on a Litespeed or a T3 is worth 16, on a Gecko 2, on a Sport 3 1. So at once, after 8 or after 16 flights, in any mix. A Falcon's or a
    Malibu's count nothing. In older saves the flights on a Sport 3 and a Gecko can't be told apart: each counts 1. Dusty brings Cody's postcard.
@@ -112,6 +114,8 @@ them as grey stone with lichen. It comes on top of `world.trueColours` and chang
 
 ## Still rough
 
+- On a day with a clock (career mode, Full day) the launch cliff stays dark all afternoon: `world/hill-shadows.js` counts a place as shaded from its first shade to sunset, and this cliff gets its sun only
+  after noon.
 - The river and the ponds are painted ground without reflections; Moab is a grey pattern without houses; no roads but what the photos show.
 - Castleton Tower and the Fisher Towers are soft hills: the 80 m grid is too wide for them.
 - The ground close up is soft; the bushes are simple balls, set where the photo is dark.
