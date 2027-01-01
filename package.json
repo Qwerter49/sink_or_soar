@@ -16,6 +16,7 @@
     "roll": "node tests/roll.cjs",
     "levelling": "node tests/levelling.cjs",
     "push-out": "node tests/push-out.cjs",
+    "snap-push": "node tests/snap-push.cjs",
     "wingover": "node tests/wingover.cjs",
     "top-speed": "node tests/top-speed.cjs",
     "pull-in": "node tests/pull-in.cjs",

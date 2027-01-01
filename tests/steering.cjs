@@ -78,6 +78,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     GL: { arcade: false },
     SW: {
       cold: { grip: 1 },
+      snapPush: { watch: p => ({ p, fast: false }) }, // (tests/snap-push.cjs)
       fastTime: { on: () => false },
       autopilot: { holdsBar: () => false, on: () => false, tapped: () => false },
       keyBank: { roll: (key, r) => r, kept: () => 0 },

@@ -106,6 +106,9 @@ function resetPilot() {
   S.spinAcc = 0;
   S.diveT = 0;
   S.pushT = S.deepT = S.outMem = 0;
+  S.snapUp = S.snapDown = 0; // (src/sim/snap-push.js)
+  S.snapAgo = 99;
+  S.snapDone = false;
   S.dvMem = 0;
   S.deepK = 0;
   S.vhRel = 0;

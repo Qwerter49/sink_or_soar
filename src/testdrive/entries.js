@@ -518,10 +518,10 @@
       group: 'career',
       order: 120,
       mins: 5,
-      builds: 'Build 715',
+      builds: 'Builds 715, 797',
       title: 'Career weather 3. ridge lift, flight 11',
-      do: 'Read Dusty, SKIP TO 5 PM, fly along the face in front of the mountain.',
-      look: 'Can you stay up and get back? Is Dusty clear?',
+      do: 'Read Dusty, SKIP TO 5 PM, launch and push out a little as you climb away. Then fly along the face in front of the mountain.',
+      look: 'No stall after the launch? Can you stay up and get back? Is Dusty clear?',
       run: () => weatherDay('ridge', 10)
     },
     {
@@ -972,6 +972,20 @@
           S.q.multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), -50 * DEG));
           snapCamera();
         })
+    },
+    {
+      id: 'snap-push',
+      group: 'flying',
+      order: 5,
+      mins: 2,
+      phone: true,
+      chose:
+        'Only a push that is fast and goes all the way counts: a finger flick of about 70 px, a quick tip of the phone, a stick thrown out, two taps on the key with the second held. It stops just above the stall and stalls if you hold it for about 2 s. Not off the ramp, on final, in a steep bank or above 1x. The dive after it is still 30 degrees at most.',
+      builds: 'Build 797',
+      title: 'Snap push-out',
+      do: 'You start high up. Flick the bar all the way out, wait a second, then pull all the way in. Then push out slowly, to compare.',
+      look: 'Does the nose jump up, and do you hang near the stall at once? Does it snap down and get fast when you pull in? The slow push feels as before.',
+      run: () => air('l2000')
     },
     {
       id: 'career-link',

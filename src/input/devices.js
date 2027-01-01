@@ -1032,6 +1032,17 @@ function readInput(dt) {
     r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
     p = fast.pitch(clamp(p, -1, 1));
   }
+  // The bar thrown right out (src/sim/snap-push.js). It goes by the way of the finger, the phone or the stick, before the curves above
+  const by = byDrag ? 'finger' : pad.on && pad.act ? 'stick' : 'tilt',
+    way = byDrag
+      ? dragPitch() * 1.6
+      : by === 'stick'
+        ? (pad.twin ? (pad.ly + pad.ry) / 2 : pad.ly) * (invertPitch ? -1 : 1)
+        : byTilt && tilt.levelled
+          ? (tiltTip() / 24) * 1.5 * (invertPitch ? -1 : 1)
+          : 0,
+    snap = SW.snapPush.watch(p, clamp(way, -1, 1), b2 ? 0 : kp, by, dt);
+  p = snap.p;
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;
   // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead. On the way out of a full
@@ -1048,7 +1059,7 @@ function readInput(dt) {
     direct = onRun || fastSim,
     even = kb || (pad.on && pad.act), // no flicks: on the keys, and on the controller, where every quick thumb would be one
     sR = even ? 0 : snapOf('r', r, input.roll, dt),
-    sP = even ? 0 : snapOf('p', p, input.pitch, dt);
+    sP = snap.fast ? 1 : even ? 0 : snapOf('p', p, input.pitch, dt);
   input.kb = !onRun && kb; // (wingovers need a firmer entry on the keys: src/sim/wingover.js)
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
@@ -1056,5 +1067,5 @@ function readInput(dt) {
   const byPad = pad.rolls && !onRun;
   input.asksR = byPad ? r : 0;
   input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, byPad);
-  input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
+  input.pitch = barFilter('p', input.pitch, p, direct, kb && !snap.fast, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

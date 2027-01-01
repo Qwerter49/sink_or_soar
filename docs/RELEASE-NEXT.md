@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 797:** the snap push-out (`src/sim/snap-push.js`, docs/PHYSICS.md under Pitch; `npm run snap-push`) and no more stall after a launch in wind with the bar a little out (`ZOOM_ENDS`, `PUSH_RAMP_S` in `src/sim/flight.js`). To try: PLAYTEST, "Snap push-out" and "Career weather 3. ridge lift, flight 11", on the phone. Not tried on a real phone or controller.
 - **Build 796 (stays on DEV):** the Rio map, step 4 of 4: the Christ Run (docs/RIO.md, "The Christ Run"), stronger thermals in Rio only, and a site with one named task shows its name on the menu (`src/ui/menus.js`, `onlyTask`). To try: PLAYTEST, "Rio: the Christ Run". Flown by the test pilot only.
 - **Build 795 (stays on DEV):** the Rio map, step 3 of 4: the city (`rio-city.js`, `rio-city-data.js`, 160 KB to download; docs/RIO.md, "The city"). To try: PLAYTEST, "Rio: the city". A computer on High draws about half as much again as at Lookout, a phone less than there; frame rates not measured on a real device.
 - **Build 794 (stays on DEV):** Rio on the city's laser heights (docs/RIO.md, "How the survey is read"), the ramp 15 m higher, a sea wall on the beach; `rio-data.js` grows by 0.36 MB. To try: PLAYTEST, "Rio: the real mountains". Not seen on a real phone or graphics card.

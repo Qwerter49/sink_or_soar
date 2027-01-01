@@ -236,6 +236,7 @@ function step(dt) {
   const fl = (S.fl = !S.upright ? 0 : staysUpright() ? SW.hillFlight.build(flareAmount(input.pitch), dt) : flareAmount(input.pitch)); // flaring: upright, low and pushed out hard (src/sim/landing.js)
   let pr = SW.settle.pitchRate(pitchRate(dt, c, bank, gam, fastSim, fl) - slipNoseDrop(slip), gam);
   pr = launchPitch(dt, pr, c.p, gam);
+  pr = SW.snapPush.pitchRate(dt, pr, c.p, gam); // the bar thrown right out, and pulled in after it (src/sim/snap-push.js)
   pr = wingBuffet(pr, slip, woOn, settled);
   if (!S.stalled && !c.looping) pr = limitDive(pr, gam);
   pr = roundOut(pr, gam, fl, woOn); // low, with speed: level off and float
@@ -595,8 +596,9 @@ const PUSH_DEEP = [0.78, 0.95], // of the bar's travel: from here on, and wholly
   PUSH_FAST = [1.15, 1.4], // x trim speed: slower than the first the hold counts; faster than the second it does not
   PUSH_EASY = [0.505, 0.78], // (see above)
   DEEP_RELEASED_S = [3.2, 4], // s: a push that deep for longer than this, let go, becomes a dive (pushDive); on the keys, which are slow to come back
+  PUSH_RAMP_S = 2.5, // s after take-off that PUSH_EASY holds
   OUT_MEM_S = 4, // s after a push that the nose goes back to trim gently (noseTarget)
-  easyPush = () => S.upright || staysUpright() || SW.monkey.on() || !!(S.ldT0 && S.airT < OFF_RAMP_S);
+  easyPush = () => S.upright || staysUpright() || SW.monkey.on() || !!(S.ldT0 && S.airT < PUSH_RAMP_S);
 // How much a push to p (< 0) asks for the stall, 0 .. 1.
 function pushToStall(p) {
   if (easyPush()) return U.smooth(...PUSH_EASY, -p);
@@ -807,6 +809,7 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim) {
   if (!fastSim && !(S.pdT > 0) && !(S.ldT > 0)) gt += PITCH_DAMP * GL.kV * S.vDot * DEG * (1 - U.smooth(0.12, 0.3, Math.abs(p)));
   return { gt, ppK };
 }
+const ZOOM_ENDS = [1.3, 1.75]; // x stall speed: the climb after a strong-wind launch eases off from the second and is over at the first, with speed left to fly on
 /* 8. Launch: the dive off the ramp or cliff, and the zoom after a strong-wind launch. Returns the pitch rate, changed or not. */
 function launchPitch(dt, pr, p, gam) {
   SW.launchStance.running(dt);
@@ -829,9 +832,9 @@ function launchPitch(dt, pr, p, gam) {
   }
   if (S.lwK > 0.05 && S.airT < 7 && input.pitch < -0.1 && !S.stalled && !(S.ldT > 0)) {
     // strong-wind launch: push out after the dive and it zooms up fast (the speed goes into height)
-    const zG =
-      (8 + 24 * S.lwK) * DEG * U.smooth(0.1, 0.45, -input.pitch) * U.smooth(7, 4, S.airT) * U.smooth(V_STALL * 1.05, V_STALL * 1.35, S.v);
-    if (zG > gam) pr = Math.max(pr, clamp((zG - gam) * 3, 0, 1.8) * Math.max(_u.y, 0));
+    const left = U.smooth(V_STALL * ZOOM_ENDS[0], V_STALL * ZOOM_ENDS[1], S.v), // (how much of it is left: then the bar alone flies the glider)
+      zG = (8 + 24 * S.lwK) * DEG * U.smooth(0.1, 0.45, -input.pitch) * U.smooth(7, 4, S.airT) * left;
+    if (zG > gam) pr = Math.max(pr, lerp(pr, clamp((zG - gam) * 3, 0, 1.8) * Math.max(_u.y, 0), left));
   }
   if (S.diveT > 0) {
     // cliff dive: hold the nose down for a moment after leaving the edge, unless the pilot pushes out
@@ -846,7 +849,8 @@ function launchPitch(dt, pr, p, gam) {
    wing on its back. Returns the pitch rate. */
 function limitDive(pr, gam) {
   if (_u.y <= 0) return pr;
-  return Math.max(pr, clamp((-GL.maxDn - gam) * GL.pGain, -Infinity, GL.pRate * 0.5 * _u.y));
+  const gain = SW.snapPush.quick() ? SW.snapPush.DOWN.gain : GL.pGain; // (snapped down: it gets there sooner)
+  return Math.max(pr, clamp((-GL.maxDn - gam) * gain, -Infinity, GL.pRate * 0.5 * _u.y));
 }
 // The steepest climb of a tame glider: GL.maxUp, whatever asks for more. (The others may zoom past theirs.)
 const limitClimb = (pr, gam) => (_u.y <= 0 ? pr : Math.min(pr, clamp((GL.maxUp - gam) * GL.pGain, -GL.pRate * 0.5 * _u.y, Infinity)));
@@ -892,8 +896,10 @@ function updateSpeed(dt, pr, fl, woOn) {
       S.v; // (feet on the bar: src/sim/monkey-bar.js)
   let dv = -G * S.vdir.y - drag - FLARE_DRAG * S.v * fl; // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
   if (dv > 0) dv *= 1 - U.smooth(GL.vMax * TOP_SPEED_EASE, GL.vMax, S.v);
-  S.v = clamp(S.v + dv * dt, 5, GL.vMax);
+  const more = SW.snapPush.speedUp(); // m/s per s: the nose snapped down...
+  S.v = clamp(S.v + (dv + more) * dt, 5, GL.vMax);
   S.vel.copy(S.vdir).multiplyScalar(S.v);
+  S.vel.y -= (more * S.v) / G; // ...and the height that speed costs
   // Wingover height loss: while one is on, the loaded, draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it
   // settles. Height only: the speed, load and bank are untouched. Linked AUTO WO loses about 550 ft per 5 on the Falcon, 510 on the Sport 3
   // and 450 on the RX.
