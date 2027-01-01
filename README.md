@@ -36,7 +36,8 @@ Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
 ```bash
-# from the repo folder, any static server works
+# Windows: double-click "Play local.bat", nothing to install
+# elsewhere, from the repo folder, any static server works
 python3 -m http.server 8000
 # then open http://localhost:8000
 ```

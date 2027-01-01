@@ -9,7 +9,7 @@
   "quick": ["check", "smoke", "controls"],
   "rules": [
     [
-      "^(docs/|screenshots/|.*\\.md$|LICENSE|package\\.json$|\\.github/|\\.git|\\.prettier|tests/playtest/|tests/sets\\.json|tests/map\\.json|tools/test\\.mjs|src/testdrive/|src/dev/|src/icons/|src/app/version\\.js|src/ui/pictures/|src/ui/fonts/|src/audio/music/)",
+      "^(docs/|screenshots/|.*\\.bat$|.*\\.md$|LICENSE|package\\.json$|\\.github/|\\.git|\\.prettier|tests/playtest/|tests/sets\\.json|tests/map\\.json|tools/test\\.mjs|src/testdrive/|src/dev/|src/icons/|src/app/version\\.js|src/ui/pictures/|src/ui/fonts/|src/audio/music/)",
       []
     ],
     ["\\.css$", []],
