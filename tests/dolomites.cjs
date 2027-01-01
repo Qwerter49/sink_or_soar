@@ -33,11 +33,24 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     if (site === 'rodella') {
       // As high as the maps say. A phone's ground has a point every 40 m, which rounds a tower off
       const tops = get(`SW.dolomites.PLACES.filter(p => p.kind === 'peak').map(p => { let h = 0;
-        for (let a = -100; a <= 100; a += 10) for (let b = -100; b <= 100; b += 10) h = Math.max(h, E.world.height(p.x + a, p.z + b)); return [p.name, p.y, h]; })`);
+        for (let a = -100; a <= 100; a += 10) for (let b = -100; b <= 100; b += 10) h = Math.max(h, E.world.height(p.x + a, p.z + b), E.world.surface(p.x + a, p.z + b)); return [p.name, p.y, h]; })`);
       const off = tops
         .filter(([, real, h]) => Math.abs(h - real) > (phone ? 75 : 45))
         .map(([n, real, h]) => `${n} ${h.toFixed(0)} (really ${real})`);
       check(!off.length, `${tops.length} summits as high as they are${off.length ? ', but for ' + off.join(', ') : ''}`);
+    }
+
+    if (site === 'cortina') {
+      // The Cinque Torri: what you see is what you hit
+      const torri =
+        get(`(() => { const T = SW.dolomitesTorri, g = (x, z) => E.groundAt(x, z), mesh = E.worldGroup.getObjectByName('cinque torri');
+        const P = mesh.geometry.attributes.position; let out = 0;
+        for (let i = 0; i < P.count; i++) if (P.getY(i) > g(P.getX(i), P.getZ(i)) + 12) out++;
+        return { n: T.list.length, grande: g(22700, -1490), beside: g(22740, -1485), out: out / P.count }; })()`);
+      check(
+        torri.grande > 2320 && torri.beside < 2260 && torri.out < 0.02,
+        `${torri.n} towers of the Cinque Torri: rock at ${torri.grande.toFixed(0)} m, ground beside it at ${torri.beside.toFixed(0)} m, ${(100 * torri.out).toFixed(1)}% of the rock drawn where none is hit`
+      );
     }
 
     const run =

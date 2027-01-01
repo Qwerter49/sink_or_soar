@@ -2,7 +2,7 @@
    The frame: metres, x to the east, z to the south, 0,0 on the south slope of Col Rodella. Heights are metres above the sea.
 
    Heights come from grids that lie inside each other (NEST; tools/dolomites/make-data.py): wide (160 m, to the horizon), base (40 m, the whole map), on a
-   computer fassa and tofane (10 m, the big walls), and for everybody slope and duca (10 m) from the two launches down to their fields, field (5 m, Campitello)
+   computer fassa and tofane (10 m, the big walls), sasso5 and vajolet5 (5 m, the towers; a phone has sasso and vajolet, 10 m), and for everybody slope and duca (10 m) from the two launches down to their fields, field (5 m, Campitello)
    and rodella (2 m, the launch). Where a grid ends it gives way to the next one over its `edge`.
    Colours are the satellite's, with the sun taken out of them. A picture from above shows nothing of a wall, so steep rock is painted here: pale dolomite
    in level beds (strata()), with dark streaks where water runs.
@@ -51,10 +51,11 @@
       r2 = a0 * c[i + G.nx - 1] + a1 * c[i + G.nx] + a2 * c[i + G.nx + 1];
     return G.off + G.unit * (0.5 * (0.5 - v) * (0.5 - v) * r0 + (0.75 - v * v) * r1 + 0.5 * (0.5 + v) * (0.5 + v) * r2);
   }
-  // The grids from the coarsest in, and over how many metres each one comes in at its edge. Two that lie side by side must not overlap
-  const NEST = [['base', 1200], ['fassa', 300], ['tofane', 300], ['slope', 120], ['duca', 120], ['field', 60], ['rodella', 30]] // prettier-ignore
-    .filter(([name]) => DATA[name])
-    .map(([name, edge]) => ({ G: DATA[name], edge }));
+  // The grids from the coarsest in, and over how many metres each one comes in at its edge.
+  const NEST =
+    [['base', 1200], ['sasso', 200], ['vajolet', 200], ['fassa', 300], ['tofane', 300], ['slope', 120], ['duca', 120], ['sasso5', 100], ['vajolet5', 100], ['field', 60], ['rodella', 30]] // prettier-ignore
+      .filter(([name]) => DATA[name])
+      .map(([name, edge]) => ({ G: DATA[name], edge }));
   function height(x, z) {
     // From the finest one that holds the place whole, outward: every finer one that is only just beginning there is laid over it
     let k = NEST.length - 1;
@@ -105,8 +106,11 @@
   function woods(x, z) {
     const s = 0.4 * share(KIND.trees, x, z) + 0.3 * (share(KIND.trees, x + 14, z + 14) + share(KIND.trees, x - 14, z - 14));
     if (s <= 0.03) return 0;
+    const high = smooth(TREE_LINE + 230, TREE_LINE + 80, height(x, z)); // (the land cover has a wood here and there up among the rock)
+    if (high <= 0) return 0;
     return (
       clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) *
+      high *
       open.clear(x, z) *
       smooth(1, 0.72, slope(x, z, 15)) *
       smooth(1.1, 0.8, slope(x, z, 40))
@@ -244,6 +248,8 @@
     COVERS,
     KIND,
     TREE_LINE,
+    MAPS: ['fassa', 'tofane'].map(n => DATA[n]).filter(Boolean), // for dolomites-rock.js
+    FINE: ['sasso5', 'vajolet5'].map(n => DATA[n]).filter(Boolean), // where the ground is drawn finer than elsewhere
     BASE: DATA.base,
     WIDE: DATA.wide,
     MAX_H
