@@ -992,6 +992,21 @@ html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet
   font-size: 18px;
   padding: 4px 10px;
 }
+/* (an upright phone: the row fits inside the card; wider than it, its first button stuck out off the left of the screen) */
+@media (orientation: portrait) and (max-width: 480px) {
+  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn {
+    gap: 6px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
+    flex: none;
+    white-space: nowrap;
+    font-size: 15px;
+    padding: 5px 7px;
+  }
+}
 html.jBook #result .restable {
   /* (the standings run on over the pages with the rest, not in a box of their own) */
   max-height: none;

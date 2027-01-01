@@ -19,7 +19,7 @@ Only a little since 29 December. Lookout, per picture, on the ramp and low over 
 - The full-screen passes (air, clouds, steady picture) paint about 16 million pixels a picture on every build and map. High has none of them.
 - The extra draws fit the far woods and the longer tree reach near the ground (Builds 741 and 742, both asked for).
 - Heaviest view: Rio's ramp, 8.6 million triangles. The Alps, Moab and the Dolomites are lighter than Lookout.
-- The game draws one picture for each picture the screen shows, never more. FRAME RATE started at "No limit" (60 on Max since Build @@@), so a 144 Hz screen asks for up to
+- The game draws one picture for each picture the screen shows, never more. FRAME RATE started at "No limit" (60 on Max since Build 828), so a 144 Hz screen asks for up to
   144 a second. Max lowers its resolution only when a picture takes over 12.5 ms: about 75% of the card's time at 60 a second, all of it
   on a faster screen.
 
@@ -41,10 +41,10 @@ Loading a map, or starting a flight more than 1,500 m away, paints pictures of t
 - Most likely: a weak card, or its power, that trips when the load jumps. Max has the biggest jumps and the longest high load, so it can set it off.
   Gentler code may make it rarer. It can't be expected to stop it.
 
-## What is gentler since Build @@@
+## What is gentler since Build 828
 The owner picked changes 1 to 3 below (2027-01-01). Counted the same way, million pixels of full-screen work in the busiest frames:
 
-| | Before | Build @@@ |
+| | Before | Build 828 |
 |---|---|---|
 | Loading Lookout | 92, then 64 | 20 |
 | A new flight 4 km away, Lookout | 54 | 17 |

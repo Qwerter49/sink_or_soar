@@ -1,0 +1,15 @@
+<!-- Rio: Christ the Redeemer, Sugarloaf and the beach site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="120" cy="54" r="30" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 80H240V120H0Z"/>
+ <path fill="#181613" d="M88 82Q98 40 112 38T132 82Z"/>
+ <path fill="#a88755" d="M124 82Q132 66 146 82Z"/>
+ <path fill="#181613" d="M148 120L176 62 184 38 190 38 200 70 240 92V120Z"/>
+ <path fill="#efe6cf" stroke="#181613" stroke-width="1.2" stroke-linejoin="round" d="M182 40L184 21 180 19 164 20 163 15 183 13Q184 11 185 11 183 9 183 6a4 4 0 1 1 8 0q0 3-2 5 1 0 2 2L211 15 210 20 194 19 190 21 192 40Z"/>
+ <path fill="none" stroke="#dfa54e" stroke-width="12" d="M-4 96Q60 82 150 124"/>
+ <path fill="none" stroke="#efe6cf" stroke-width="3" d="M-4 88Q66 74 158 116M22 82h30M60 86h24"/>
+ <g transform="translate(20 8) rotate(8)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

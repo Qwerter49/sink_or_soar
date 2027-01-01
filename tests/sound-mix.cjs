@@ -158,12 +158,23 @@ const finish = async key => {
   await finish('second/race');
   change('ready');
   await finish('second/walk');
+  mix.set = 2; // all from one song: its own cuts, and the other set's workshop piece
+  SW.music.sync();
+  await finish('lime/walk');
+  SW.workshop.isOpen = true;
+  SW.music.sync();
+  await finish('second/shop');
+  SW.workshop.isOpen = false;
+  env.comp = false;
+  change('launch');
+  await finish('lime/air');
+  assert.ok(played.at(-1).loopStart > 11);
   env.window.SW_FEATURES.music2 = false;
   const before = requests.length;
   change('menu');
   await finish('menu');
   assert.equal(requests.length, before + 1, 'without the switch only the first set');
-  console.log('ok   the second set: loops, competitions, one landing piece, and off without its switch');
+  console.log('ok   the two other sets: loops, competitions, one landing piece, and off without their switch');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;

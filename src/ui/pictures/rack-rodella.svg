@@ -1,0 +1,13 @@
+<!-- Col Rodella: the Sassolungo wall over the meadows site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="44" cy="34" r="22" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M52 94L78 52 86 58 96 20 108 34 114 14 124 40 134 30 144 62 154 44 166 24 176 50 188 42 214 94Z"/>
+ <path fill="#181613" d="M96 20L108 34 104 62 94 90 92 54ZM114 14L124 40 122 70 112 94 116 44ZM166 24L176 50 172 74 162 92 164 52ZM188 42L214 94H190L184 62Z"/>
+ <path fill="#efe6cf" d="M96 20L90 38l8-3 6 6ZM114 14l-5 15 8-3ZM166 24l-7 15 9-2 5 5Z"/>
+ <path fill="#dfa54e" d="M0 90Q46 74 100 94T240 88V120H0Z"/>
+ <path fill="#181613" d="M0 100Q40 88 92 120H0ZM196 100l6-14 6 14ZM210 104l7-18 7 18ZM180 104l5-12 5 12Z"/>
+ <g transform="translate(8 46) rotate(6)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

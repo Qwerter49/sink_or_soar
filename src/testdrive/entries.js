@@ -251,7 +251,7 @@
       order: 4,
       mins: 8,
       max: true,
-      builds: 'Builds 684, 716, 720, 741, 742, 745, @@@',
+      builds: 'Builds 684, 716, 720, 741, 742, 745, 828',
       chose: 'FRAME RATE starts at 60 on Max. What you picked there yourself stays.',
       title: 'Max: switching, sharp ground, far woods, clear air',
       do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
@@ -327,15 +327,27 @@
       run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
     },
     {
-      id: 'newMusic',
-      mins: 8,
+      id: 'siteCards',
+      mins: 2,
       phone: true,
-      builds: 'Build 822',
+      builds: 'Build 826',
       chose:
-        'Six places: menu, set-up area, workshop, flying, competitions and after a landing. The flying song starts from its quiet opening at each launch. Competitions and races get their own faster piece. A crash stays silent, as before. The classic music stays the one you start with.',
-      title: 'New music by Static Music',
-      do: 'Tap SOUND on the menu and pick NEW MUSIC. Stay on the menu for a minute, go to the workshop, fly from Lookout for at least three minutes and land. Then fly a competition day. Switch back to CLASSIC MUSIC at the end if you like it better.',
-      look: 'Does each piece fit its place? Do you hear a bump where a loop starts over (menu after 35 s, flying after 1 min 45 s)? Can you still hear the vario and the wind well? Is any piece too loud or too quiet next to the classic set?',
+        'I drew the five pictures in the same style as the others: the statue and Sugarloaf, the red rim over the river, the arch, the Sassolungo, the Tofana over Cortina.',
+      title: 'Custom Flight: pictures and TURN BACK',
+      do: 'On a phone held upright, tap CUSTOM FLIGHT and turn through the pages of places.',
+      look: 'Does every place have a picture that fits it? Is TURN BACK wholly on the card?',
+      run: () => {}
+    },
+    {
+      id: 'newMusic',
+      mins: 10,
+      phone: true,
+      builds: 'Builds 822, 825, 827',
+      chose:
+        'LIME is all cut from your lime.mp3, with the garage loop you liked left as it was. MIX is parts of your five songs without singing; its set-up piece is now the quiet end of another song. The flying pieces start from their opening at each launch, competitions and races get a faster one, and a crash stays silent. Classic is still the one you start with.',
+      title: 'Two new music sets by Static Music',
+      do: 'Tap SOUND on the menu and pick LIME. Stay on the menu, go to the workshop, fly from Lookout and land, then fly a competition day. Then do the same with MIX.',
+      look: 'Which set do you want to keep? In LIME, are the places different enough from each other? Do you hear singing anywhere? Any bump where a piece starts over, or anything that hides the vario?',
       run: () => {}
     }
   ];
