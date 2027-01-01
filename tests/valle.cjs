@@ -61,6 +61,15 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     check(f.open && f.rise < 5, `${name}: open, level within ${f.rise.toFixed(1)} m`);
   }
 
+  // The launch bowl (docs/VALLE.md): the rock's sheer side, its houses, and no tree in the way out from the launch
+  const bowl = get(`(() => { const W = E.world, s = W.start, H = SW.valleHouses, drop = W.height(-2620, 135) - W.height(-2655, 75);
+    let top = 0; for (let u = 0; u < 100; u += 5) for (const v of [-15, 0, 15]) top = Math.max(top, W.canopy(s.x + s.dx * u - s.dz * v, s.z + s.dz * u + s.dx * v));
+    return { drop, top, houses: H.list.length / 5, inside: H.list.every((n, i) => i % 5 || SW.valleBowl.hasHouses(n, H.list[i + 1])) }; })()`);
+  check(
+    bowl.drop > 75 && bowl.top < 0.3 && bowl.houses > 500 && bowl.inside,
+    `the rock falls ${bowl.drop.toFixed(0)} m within 70 m on its north-west side; ${bowl.houses} houses; the way out from the launch is clear of woods`
+  );
+
   // The air (docs/VALLE.md, "As built")
   const air = get(`(() => { store.set('windLevel', '2'); resetRun(); const A = E.world.air(), V = new THREE.Vector3(), W = E.world;
     const most = (x, z, r) => { let m = -9; for (let a = -r; a <= r; a += 100) for (let b = -r; b <= r; b += 100) { const y = W.height(x + a, z + b); for (const up of [60, 200]) m = Math.max(m, A.lift(V.set(x + a, y + up, z + b))); } return m; };

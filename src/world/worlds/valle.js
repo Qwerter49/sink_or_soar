@@ -5,13 +5,14 @@
    This file holds the places, the air, the light, and what is built. The ground is valle-ground.js. Its air, thermals, houses and place names are the modules
    of the Jungfrau map, and its people and gliders on the ground those of the Rio map: they work on any ground.
    Uses: util/util.js, world/worlds/valle-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, jungfrau-villages.js, jungfrau-labels.js, rio-props.js,
-     site-parts.js. Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
+     site-parts.js, dolomites-rock.js (the look of the rock); valle-bowl.js (what stands in the launch bowl). Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
   const U = SW.util,
     { smooth, lerp, vnoise } = U,
     G = SW.valleGround,
-    K = G.KIND;
+    K = G.KIND,
+    BOWL = SW.valleBowl;
 
   /* ---------- 1. Places ---------- */
   /* The landing fields. The Piano where the El Peñón Classic Race has its goal. The lake field as the satellite shows it: a strip of straw 45 m wide and 85 m long that
@@ -71,17 +72,16 @@
     onPiano = onField(PIANO),
     onLake = onField(LAKE),
     inField = (x, z) => Math.min(onPiano(x, z), onLake(x, z));
-  // No woods stand at the launch, on the way out from it and on the fields. Nor round the lake field, where the land cover takes gardens for woods
+  // No woods stand at the launch, on the way out from it, round the houses of the bowl and on the fields. Nor round the lake field, where the land cover takes gardens for woods
   G.open.clear = (x, z) =>
-    smooth(0, 35, Math.min(Math.hypot(x - START.x, z - START.z) - 48, Math.hypot(x - START.x - 70 * START.dx, z - START.z - 70 * START.dz) - 34) - 14 * vnoise(x * 0.04, z * 0.04)) * // prettier-ignore
-    smooth(PIANO.r + 60, PIANO.r + 120, Math.hypot(x - PIANO.x, z - PIANO.z)) *
-    smooth(1.9, 2.7, onLake(x, z));
+    BOWL.clear(x, z) * smooth(PIANO.r + 60, PIANO.r + 120, Math.hypot(x - PIANO.x, z - PIANO.z)) * smooth(1.9, 2.7, onLake(x, z));
+  G.open.paint = BOWL.paint;
   // A place to land: open ground that is not too steep, no town and no water
   const meadow = (x, z) =>
     inField(x, z) < 1 ||
     (!G.isWater(x, z) && G.canopy(x, z) < 0.3 && G.slope(x, z, 8) < 0.25 && (G.open.clear(x, z) < 1 || G.share(K.built, x, z) < 0.5)); // (round the fields "built" is a track or a wall, and no house stands there)
 
-  // At the launch a few pilots with their gliders and a small windsock; on each field the rings of the target, a windsock and somebody who has just landed
+  // On each field the rings of the target, a windsock and somebody who has just landed
   function furnish(api) {
     const { mat, windsock, targetRings } = SW.siteParts.builder(api),
       P = SW.rioProps,
@@ -92,21 +92,7 @@
       someone = (x, z, turn) => {
         put(x, z, turn);
         P.person(S, ['look', 'stand', 'hips', 'photo'][(rand() * 4) | 0], P.anyone(rand, 'town'));
-      },
-      at = (u, v) => [START.x + START.dx * u - START.dz * v, START.z + START.dz * u + START.dx * v], // u m down the run, v m to its right
-      down = Math.atan2(START.dx, START.dz);
-    for (const [u, v, turn, sail] of [
-      [-16, 15, -0.4, 0],
-      [-20, -14, 0.5, 2],
-      [-26, 4, 0.1, 4]
-    ]) {
-      const [x, z] = at(u, v);
-      put(x, z, down + turn);
-      P.glider(S, P.SAILS[sail], P.SAILS[sail + 1]);
-      someone(...at(u + 0.4, v + (v < 0 ? 2.8 : -2.8)), down + turn);
-    }
-    for (const [u, v] of [[-4, 12], [-5.5, 13], [-9, -11], [-13, -12.5]]) someone(...at(u, v), down + rand() - 0.5); // prettier-ignore
-    windsock(...at(8, -14), pole, 0.6);
+      };
     for (const [F, sock, gear] of [
       [PIANO, [45, -30], [58, 24]],
       [LAKE, [-20, -36], [15, -33]] // (at the field's upper end, clear of the way in over the water)
@@ -122,15 +108,23 @@
     }
     api.add(S.mesh(), true, true);
   }
+  // How much of a square of ground is wall, 0..1
+  function rocky(x0, z0, size) {
+    let n = 0;
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < 5; i++) if (G.slope(x0 + ((i + 0.5) * size) / 5, z0 + ((j + 0.5) * size) / 5, 10) > 1) n++;
+    return n / 25;
+  }
 
   const R = 200, // m: the fine ground round the launch reaches this far to each side
     SPAN = 81920,
-    CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the launch
+    CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the launch, but for the rock and the Wall (tileFiner)
     snap = (v, from) => from + Math.round((v - from) / 40) * 40, // to a corner of the streamed ground's cells, so that the two meet without a gap
     NEAR = { x: snap(START.x, G.WIDE.x0), z: snap(START.z, G.WIDE.z0) },
     az = (SUN.az * Math.PI) / 180,
     up = (SUN.elev * Math.PI) / 180,
     feet = m => (Math.round(m / 0.3048 / 10) * 10).toLocaleString('en-US');
+  const NO_TOWERS = { top: () => -1e9, box: { x0: 0, x1: -1, z0: 0, z1: -1 } }; // (dolomites-rock.js asks what stands on the ground)
   let air = null;
   function build(api) {
     air = SW.jungfrauAir.make({
@@ -147,8 +141,9 @@
     W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
     W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
     furnish(api);
+    BOWL.build(api, { height: G.height, field: PIANO });
     SW.jungfrauLabels.make(api, { places: PLACES, height: G.height });
-    // Plain houses where the land cover says built up, white walls under red tiles; the real roofs are step 3. (Not where a finer cover grid has had its turn)
+    // Plain houses where the land cover says built up, white walls under red tiles; the real roofs are step 3. (Not where a finer cover grid has had its turn, nor in the bowl, where the real ones stand)
     G.COVERS.forEach((cover, i) => {
       const had = (x, z) => G.COVERS.slice(0, i).some(C => x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1);
       SW.jungfrauVillages.make(api, {
@@ -156,7 +151,7 @@
         built: K.built,
         box: { x0: -18000, z0: -20000, x1: 16000, z1: 14000 },
         height: G.height,
-        keep: (x, z) => !had(x, z) && G.open.clear(x, z) > 0.99 && !G.isWater(x, z),
+        keep: (x, z) => !had(x, z) && !BOWL.hasHouses(x, z) && G.open.clear(x, z) > 0.99 && !G.isWater(x, z),
         timber: 0.12,
         roof: 0x9c5238
       });
@@ -184,7 +179,7 @@
     blurb:
       'Mexico’s best known launch, a wide grass slope facing south-west on the edge of a high plateau. The rock it is named for, the Devil’s Rock, stands a mile and a half to your right. Climb in the house thermal in front of the launch, then follow the sunny edge west. The Piano, the big open field on the plateau below, is an easy glide. With height to spare turn north instead: over the pine woods, past the round volcano of Cerro Gordo and down to the small field on the shore of the lake, nine miles away.',
     credit:
-      'Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
+      'Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline and the houses below it: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
     only: ['free'],
     feature: 'valle', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
     xcTasks: {},
@@ -197,10 +192,13 @@
       x0: G.WIDE.x0,
       z0: G.WIDE.z0,
       roots: [1, 1],
-      cell: CELL,
-      levels: Math.round(Math.log2(SPAN / 32 / CELL)) + 1,
+      cell: CELL / 2, // (only where tileFiner() says so)
+      base: 1,
+      levels: Math.round(Math.log2(SPAN / 32 / CELL)) + 2,
       ...(SW.PHONE ? { k: 1.5 } : { k: 3.4, cache: 1500 })
     },
+    tileFiner: (x, z, s) => x < G.CRAG.x1 && x + s > G.CRAG.x0 && z < G.CRAG.z1 && z + s > G.CRAG.z0 && rocky(x, z, s) > 0.1,
+    tileReach: (x, z, s) => (s > 1400 ? 1 : 1 + smooth(0.1, 0.4, rocky(x, z, s))), // walls keep their edges from twice as far away
     maxH: G.MAX_H,
     sun: [Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up)],
     sunColor: 0xfff2de,
@@ -213,9 +211,9 @@
     sky: { turbidity: 5, rayleigh: 1.1, mie: 0.006, g: 0.82 },
     shadowTint: [0.58, 0.62, 0.74],
     snowyTrees: false,
-    treeCount: 900,
+    treeCount: 0, // (the engine's own are spruces: here oaks stand among the pines, BOWL.trees)
+    broadleaf: true,
     farTrees: 0,
-    treeScale: 0.75,
     canopyFarK: 0.7,
     start: { ...START, runLen: 12 },
     timeBase: 90,
@@ -228,20 +226,21 @@
     noGrass: () => true, // (at the end of the dry season there is stubble and bare earth, no lawn)
     landable: meadow,
     openField: meadow,
-    clearing: (x, z) => Math.hypot(x - START.x, z - START.z) < 55, // no trees round the launch
+    clearing: (x, z) => BOWL.clear(x, z) < 0.1, // no trees on the launch
     turbAt: P => (air ? air.turb(P) : 0),
     height,
     color: G.color,
     land: G.land,
     trueColours: true, // (Max paints the country in color()'s own colours, not as American farmland: render/ultra/country-photo.js)
-    treeDensity: G.treeDensity,
-    treeScaleAt: (x, y) => lerp(0.6, 1, smooth(1800, 2250, y)), // the lowland's dry woods are low
+    treeDensity: () => 0,
+    edgeTrees: rand => BOWL.trees(rand, NEAR, R),
     canopy: G.canopy,
     canopyCol: G.canopyCol,
     canopyH: 12, // m
     build
   };
   W.air = () => air;
+  SW.dolomitesRock.make(W, { maps: SW.PHONE ? [] : G.MAPS, sun: new THREE.Vector3(...W.sun), tint: W.shadowTint, over: NO_TOWERS });
   SW.worlds.penon = W;
   // For the tests, the tools and the next steps (docs/VALLE.md)
   SW.valle = { PLACES, FIELDS, PIANO, LAKE, SUN };

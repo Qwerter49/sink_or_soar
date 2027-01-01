@@ -15,9 +15,14 @@ const VIEWS = {
   launch: [30, 2352, -34, -250, 2240, 230, 70], // behind the gliders, over the dry lowland
   slope: [-190, 2330, 190, 20, 2340, -20, 60], // the launch from the air in front of it
   rock: [-900, 2420, 900, -2450, 2300, 0, 60], // the rock and the Wall
+  face: [-1900, 2330, 620, -2430, 2290, 120, 60], // the rock from close by, as you soar it
+  sheer: [-3150, 2380, -150, -2520, 2270, 120, 60], // its north-west side
+  wall: [-3300, 2480, 150, -3800, 2480, -600, 65], // the Wall, flying along it
+  meadow: [60, 2352, -30, -10, 2340, 20, 70], // where the gliders are set up
+  village: [-2300, 1990, 1500, -2000, 1800, 900, 65], // the houses under the rock
   bowl: [700, 2900, -700, -1500, 1900, 1100, 65], // the launch, the rock and the Piano in one look
   piano: [-800, 1960, 1500, -1500, 1775, 2150, 65], // the landing field from the air
-  field: [-1380, 1777, 2150, -1700, 1800, 1500, 70], // standing on it, looking back at the edge
+  field: [-1400, 1778, 2120, -1700, 1800, 1500, 70], // standing on it, looking back at the edge
   lake: [-4200, 1960, -12700, -3920, 1780, -13480, 60], // the lake field, as on the way in over the water
   shore: [-3905, 1786, -13540, -3915, 1779, -13380, 70], // standing at its upper end
   town: [-6800, 2250, -12600, -4200, 1800, -14800, 65], // the lake and the town
