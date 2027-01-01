@@ -48,7 +48,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Glider and pilot model | `render/glider-model.js`, `render/pilot-pose.js`, `render/airframe.js`, `render/sails.js` | docs/PILOT-POSE.md, docs/ASSETS.md, docs/GECKO.md, MALIBU.md, T3.md |
 | Workshop | `workshop/`, `config/glider-setup.js`, `render/sail-paint.js`, `render/sail-layouts.js` | |
 | Cameras | `render/camera.js`, `render/*-cam.js` | |
-| Graphics levels and settings | `render/gfx.js`, `render/gfx-options.js`, `render/ultra/` (Ultra and Max) | docs/PERFORMANCE.md, docs/MAX-PLAN.md |
+| Graphics levels and settings | `render/gfx.js`, `render/gfx-options.js`, `render/ultra/` (Ultra and Max) | docs/PERFORMANCE.md, docs/MAX-PLAN.md, docs/REFACTOR-PLAN.md (what runs badly, ranked) |
 | Clouds | `render/cloud-*.js`, `world/cloud-*.js`, `render/glory.js` | docs/CLOUDS.md |
 | Instrument and VG rope | `render/vario.js`, `render/vario-screen.js`, `render/vg-rope.js` | docs/VARIO.md |
 | Menus and HUD | `ui/menus.js`, `ui/journal.*`, `ui/hud.js`, `ui/flight-hud.css`, `ui/analysis.js` | |
