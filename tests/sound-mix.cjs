@@ -39,7 +39,15 @@ const ctx = {
   }
 };
 const mix = { music: 40, muted: false };
-const SW = { audio: { ctx: () => ctx, out: () => ({}) }, workshop: { isOpen: false }, feedback: { mix } };
+const SW = {
+  audio: { ctx: () => ctx, out: () => ({}) },
+  workshop: { isOpen: false },
+  feedback: { mix },
+  keptFile(file, { signal }) {
+    assert.ok(fs.statSync(path.join(__dirname, '..', file)).size > 10000, file);
+    return new Promise(resolve => requests.push({ file, signal, finish: () => resolve({ buffer: file }) }));
+  }
+};
 const env = {
   state: 'menu',
   SW,
@@ -50,12 +58,6 @@ const env = {
     addEventListener(name, callback) {
       this[name] = callback;
     }
-  },
-  fetch(file, options) {
-    assert.ok(fs.statSync(path.join(__dirname, '..', file)).size > 10000, file);
-    return new Promise(resolve =>
-      requests.push({ file, signal: options.signal, finish: () => resolve({ ok: true, arrayBuffer: async () => file }) })
-    );
   }
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/audio/music.js'), 'utf8'), env);

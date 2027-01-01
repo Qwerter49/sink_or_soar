@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 776:** maps, photos and music are kept through an update (`src/util/kept-files.js`), a broken download is tried again, the mountain is built faster (the built world is byte for byte the same), and a full browser no longer loses a career without a word (`src/services/save-room.js`). To try: fly Lookout on the phone, and again after the next DEV build: step 1 of the loading screen is over at once. PLAYTEST has a step for the card of a full browser. Take `site-cards.js` along, made on the release's own tree with `npm run site-cards`. Not tried on a real phone. Background: [HOSTING-AND-STORAGE.md](HOSTING-AND-STORAGE.md).
 - **Build 775:** code that nothing used is gone (unused names, and Scenic Route's stand-in shapes from before its effects were built). Nothing to try: no change for players.
 
 ## Already shipped
@@ -20,7 +21,7 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it 
 - Push the release commit to a branch `release/v<version>` first and wait until its check on GitHub is green (about 5 minutes: every test, with the switches of `main`). Only then push the same commit to `main`. v1.1.0 went out without this, with two switches missing. Run the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
-- In a browser that still holds the files of the build now live (open that one first, then the new one, without clearing anything): the menu, a flight and the workshop load. A fresh browser hides mix-ups of old and new files, as after 672r. Code that loads a file by itself adds `SW.fresh` to its address (`src/util/util.js`).
+- In a browser that still holds the files of the build now live (open that one first, then the new one, without clearing anything): the menu, a flight and the workshop load. A fresh browser hides mix-ups of old and new files, as after 672r. Code that loads a file by itself adds `SW.fresh` to its address (`src/util/util.js`), or loads it with `SW.keptFile` when it is big and seldom changes (`src/util/kept-files.js`).
 
 ## Rollback from v1.1.0
 

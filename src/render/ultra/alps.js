@@ -14,7 +14,7 @@
    flying area) }.
    X.alps: on() is this world one of them; U the paint's extra values; PAINT; far(sh), near(sh) add the rock to the ground's shaders (country.js).
    To change: the colours in PAINT (linear light), CLIFF (from how steep on it is rock laid on from the side), STONE (its sizes, m).
-   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), max-ground.js (the stone), THREE. Used by: render/ultra/country.js, ground.js. */
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), max-ground.js (the stone), util/kept-files.js, THREE. Used by: render/ultra/country.js, ground.js. */
 (function () {
   'use strict';
   const X = SW.ultra,
@@ -121,9 +121,8 @@ void main() { vec2 p = uMap.xy + vUv * uMap.zw; float h = at(p), a = 0.0;
     others = null, // see with()
     asked = 0; // the number of the latest load: an earlier one that comes in late is thrown away
   async function picture(url) {
-    const answer = await fetch(url + SW.fresh);
-    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
-    const t = new THREE.Texture(await createImageBitmap(await answer.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+    const photo = new Blob([await SW.keptFile(url)], { type: 'image/webp' }),
+      t = new THREE.Texture(await createImageBitmap(photo, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
     t.flipY = false; // (its first row is the north edge, and so is v = 0)
     t.internalFormat = 'SRGB8_ALPHA8';
     t.minFilter = THREE.LinearMipmapLinearFilter;

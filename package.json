@@ -59,6 +59,8 @@
     "sound-mix": "node tests/sound-mix.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "graphics": "node tests/graphics-settings.cjs",
+    "save-room": "node tests/save-room.cjs",
+    "kept-files": "node tests/kept-files.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
     "move": "node tests/move.cjs",

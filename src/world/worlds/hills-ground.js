@@ -134,6 +134,7 @@
   /* How short the grass is kept, 0..1. The small hill: its top, the slope you launch over and a landing area straight ahead, wider farther out. */
   const SMALL_LANE = { from: -24, to: 130, wide: [30, 42] }; // m along the flight from the start of the run, and to each side
   function mownAt(x, z) {
+    if (open(x, z) <= 0) return 0;
     const L = LAUNCHES.small,
       ahead = (x - L.x) * L.dx + (z - L.z) * L.dz,
       aside = Math.abs((z - L.z) * L.dx - (x - L.x) * L.dz),
@@ -142,27 +143,38 @@
       top = 34 - Math.hypot(x + 157, z + 126); // (all round the hilltop)
     return smooth(-1.5, 1.5, Math.max(lane, top, inside(SETUP, x, z), inside(BIG_MOWN, x, z))) * smooth(0, 3, open(x, z));
   }
-  // m to the middle of the nearest road
-  const toLine = (P, x, z) => {
-    let near2 = 1e12;
-    for (let i = 1; i < P.length; i++) {
-      const [ax, az] = P[i - 1],
-        ex = P[i][0] - ax,
-        ez = P[i][1] - az,
-        t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0, 1);
-      near2 = Math.min(near2, (x - ax - t * ex) ** 2 + (z - az - t * ez) ** 2);
-    }
-    return Math.sqrt(near2);
-  };
-  // Both kept in grids, as the woods are
+  // Kept in a grid, as the woods are
   const fine = f => ({
     ...NEAR,
     cells: Float32Array.from({ length: NEAR.nx * NEAR.nz }, (_, i) =>
       f(NEAR.x0 + (i % NEAR.nx) * NEAR.step, NEAR.z0 + Math.floor(i / NEAR.nx) * NEAR.step)
     )
   });
+  // m to the middle of the nearest of these lines, `most` at most: each piece of a line goes into the cells near it
+  function roadGrid(lines, most) {
+    const { x0, z0, step, nx, nz } = NEAR,
+      near2 = new Float64Array(nx * nz).fill(most * most);
+    for (const P of lines)
+      for (let p = 1; p < P.length; p++) {
+        const [ax, az] = P[p - 1],
+          [bx, bz] = P[p],
+          ex = bx - ax,
+          ez = bz - az,
+          i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + most - x0) / step)),
+          j1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + most - z0) / step));
+        for (let j = Math.max(0, Math.floor((Math.min(az, bz) - most - z0) / step)); j <= j1; j++)
+          for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - most - x0) / step)); i <= i1; i++) {
+            const x = x0 + i * step,
+              z = z0 + j * step,
+              t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0, 1),
+              d2 = (x - ax - t * ex) ** 2 + (z - az - t * ez) ** 2;
+            if (d2 < near2[j * nx + i]) near2[j * nx + i] = d2;
+          }
+      }
+    return { ...NEAR, cells: Float32Array.from(near2, Math.sqrt) };
+  }
   const MOWN = fine(mownAt),
-    ROADS = fine((x, z) => Math.min(20, toLine(ROAD, x, z), toLine(BIG_ROAD, x, z)));
+    ROADS = roadGrid([ROAD, BIG_ROAD], 20);
   const mown = (x, z) => sample(MOWN, x, z) * inNear(x, z),
     toRoad = (x, z) => sample(ROADS, x, z), // (20 at most)
     // Tall grass, 0..1: every open place of the field that nobody mows or drives on

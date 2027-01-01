@@ -62,6 +62,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Golden Hour | `golden/` | docs/GOLDEN-HOUR.md |
 | Scenic Route (DEV only) | `scenic/`, `audio/calm-sound.js` | docs/SCENIC-ROUTE.md |
 | Cloudland race (DEV only) | `modes/race.js`, `world/worlds/lookout-course.js` | |
+| Hosting, downloads, saves on the device | `util/kept-files.js`, `services/save-room.js`, `services/clip-store.js`, `tools/domain/` | [HOSTING-AND-STORAGE.md](HOSTING-AND-STORAGE.md) |
 | Scoreboard, career linking | `services/`; servers in `tools/scores/`, `tools/careers/` (a push does not deploy them) | their READMEs |
 | Web address | `tools/domain/`, `app/move.js` | tools/domain/README.md |
 | DEV screen and test list | `dev/`, `testdrive/` | docs/DEV-ONLY.md |

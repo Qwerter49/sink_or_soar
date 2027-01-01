@@ -15,13 +15,14 @@
 
    How get(site) works, and how to change it:
      1. Download: up to PARALLEL files at a time, as text. The progress counts the bytes that have arrived. A file that brings nothing for
-        STALL_MS is given up, and the whole get() fails with an error whose `why` is 'download' (or 'stopped' after stop()). What did arrive
-        is kept, so trying again only fetches the rest.
+        STALL_MS is given up. A file that fails is tried again by itself (TRIES); then the whole get() fails with an error whose `why` is
+        'download' (or 'stopped' after stop()). What did arrive is kept, so trying again only fetches the rest.
+        A file that was downloaded on an earlier visit comes from the browser's cache, as long as it is the same file (util/kept-files.js).
      2. Run: only when every file is here, one after the other in the listed order, with a pause between them so the loading screen can draw.
         The order is therefore as safe as with script tags, and a weak signal can never leave half a map behind.
    Adding a world file: put it in its site's list where it belongs in the order (data before the world that reads it), then run
-   `node tools/make-site-cards.cjs` so that its size counts in the progress.
-   Uses: util/util.js, world/worlds/site-cards.js (phones; it also holds the file sizes).
+   `node tools/make-site-cards.cjs` (npm run site-cards) for its size and its mark. Run that after changing one too.
+   Uses: util/util.js, util/kept-files.js, world/worlds/site-cards.js (phones; it also holds the file sizes).
    Used by: index.html, app/main-loop.js, ui/menus.js, app/still-menu.js, tests/harness.cjs, tests/playtest/playtest.cjs, tools/make-site-cards.cjs.
 */
 (function () {
@@ -89,7 +90,8 @@
   const listOf = site => FILES_OF[site] || FILES,
     ALL = [...new Set(Object.values(FILES_OF).flat())];
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower
-    STALL_MS = 20000; // no new bytes for this long: that download is given up
+    STALL_MS = 20000, // no new bytes for this long: that download is given up
+    TRIES = 3; // goes at a file before the launch says that it failed; one that stalled counts for two, as it took long enough
 
   const WITH_PAGE = !SW.STILL_MENU || location.protocol === 'file:';
   const texts = new Map(); // file -> its text, downloaded and not run yet
@@ -111,20 +113,17 @@
     let timer = setTimeout(stop, STALL_MS);
     stopped.addEventListener('abort', stop);
     try {
-      const answer = await fetch(file + SW.fresh, { signal: one.signal });
-      if (!answer.ok) throw failure('download', `${file}: ${answer.status}`);
-      if (!answer.body || !answer.body.getReader) return await answer.text(); // (an older browser: no progress inside a file)
-      const reader = answer.body.getReader(),
-        decoder = new TextDecoder();
-      let text = '';
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) return text + decoder.decode();
-        text += decoder.decode(value, { stream: true });
-        onBytes(value.length);
-        clearTimeout(timer);
-        timer = setTimeout(stop, STALL_MS);
-      }
+      const bytes = await SW.keptFile(file, {
+        signal: one.signal,
+        onBytes(n) {
+          onBytes(n);
+          clearTimeout(timer);
+          timer = setTimeout(stop, STALL_MS);
+        }
+      });
+      return new TextDecoder().decode(bytes);
+    } catch (e) {
+      throw Object.assign(failure('download', String(e && e.message)), { stalled: one.signal.aborted });
     } finally {
       clearTimeout(timer);
       stopped.removeEventListener('abort', stop);
@@ -156,14 +155,27 @@
       report = () => onPart(Math.min(1, [...came.values()].reduce((a, b) => a + b, 0) / total)),
       queue = files.filter(f => !isHere(f)).sort((a, b) => size(b) - size(a)); // the big ones first, so no long one is left at the end
     report();
+    async function insist(f) {
+      for (let left = TRIES; ;) {
+        try {
+          return await download(f, stopper.signal, n => {
+            came.set(f, Math.min(size(f), came.get(f) + n));
+            report();
+          });
+        } catch (e) {
+          left -= e.stalled ? 2 : 1;
+          if (stopper.signal.aborted || left <= 0) throw e;
+          came.set(f, 0);
+          report();
+          await new Promise(next => setTimeout(next, 1000 * (TRIES - left)));
+          if (stopper.signal.aborted) throw e;
+        }
+      }
+    }
     async function worker() {
       while (queue.length) {
         const f = queue.shift();
-        const text = await download(f, stopper.signal, n => {
-          came.set(f, Math.min(size(f), came.get(f) + n));
-          report();
-        });
-        texts.set(f, text);
+        texts.set(f, await insist(f));
         came.set(f, size(f));
         report();
       }

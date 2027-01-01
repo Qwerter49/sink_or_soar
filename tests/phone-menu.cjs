@@ -142,7 +142,7 @@ const PARTS = {
     P.net.mode = 'offline';
     P.net.partly = 5;
     await P.click('#btnFlyLast');
-    await P.wait(2);
+    await P.wait(5); // (each file is tried again by itself first)
     check(
       'no signal: the loading screen says so',
       /did not finish downloading/.test(P.text('#loadStep')) && P.shows('TRY AGAIN') && P.shows('#btnLoadBack')
@@ -160,7 +160,7 @@ const PARTS = {
     );
     await P.click('#btnLoadBack');
     await P.click('#btnFlyLast');
-    await P.wait(25);
+    await P.wait(45);
     check('it is given up after a while', P.shows('TRY AGAIN'));
     if (!P.has3D) return;
 

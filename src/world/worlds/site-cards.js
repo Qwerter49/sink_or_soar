@@ -2,6 +2,7 @@
    On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the sites: what the
    menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js, hills.js)
    take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
+   SW.fileMarks: what each big file holds, in short, so that an update downloads only the ones that changed (src/util/kept-files.js).
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
@@ -25,9 +26,9 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 134508,
+  "src/world/worlds/lookout.js": 134837,
   "src/world/worlds/open-data/hills-detail.js": 85272,
-  "src/world/worlds/hills-ground.js": 11382,
+  "src/world/worlds/hills-ground.js": 12130,
   "src/world/worlds/hills.js": 14492,
   "src/world/worlds/lookout-hills.js": 4985,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
@@ -37,7 +38,7 @@ SW.worldFileSizes = {
   "src/world/worlds/hensons-lz-data.js": 53090,
   "src/world/worlds/hensons-launch.js": 24840,
   "src/world/worlds/hensons-site.js": 17132,
-  "src/world/worlds/hensons.js": 53347,
+  "src/world/worlds/hensons.js": 53310,
   "src/world/worlds/joined.js": 5771,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/jungfrau-data.js": 671380,
@@ -54,6 +55,64 @@ SW.worldFileSizes = {
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
   "src/world/worlds/florida.js": 22677
+};
+SW.fileMarks = {
+  "src/world/worlds/site-air.js": "ttoba0usal",
+  "src/world/worlds/site-parts.js": "1dntq97707g",
+  "src/world/worlds/lookout-data.js": "11s3cxrhpl8",
+  "src/world/worlds/region-data.js": "iur79zvndd",
+  "src/world/worlds/lookout-hidem.js": "14e6cxkr74r",
+  "src/world/worlds/lookout-hidem2.js": "1eq86fkgvag",
+  "src/world/worlds/lookout-lz.js": "1mb8kkxyla",
+  "src/world/worlds/lookout-launch.js": "xq413plpkg",
+  "src/world/worlds/lookout-course.js": "3jwa9nryy9",
+  "src/world/worlds/open-data/lookout-cliff-data.js": "2catjnr5o7o",
+  "src/world/worlds/rock-face.js": "69frdb3dvf",
+  "src/world/worlds/lookout-cliff.js": "2hh3eemn8h",
+  "src/world/worlds/open-data/lookout-detail.js": "1ef7goasv0o",
+  "src/world/worlds/open-data/cloudland-detail.js": "1cof0la3lhz",
+  "src/world/worlds/open-data/covenant-detail.js": "29k7pwacr2j",
+  "src/world/worlds/open-data/pointpark-detail.js": "12s63ouo35r",
+  "src/world/worlds/open-data/backl-detail.js": "ra9gxpu77q",
+  "src/world/worlds/open-data/backs-detail.js": "yv4z7xjvfd",
+  "src/world/worlds/open-data/backm-detail.js": "2670aft7z1o",
+  "src/world/worlds/open-data/backn-detail.js": "23juwso1e4x",
+  "src/world/worlds/lookout.js": "1qss5nsa482",
+  "src/world/worlds/open-data/hills-detail.js": "25nmp8xk9po",
+  "src/world/worlds/hills-ground.js": "1kpg9rmdllv",
+  "src/world/worlds/hills.js": "19m9rlwmb4h",
+  "src/world/worlds/lookout-hills.js": "1sglnz1nyce",
+  "src/world/worlds/open-data/hvalley-detail.js": "1lsofg0jbct",
+  "src/world/worlds/open-data/hridge-detail.js": "fld1qi2a1g",
+  "src/world/worlds/open-data/hlaunch-detail.js": "1iznjttzt7p",
+  "src/world/worlds/hensons-data.js": "4eyvh0g29s",
+  "src/world/worlds/hensons-lz-data.js": "2fwt6a3gxrr",
+  "src/world/worlds/hensons-launch.js": "agfl60pl7",
+  "src/world/worlds/hensons-site.js": "22xt44he4mb",
+  "src/world/worlds/hensons.js": "1ykdua7myr7",
+  "src/world/worlds/joined.js": "1a2hnhd5qi2",
+  "src/world/worlds/valley-thermals.js": "crqzyufgyr",
+  "src/world/worlds/jungfrau-data.js": "29iusbo6nnv",
+  "src/world/worlds/jungfrau-cover-data.js": "18aqtnbjq0q",
+  "src/world/worlds/jungfrau-fine-data.js": "1ovmx0zhvv3",
+  "src/world/worlds/jungfrau-air.js": "11xvkmrbkow",
+  "src/world/worlds/jungfrau-thermals.js": "1bmwunni0dv",
+  "src/world/worlds/jungfrau-rock.js": "at3fzjmz68",
+  "src/world/worlds/jungfrau-villages.js": "i9icdmb6dv",
+  "src/world/worlds/jungfrau-labels.js": "11xfplwpnzi",
+  "src/world/worlds/jungfrau-rivers-data.js": "1p0w4o75enw",
+  "src/world/worlds/jungfrau.js": "fhi8qqm2q7",
+  "src/world/worlds/jungfrau-career.js": "17yqpswyz6o",
+  "src/world/worlds/florida-data.js": "1gz6wh1dyz2",
+  "src/world/worlds/florida-air.js": "1dkyt179pbc",
+  "src/world/worlds/florida.js": "ga8gwh70pg",
+  "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
+  "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
+  "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
+  "src/audio/music/menu.mp3": "19gz1xqakpy",
+  "src/audio/music/walk.mp3": "1x3yoe3e9re",
+  "src/audio/music/shop.mp3": "s6l7qilhkl",
+  "src/audio/music/air.mp3": "esiaqgitdk"
 };
 Object.assign(SW.worlds, {
   lookout: {

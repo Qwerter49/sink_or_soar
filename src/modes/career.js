@@ -490,7 +490,13 @@
     }
     return seen;
   }
-  const write = s => store.set('career', JSON.stringify(s));
+  let asked = false; // the browser, to keep this site's data (once a page)
+  function write(s) {
+    store.set('career', JSON.stringify(s));
+    if (asked || !s.flights) return;
+    asked = true;
+    SW.saveRoom.keep();
+  }
   const change = fn => {
     const s = read(),
       out = fn(s);

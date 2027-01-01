@@ -592,11 +592,14 @@
     const nk = r < 110 ? nearK(x) : 1;
     let h = r < 110 ? (nk < 1 ? lerp(profG(r), prof(r), nk) : prof(r)) : prof2(t); // (no cliff in the NEAR_GAPS: a wooded slope)
     h = LZY + (h - LZY) * (1 + CREST(x) / (PADY - LZY)); // the ridge is lower to the north-east
-    h += smooth(40, -60, r) * smooth(-30, -90, r) * 6 * fbm(x * 0.004, z * 0.004, 3);
-    const rid = 1 - Math.abs(fbm(x * 0.006 + 3, z * 0.006, 4));
-    h += fl * U.bump(r, 60, 700, 60) * (5 * (rid * rid - 0.55) + 3 * fbm(x * 0.02, z * 0.02, 3));
-    h += U.bump(r, 5, 60, 15) * 4 * fbm(x * 0.03 + 1, z * 0.03, 3);
-    h += fl * U.bump(r, 560, 1350, 200) * 6 * Math.max(0, fbm(x * 0.005 + 11, z * 0.005, 3) + 0.2);
+    // (the noise is the slowest part of building the mountain, so it is only worked out where it counts)
+    if (r < -30) h += smooth(40, -60, r) * smooth(-30, -90, r) * 6 * fbm(x * 0.004, z * 0.004, 3);
+    if (fl > 0 && r > 0 && r < 760) {
+      const rid = 1 - Math.abs(fbm(x * 0.006 + 3, z * 0.006, 4));
+      h += fl * U.bump(r, 60, 700, 60) * (5 * (rid * rid - 0.55) + 3 * fbm(x * 0.02, z * 0.02, 3));
+    }
+    if (r > -10 && r < 75) h += U.bump(r, 5, 60, 15) * 4 * fbm(x * 0.03 + 1, z * 0.03, 3);
+    if (fl > 0 && r > 360 && r < 1550) h += fl * U.bump(r, 560, 1350, 200) * 6 * Math.max(0, fbm(x * 0.005 + 11, z * 0.005, 3) + 0.2);
     for (const q of HILLS) h += q.H * Math.exp(-(((x - q.x) ** 2 + (z - q.z) ** 2) / (q.s * q.s))) * fl;
     h += HILL_S.H * Math.exp(-(((x - HILL_S.x) ** 2 + (z - HILL_S.z) ** 2) / (HILL_S.s * HILL_S.s)));
     {
@@ -607,7 +610,7 @@
         h += 13 * Math.exp(-((dx / 120) ** 2)) * smooth(90, 280, r) * smooth(rq + 650, rq + 120, r) * fl;
       }
     } //  the north hill is the foot of a low wooded spur running down from the cliff
-    {
+    if (r > 1300) {
       const [uu, vv] = lzUV(x, z);
       h += 3 * fbm(x * 0.004, z * 0.004, 2) * smooth(1300, 1700, r) * smooth(-halfW(uu) - 5, -halfW(uu) - 120, vv);
     } // valley swell, but never on the flat approach or the LZ
@@ -871,11 +874,13 @@
         smooth(0.9, 0.97, (r - 110) / Math.max(300, footR(x, z) - 110)) *
         smooth(-halfW(uu) + 10, -halfW(uu) + 40, vv) *
         smooth(1300, 900, Math.abs(uu));
-    const d = clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear);
-    if (lzM(x, z) < 1.6) return Math.max(d, 0.7 * re);
-    const hedge = PARTS.hedgerow(x, z);
+    const single = () => (clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear));
+    if (lzM(x, z) < 1.6) return Math.max(single(), 0.7 * re);
     const cc = woodsCover(x, z), // (as if there were no race course: its lane is a `clearing`, and must not move the trees elsewhere)
       solid = 1 - smooth(0.5, 0.85, cc); // inside the canopy there are no single trees, only along its edges
+    if (solid <= 0) return Math.max(0, 0.7 * re);
+    const d = single(),
+      hedge = PARTS.hedgerow(x, z);
     // scattered trees, clumps and hedgerows out in the fields
     return Math.max(d * solid, 0.7 * re, clear * Math.max(0.075 * smooth(-0.2, 0.3, fbm(x * 0.012 + 20, z * 0.012, 2)), hedge) * solid);
   }

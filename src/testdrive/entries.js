@@ -1336,6 +1336,20 @@
       do: 'Press STOP to leave the run. On the menu, fly one GOLDEN HOUR run (its tab) and one leg of SCENIC ROUTE (the DEV screen). Then open the players page and press "Show them too".',
       look: 'Both show under your name with the course, the time in the air and how it ended. Flights started from this test list are not sent.',
       run: () => {}
+    },
+    {
+      id: 'no-room',
+      group: 'world',
+      order: 90,
+      mins: 1,
+      phone: true,
+      chose:
+        'When the browser is full, drawings of your best flights (the track on the analysis page) go first, the biggest first; careers, bests and settings never do.',
+      builds: 'Build 776',
+      title: 'The card for a browser without room',
+      do: 'Read the card at the bottom of the screen and tap OK.',
+      look: 'It says plainly that saving stopped and what to do. Players see it only when the browser has no room left even without those drawings.',
+      run: () => SW.saveRoom.make('test', '', { name: 'QuotaExceededError' })
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);

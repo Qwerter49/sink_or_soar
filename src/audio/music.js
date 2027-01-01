@@ -1,4 +1,4 @@
-/* Original looping score. Uses SW.audio, SW.feedback.mix, SW.workshop and run-state.js.
+/* Original looping score. Uses SW.audio, SW.feedback.mix, SW.workshop, util/kept-files.js and run-state.js.
    Synced by audio.js, workshop/door.js and the mixer. No audio work before the first gesture. */
 'use strict';
 SW.music = (() => {
@@ -30,9 +30,8 @@ SW.music = (() => {
   async function start(ctx, key, id) {
     try {
       request = new AbortController();
-      const response = await fetch('src/audio/music/' + key + '.mp3', { signal: request.signal });
-      if (!response.ok) throw Error('HTTP ' + response.status);
-      const data = await ctx.decodeAudioData(await response.arrayBuffer());
+      const bytes = await SW.keptFile('src/audio/music/' + key + '.mp3', { signal: request.signal }),
+        data = await ctx.decodeAudioData(bytes.buffer);
       if (id !== generation) return;
       const source = ctx.createBufferSource(),
         gain = ctx.createGain();

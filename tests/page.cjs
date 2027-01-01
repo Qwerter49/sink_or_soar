@@ -10,7 +10,7 @@
    Career mode has its buttons at the set-up area, as without SW_FEATURES.vanHome; open({ van: true }) starts its days in the van.
    TO THE RAMP stands a bagged glider up, as without SW_FEATURES.setupFirst; open({ setupFirst: true }) asks for it to be set up.
    Its competitions are the single ones of before, as without SW_FEATURES.tour; open({ tour: true }) has the Tour.
-   P.net counts the downloads and can break them: P.net.mode = 'ok' | 'offline' | 'stalled'. P.frames counts frames asked for, P.draws
+   P.room.most is how much the browser can save. P.net counts the downloads and can break them: P.net.mode = 'ok' | 'offline' | 'stalled'. P.frames counts frames asked for, P.draws
    pictures drawn, P.sound.state the sound device.
    What it can't show: layout, pictures, real touch, speed. Needs three (npm install); without it only the menus run (P.has3D is false).
    Used by: phone-menu.cjs. */
@@ -344,6 +344,7 @@ function open({
     if (signal && signal.aborted) throw refused();
     if (net.mode === 'stalled') return new Promise((_, no) => signal.addEventListener('abort', () => no(refused())));
     if (net.mode === 'offline' && net.partly-- <= 0) throw new TypeError('Failed to fetch');
+    url = String(url).split('?')[0]; // (the mark of a file that stays on the device: src/util/kept-files.js)
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
     net.files.push(url);
@@ -366,10 +367,16 @@ function open({
     ...Object.entries(storage)
   ]);
   for (const [k, v] of Object.entries(saved)) if (v === null) store.delete('groundhorny.' + k); // (a first visit: callsign: null)
+  // P.room.most: how many characters of saves this browser holds
+  const room = { most: Infinity, used: () => [...store].reduce((n, [k, v]) => n + k.length + v.length, 0) };
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,
-      setItem: (k, v) => void store.set(k, String(v)),
+      setItem(k, v) {
+        if (room.used() - (store.get(k) || '').length + String(v).length > room.most)
+          throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+        store.set(k, String(v));
+      },
       removeItem: k => void store.delete(k),
       key: i => [...store.keys()][i] ?? null,
       get length() {
@@ -551,6 +558,7 @@ function open({
     errors,
     has3D,
     net,
+    room,
     sound,
     start,
     store,

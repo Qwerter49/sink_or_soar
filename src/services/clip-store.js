@@ -6,7 +6,7 @@
      can still be watched and saved until the page closes (`temp` on the entry).
    - The DEV copy of the web site has its own database, as it has its own saves (app/dev-site.js).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: the DOM only. Used by: modes/clips.js, ui/clips-page.js, modes/highlights.js (saveFile, videoMime).
+   Uses: services/save-room.js, the DOM. Used by: modes/clips.js, ui/clips-page.js, modes/highlights.js (saveFile, videoMime).
 */
 'use strict';
 (() => {
@@ -110,10 +110,6 @@
       return Infinity;
     }
   }
-  // Ask the browser not to clear the clips by itself. (Firefox would put a question on screen, so it isn't asked.)
-  function askToKeep() {
-    if (navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
-  }
   const heldBytes = () => [...held.values()].reduce((s, h) => s + [...h.parts.values()].reduce((t, b) => t + b.size, 0), 0);
   const kept = async () => !!(await open());
 
@@ -167,5 +163,5 @@
       return { ok: false, words: why[e && e.code] || 'SAVE FAILED' };
     }
   }
-  SW.clipStore = { put, update, list, blob, remove, room, askToKeep, heldBytes, kept, videoMime, saveFile };
+  SW.clipStore = { put, update, list, blob, remove, room, askToKeep: SW.saveRoom.keep, heldBytes, kept, videoMime, saveFile };
 })();
