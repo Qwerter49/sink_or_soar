@@ -286,12 +286,12 @@
       order: 66,
       mins: 4,
       phone: true,
-      builds: 'Build 817',
+      builds: 'Builds 817, 824',
       chose:
-        'That it was Wilson Arch is my conclusion: no page I could read names it. The launch is a guess too: the one level ledge in line with the opening. The two fields are picked on the map. The roof of the arch is a smooth curve between real laser points. The houses nearby are left out.',
+        'That it was Wilson Arch is my conclusion: no page I could read names it. The launch is a guess too: the one level ledge in line with the opening. The two fields are picked on the map. The real arch has a step of rock in its opening on the far side; I left it out, so the hole is about twice as high as the real one. The roof of the arch is a smooth curve between real laser points. The houses nearby are left out.',
       title: 'Wilson Arch: through the opening',
       do: 'Run off the ledge, aim at the arch and pull in to come down to the height of its opening. Fly through, bend left over the highway and land on the far target, or straight on by the road. Then try to hit the rock.',
-      look: 'Does it look like Wilson Arch? Is the launch where the real one was? Is the opening hard enough, or too hard? Did the rock stop you where you saw rock?',
+      look: 'Is the opening free of the cliff wall now? Is the double cliff edge at the launch gone? Does it look like Wilson Arch? Is the launch where the real one was? Is the opening hard enough, or too hard? Did the rock stop you where you saw rock?',
       saved: { world: 'wilson', mode: 'free', windLevel: '1', glider: 'rx' },
       run: () => world(beginCountdown)
     },
@@ -316,7 +316,7 @@
       order: 70,
       mins: 5,
       phone: true,
-      builds: 'Builds 808, 815, 820',
+      builds: 'Builds 808, 815, 820, 824',
       chose:
         'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
       title: 'Career: the trip to Moab',

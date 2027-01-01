@@ -1,10 +1,10 @@
 /* The flight in, the first morning of every trip in career mode. To Switzerland (docs/ALPS-TRIP.md): the camera comes over Grindelwald, passes the
    north face of the Eiger, the Mönch and the Jungfrau with their names, crosses Interlaken between its lakes and comes down behind the ramp on
-   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek to the cliff. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
+   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek round to the face of the cliff, and it ends there, looking at the launch from outside. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
      SW.alpsArrival.open(then)   play it on the map that is loaded; then: what comes after it, also when it is skipped
    The camera does some 1,000 m/s, far faster than the ground is otherwise built. So the ground is made ahead of it (prepare): what the picture a few seconds
    on needs is there before the camera is (tests/arrival-ground.cjs).
-   To change it: WAYS, by world: the path (when, place, what it looks at), the names, and how long it is. The last stop is always behind the ramp.
+   To change it: WAYS, by world: the path (when, place, what it looks at), the names, and how long it is. The last stop is behind the ramp, or with `outside` the path's own.
    Uses: world/engine-world.js (E), render/camera.js (camera, easeFov), render/day-light.js, render/gfx.js, app/run-state.js (state, resetRun),
      app/still-menu.js, audio/music.js, sim/day.js. Used by: ui/career-ui.js, app/main-loop.js, input/devices.js. Its looks: styles.css "The flight in". */
 'use strict';
@@ -60,7 +60,8 @@ SW.alpsArrival = (() => {
     [10, [14500, 2350, -14200], [6800, 1300, -11800]],
     [15, [7600, 1950, -9800], [3300, 1400, -6000]],
     [20, [2600, 1850, -4700], [0, 1700, 0]],
-    [24, [900, 1900, -900], [-500, 1620, 100]]
+    [24, [-290, 1850, -980], [-150, 1640, 150]],
+    [28, [-505, 1690, -370], [-190, 1640, 195]]
   ];
   const MOAB_NAMES = [
     [1, 5.4, 'LA SAL MOUNTAINS', 'Mount Peale, 3,877 m · 12,721 ft'],
@@ -68,7 +69,12 @@ SW.alpsArrival = (() => {
     [15.6, 20, 'KANE CREEK', 'One of your two landing fields'],
     [23.6, 28, 'ANTICHRIST', 'Anticline Overlook, 1,800 ft over the Colorado River']
   ];
-  const WAYS = { rio: { path: RIO, names: RIO_NAMES, end: 29.5 }, moab: { path: MOAB, names: MOAB_NAMES, end: 28 } },
+  /* (noon: in the site's own light, as in free flight. The cliff at Antichrist looks north-west: it has no sun in the morning, and render/hill-shade.js, which takes a place
+     for dark from its first shade on, leaves it dark in the afternoon too) */
+  const WAYS = {
+      rio: { path: RIO, names: RIO_NAMES, end: 29.5 },
+      moab: { path: MOAB, names: MOAB_NAMES, end: 28, outside: true, noon: true }
+    },
     HOME = { path: ALPS, names: ALPS_NAMES, end: 28 }; // (every Swiss launch)
   const page = document.createElement('div');
   page.id = 'arrival';
@@ -87,8 +93,10 @@ SW.alpsArrival = (() => {
     way = null, // [{ t, eye, to }]
     { names: NAMES, end: END } = HOME;
 
-  // The last stop: behind you at the launch, looking the way you will fly
-  function stops(path) {
+  // The last stop: behind you at the launch, looking the way you will fly (unless the way has one of its own: outside)
+  function stops({ path, outside }) {
+    const given = path.map(([t, a, b]) => ({ t, eye: new V3(...a), to: new V3(...b) }));
+    if (outside) return given;
     const { start } = E.world,
       n = Math.hypot(start.dx, start.dz),
       fx = start.dx / n,
@@ -96,10 +104,7 @@ SW.alpsArrival = (() => {
       x = start.x - 38 * fx,
       z = start.z - 38 * fz,
       y = E.groundAt(x, z);
-    return [
-      ...path.map(([t, a, b]) => ({ t, eye: new V3(...a), to: new V3(...b) })),
-      { t: END, eye: new V3(x, y + 9, z), to: new V3(start.x + 900 * fx, y + 60, start.z + 900 * fz) }
-    ];
+    return [...given, { t: END, eye: new V3(x, y + 9, z), to: new V3(start.x + 900 * fx, y + 60, start.z + 900 * fz) }];
   }
   // A curve through the stops: each point's speed is that between its neighbours, and nothing at both ends
   function along(what, t, out) {
@@ -162,12 +167,12 @@ SW.alpsArrival = (() => {
     glider.visible = false;
     page.hidden = false;
     now = 0;
-    const { path, names, end } = WAYS[E.world.key] || HOME;
-    NAMES = names;
-    END = end;
-    way = stops(path);
+    const trip = WAYS[E.world.key] || HOME;
+    NAMES = trip.names;
+    END = trip.end;
+    way = stops(trip);
     state = 'show';
-    SW.day.start(HOUR);
+    if (!trip.noon) SW.day.start(HOUR);
     E.setMode('free'); // (no turnpoints in the picture)
     ready = credit = 0;
     place(camera, 0);

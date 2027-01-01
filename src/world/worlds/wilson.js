@@ -51,7 +51,8 @@
   const inField = (x, z) => Math.min(Math.hypot(x - LZ.x, z - LZ.z) / LZ.r, Math.hypot(x - ROAD.x, z - ROAD.z) / ROAD.r); // under 1: on one of the two fields
   const open = (x, z) => !G.isWater(x, z) && (inField(x, z) < 1 || G.slope(x, z, 10) < 0.14);
   const CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the near grid
-    near = { x0: 22000, x1: 22840, z0: 21400, z1: 22000, gx: 420, gz: 300, under: 40 }; // 2 m, from the field to the launch, on corners of the 40 m cells
+    near = { x0: 22000, x1: 22960, z0: 21400, z1: 22000, gx: 480, gz: 300, under: 40 }, // 2 m, from the field to 190 m past the launch, on corners of the 40 m cells
+    EASE = 60; // m: how gently it takes the shape of the coarser cells at its border (moab-ground.js drawn())
 
   // Junipers and blackbrush, where the air photo has dark spots
   function bushes(api) {
@@ -205,7 +206,7 @@
     landable: open,
     openField: open,
     turbAt: P => (air ? air.turb(P) : 0),
-    height: G.drawn(near, CELL),
+    height: G.drawn(near, CELL, EASE),
     color: G.color,
     land: G.land,
     redRock: true,
