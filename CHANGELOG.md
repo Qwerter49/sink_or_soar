@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 822 (DEV only): a second set of music, by Static Music. Tap SOUND and pick NEW MUSIC: new pieces for the menu, the set-up area, the workshop, flying, competitions and the moment after you land. The classic music stays the one you start with.
 - Build 821 (DEV only): the rock towers of the Dolomites are sharp. The Sassolungo, the Cinque Dita, the Vajolet towers, the Sella and the Marmolada have their laser-measured shapes, and every wall shows beds, clefts, dark water streaks and ochre rock, close by and from miles away, over screes of stones and with crisp shadows. The Cinque Torri near Cortina stand as 19 towers on their real outlines, and they are solid.
 - Build 820: when a career trip takes you to a new place, the flight in over it looks finished from the first picture. The ground is now ready before the camera gets there, in the Alps and, on DEV, in Rio and at Moab. Before, on a phone, mountains and canyons were blurred and changed shape as you watched, or never got sharp at all. New ground also comes up faster in every flight.
 - Build 819 (DEV only): the playtest list is down to 9 steps. What passed on Build 816 is out.

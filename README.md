@@ -92,6 +92,8 @@ The game runs in the browser, with no bundler and no build step: the files in th
 | Rio: land cover; light and dark of the ground                   | ESA WorldCover 2021; Copernicus Sentinel-2 data 2023 to 2025                             | CC BY 4.0; free with the source named                           | `rio-data.js`                                                                                                                   |
 | Rio: shore, lakes, beaches, woods, rock, places                 | Overture Maps (includes OpenStreetMap)                                                   | ODbL 1.0                                                        | `rio-data.js`, `rio-beach.js`, `rio-launch.js`, `rio.js`                                                                        |
 
+The second music set (`src/audio/music/second/`, DEV only) is original music by **Static Music**, used with permission and not under the MIT license.
+
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).
 
 ## How it fits together

@@ -351,6 +351,18 @@
       do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the whole flight in. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
       look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the ground sharp from the first picture of the flight in, with nothing that changes shape as you watch? Does it run smoothly? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
       run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
+    },
+    {
+      id: 'newMusic',
+      mins: 8,
+      phone: true,
+      builds: 'Build 822',
+      chose:
+        'Six places: menu, set-up area, workshop, flying, competitions and after a landing. The flying song starts from its quiet opening at each launch. Competitions and races get their own faster piece. A crash stays silent, as before. The classic music stays the one you start with.',
+      title: 'New music by Static Music',
+      do: 'Tap SOUND on the menu and pick NEW MUSIC. Stay on the menu for a minute, go to the workshop, fly from Lookout for at least three minutes and land. Then fly a competition day. Switch back to CLASSIC MUSIC at the end if you like it better.',
+      look: 'Does each piece fit its place? Do you hear a bump where a loop starts over (menu after 35 s, flying after 1 min 45 s)? Can you still hear the vario and the wind well? Is any piece too loud or too quiet next to the classic set?',
+      run: () => {}
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);
