@@ -50,7 +50,7 @@ const SW = {
 };
 const env = {
   state: 'menu',
-  window: { SW_FEATURES: { music2: true } },
+  window: { SW_FEATURES: { music2: true, musicLime: true } },
   racing: () => false,
   isComp: () => env.comp === true,
   SW,
@@ -133,16 +133,7 @@ const finish = async key => {
   console.log('ok   four loops, crossfades, resume, mixer volume, stale requests and hidden tabs');
   // The second set (SW_FEATURES.music2): its own files and loop points, a piece for competitions and one after the landing
   env.document.hidden = false;
-  // (a release leaves their files out while the switch is off, docs/DEV-ONLY.md: then only that a saved choice of them still plays the first set)
-  if (!fs.existsSync(path.join(__dirname, '../src/audio/music/second'))) {
-    env.window.SW_FEATURES.music2 = false;
-    mix.set = 1;
-    change('menu');
-    await finish('menu');
-    console.log('ok   the two other sets are not here, and a choice of them plays the first set');
-    return;
-  }
-  mix.set = 1;
+  mix.tracks = 1;
   change('menu');
   await finish('second/menu');
   assert.ok(played.at(-1).loop && played.at(-1).loopEnd > 30);
@@ -167,17 +158,37 @@ const finish = async key => {
   await finish('second/race');
   change('ready');
   await finish('second/walk');
-  mix.set = 2; // all from one song: its own cuts, and the other set's workshop piece
+  // (a release leaves lime/ out while its switch is off, docs/DEV-ONLY.md)
+  if (fs.existsSync(path.join(__dirname, '../src/audio/music/lime'))) {
+    mix.tracks = 2; // all from one song: its own cuts, and the other set's workshop piece
+    SW.music.sync();
+    await finish('lime/walk');
+    SW.workshop.isOpen = true;
+    SW.music.sync();
+    await finish('second/shop');
+    SW.workshop.isOpen = false;
+    env.comp = false;
+    change('launch');
+    await finish('lime/air');
+    assert.ok(played.at(-1).loopStart > 11);
+    mix.flight = false; // no music in the air: the set-up area keeps its piece
+    change('ready');
+    await finish('lime/walk');
+    change('flying');
+    assert.ok(!SW.music.active(), 'flight music off');
+    mix.flight = true;
+    SW.music.sync();
+    await finish('lime/air');
+  } else {
+    env.window.SW_FEATURES.musicLime = false;
+    env.comp = false;
+    mix.tracks = 2;
+    change('launch');
+    await finish('second/air');
+  }
+  env.window.SW_FEATURES.musicLime = false; // Lime was picked, but this page has none: Mix plays
   SW.music.sync();
-  await finish('lime/walk');
-  SW.workshop.isOpen = true;
-  SW.music.sync();
-  await finish('second/shop');
-  SW.workshop.isOpen = false;
-  env.comp = false;
-  change('launch');
-  await finish('lime/air');
-  assert.ok(played.at(-1).loopStart > 11);
+  await finish('second/air');
   env.window.SW_FEATURES.music2 = false;
   const before = requests.length;
   change('menu');

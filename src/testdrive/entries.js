@@ -266,15 +266,15 @@
       run: () => {}
     },
     {
-      id: 'newMusic',
-      mins: 10,
+      id: 'flightMusic',
+      mins: 3,
       phone: true,
-      builds: 'Builds 822, 825, 827, 830',
+      builds: 'Build 833',
       chose:
-        'LIME is all cut from your lime.mp3, with the garage loop you liked left as it was. MIX now uses only lime and 1154 (Orbit): I found voices in the other three, also buried in the old competition piece. The flying pieces start from their opening at each launch, competitions and races get a faster one, and a crash stays silent. Classic is still the one you start with.',
-      title: 'Two new music sets by Static Music',
-      do: 'Tap SOUND on the menu and pick LIME. Stay on the menu, go to the workshop, fly from Lookout and land, then fly a competition day. Then do the same with MIX.',
-      look: 'Which set do you want to keep? In LIME, are the places different enough from each other? Do you hear singing anywhere? Any bump where a piece starts over, or anything that hides the vario?',
+        'Mix is now what everybody starts with, also players who played before; a Classic picked from now on stays. Flight music is on unless you switch it off, and covers the launch run until you are down. Golden Hour keeps its own music.',
+      title: 'Mix from the start, and flight music on or off',
+      do: 'Tap SOUND: is MIX picked? Set FLIGHT MUSIC to OFF, fly from Lookout and land. Then pause a flight, open SOUND and switch it back on. Pick CLASSIC and reload.',
+      look: 'Is it quiet in the air apart from the wind and vario, with music still in the menu and at set-up? Does the music come back when you switch it on? Is CLASSIC still picked after reloading?',
       run: () => {}
     }
   ];
