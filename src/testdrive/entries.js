@@ -254,7 +254,7 @@
       group: 'must',
       order: 70,
       mins: 2,
-      builds: 'Builds 735, 766, 787',
+      builds: 'Builds 735, 766, 789',
       title: 'The Tour: your first comp',
       do: 'One day at Lookout. Read the page before the day, press FLY DAY 1, then FLY IT FOR ME at the top of the screen: you are round the course and down at once. Read what one of them says after it. Then look at the results: your place, the standings, what changed and the money, with no paragraph. TURN OVER has everybody’s flights. Then EVENTS on the phone, STANDINGS.',
       look: 'Are they funny? Is it clear what a season is and what you play for? Is the fee of $50 right?',
@@ -784,6 +784,23 @@
       run: () => tour('tour', 3, 'sport', 'talk_paradise')
     },
     {
+      id: 'hensonsCliff',
+      group: 'world',
+      order: 84,
+      mins: 3,
+      phone: true,
+      chose:
+        'The ridge lift is as strong as before, although the rock now stands where it really does. Trees along the rim and on the talus are made up; the real cliff there is wooded too.',
+      builds: 'Build 788',
+      title: 'Henson’s Gap: the cliff',
+      do: 'Launch in FREE FLIGHT and turn right along the ridge, past the clearing with the house. Then come back past the ramp and go the other way.',
+      look: 'A wall of sandstone in beds under the trees, over a mile and a half of it, highest right under the ramp, and woods up to it from above and below. Do you see at a glance what it is? Does the phone stay smooth close to it?',
+      run: () => {
+        worldKey = SW.menuWorld = 'hensons';
+        ramp();
+      }
+    },
+    {
       id: 'hensonsSite',
       group: 'career',
       order: 182,
@@ -949,7 +966,7 @@
       order: 100,
       mins: 3,
       phone: true,
-      builds: 'Builds 698, 787',
+      builds: 'Builds 698, 789',
       title: 'Jordan and your first aerotow',
       do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Leave your glider in its bag: it goes on the cart ready. Fly the tow (2\u00d7 once past the field), land, and read what Jordan says.',
       look: 'Is 2\u00d7 on the rope easy enough to fly? Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
@@ -1121,7 +1138,7 @@
       phone: true,
       chose:
         'Dusty takes the bar 5 s after take-off and gives it back on final at about 65 ft. From flight 2 he takes you to the red house. The box pattern is first named on flight 3.',
-      builds: 'Builds 733, 736, 761, 787',
+      builds: 'Builds 733, 736, 761, 789',
       title: 'First mountain flights: you launch and land, then the approach is yours',
       do: 'Fly the launch yourself. Dusty flies the rest; you land. While Dusty flies, drag one finger to look around. LAUNCH AGAIN goes on to flight 2: the approach from the red house is yours, along the arrows.',
       look: '2\u00d7 to the end of the downwind leg, then normal speed? Small cards that never stop the flight and never cover what you need? Are DOWNWIND, BASE and FINAL easy to find and follow?',

@@ -58,6 +58,7 @@
     'open-data/hvalley-detail.js',
     'open-data/hridge-detail.js',
     'open-data/hlaunch-detail.js',
+    'open-data/hensons-cliff-data.js',
     'hensons-data.js',
     'hensons-lz-data.js',
     'hensons-launch.js',
@@ -99,7 +100,7 @@
      files they need. hills-ground.js works out its woods and lawns as it runs, and then() draws the picture of Lookout's rock: a good part of a second each on
      a phone. */
   const EARLY = {
-    'rock-face.js': { then: () => wanted === 'lookout' && SW.rockFace.ahead() },
+    'rock-face.js': { then: () => ['lookout', 'hensons'].includes(wanted) && SW.rockFace.ahead() },
     'site-parts.js': {},
     'hills-ground.js': { needs: ['site-parts.js', 'open-data/hills-detail.js'] }
   };
