@@ -140,7 +140,9 @@ function launchControl(dt, vRun) {
   // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
   S.lA += 3 * (nose - S.lA) * dt;
   if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
-  const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
+  const pushed =
+    SW.career.launchEase() * LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) +
+    LS.sway();
   S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
   return launchHeld(dt);
 }

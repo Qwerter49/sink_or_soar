@@ -530,6 +530,12 @@
       day = SW.careerWeather.today();
     return l && day ? { ...l, wind: Math.max(l.wind, day.wind), to: Math.max(l.to, day.to) } : l;
   }
+  /* How hard a crosswind lifts a wing on your launch run, x (sim/launch.js launchControl). While you have limits you feel only a share of it (EASE),
+     so that a run with a late lean or none still gets away. 1: all of it, as outside career mode. The training hills keep all of it too */
+  const EASE = 0.25;
+  const launchEase = () => (current && current.lesson === undefined && limitsOf(look()) ? EASE : 1);
+  // Greg's first cross-country flight: after his talk, and never before your limits end
+  const hillsDue = s => !!s.seen.xc && !s.done.hills && s.flights >= FREE_AT;
   // Is it a day on which you keep the bar, however new you are?
   const barDay = () => !!(SW.careerWeather.today() || {}).bar;
   // Does the instructor fly you to the field on the next flight?
@@ -545,8 +551,11 @@
     if (s.event || step.lessons) return [];
     if (abroad(s)) return Alps.todo(s);
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
+    // A new pilot's first crosswind has a task of its own (modes/career-weather.js)
+    const day = SW.careerWeather.today();
+    if (day && day.task && !s.done[day.task] && s.flights < TEN_AT) return [T.get(day.task)];
     // After Greg's talk the training hills come first: no other XC task until you have landed there
-    if (s.seen.xc && !s.done.hills && siteOf(s) === 'lookout') return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
+    if (hillsDue(s) && siteOf(s) === 'lookout') return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
     if (guidedNext(s) && likeOf(WINGS[s.fly].GL) === 'falcon') {
       const [t] = T.GUIDED.filter(q => !s.done[q.key]);
       if (t) return [t];
@@ -1521,7 +1530,7 @@
       if (daily(s)) return 'land on your feet to finish Falcon training';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
-    if (s.seen.xc && !s.done.hills && !s.event && !abroad(s)) return 'fly to the training hills, 5 miles south-west, and land there';
+    if (hillsDue(s) && !s.event && !abroad(s)) return 'fly to the training hills, 5 miles south-west, and land there';
     if (abroad(s)) return Alps.goal(s);
     if (s.event && !s.event.over) {
       if (s.event.kind !== 'wing') return s.event.tour ? `win the ${eventName(s.event)}` : 'win the competition';
@@ -2063,6 +2072,7 @@
     MIDDAY,
     GUIDE_FLIGHTS,
     limits: () => limitsOf(look()),
+    launchEase,
     // Over the ridge without a parachute? over: m over launch
     noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute && !lent(),
     fullKit: () => fullKit(look()),

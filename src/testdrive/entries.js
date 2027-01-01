@@ -496,10 +496,10 @@
       order: 90,
       mins: 4,
       chose: 'A reserve on loan on all the weather days but this one.',
-      builds: 'Build 715',
+      builds: 'Builds 715, 800',
       title: 'Career weather 1. a light crosswind, flight 6',
-      do: 'Read Dusty, SKIP TO 5 PM, then launch and land.',
-      look: 'An easy first taste: enough to feel on the ramp and at the field?',
+      do: 'Read Dusty, SKIP TO 5 PM, then launch and land. Launch a few times without waiting for a good moment.',
+      look: 'Since Build 800: 5 mph, a little across. Easy to launch in your Falcon, and is there still something to feel? Is the task YOUR FIRST CROSSWIND?',
       run: () => weatherDay('cross', 5)
     },
     {

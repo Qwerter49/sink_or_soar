@@ -93,6 +93,15 @@
       }
     )
   ];
+  // The first crosswind day of a new career asks for nothing but a launch and a landing (modes/career-weather.js)
+  const CROSS_TASK = task(
+    'crossFirst',
+    'Your first crosswind',
+    5,
+    5,
+    'Launch in the light crosswind, holding that wing a touch low, and land safely in the field.',
+    field
+  );
   // Keep the original keys for saved careers.
   const SCHOOL = [
     task('straight', 'First mountain landing', 5, 5, 'Stay upright and land in the field on your feet.', feet),
@@ -595,8 +604,9 @@
     GUIDED,
     OPEN,
     HILLS_TASK,
+    CROSS_TASK,
     EXTRA,
-    get: key => [...SW.careerAlps.all(), ...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
+    get: key => [...SW.careerAlps.all(), ...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK, CROSS_TASK].find(t => t.key === key),
     reset,
     released,
     step,

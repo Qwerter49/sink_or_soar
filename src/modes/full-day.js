@@ -318,7 +318,8 @@
     r.lesson = lesson.key;
     r.high = Math.max(highOf(r), lesson.high || 0);
     const level = nearest(lesson.mph);
-    r.wind = { mph: lesson.mph, level, cross: 0 };
+    const side = Math.random() < 0.5 ? -1 : 1;
+    r.wind = { mph: lesson.mph, level, cross: side * (lesson.cross || 0) };
     r.weather = SW.careerWeather.plan(lesson);
     r.forecast = null;
   }
