@@ -4,8 +4,9 @@ The version or build in play is shown on the main menu. The live game has versio
 
 ## Next release (on `dev`, not released yet)
 
-v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
+v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, Valle de Bravo, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build @@@ (DEV only): a new place to fly, Valle de Bravo in Mexico, from the launch at El Peñón. The plateau’s edge, the rock, the dry lowland, the pine woods, the lake and the town lie where they really are, in the colors of late February. Land on the big field at the Piano, 1,870 ft below, or fly nine miles north to the small field on the lake shore. Free flight only so far.
 - Build 833: new music by Static Music, called Mix, now plays unless you pick Classic under SOUND. There you can also turn the music off while you fly.
 - Build 831: the WHAT'S NEW card has the five biggest things of versions 1.1.0 and 1.2.0 together: Rio, Moab and the Swiss Alps, a career on the road, the Tour, Golden Hour and aerotow. The credits under More name where the maps of Rio and Moab come from.
 - Build 830 (DEV only): the MIX music set no longer has any piece with voices in it. New pieces for the set-up area and competitions.

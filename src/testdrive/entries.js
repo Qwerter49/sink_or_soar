@@ -237,6 +237,21 @@
       run: ramp
     },
     {
+      id: 'valle-ground',
+      group: 'world',
+      order: 4,
+      mins: 8,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'It is late February at 1:30 pm, the week of the real race, with cloud base at 12,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. Houses are plain, the lake is only a color, and the rock is still soft: the launch and the lake shore get their detail in the next steps.',
+      title: 'Valle de Bravo: El Peñón to the Piano',
+      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right, then land at the Piano, the big dry field below. With 20 more minutes: climb high, fly north over the woods and land on the small field at the lake.',
+      look: 'Does the run off the slope feel right? Do dry fields, dark woods and the green lake look like Mexico at the end of winter? Is the lake field too small to hit? Does it run smoothly on your phone?',
+      saved: { world: 'penon', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,

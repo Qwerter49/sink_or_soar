@@ -49,7 +49,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-air.js": 9080,
   "src/world/worlds/jungfrau-thermals.js": 13997,
   "src/world/worlds/jungfrau-rock.js": 20631,
-  "src/world/worlds/jungfrau-villages.js": 4322,
+  "src/world/worlds/jungfrau-villages.js": 4454,
   "src/world/worlds/jungfrau-labels.js": 10387,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
   "src/world/worlds/jungfrau.js": 50293,
@@ -82,7 +82,11 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-ground.js": 12136,
   "src/world/worlds/dolomites-rock.js": 18750,
   "src/world/worlds/dolomites-torri.js": 8550,
-  "src/world/worlds/dolomites.js": 18261
+  "src/world/worlds/dolomites.js": 18261,
+  "src/world/worlds/valle-data.js": 1656608,
+  "src/world/worlds/valle-fine-data.js": 2066870,
+  "src/world/worlds/valle-ground.js": 11115,
+  "src/world/worlds/valle.js": 13873
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -128,7 +132,7 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-air.js": "11xvkmrbkow",
   "src/world/worlds/jungfrau-thermals.js": "1xbgmr1ogya",
   "src/world/worlds/jungfrau-rock.js": "c1qodewl89",
-  "src/world/worlds/jungfrau-villages.js": "i9icdmb6dv",
+  "src/world/worlds/jungfrau-villages.js": "v0dxe82exo",
   "src/world/worlds/jungfrau-labels.js": "ti9l70dles",
   "src/world/worlds/jungfrau-rivers-data.js": "1p0w4o75enw",
   "src/world/worlds/jungfrau.js": "fhi8qqm2q7",
@@ -162,6 +166,10 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-rock.js": "2d2kdofyy8c",
   "src/world/worlds/dolomites-torri.js": "gkk9ill1sf",
   "src/world/worlds/dolomites.js": "1sxi9zkd3ua",
+  "src/world/worlds/valle-data.js": "2slmupjrag",
+  "src/world/worlds/valle-fine-data.js": "e9ia23wywf",
+  "src/world/worlds/valle-ground.js": "1bko61wu1xu",
+  "src/world/worlds/valle.js": "292bc4tc6dr",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -416,6 +424,21 @@ Object.assign(SW.worlds, {
     "feature": "dolomites",
     "cloudBase": 3300,
     "start": {"x":25359,"z":-4482},
+    "xcTasks": {
+
+    }
+  },
+  penon: {
+    "key": "penon",
+    "name": "El Peñón",
+    "sub": "Valle de Bravo · 7,690 ft · 1,860 ft AGL",
+    "tag": "VALLE DE BRAVO · MEXICO",
+    "blurb": "Mexico’s best known launch, a wide grass slope facing south-west on the edge of a high plateau. The rock it is named for, the Devil’s Rock, stands a mile and a half to your right. Climb in the house thermal in front of the launch, then follow the sunny edge west. The Piano, the big open field on the plateau below, is an easy glide. With height to spare turn north instead: over the pine woods, past the round volcano of Cerro Gordo and down to the small field on the shore of the lake, nine miles away.",
+    "credit": "Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021",
+    "only": ["free"],
+    "feature": "valle",
+    "cloudBase": 3900,
+    "start": {"x":14.1,"z":-14.1},
     "xcTasks": {
 
     }

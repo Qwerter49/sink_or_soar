@@ -26,6 +26,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 
 ## Waiting on DEV
 
+- **Build @@@ (stays on DEV):** the Valle de Bravo map, step 1 of 5, behind `SW_FEATURES.valle` (docs/VALLE.md): 1.7 MB to download on a phone, 3.7 on a computer. It touches one shared file, `jungfrau-villages.js` (`timber` and `roof`, optional; the other maps don't use them). To try: PLAYTEST, "Valle de Bravo: El Peñón to the Piano". Not seen on a real phone or a real graphics card.
 - **Build 833:** MIX is the default music and FLIGHT MUSIC goes on and off, both asked by the owner for v1.2 (`SW_FEATURES.music2`; LIME stays behind `musicLime`). To try: PLAYTEST, "Mix from the start".
 - **Build 831:** WHAT'S NEW for v1.1.0 and v1.2.0 on one card, at the owner's word (`RELEASE` in `src/ui/whats-new.js`) and the sources of Rio and Moab in the credits line (`src/app/version.js`). To try: PLAYTEST, "What's New for v1.2.0", on the phone. Seen in a browser at phone sizes only.
 - **Build 828:** Max paints its big pictures a piece in each frame, on every map, and FRAME RATE starts at 60 there (docs/MAX-LOAD.md, "What is gentler"). It may make the resets of the owner's graphics card rarer; nobody can promise that. To try: PLAYTEST, "Max: switching, sharp ground, far woods, clear air", only when the owner says the card may be used. Not run on a real graphics card.
@@ -81,7 +82,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, dolomites, raceCourse, scenic, summitDrop, music2), no test menu and no `src/audio/music/second/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, dolomites, valle, raceCourse, scenic, summitDrop, music2), no test menu and no `src/audio/music/second/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

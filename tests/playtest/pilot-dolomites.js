@@ -11,8 +11,8 @@ function fly(run, shot, climb = 450) {
     resetRun();
     const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : 44, // m: from here the final may begin
       w = wind.level ? wind.mean(E.world.height(LZ.x, LZ.z) + 20, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
-      UP = { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind
-      BEATS = [[110, -190], [230, -150], [110, 190], [230, 150]].map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it
+      UP = globalThis.PILOT_UP || { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind, or the way a field asks for (tests/valle.cjs)
+      BEATS = (E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way)
       HOLD = E.world.key === 'rodella' ? { x: LZ.x + 160, z: LZ.z } : { x: LZ.x - UP.x * 130, z: LZ.z - UP.z * 130 }; // it circles here, downwind of the field (at Campitello along the meadows, clear of the wooded slope)
     const o = { LZ, phase: 'launch', beat: 0, highest: 0, time: 0, lowest: 1e9 };
     state = 'ready';

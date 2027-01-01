@@ -102,6 +102,9 @@
   // The Dolomites (worlds/dolomites.js): one map for its two sites, with modules of the Jungfrau and the Rio map. A phone does without the fine ground of the big walls
   const DOLOMITES = ['site-air.js', 'site-parts.js', 'dolomites-data.js', ...(SW.PHONE ? [] : ['dolomites-fine-data.js']), 'rio-props.js', 'dolomites-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'dolomites-torri.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'dolomites.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).dolomites) for (const site of ['rodella', 'cortina']) FILES_OF[site] = DOLOMITES; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
+  // Valle de Bravo (worlds/valle.js): a map of its own, with modules of the Jungfrau and the Rio map. A phone does without the finer ground between the launch and the lake
+  const VALLE = ['site-air.js', 'site-parts.js', 'valle-data.js', ...(SW.PHONE ? [] : ['valle-fine-data.js']), 'rio-props.js', 'valle-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'valle.js'].map(f => FOLDER + f); // prettier-ignore
+  if ((SW.FEAT || {}).valle) FILES_OF.penon = VALLE; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
   FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,
