@@ -242,7 +242,7 @@
       order: 4,
       mins: 6,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 843',
       chose:
         'The evening is a pick beside the afternoon, in free flight only. Its strength is a guess from what pilots tell, because no race track was flown that late. It is meant as the gentle hour for beginners.',
       title: 'Valle de Bravo: the evening glass-off',
@@ -257,7 +257,7 @@
       order: 4,
       mins: 15,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 843',
       chose:
         'The thermals stand where the race pilots climbed in 2024, and are gentler than before: about 350 ft a minute, up to 11,800 ft. The wind is from the south-west at the launch and comes off the lake at the lake field, as the landings there showed. No convergence line, because that week had none. The time to beat in a race task is the real winner’s. You fly without other pilots.',
       title: 'Valle de Bravo: a task of the real race',

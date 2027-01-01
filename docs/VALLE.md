@@ -10,7 +10,7 @@ Pictures: `node tests/playtest/valle.cjs <folder> [view ...] [--phone] [--sky ev
 **Frame:** metres, x east, z south, 0,0 at 19.06162 N, 100.09058 W, the race's launch point. The square: x -19000 to 17000, z -21000 to 15000; the far ground reaches the Nevado de Toluca, 34 km east.
 
 **Steps:** 1 ground, launch, both fields, the day (done). 2 the launch bowl: the rock and the Wall, the launch itself, the Piano, the village (done, Build 840). 3 the lake shore: the field, Santa María, roofs, water, La
-Torre as a second launch. 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build @@@). 5 the career trip with the El Peñón Classic Race.
+Torre as a second launch. 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build 843). 5 the career trip with the El Peñón Classic Race.
 
 ## The data
 
@@ -74,7 +74,7 @@ Cost: a phone downloads 1.85 MB (1.7 before), a computer 3.9. About 850 tiles on
 
 **La Torre** was not built in this step: it stands over the lake shore and belongs with step 3.
 
-## The air (step 4, Build @@@)
+## The air (step 4, Build 843)
 
 From all 186 tracks of the El Peñón Classic Race, 18 to 24 February 2024: 2,371 climbs of hang gliders. Times are local.
 
@@ -95,7 +95,7 @@ From all 186 tracks of the El Peñón Classic Race, 18 to 24 February 2024: 2,37
 **The evening** (`EVENING`; the menu's Evening, in free flight and freestyle) is the glass-off that pilots describe from 16:00 or 17:00 on. No track was flown that late, so its numbers are ours: 2.3 m/s of smooth rise, enough for a Falcon to climb without circling, over
 the sunny slopes up to about 400 m over the crests, thermals of 62% of the strength and 1.5 times the width, 30% of the bumps, the sun 20 degrees up in the west. It is the gentle hour for beginners.
 
-## The tasks (step 4, Build @@@)
+## The tasks (step 4, Build 843)
 
 `valle-tasks.js`. Seven were set at the race in 2024 (task sheets: airtribune.com/el-penon-classic-race-2024), with the real turnpoints and the real cylinders up to 1 km. Larger ones (2 to 12 km), which pilots only
 touch, are 1 km here, with their edge where the shortest way touches the real one: that way the shortest line comes out within 1 km of every official length. The km in the menu go from middle to middle, so they are more.
