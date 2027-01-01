@@ -28,6 +28,17 @@ const VIEWS = {
   camp: [1010, 4.5, 1378, 1060, 1, 1362, 60], // sunshades and people on the sand
   walk: [1190, 9, 1318, 1260, 3, 1306, 65], // the promenade and a kiosk
   wall: [1150, 6, 1375, 1230, 5, 1330, 65], // the sea wall, from the sand
+  town: [300, 330, 700, 1700, 20, 1000, 65], // the town of São Conrado on the way to the beach
+  towers: [1500, 120, 1500, 2300, 30, 900, 60], // the towers behind the beach and the golf course, from over the surf
+  streets: [1350, 75, 1150, 1000, 5, 1230, 65], // low over the houses
+  final: [330, 45, 1560, 760, 3, 1470, 65], // the final, with the town on the left
+  rocinha: [2250, 330, 700, 3250, 120, 0, 60], // Rocinha from over the golf course
+  brick: [2900, 210, 420, 3250, 130, 60, 60], // Rocinha from close
+  leblon: [4300, 480, 900, 6800, 0, -500, 65], // round Dois Irmãos to Leblon and Ipanema
+  ipanema: [6900, 260, 500, 8300, 10, -350, 65], // along Ipanema from over the water
+  blocks: [7000, 150, -50, 7800, 10, -250, 65], // low over Ipanema's streets
+  copacabana: [9500, 500, -900, 10400, 0, -3300, 65],
+  home: [6300, 800, -2500, 2000, 100, 800, 60], // the way back from Corcovado
   sugarloaf: [10300, 420, -2400, 12603, 200, -4253, 60], // over Copacabana to the Sugarloaf
   lagoon: [7000, 900, -3700, 7600, 0, -400, 75], // from Corcovado down on the lagoon and Ipanema
   west: [1200, 1000, 400, -6000, 100, 2500, 65], // west past the rock to Barra
@@ -36,6 +47,7 @@ const VIEWS = {
 
 // In the page: a picture from a fixed place
 function view(v, width, height) {
+  if (!E.world) E.loadWorld('rio'); // (the phone's page has no world before a flight)
   const [x, y, z, tx, ty, tz, fov] = v,
     eye = { position: new THREE.Vector3(x, Math.max(y, E.groundAt(x, z) + 2), z), quaternion: new THREE.Quaternion() };
   E.camera.position.copy(eye.position);
@@ -86,7 +98,8 @@ async function main() {
   try {
     const page = await browser.load({
       seed: 1,
-      saved: { ...(phone ? { profile: 'phone' } : { gfx: level, gfxUltra: 1 }), world: 'rio', windLevel: 1, mode: 'free' }
+      gfx: phone ? 'phone' : 'full', // (the page's address decides the profile)
+      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'rio', windLevel: 1, mode: 'free' }
     });
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);

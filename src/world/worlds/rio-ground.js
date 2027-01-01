@@ -9,7 +9,7 @@
    smaller copies for the ground far away (as in florida.js). Close up rock gets its streaks, and a beach its wet edge.
 
    SW.rioGround: { height, bed, coast, sand, kind, share, woods, canopy, slope, color, land, isSea, KIND, HALF... }, see the end.
-   Uses: util/util.js, world/worlds/rio-data.js, world/worlds/rio-launch.js.
+   Uses: util/util.js, world/worlds/rio-data.js, world/worlds/rio-launch.js, world/worlds/rio-city-data.js (houses()).
    Used by: world/worlds/rio.js, rio-sea.js, rio-beach.js. */
 (function () {
   'use strict';
@@ -138,6 +138,30 @@
     for (const [cx, cz, a, b] of CLEARED) k *= smooth(a, b, Math.hypot(x - cx, z - cz));
     return k;
   };
+  /* How much of the ground round a place is built over by the houses of rio-city.js, 0..1: a grid of TOWN m, made when first asked for. Houses stand in gardens and streets, not under the
+     sheet of treetops, and the ground between them is paved and lies in their shade. */
+  const TOWN = 20;
+  let town = null;
+  function houses(x, z) {
+    if (!town) {
+      const D = SW.rioCityData,
+        nx = FINE.nx,
+        cells = new Uint8Array(nx * FINE.nz);
+      for (let i = 0; i < D.n; i++) {
+        const ix = Math.round((D.x0 + D.x[i] * D.unit - FINE.x0) / TOWN),
+          iz = Math.round((D.z0 + D.z[i] * D.unit - FINE.z0) / TOWN);
+        if (ix < 0 || iz < 0 || ix >= nx || iz >= FINE.nz) continue;
+        const reach = Math.min(2, Math.round(D.long[i] / 2 / TOWN)); // (a long one covers the cells next to its own)
+        for (let b = -reach; b <= reach; b++)
+          for (let a = -reach; a <= reach; a++) {
+            const k = (iz + b) * nx + ix + a;
+            if (k >= 0 && k < cells.length) cells[k] = Math.min(255, cells[k] + 130);
+          }
+      }
+      town = { x0: FINE.x0, z0: FINE.z0, nx, nz: FINE.nz, step: TOWN, off: 0, unit: 1 / 255, cells };
+    }
+    return inside(FINE, x, z) > 0 ? linear(town, x, z) : 0;
+  }
   /* The woods, 0 none .. 1 solid, with an edge that wanders. None on walls, by bare rock, or where the ground bends sharply: the engine's sheet of
      treetops has cells of up to 25 m, and where one spans a rim or the foot of a wall it hangs over the rock in green teeth. */
   const ROUND = 30; // m: how far round a place its slope and its bend are measured
@@ -147,7 +171,7 @@
       0.125 * (share(WOODS, x + 16, z) + share(WOODS, x - 16, z) + share(WOODS, x, z + 16) + share(WOODS, x, z - 16));
     if (s <= 0.05) return 0;
     const edge = clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1),
-      k = edge <= 0 ? 0 : edge * cleared(x, z) * smooth(6, 20, coast(x, z)) * smooth(0, -12, sand(x, z));
+      k = edge <= 0 ? 0 : edge * smooth(0.45, 0.1, houses(x, z)) * cleared(x, z) * smooth(6, 20, coast(x, z)) * smooth(0, -12, sand(x, z));
     if (k <= 0) return 0;
     const e = height(x + ROUND, z),
       w = height(x - ROUND, z),
@@ -231,6 +255,8 @@
         base: picture(BASE, DATA.baseKind.cells, null, 1)
       };
       C = {
+        street: U.lin(0x66635b),
+        garden: U.lin(0x4a6330),
         sand: U.lin(0xc4b083),
         warm: U.lin(0xd2b780),
         damp: U.lin(0xb39f74),
@@ -259,6 +285,16 @@
         wz = z + 9 * vnoise(x * 0.05, z * 0.05 - 17);
       out.fromArray(look(set, wx, wz, cell));
     } else out.fromArray(look(set, x, z, cell));
+    /* Town: paved where houses stand close, and gardens between them, in patches (from afar their mean) */
+    const paved = houses(x, z),
+      built = share(BUILT, x, z);
+    if (paved > 0.02) out.lerp(C.street, 0.8 * Math.min(1, 1.3 * paved) * (0.2 + 0.8 * built));
+    if (built > 0.05) {
+      const patch = smooth(0.05, 0.3, vnoise(x * 0.021 + 5, z * 0.021) + 0.5 * vnoise(x * 0.09, z * 0.09 + 3)),
+        green = (cell < 24 ? patch : 0.34) * smooth(1, 0.35, paved);
+      out.lerp(C.garden, 0.85 * built * green);
+      out.lerp(C.street, 0.6 * built * (1 - green));
+    }
     /* Granite: where the picture says rock, and every wall. Dark streaks where the rain runs down, paler ribs between them, and brush in the cracks */
     const steep = Math.sqrt(1 / Math.max(0.02, ny * ny) - 1),
       stone = Math.max(share(ROCK, x, z) * smooth(0.1, 0.35, steep), 0.9 * smooth(1.05, 1.6, steep));
@@ -297,5 +333,5 @@
   }
   // m: nothing on the map is higher than this (the hills far to the north)
   const MAX_H = 2000;
-  SW.rioGround = { height, bed, coast, sand, kind, share, woods, canopy, cleared, CLEARED, slope, isSea, color, land, KIND, WOODS, ROCK, BUILT, WARM, FINE, BASE, WIDE, MAX_H, COAST: DATA.fineCoast }; // prettier-ignore
+  SW.rioGround = { height, bed, coast, sand, kind, share, woods, canopy, cleared, CLEARED, slope, isSea, color, land, KIND, houses, WOODS, ROCK, BUILT, WARM, FINE, BASE, WIDE, MAX_H, COAST: DATA.fineCoast }; // prettier-ignore
 })();

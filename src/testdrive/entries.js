@@ -617,6 +617,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'rio-city',
+      group: 'world',
+      order: 8,
+      mins: 8,
+      phone: true,
+      builds: 'Build 795',
+      chose:
+        'Each building stands at its real place with its real size, but most heights are estimates: the map knows only one in sixteen. Colours, windows and trees are guesses. Buildings are solid, trees and palms are not. A phone shows 10,000 buildings, a computer 30,000.',
+      title: 'Rio: the city',
+      do: 'Glide over the houses of São Conrado and land on the beach. In a second flight pick the strongest wind, climb, and fly east over Rocinha to Leblon and Ipanema. 10x helps.',
+      look: 'Does it look like Rio from the air, and from low over the roofs? Does the town leave the beach, the launch and the statue their beauty? Does it run as smoothly as Lookout, above all on your phone?',
+      saved: { world: 'rio', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'florida',
       group: 'world',
       order: 40,

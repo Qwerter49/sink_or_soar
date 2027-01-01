@@ -3,7 +3,7 @@
      tmp/rio/v/bin/python tools/rio/fetch.py            everything
      tmp/rio/v/bin/python tools/rio/fetch.py ground     only that: ground, cover, photo, or an Overture type (water, land, land_use,
                                                         infrastructure, place, segment, building) or lidar. `segment` (streets) and `building` are for
-                                                        the city (docs/RIO.md, "For the next steps"): name them, `everything` leaves them out.
+                                                        the city (docs/RIO.md, "For the next steps"): name them, `everything` leaves them out (make-city.py needs them).
      tmp/rio/v/bin/python tools/rio/fetch.py lidar      after the rest: about 200 calls to the city's map server, one at a time (10 minutes)
    All but the lidar lies on Amazon's public storage, all of it without an account. The terms: src/world/worlds/open-data/LICENSE-DATA.md."""
 import concurrent.futures as cf, os, sys, time
@@ -17,7 +17,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tmp'
 CITY = (-43.44, -23.17, -43.04, -22.80)  # west, south, east, north: what Overture is asked for
 OVERTURE = '2026-12-16.0'
 TYPES = {'water': 'base', 'land': 'base', 'land_use': 'base', 'infrastructure': 'base', 'place': 'places', 'segment': 'transportation', 'building': 'buildings'}
-COLUMNS = ('id geometry names subtype class surface level height num_floors categories road_surface width_rules source_tags wikidata elevation '
+COLUMNS = ('id geometry names subtype class surface level height num_floors categories road_surface road_flags width_rules source_tags wikidata elevation '
            'basic_category').split()
 # Clear days of Sentinel-2 over the city. Each point takes its third darkest day, which no cloud gets into
 DAYS = '''S2A_23KPQ_20240909_0_L2A S2B_23KPQ_20240904_0_L2A S2B_23KPQ_20240805_0_L2A S2A_23KPQ_20240502_0_L2A S2B_23KPQ_20250909_0_L2A

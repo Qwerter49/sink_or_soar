@@ -61,10 +61,12 @@ SW.worldFileSizes = {
   "src/world/worlds/rio-props.js": 16066,
   "src/world/worlds/rio-christ.js": 14149,
   "src/world/worlds/rio-launch.js": 9538,
-  "src/world/worlds/rio-ground.js": 15264,
-  "src/world/worlds/rio-beach.js": 16031,
+  "src/world/worlds/rio-ground.js": 17243,
+  "src/world/worlds/rio-beach.js": 16037,
   "src/world/worlds/rio-sea.js": 8810,
-  "src/world/worlds/rio.js": 9794
+  "src/world/worlds/rio-city-data.js": 217465,
+  "src/world/worlds/rio-city.js": 23968,
+  "src/world/worlds/rio.js": 10500
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -122,10 +124,12 @@ SW.fileMarks = {
   "src/world/worlds/rio-props.js": "29cetgnqb6g",
   "src/world/worlds/rio-christ.js": "kwy5g62wo5",
   "src/world/worlds/rio-launch.js": "28mhgktdd9g",
-  "src/world/worlds/rio-ground.js": "5dt5tc5ygm",
-  "src/world/worlds/rio-beach.js": "91jyuc9kd1",
+  "src/world/worlds/rio-ground.js": "fo04937q08",
+  "src/world/worlds/rio-beach.js": "263ktt581n3",
   "src/world/worlds/rio-sea.js": "1ghp5kkc9rr",
-  "src/world/worlds/rio.js": "1t6o7a1oh6p",
+  "src/world/worlds/rio-city-data.js": "6sqzaci89m",
+  "src/world/worlds/rio-city.js": "15jl51wikbb",
+  "src/world/worlds/rio.js": "1kjsplm02yb",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",

@@ -67,6 +67,23 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     `the run from ${run.top.toFixed(0)} m falls ${run.flat.toFixed(2)} to ${run.steep.toFixed(2)}, then ${run.ahead.toFixed(0)} m at 40 m and ${run.far.toFixed(0)} m at 150 m ahead; woods ${run.trees.toFixed(2)}`
   );
 
+  // The city: solid where the real buildings stand, and nothing of it where you launch, land and come in
+  const town =
+    get(`(() => { const all = E.siteParts().boxes.filter(b => b.kind === 'building'), L = SW.rio.LZ, near = (x, z, r) => all.filter(b => Math.hypot(b.x - x, b.z - z) < r + b.r).length;
+    let over = 0;
+    for (let d = 0; d <= 240; d += 20) over += all.filter(b => Math.hypot(b.x - (L.x - 0.985 * d), b.z - (L.z + 0.174 * d)) < 15 + b.r && b.y1 > 4 + d * 0.07).length;
+    const hotel = all.find(b => Math.hypot(b.x - 2249, b.z - 1092) < 12);
+    return { n: all.length, ramp: near(0, 0, 80), lz: near(L.x, L.z, 45), over, christ: near(SW.rio.CHRIST.x, SW.rio.CHRIST.z, 30), rocinha: near(3148, 60, 400), hotel: hotel ? hotel.y1 - hotel.y0 : 0,
+      bad: all.filter(b => !(b.y1 > b.y0) || !(b.hw > 0)).length }; })()`);
+  check(
+    town.n > (phone ? 9000 : 28000) && !town.bad && town.rocinha > 200 && town.hotel > 100,
+    `${town.n} buildings stand, ${town.rocinha} of them in the heart of Rocinha`
+  );
+  check(
+    !town.ramp && !town.lz && !town.over && !town.christ,
+    `none at the ramp, on the landing field, in the final or at the statue (${town.ramp} ${town.lz} ${town.over} ${town.christ})`
+  );
+
   // From the ramp to the beach. The phone's build flies one of them: the ground is the same
   for (const [glider, wind] of phone
     ? [['falcon', 1]]

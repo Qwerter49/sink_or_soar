@@ -303,5 +303,5 @@
     windsock(LZ.x - 52, LZ.z + 4, mat(0xd8d6d0));
     targetRings([12, 8, 4], LZ.x, height(LZ.x, LZ.z), LZ.z);
   }
-  SW.rioBeach = { make, LZ, CLUB, EDGE, behind };
+  SW.rioBeach = { make, LZ, CLUB, EDGE, behind, palm };
 })();

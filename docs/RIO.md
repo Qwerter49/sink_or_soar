@@ -6,7 +6,7 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. 
 
 1. **Done, first on DEV in Build 791:** the mountains, the ramp, the beach and the sea, at their real places and sizes.
 2. **Done, first on DEV in Build 792:** the look of the beach, the launch and the statue of Christ.
-3. The city.
+3. **Done, first on DEV in Build 795:** the city: 30,000 real buildings, streets, gardens.
 4. The Christ Run as a task: Pedra Bonita, Rocinha, Leblon, Corcovado and back to the beach, about 30 km.
 
 ## The map
@@ -14,7 +14,7 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), free flight only. 
 - **Frame:** metres, x east, z south, 0,0 at the lip of the ramp (22.98794 S, 43.27904 W, OpenStreetMap). Heights are over the sea.
 - **Files** (`src/world/worlds/`): `rio.js` the site (places, day, thermals, what is built), `rio-ground.js` heights, kinds of ground, colours and woods,
   `rio-launch.js` the ramp and the ground round it, `rio-beach.js` what stands on the beach, `rio-sea.js` the water, `rio-christ.js` the statue,
-  `rio-props.js` people and small things, `rio-data.js` the data. Air,
+  `rio-props.js` people and small things, `rio-city.js` buildings, streets and trees, `rio-data.js` and `rio-city-data.js` the data. Air,
   thermals and place names come from `jungfrau-air.js`, `jungfrau-thermals.js` and `jungfrau-labels.js`, which work on any ground.
 - **Data:** `tools/rio/fetch.py` downloads (into `tmp/rio`, not in git), `tools/rio/make-data.py` makes `rio-data.js`. Its header has the commands.
   Terms and credits: `open-data/LICENSE-DATA.md`.
@@ -80,6 +80,42 @@ that showed it destroyed; a Rio court allowed an advert that showed it as part o
 of anyone else; shown with respect, as part of the landscape; nothing in the game breaks or moves it; not in a logo, an icon or a promo picture. **The
 owner decides about the rights before the map goes live.**
 
+## The city
+
+`rio-city.js` draws it, `tools/rio/make-city.py` picks it out of the map data (its header has the commands; `fetch.py building segment water ground lidar` first).
+
+**Buildings.** Of 1.1 million footprints the 30,000 that matter most from the way beach, ramp, Rocinha, Leblon, Ipanema, lagoon, Corcovado (`WAY`): size counts, and
+nearness. The first 10,000 in the file are the phone's. Each is a box of the footprint's own area and turn, several boxes where it is an L or a U, and a block
+that is drawn as one footprint is cut into houses 24 m wide. Four kinds: flat roof, tiled roof, brick house of a favela (small ones that stand close), round tower. All
+are solid, kind `building`. None stands at the ramp, on the statue's platform, by the club, on the avenue of São Conrado, on sand or in the water
+(`free()` in `rio.js`).
+
+**Heights are the weak spot.** About one building in sixteen has a height or a number of floors in the map (Leblon and Ipanema mostly; the towers of São Conrado have 27 floors).
+For the others: the radar's surface less the laser's ground (`standing()`), turned into a height by the 9,500 large buildings that have both. The fit is loose (r = 0.42), so a
+district looks right as a whole, a single building need not. Small houses get one to four floors by chance. By hand: the Hotel Nacional, 108 m (from memory: 33 floors).
+The city hall has a layer with every building's height (`CadLog/Edificacoes_2019` on the map server of the survey). Its page states **no licence**, unlike the survey's, so it is not used.
+If the city says it is open too, put it in `make-city.py`: that would settle all heights.
+
+**Looks.** Windows, balconies, roofs and blue water tanks are worked out in the shader (`LOOK`) and fade into an even tone with the distance. The
+sun's own shadows reach 130 m round the glider, so a building on level ground has a flat dark shape beside it as its shadow. Colours are free guesses.
+
+**Streets and trees.** 6,600 points of streets, motorway to residential, wider ones farther out, none of the tunnels. Trees stand along them and in gardens, palms where a street runs by a beach. They are
+made a square (1,600 m) at a time when the camera comes near. The ground between houses is paved or garden (`houses()` and `color()` in `rio-ground.js`), and the sheet of
+treetops opens round every house.
+
+**What it costs.** Download: 160 KB (the map's other data: 1.6 MB). Building it: 0.07 s of 0.5 for the phone's world in Node on a server. Drawn, the whole frame with shadows, pictures of 840 x 390:
+
+| View | Phone, without city | Phone | High, without city | High |
+|---|---|---|---|---|
+| On the ramp | 747k triangles, 163 draws | 995k, 298 | 1,540k, 416 | 2,341k, 676 |
+| Over São Conrado | 518k, 129 | 766k, 262 | 1,182k, 365 | 2,021k, 625 |
+| Rocinha | 516k, 137 | 763k, 269 | 1,221k, 389 | 2,060k, 649 |
+| Ipanema | 407k, 110 | 652k, 240 | 1,024k, 349 | 1,858k, 605 |
+| *Lookout's ramp, to compare* | | *1,495k, 289* | | *1,559k, 375* |
+
+So a phone draws less than at Lookout, a computer on High about half as much again. Frame rates were not measured: that needs a real device. To save:
+`TINY`, `SEEN`, `GARDEN` in `rio-city.js`.
+
 ## People and things
 
 `rio-props.js` holds the small shapes: `person(S, pose, look)` in 13 poses (`POSES`: stand, walk, sit, lie, photo, wide...), `glider`, `bag`, `shade`, `chair`,
@@ -114,13 +150,12 @@ yet, not even the test pilot.
 
 - `node tests/rio.cjs`: heights, the statue's size and the way it looks, sea, beach, ramp, air, and flights from the ramp to a landing on the beach by `tests/playtest/pilot-rio.js`. In all four winds
   and on three gliders (Falcon, Sport 3, Litespeed RX) it lands on the sand.
-- `node tests/playtest/rio.cjs <folder> [view ...] [--level max] [--phone]`: pictures from fixed places (`VIEWS`: deck, ramp, landing, surf, camp,
+- `node tests/playtest/rio.cjs <folder> [view ...] [--level max] [--phone]`: pictures (until Build 795 `--phone` showed Ultra on a computer by mistake) from fixed places (`VIEWS`: deck, ramp, landing, surf, camp,
   walk, club, statue, face, behind...), and of a flight.
 
 ## For the next steps
 
 - **Still plain after step 2:** the statue's face (an oval with a nose), the club house (a white box), the palms (few fronds), nobody moves, the
   lagoon has no reflections, and the engine's sheet of treetops is lumpy from close by. Corcovado has no railway, road or café under the terrace.
-- **The city:** `tools/rio/fetch.py building segment` gets its 1.1 million buildings and 112,000 streets. Only about one building in sixteen has a height. The plan: the
-  nearest 10,000 as solids, the rest painted. Until then the town is `KIND.city` and `KIND.roofs`, painted by `color()`.
+- **The city, still plain:** no cars, no bridges or elevated roads, no lights, nobody on Ipanema's or Copacabana's sand, no stadium at Maracanã. Far towns (Barra, the north, Niterói) are mostly painted ground.
 - **The Christ Run:** `xcTasks` in `rio.js` is empty and `only` is `['free']`. Turnpoints can come from `PLACES`.

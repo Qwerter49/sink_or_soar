@@ -43,7 +43,8 @@ const TYPES = {
 function beforePage(o) {
   localStorage.clear();
   // (goldenDoor: the classic game's play-tests go in past Golden Hour's start screen; tests/playtest/golden.cjs asks for it)
-  for (const [k, v] of Object.entries(Object.assign({ goldenDoor: 'classic' }, o.saved))) localStorage.setItem('groundhorny.' + k, String(v));
+  for (const [k, v] of Object.entries(Object.assign({ goldenDoor: 'classic' }, o.saved)))
+    localStorage.setItem('groundhorny.' + k, String(v));
   for (const [k, v] of Object.entries(o.storage || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   let s = (o.seed || 1) >>> 0;
   Math.random = () => {
@@ -203,7 +204,7 @@ function newProfile() {
 }
 
 /* Start the server and the browser. width, height: how large the page draws, px. Returns:
-     load({ seed, saved, storage, clock })  a tab with the game in it, on its menu: { call(fn, ...args) } runs a function inside the page (it may use
+     load({ seed, saved, storage, clock, gfx })  a tab with the game in it, on its menu: { call(fn, ...args) } runs a function inside the page (it may use
                                      P and nothing from outside itself) and resolves to what it returns; close()
      close()                         stops everything and throws the profile away */
 async function open({ root, width, height }) {
@@ -278,9 +279,15 @@ async function open({ root, width, height }) {
     await tell('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await tell('Page.addScriptToEvaluateOnNewDocument', { source: `(${beforePage})(${JSON.stringify(options)})` });
     const loaded = new Promise(done => heard.push(m => m.sessionId === sessionId && m.method === 'Page.loadEventFired' && done()));
-    await tell('Page.navigate', { url: `http://127.0.0.1:${site.port}/?gfx=full&menu=live` });
+    await tell('Page.navigate', { url: `http://127.0.0.1:${site.port}/?gfx=${options.gfx || 'full'}&menu=live` });
     await loaded;
     if (options.clock !== 'real') await evaluate(`window.P = (${makePlayer})(); 1`);
+    // The phone's page brings no map with it, and its own way to one (world-files.js) needs the clock that P holds: so the files are run here
+    if (options.gfx === 'phone' && options.clock !== 'real')
+      await evaluate(`(async () => {
+        for (const src of SW.worldFiles.of(${JSON.stringify((options.saved || {}).world || 'lookout')}))
+          await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no, async: false })));
+      })()`);
     return {
       errors,
       evaluate,

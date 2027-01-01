@@ -1,12 +1,12 @@
 /* World: Rio de Janeiro, flown from the hang gliders' ramp at Pedra Bonita to the beach of São Conrado (docs/RIO.md). The real mountains and shore, from
    Barra da Tijuca to Niterói: Pedra da Gávea, Dois Irmãos, the forest of Tijuca, Corcovado, the lagoon, Copacabana and the Sugarloaf.
-   Two of four steps are done: the city has no houses yet (it is painted on the ground), and there are no tasks. What the next
+   Three of four steps are done: there are no tasks yet. What the next
    ones need is in docs/RIO.md, "For the next steps".
 
    The frame: metres, x to the east, z to the south (-z is north), 0,0 at the ramp's lip. Heights are metres above the sea.
    This file holds the site: the places, the air, the light, and what is built. The ground is rio-ground.js, the ramp rio-launch.js, the beach
-   rio-beach.js, the sea rio-sea.js, the statue rio-christ.js, people and small things rio-props.js. Its air, thermals and place names are the modules of the Jungfrau map, which work on any ground.
-   Uses: util/util.js, world/worlds/rio-ground.js, rio-launch.js, rio-beach.js; in build(): rio-sea.js, rio-christ.js, jungfrau-air.js, jungfrau-thermals.js,
+   rio-beach.js, the sea rio-sea.js, the statue rio-christ.js, the city rio-city.js, people and small things rio-props.js. Its air, thermals and place names are the modules of the Jungfrau map, which work on any ground.
+   Uses: util/util.js, world/worlds/rio-ground.js, rio-launch.js, rio-beach.js; in build(): rio-sea.js, rio-christ.js, rio-city.js, jungfrau-air.js, jungfrau-thermals.js,
      jungfrau-labels.js, site-parts.js. Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
@@ -67,6 +67,19 @@
     !isSea(x, z) &&
     L.top(x, z) < 0 &&
     (G.sand(x, z) > -6 || (G.kind(x, z) === G.KIND.grass && G.slope(x, z, 10) < 0.16) || Math.hypot(x - B.LZ.x, z - B.LZ.z) < B.LZ.r);
+  /* Where the city may stand, r: m round (x, z). Not at the ramp, on the statue's platform, in the club and its yard, on the promenade and avenue of São Conrado,
+     on sand or in the water. */
+  const AVENUE = B.behind(12, 20);
+  const free = (x, z, r) =>
+    !isSea(x, z) &&
+    G.sand(x, z) < -2 &&
+    Math.hypot(x, z) > 90 + r &&
+    Math.hypot(x - CHRIST.x, z - CHRIST.z) > 36 + r &&
+    Math.hypot(x - B.CLUB.x, z - B.CLUB.z) > 22 + r &&
+    (z < 1100 ||
+      x < 400 ||
+      x > 2600 ||
+      !AVENUE.some(p => Math.abs((x - p.x) * p.nx + (z - p.z) * p.nz) < 12 + r && Math.hypot(x - p.x, z - p.z) < 24 + r));
   const MOUTH = L.at(-9.6, 0), // where the pilot stands on the planks
     R = 200,
     SPAN = 40960 * 2,
@@ -93,6 +106,7 @@
       sock = L.at(-L.RAMP.long - 1, L.DECK.wide / 2 + 2);
     windsock(sock[0], sock[1], mat(0xd8d6d0), 0.6);
     SW.rioChrist.make(api, CHRIST);
+    SW.rioCity.make(api, { height, sand: G.sand, coast: G.coast, palm: B.palm, sun: SUN, keep: free });
     SW.jungfrauLabels.make(api, { places: PLACES, height });
   }
   const az = (SUN.az * Math.PI) / 180,
