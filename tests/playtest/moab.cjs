@@ -21,6 +21,7 @@ const VIEWS = {
   potash: [-400, 1800, 0, -4700, 1250, -2400, 65], // the river and the ponds
   ridge: [100, 1700, -100, 1262, 1260, -3070, 65], // from the tip to the landing field
   field: [1600, 1330, -2800, 1240, 1255, -3090, 65], // the landing field from the air
+  river: [-2250, 1310, -130, -2490, 1238, -270, 65], // the nearer field, by the river
   stand: [1310, 1262, -3010, 1230, 1262, -3120, 70], // standing on it
   lasals: [-600, 2000, 300, 30000, 2600, 800, 50], // the La Sal Mountains
   south: [-400, 1900, -500, 200, 1700, 1500, 65], // Hatch Point, which the overlook is the end of

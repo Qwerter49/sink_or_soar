@@ -50,7 +50,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-thermals.js": 13997,
   "src/world/worlds/jungfrau-rock.js": 20158,
   "src/world/worlds/jungfrau-villages.js": 4322,
-  "src/world/worlds/jungfrau-labels.js": 10243,
+  "src/world/worlds/jungfrau-labels.js": 10387,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
   "src/world/worlds/jungfrau.js": 50293,
   "src/world/worlds/jungfrau-career.js": 5956,
@@ -71,7 +71,7 @@ SW.worldFileSizes = {
   "src/world/worlds/moab-data.js": 1856402,
   "src/world/worlds/moab-launch.js": 3689,
   "src/world/worlds/moab-ground.js": 9574,
-  "src/world/worlds/moab.js": 11655
+  "src/world/worlds/moab.js": 12239
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -118,7 +118,7 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-thermals.js": "1xbgmr1ogya",
   "src/world/worlds/jungfrau-rock.js": "at3fzjmz68",
   "src/world/worlds/jungfrau-villages.js": "i9icdmb6dv",
-  "src/world/worlds/jungfrau-labels.js": "11xfplwpnzi",
+  "src/world/worlds/jungfrau-labels.js": "ti9l70dles",
   "src/world/worlds/jungfrau-rivers-data.js": "1p0w4o75enw",
   "src/world/worlds/jungfrau.js": "fhi8qqm2q7",
   "src/world/worlds/jungfrau-career.js": "17yqpswyz6o",
@@ -139,7 +139,7 @@ SW.fileMarks = {
   "src/world/worlds/moab-data.js": "cpevlke160",
   "src/world/worlds/moab-launch.js": "srh3p6a5di",
   "src/world/worlds/moab-ground.js": "1zn18xppkjm",
-  "src/world/worlds/moab.js": "xbho1dbrwz",
+  "src/world/worlds/moab.js": "1j0coamnmh9",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -330,10 +330,12 @@ Object.assign(SW.worlds, {
     "name": "Antichrist",
     "sub": "Moab, Utah · 5,690 ft · cliff launch",
     "tag": "ANTICLINE OVERLOOK · MOAB, UTAH",
-    "blurb": "A bare cliff edge at the end of Hatch Point, 1,800 ft over the Colorado River, with no ramp: run over the slickrock and off. Red walls and canyons on every side, the pale potash ponds across the river, and the snow of the La Sal Mountains behind you. Climb along the north-west cliff first, then glide over the ridge to the flat ground in Kane Creek valley, two miles to the north-east. No lift? The sand by the river, straight ahead, is the nearer field.",
+    "blurb": "A bare cliff edge at the end of Hatch Point, 1,800 ft over the Colorado River, with no ramp: run over the slickrock and off. Red walls and canyons on every side, the pale potash ponds across the river, and the snow of the La Sal Mountains behind you. Climb along the north-west cliff first, then glide over the ridge to the flat ground in Kane Creek valley, two miles to the north-east. No lift? The bench over the river bank, straight ahead, is the nearer field.",
     "credit": "Ground: U.S. Geological Survey, 3DEP · Colors: USDA NAIP 2024, contains modified Copernicus Sentinel data 2024",
     "only": ["free"],
     "feature": "moab",
+    "noTow": true,
+    "gliders": ["sport","gecko","rx","t3"],
     "cloudBase": 3600,
     "start": {"x":-151.2,"z":151.8},
     "xcTasks": {

@@ -14,7 +14,7 @@
 
    To change it: SHOW (from how far, how large, which colour), PX (the size on the screen), NEAR.
    Uses: world/engine-world.js (a world build's api: add, canvasTex, onUpdate, camera; SW.worldHooks), ui/settings.js (lenU),
-         app/shared.js ($, store), app/run-state.js (state), util/util.js.
+         app/shared.js ($, store), app/run-state.js (state), sim/flight-state.js (S), util/util.js.
    Used by: worlds/jungfrau.js (make), ui/hud.js (SW.mapNames.lz).
 */
 (function () {
@@ -210,7 +210,9 @@
   SW.mapNames = {
     lz() {
       const w = SW.engine && SW.engine.world;
-      return on && w && w.places && w.lz ? { x: w.lz.x, z: w.lz.z } : null;
+      if (!(on && w && w.places && w.lz)) return null;
+      const { x, z } = w.lzAt ? w.lzAt(S.pos.x, S.pos.z) : w.lz; // (lzAt: the nearer one, on a map with two fields)
+      return { x, z };
     }
   };
 })();

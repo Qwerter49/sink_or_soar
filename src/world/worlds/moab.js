@@ -16,14 +16,17 @@
 
   /* ---------- 1. Places ---------- */
   // The landing field: the flattest open ground below the launch. Nobody has confirmed where pilots really land. To move it: here, and the grid `field` in tools/moab/make-data.py
-  const LZ = { x: 1262, z: -3070, r: 75 }; // m: its middle, and how far it is level all round
-  /* A second field, for who finds no lift: sand by the river, straight ahead of the launch (glide 4.4; Kane Creek needs 6.7, which the simple gliders do not
-     reach without a climb first). Chosen on the map like the first one. */
-  const RIVER = { x: -2220, z: -935, r: 60 };
+  const LZ = { x: 1262, z: -3070, r: 75, name: 'KANE CREEK' }; // m: its middle, and how far it is level all round
+  /* A second field, for who finds no lift: a level bench over the near bank of the river, straight ahead of the launch (glide 4.8; Kane Creek needs 6.7, which a Sport 3 does not reach
+     without a climb first). Chosen on the map like the first one. */
+  const RIVER = { x: -2480, z: -260, r: 75, name: 'RIVER' };
+  // The field nearer to (x, z): the HUD's pointer and the spot landing go by it (world.lzAt)
+  const lzAt = (x, z) => (Math.hypot(x - RIVER.x, z - RIVER.z) < Math.hypot(x - LZ.x, z - LZ.z) ? RIVER : LZ);
   // [name, kind, x, z, height (m), rank], for the names in the air (jungfrau-labels.js) and for tasks
   const PLACES = [
     ['Anticline Overlook', 'peak', 0, 0, 1749, 2],
-    ['Kane Creek', 'village', 1900, -3300, 1245, 2],
+    ['Kane Creek field', 'village', LZ.x, LZ.z, 1260, 1],
+    ['River field', 'village', RIVER.x, RIVER.z, 1241, 1],
     ['Potash ponds', 'lake', -4650, -2600, 1300, 2],
     ['Colorado River', 'lake', -2300, -2300, 1200, 2],
     ['Moab', 'village', 6806, -11825, 1227, 1],
@@ -170,10 +173,12 @@
     sub: `Moab, Utah · ${(Math.round(LAUNCH_Y / FT / 10) * 10).toLocaleString('en-US')} ft · cliff launch`,
     tag: 'ANTICLINE OVERLOOK · MOAB, UTAH',
     blurb:
-      'A bare cliff edge at the end of Hatch Point, 1,800 ft over the Colorado River, with no ramp: run over the slickrock and off. Red walls and canyons on every side, the pale potash ponds across the river, and the snow of the La Sal Mountains behind you. Climb along the north-west cliff first, then glide over the ridge to the flat ground in Kane Creek valley, two miles to the north-east. No lift? The sand by the river, straight ahead, is the nearer field.',
+      'A bare cliff edge at the end of Hatch Point, 1,800 ft over the Colorado River, with no ramp: run over the slickrock and off. Red walls and canyons on every side, the pale potash ponds across the river, and the snow of the La Sal Mountains behind you. Climb along the north-west cliff first, then glide over the ridge to the flat ground in Kane Creek valley, two miles to the north-east. No lift? The bench over the river bank, straight ahead, is the nearer field.',
     credit: 'Ground: U.S. Geological Survey, 3DEP · Colors: USDA NAIP 2024, contains modified Copernicus Sentinel data 2024', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
     only: ['free'],
     feature: 'moab', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
+    gliders: ['sport', 'gecko', 'rx', 't3'], // no Falcon or Malibu: it is a site for topless gliders (the owner, 2027-01-01)
+    noTow: true, // launched on foot only: a start on tow picked at another site does not count here (ui/menus.js)
     xcTasks: {},
     cloudBase: CLOUD_BASE,
     bearing: 0, // the compass bearing of -z: the map lies north up
@@ -207,6 +212,7 @@
     timeBase: 90,
     wind: WIND,
     lz: { x: LZ.x, z: LZ.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
+    lzAt,
     lzM: inField,
     places: PLACES,
     gates: () => [],

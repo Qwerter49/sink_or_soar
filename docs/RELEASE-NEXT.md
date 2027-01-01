@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.2 (
 
 ## Waiting on DEV
 
+- **Build 806 (stays on DEV):** no aerotow at Moab (`noTow` in `src/world/worlds/moab.js`), no Falcon or Malibu (`gliders`), and the HUD goes by the nearer of its two fields (`lzAt`). To try: PLAYTEST, "Moab: off the cliff at Antichrist".
 - **Build 805 (live since v1.1.2, there as the button, not the tag):** the ramp button never goes dead: it says why a career pilot can't launch and until when, and a press opens the card (`blocked` and `opensAt` in `src/modes/career.js`, `hours` in `src/ui/career-ui.js`, docs/VAN-HOME.md). A player on v1.1.1 was stuck on this. To try: PLAYTEST, "Career: why you can't launch, and when you can". Not tried on a real phone or controller.
 - **Build 804 (stays on DEV):** the Moab map, step 1 of 4, behind `SW_FEATURES.moab` (docs/MOAB.md): 1.4 MB to download. To try: PLAYTEST, "Moab: off the cliff at Antichrist". Not seen on a real phone or a real graphics card.
 - **Build 803:** Dusty explains the day and the van to pilots with a rating (`ratedNew` in `src/modes/career.js`, docs/CAREER-TIMELINE.md with every career dialog in order; `npm run rated-start`), and the order of a few introductions is put right. To try: PLAYTEST, "I’m soaring rated" and "I’m an H2", on the phone. A career with a rating that is less than five flights old gets the new tips too. Not tried on a real phone or controller.

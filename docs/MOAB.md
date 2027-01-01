@@ -23,14 +23,14 @@ World key `moab`, behind `SW_FEATURES.moab` (docs/DEV-ONLY.md), free flight only
   launch, `moab-data.js` the data. Air, thermals, rock faces and names come from the `jungfrau-*.js` modules, people and gliders on the ground from `rio-props.js`.
 - **Data:** `tools/moab/fetch.py` downloads (into `tmp/moab`, not in git, 5 minutes), `tools/moab/make-data.py` makes `moab-data.js` (3 minutes). Terms: `open-data/LICENSE-DATA.md`.
 
-| Grid | Step | Covers |
-|---|---|---|
-| `rim` | 2 m | 440 x 440 m round the launch |
-| `mesa` | 5 m | 2.8 x 2.8 km: the end of the overlook |
-| `field` | 5 m | 1.4 x 1.4 km: the landing field at Kane Creek |
-| `fine` | 20 m | 14 x 17 km: the flying area, from the river and the potash ponds to Moab |
-| `base` | 80 m | 48 x 59 km: Dead Horse Point, Arches, Castle Valley, and in the south-east Wilson Arch |
-| `wide` | 160 m | 82 x 82 km, with the La Sal Mountains |
+| Grid    | Step  | Covers                                                                                 |
+| ------- | ----- | -------------------------------------------------------------------------------------- |
+| `rim`   | 2 m   | 440 x 440 m round the launch                                                           |
+| `mesa`  | 5 m   | 2.8 x 2.8 km: the end of the overlook                                                  |
+| `field` | 5 m   | 1.4 x 1.4 km: the landing field at Kane Creek                                          |
+| `fine`  | 20 m  | 14 x 17 km: the flying area, from the river and the potash ponds to Moab               |
+| `base`  | 80 m  | 48 x 59 km: Dead Horse Point, Arches, Castle Valley, and in the south-east Wilson Arch |
+| `wide`  | 160 m | 82 x 82 km, with the La Sal Mountains                                                  |
 
 `moab-data.js` is 1.86 MB, 1.4 MB as it is sent. The budget for a big map is 2 MB for a phone.
 
@@ -46,14 +46,20 @@ light and how rich they are. A picture from above shows nothing of a wall, so st
 
 ## The launch
 
+**Gliders:** Sport 3, Gecko, Litespeed RX and T3 (`gliders` in moab.js). The owner, 2027-01-01: "dont allow a falcon here for sure ... this is more a topless sight". The Malibu is out too, as a
+single-surface glider: our reading.
+
+On foot only (the owner, 2027-01-01): `noTow` hides the launch choice and ignores a start on tow picked at another site.
+
 `moab-launch.js`. `LIP` (x -158, z 145) is a level, clean edge 215 m south-west of the tip, at 1,734 m; the run goes to 315°. Behind it the slab is flat; in front it falls 17 m at once to a ledge,
 then 100 m more within 25 m. By hand: the last 14 m of the slab are smoothed to fall 1 in 10, and no ground stands in front of the edge. To move it: `LIP` and `BEARING`, then `rim` in make-data.py.
 
 ## The landing fields
 
 `LZ` in `moab.js` (x 1262, z -3070; 38.4944 N, 109.6136 W) is the flattest open ground below the launch: 150 m across, level within 2.5 m. It needs a glide of 6.7 in a straight line, and the way goes round the
-end of the mesa. Flown straight there, a Falcon and a Sport 3 come down 500 to 900 m short; only the Litespeed RX makes it. So you climb first: the cliff lifts about 1.6 m/s in a medium wind, and a thermal
-stands in front of it. `RIVER` (x -2220, z -935) is the sand by the river straight ahead, glide 4.4, for who finds no lift. Our addition: no source names it either.
+end of the mesa. Flown straight there, a Sport 3 comes down 500 to 900 m short; only the Litespeed RX makes it. So you climb first: the cliff lifts about 1.6 m/s in a medium wind, and a thermal
+stands in front of it. `RIVER` (x -2480, z -260) is a bench over the near bank of the river, straight ahead, glide 4.8, for who finds no lift. Until Build 806 it lay at x -2220, z -935, on a bump of 13 m. No source names it either; the owner asked to keep it.
+Each field has its name in the air, and `lzAt` gives the nearer one to the HUD's pointer, the glide box and the spot landing.
 Any open ground with a slope under 0.14 can be landed on; the river, the ponds and the thickets cannot.
 
 ## The air

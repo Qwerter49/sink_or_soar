@@ -18,7 +18,8 @@
 'use strict';
 const ffOn = () =>
   (mode === 'free' || xcMode()) &&
-  (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) || (SW.career.on() && (SW.careerAlps.isSite(worldKey) || SW.careerRio.isSite(worldKey)))); // (they all score alike)
+  (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) ||
+    (SW.career.on() && (SW.careerAlps.isSite(worldKey) || SW.careerRio.isSite(worldKey)))); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },
@@ -144,7 +145,8 @@ function ffCrash(cause) {
 }
 function ffLand(kind) {
   // at touchdown, before the run-out moves the pilot
-  const lz = (E.world && E.world.lz) || SW.worlds.lookout.lz,
+  const W = E.world,
+    lz = (W && (W.lzAt ? W.lzAt(S.pos.x, S.pos.z) : W.lz)) || SW.worlds.lookout.lz,
     d = Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z);
   FF.spotD = d;
   FF.spot = Math.round(1000 * Math.pow(Math.max(0, 1 - d / 45), 1.3));

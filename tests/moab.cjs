@@ -28,6 +28,19 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     'the world builds'
   );
 
+  // On foot only, also for a player who picked a start on tow at another site
+  const tow =
+    get(`(() => { const was = store.get('launchKind'); store.set('launchKind', 'tow'); const here = SW.towOn(); worldKey = 'lookout'; const there = SW.towOn();
+    worldKey = 'moab'; store.set('launchKind', was || 'ramp'); return { here, there }; })()`);
+  check(!tow.here && tow.there, 'a start on tow picked at Lookout does not follow you here');
+
+  // Real gliders for it: no Falcon or Malibu (docs/MOAB.md)
+  const may = get(`(() => { mode = 'free'; worldKey = 'moab'; return Object.keys(GLIDERS).filter(gliderOK); })()`);
+  check(may.sort().join() === 'gecko,rx,sport,t3', `gliders here: ${may}`);
+  // The HUD and the spot landing go by the nearer of the two fields
+  const near = get(`[E.world.lzAt(-158, 145).name, E.world.lzAt(-2400, -300).name, E.world.lzAt(700, -2400).name]`);
+  check(near.join() === 'RIVER,RIVER,KANE CREEK', `the nearer field from the launch, over the river and past the ridge: ${near}`);
+
   // As high as the maps say: the overlook (laser survey) and the La Sals (the highest ground near the named place; the far grid rounds a summit off)
   const top = (name, r) =>
     get(`(() => { const p = SW.moab.PLACES.find(p => p.name === '${name}'); let h = 0;
@@ -60,17 +73,21 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     for (let x = -3200; x < -1500; x += 20) if (G.isWater(x, -2300)) { river++; if (W.landable(x, -2300)) wet++; }
     return { rise: hi - lo, y: W.height(L.x, L.z), open, river, wet, cliff: W.landable(-175, 128) }; })()`);
   check(land.open && land.rise < 7, `the landing field lies at ${land.y.toFixed(0)} m and is level within ${land.rise.toFixed(1)} m`);
+  const bench =
+    get(`(() => { const R = SW.moab.RIVER; let lo = 1e9, hi = -1e9, open = true; for (let a = 0; a < 6.28; a += 0.5) for (const r of [0, 50, 100]) {
+    const x = R.x + r * Math.cos(a), z = R.z + r * Math.sin(a), h = E.world.height(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); open = open && E.world.landable(x, z); } return { rise: hi - lo, open }; })()`);
+  check(bench.open && bench.rise < 6, `the field by the river is level within ${bench.rise.toFixed(1)} m`);
   check(land.river > 3 && !land.wet && !land.cliff, `nobody lands on the river (${land.river * 20} m wide there) or on the cliff`);
 
-  // From the edge: in wind up along the cliff and over to Kane Creek; without any, straight down to the sand by the river. The phone's build flies one of them: the ground is the same
-  for (const [glider, wind] of phone
-    ? [['falcon', 2]]
+  // From the edge: up along the cliff and over to Kane Creek, or straight to the nearer field by the river. The phone's build flies one of them: the ground is the same
+  for (const [glider, wind, river] of phone
+    ? [['sport', 2]]
     : [
-        ['falcon', 0],
-        ['falcon', 2],
-        ['falcon', 3],
-        ['sport', 2],
+        ['sport', 0, true],
+        ['sport', 2, true],
+        ['gecko', 3, true],
         ['sport', 1],
+        ['gecko', 2],
         ['rx', 2]
       ]) {
     // prettier-ignore
@@ -78,9 +95,9 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     const r = PILOT.fly(
       code => H.run(code),
       () => {},
-      !wind
+      !!river
     );
-    check(r.ok && r.lowest > 20, `${glider}, wind ${wind}: ${r.text}`);
+    check(r.ok && r.lowest > 20, `${glider}, wind ${wind}, ${river ? 'river field' : 'Kane Creek'}: ${r.text}`);
   }
 
   // The air: in a medium wind the cliff carries, and a thermal starts in front of the launch

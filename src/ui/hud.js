@@ -291,8 +291,9 @@ function glideTarget() {
     const tp = SW.xc.target();
     return tp ? { x: tp.x, z: tp.z, r: tp.r, name: tp.isGoal ? 'GOAL' : tp.name } : null;
   }
-  const lz = E.world && E.world.lz;
-  return lz ? { x: lz.x, z: lz.z, r: 0, name: 'LZ' } : null;
+  const W = E.world,
+    lz = W && (W.lzAt ? W.lzAt(S.pos.x, S.pos.z) : W.lz); // (lzAt: a site with more than one field names the nearer one)
+  return lz ? { x: lz.x, z: lz.z, r: 0, name: lz.name || 'LZ' } : null;
 }
 function updateGlideBox() {
   const air = state === 'flying' || state === 'finished';

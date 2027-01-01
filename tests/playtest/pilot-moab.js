@@ -9,8 +9,8 @@ function fly(run, shot, river = false) {
   run(`globalThis.MOAB_PILOT = (() => {
     resetRun();
     const LZ = MOAB_RIVER ? SW.moab.RIVER : SW.moab.LZ, CLIMB = 480, DT = 1 / 60, LOW = 58, // m: from here the final may begin
-      w = wind.level ? wind.mean(E.world.height(LZ.x, LZ.z) + 20, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
-      UP = { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind
+      w = wind.level ? wind.mean(E.world.height(LZ.x, LZ.z) + 20, { x: 0, z: 0, speed: 0 }) : MOAB_RIVER ? { x: -1, z: -1, speed: 1.414 } : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
+      UP = { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind (by the river in calm air up the bench, which falls toward the water)
       BEATS = [[80, -170], [200, -140], [80, 190], [200, 160]].map(([u, v]) => SW.moabLaunch.at(u, v)), // along the cliff and back, turning away from it
       HOLD = { x: LZ.x - UP.x * 170, z: LZ.z - UP.z * 170 }; // it circles here, downwind of the field
     const o = { LZ, phase: 'launch', beat: 0, past: false, highest: 0, time: 0, lowest: 1e9 };
