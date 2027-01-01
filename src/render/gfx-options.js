@@ -5,7 +5,8 @@
      of the level    resolution, shadows, tree distance and the effects. The graphics level (Max, Ultra, High, Low, the phone graphics) fills them
                      in. One picked by hand stays as it is, the others go on following the level. Picking a level puts them all back to that level
                      (reset). While one is picked by hand the game does not step the level down by itself (autoQuality, ui/menus.js).
-     of the player   frame rate, brightness and field of view. They are the same on every level, and no level changes them.
+     of the player   frame rate, brightness and field of view. They are the same on every level, and no level changes them,
+                   but for the frame rate that nobody picked: 60 on Max.
 
    How they reach the picture: whoever draws something asks SW.gfxOptions.get('shadows') and the like. Most ask every frame. The resolution, the
    shadow picture's size and the page's own parts (apply, below) are set by SW.gfx.setQuality (render/gfx.js), which set() and reset() call.
@@ -73,7 +74,7 @@
         [60, '60'],
         [120, '120']
       ],
-      level: () => 0
+      level: l => (l === 'max' ? 60 : 0) // (Max: a faster screen would keep the graphics card at full load all the time)
     },
     brightness: { name: 'BRIGHTNESS', player: true, from: 60, to: 140, step: 10, level: () => 100 }, // %
     fov: { name: 'FIELD OF VIEW', player: true, from: -20, to: 20, step: 5, level: () => 0 }, // degrees more than the game's own

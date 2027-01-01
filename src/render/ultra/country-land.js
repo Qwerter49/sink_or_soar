@@ -231,10 +231,10 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
     const tFar = heights(far),
       tMid = hasMid ? heights(mid) : tFar,
       s = E.PAINT_SUN,
-      draw = (frag, uniforms, to) => {
+      // (over the next frames: X.work in core.js)
+      draw = (frag, uniforms, to, pieces, size) => {
         const m = X.pass(frag, uniforms);
-        X.draw(m, to);
-        m.dispose();
+        X.drawInPieces(m, to, pieces, X.later('country', size), () => m.dispose());
       };
     draw(
       HEIGHT,
@@ -245,15 +245,18 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
         uMid: { value: box(hasMid ? mid : far) },
         uMap: { value: map }
       },
-      high
+      high,
+      2,
+      0.25
     );
     const u = { tH: { value: high.texture }, uMap: { value: map }, uSun: { value: s }, uTop: { value: world.maxH + 10 } };
-    draw(HILLS + SUN, u, relief.sun);
-    draw(HILLS + FORM, u, relief.form);
-    high.dispose();
-    tFar.dispose();
-    if (hasMid) tMid.dispose();
-    E.renderer.setRenderTarget(null);
+    draw(HILLS + SUN, u, relief.sun, 8, 1);
+    draw(HILLS + FORM, u, relief.form, 2, 0.5);
+    X.work.last('country', () => {
+      high.dispose();
+      tFar.dispose();
+      if (hasMid) tMid.dispose();
+    });
   }
 
   X.countryLand = {
@@ -274,6 +277,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
       makeRelief();
     },
     stop() {
+      X.work.drop('country');
       for (const g of grids) {
         g.land.dispose();
         g.own.dispose();

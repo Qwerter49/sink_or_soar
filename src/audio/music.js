@@ -1,21 +1,35 @@
-/* The background music: the first set, and on DEV a second one to choose in the sound mix (SW_FEATURES.music2, audio/music/second/).
+/* The background music: the first set, and on DEV two more to choose in the sound mix (SW_FEATURES.music2, audio/music/second/ and lime/).
    Only the chosen set's files are downloaded. Uses SW.audio, SW.feedback.mix, SW.workshop, util/kept-files.js and run-state.js.
    Synced by audio.js, workshop/door.js and the mixer. No audio work before the first gesture. */
 'use strict';
 SW.music = (() => {
-  // Who the second set is by, as the sound mix shows it (the menu's credit line says it too: app/version.js)
+  // Who the two other sets are by, as the sound mix shows it (the menu's credit line says it too: app/version.js)
   const CREDIT = 'Static Music';
-  /* The second set. loop: where its file goes round, in seconds (what lies before it plays once); no loop: played once. */
-  const SECOND = {
-    menu: { level: 0.55, loop: [0.05, 34.959] },
-    shop: { level: 0.49, loop: [0.05, 46.315] },
-    air: { level: 0.23, loop: [35.184, 105.002] },
-    race: { level: 0.2, loop: [0.05, 61.49] },
-    landing: { level: 0.3 }
+  /* The two other sets, mix.set 1 and 2: parts without singing of several songs ('second'), and all from one song ('lime').
+     loop: where a file goes round, in seconds (what lies before it plays once); no loop: played once. file: another set's file. */
+  const LEVELS = { menu: 0.55, walk: 0.41, shop: 0.49, air: 0.23, race: 0.2, landing: 0.3 };
+  const SETS = {
+    second: {
+      menu: { loop: [0.05, 34.959] },
+      walk: { loop: [0.05, 39.634] },
+      shop: { loop: [0.05, 46.315] },
+      air: { loop: [35.184, 105.002] },
+      race: { loop: [0.05, 61.49] },
+      landing: {}
+    },
+    lime: {
+      menu: { loop: [0.05, 34.749] },
+      walk: { loop: [0.05, 34.749] },
+      shop: { loop: [0.05, 46.315], file: 'second/shop' },
+      air: { loop: [11.616, 69.448] },
+      race: { loop: [0.05, 42.109] },
+      landing: {}
+    }
   };
   const TRACKS = {};
-  for (const [key, level] of Object.entries({ menu: 0.55, walk: 0.41, shop: 0.49, air: 0.23 })) TRACKS[key] = { file: key, level };
-  for (const [key, t] of Object.entries(SECOND)) TRACKS['second/' + key] = { ...t, file: 'second/' + key };
+  for (const key of ['menu', 'walk', 'shop', 'air']) TRACKS[key] = { file: key, level: LEVELS[key] };
+  for (const [set, keys] of Object.entries(SETS))
+    for (const [key, t] of Object.entries(keys)) TRACKS[set + '/' + key] = { file: set + '/' + key, level: LEVELS[key], ...t };
   // Remember playback position without retaining decoded audio while a scene is away.
   const positions = {};
   let wanted = '',
@@ -31,17 +45,16 @@ SW.music = (() => {
     return '';
   }
 
-  /* The track for a scene: the second set has its own for competitions and for the walk away from a landing. It has none for the set-up area and
-     the great day's scene (state 'show'): the workshop's piece plays there too (the only one with singing stood there, the owner: too much). */
+  // The track for a scene: the other sets have their own for competitions and for the walk away from a landing
   function track(s, workshop) {
-    if (!SW.feedback.mix.set || !window.SW_FEATURES?.music2) return scene(s, workshop);
+    const set = window.SW_FEATURES?.music2 && ['', 'second', 'lime'][SW.feedback.mix.set];
+    if (!set) return scene(s, workshop);
     let key = scene(s, workshop);
     if (key === 'air' && (racing() || isComp())) key = 'race';
     if (!key && s === 'landed') key = 'landing';
-    // Its flight pieces start from the top at the next launch (a pause or the workshop keeps their place)
-    if (!workshop && (key === 'menu' || key === 'walk')) for (const k of ['air', 'race', 'landing']) delete positions['second/' + k];
-    if (key === 'walk') key = 'shop';
-    return key && 'second/' + key;
+    // Their flight pieces start from the top at the next launch (a pause or the workshop keeps their place)
+    if (!workshop && (key === 'menu' || key === 'walk')) for (const k of ['air', 'race', 'landing']) delete positions[set + '/' + k];
+    return key && set + '/' + key;
   }
   // Where a source that has played for `t` seconds stands in its recording
   function place(source, t) {
@@ -70,7 +83,7 @@ SW.music = (() => {
         gain = ctx.createGain();
       source.buffer = data;
       const { loop, level } = TRACKS[key],
-        once = key === 'second/landing';
+        once = key.endsWith('/landing');
       source.loop = !once;
       if (loop) [source.loopStart, source.loopEnd] = loop;
       gain.gain.value = 0;

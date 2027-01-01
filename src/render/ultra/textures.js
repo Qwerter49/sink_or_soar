@@ -38,6 +38,31 @@
     r.render(quad, flat);
     r.autoClear = auto;
   };
+  /* The same in `pieces` strips. how: at once (X.now), or later, one after another (X.later). after: done behind the last. */
+  X.drawInPieces = (mat, target, pieces, how, after = () => {}) => {
+    const t = target.texture,
+      small = t.generateMipmaps,
+      high = Math.ceil(target.height / pieces);
+    for (let y = 0; y < target.height; y += high)
+      how(() => {
+        const last = y + high >= target.height;
+        target.scissorTest = true;
+        target.scissor.set(0, y, target.width, high);
+        t.generateMipmaps = small && last; // (the smaller copies, once, at the end)
+        X.draw(mat, target);
+        if (!last) return;
+        target.scissorTest = false;
+        t.generateMipmaps = small;
+      });
+    how.last(after);
+  };
+  X.now = run => {
+    run();
+    E.renderer.getContext().flush();
+  };
+  X.now.last = run => run();
+  // size: the share of a frame's work that a strip is (X.work in core.js)
+  X.later = (tag, size) => Object.assign(run => X.work.add(tag, run, size), { last: run => X.work.last(tag, run) });
 
   // Noise that repeats every p cells.
   const NOISE = `
@@ -65,7 +90,7 @@ vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the c
 `;
   X.NOISE = NOISE;
   // A tiling picture size px wide (and high px high), drawn by the shader frag, which can use NOISE. Returns its target: dispose() gives it back.
-  // sharp: how well it is seen at a slant (anisotropy).
+  // sharp: how well it is seen at a slant (anisotropy). It is painted over the next frames (X.work), in the order of the calls.
   X.bake = (size, frag, uniforms, high = size, sharp = 8) => {
     const t = new THREE.WebGLRenderTarget(size, high, {
       wrapS: THREE.RepeatWrapping,
@@ -78,9 +103,7 @@ vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the c
     t.texture.anisotropy = sharp;
     t.texture.swShared = true; // (a world that is taken down leaves it alone: engine-world.js disposeGroup)
     const m = X.pass(NOISE + frag, uniforms);
-    X.draw(m, t);
-    E.renderer.setRenderTarget(null);
-    m.dispose();
+    X.drawInPieces(m, t, size > 1024 ? 8 : 2, X.later('pictures', size > 1024 ? 1 : 0.5), () => m.dispose());
     return t;
   };
   const bake = (...a) => X.bake(...a).texture;

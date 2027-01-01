@@ -103,17 +103,21 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     // One flat picture, copied into the block layer by layer.
     const flat = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
-    for (let z = 0; z < N; z++) {
+    const layer = z => {
       m.uniforms.uZ.value = z;
       X.draw(m, flat);
       r.state.bindTexture(gl.TEXTURE_3D, props.__webglTexture);
       gl.copyTexSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, 0, 0, N, N);
-    }
-    gl.generateMipmap(gl.TEXTURE_3D);
-    r.state.bindTexture(gl.TEXTURE_3D, null);
-    r.setRenderTarget(null);
-    flat.dispose();
-    m.dispose();
+      if (z < N - 1) return;
+      gl.generateMipmap(gl.TEXTURE_3D);
+      r.state.bindTexture(gl.TEXTURE_3D, null);
+    };
+    // (over the next frames: X.work in core.js)
+    for (let z = 0; z < N; z++) X.work.add('clouds', () => layer(z), 1 / 32);
+    X.work.last('clouds', () => {
+      flat.dispose();
+      m.dispose();
+    });
     return t;
   }
 
@@ -374,7 +378,6 @@ void main() {
   }
   function materials(D) {
     if (M) return;
-    vol = vol || makeNoise();
     const { U, uFree, CELL } = X.clouds,
       lowOn = { value: 0 },
       shared = { ...D, uCamM: X.SHARED.uCamM, uJit, uSize };
@@ -532,7 +535,11 @@ void main() { vec2 to = position.xy * (1.0 + ${f(around)} / at.z); vP = vec4(to,
 
   X.parts.push({
     set(on) {
-      if (on && X.max) return;
+      if (on && X.max) {
+        vol = vol || makeNoise();
+        return;
+      }
+      X.work.drop('clouds');
       freeTargets();
       low.n = 0;
       X.clouds.U.uLowY.value = -1e4;

@@ -2,7 +2,7 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 826, 2027-01-01)
+## What has to happen before it ships (looked at on Build 829, 2027-01-01)
 
 **v1.2.0 waits for Rio and Moab, both in career mode.** The owner, 2027-01-01: "id like to hold off until we can ship the new maps and have them in
 career mode" (18:04 UTC) and "yes we can release without the dolomites" (19:01 UTC). The Dolomites switch stays off on `main`. The switches `rio` and `moab`
@@ -11,8 +11,10 @@ go into the `SW_FEATURES` line of `main`; the release script does that since Bui
 **Passed by the owner on the phone:** both maps and the Christ Run, the trip to Rio (Build 809); no more stalls after the launch, the snap push-out, the
 aerotow, the warning of wind before the ramp (Build 816); Rio's skies and statue (Build 820, "okay for release"; SOS-277 makes them less flat afterwards).
 
-**Passed by the owner on the phone, Build 826:** Wilson Arch, the trip to Moab, Custom Flight's pictures, the thermal day, the bumpier day and the Jungfrau
-Cup. The new music did not pass ("Too many lyricz"): `music2` stays off `main`.
+**Passed on Build 826:** Wilson Arch, the trip to Moab, the pictures in Custom Flight, the house thermal on the thermal day, Dusty's advice to move up, and the
+Jungfrau Cup in the peak hours. So nothing on the PLAYTEST list stands in the way any more.
+
+**Not good on Build 826:** the second music set ("Too many lyricz"). It sits behind its own switch, which stays off on `main`.
 
 **Put aside by the owner, not flown:** Golden Hour ("we won't test it for awhile") and the Tour's Final with the next season. Both are live already. Don't put
 them back on the PLAYTEST list until the owner asks.
@@ -25,6 +27,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 ## Waiting on DEV
 
 - **Build @@@:** WHAT'S NEW for v1.1.0 and v1.2.0 on one card, at the owner's word (`RELEASE` in `src/ui/whats-new.js`) and the sources of Rio and Moab in the credits line (`src/app/version.js`). To try: PLAYTEST, "What's New for v1.2.0", on the phone. Seen in a browser at phone sizes only.
+- **Build 828:** Max paints its big pictures a piece in each frame, on every map, and FRAME RATE starts at 60 there (docs/MAX-LOAD.md, "What is gentler"). It may make the resets of the owner's graphics card rarer; nobody can promise that. To try: PLAYTEST, "Max: switching, sharp ground, far woods, clear air", only when the owner says the card may be used. Not run on a real graphics card.
 - **Build 826:** five new site pictures for Custom Flight (`src/ui/pictures/rack-*.svg`), and the page-turn row fits an upright phone (`journal.css`; also wrong in the live game until the release). To try: PLAYTEST, "Custom Flight: pictures and TURN BACK", on the phone. Seen in a browser at phone sizes only.
 - **Build 824:** the rock picture on cliffs lies on the cliff itself (`OUT` in `src/world/worlds/jungfrau-rock.js`; Low and High, also in the live Alps), not half a metre in front of it. On DEV only: no wall in Wilson Arch, and the flight in to Moab ends facing the launch (docs/MOAB.md). To try: PLAYTEST, "Wilson Arch: through the opening" and "Career: the trip to Moab", on the phone. Not seen on a real phone.
 - **Build 823:** a house thermal over each of the two little hills on a new career's thermal day (`schoolLift` in `lookout.js`), Dusty's advice to move up on the bumpier day, and Jungfrau Cup days from noon to 4 PM (`CUP.hours`; docs/TOUR.md, docs/FULL-DAY.md). To try: PLAYTEST, "Career weather 4", "Career weather 5" and "The Tour in the Alps". Not tried on a real phone.

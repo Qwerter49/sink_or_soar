@@ -241,6 +241,10 @@ void main() {
   }
   window.addEventListener('resize', resize);
 
+  /* Before render(), once the camera has its place: Max paints the big pictures it needs a piece at a time. True: there is more to come, so draw nothing
+     and ask again in the next frame (render/ultra/core.js). preparing: what it said last. */
+  X.preparing = false;
+  X.prepare = () => (X.preparing = !!(SW.ultra && SW.ultra.on) && SW.ultra.prepare());
   X.render = () => {
     if (E.completeView) E.completeView(); // what is in front of the camera and not built yet (src/world/engine-world.js; the Arcade has none)
     if (SW.glory) SW.glory.frame(); // where the glider's shadow and its rings fall on the clouds (src/render/glory.js; the Arcade has none)
@@ -290,8 +294,13 @@ void main() {
       for (const w of swaps) if (w.own && w.mesh.material === w.hi) w.mesh.material = w.lo;
       if (SW.ultra) ultra = SW.ultra.set(q === 'ultra' || q === 'max', q === 'max');
       const share = own('resolution', 'auto');
-      E.renderer.setPixelRatio(share === 'auto' ? X.autoRatio() : pixels() * share);
-      E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      const ratio = share === 'auto' ? X.autoRatio() : pixels() * share,
+        now = E.renderer.getSize(new THREE.Vector2());
+      // (only when it changes: it empties the picture, which has to stay on the screen while Max gets ready)
+      if (E.renderer.getPixelRatio() !== ratio || now.x !== window.innerWidth || now.y !== window.innerHeight) {
+        E.renderer.setPixelRatio(ratio);
+        E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
       if (SW.PHONE && SW.gfxOptions && E.renderer.resetState) E.renderer.resetState(); // (the offsets on the ground go by the resolution: steadyOffsets, world/engine-world.js)
     }
     setShadows(own('shadows', ultra ? 'high' : high ? 'medium' : 'low'));

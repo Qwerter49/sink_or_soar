@@ -170,8 +170,10 @@ void main() { vec2 u = vUv; float earth = fbmp(u, vec2(12.0), 7), top = 0.2 + 0.
       rockN = X.bake(2048, SLOPES, { t: { value: rh.texture }, t2: { value: sh.texture } });
     // (seen flat on or not, it need not be sharp: no anisotropy)
     const patchy = X.bake(512, 'void main() { gl_FragColor = vec4(vec3(smoothstep(0.12, 0.88, fbm(vUv, 4.0, 7))), 1.0); }', {}, 512, 1);
-    rh.dispose();
-    sh.dispose();
+    X.work.last('pictures', () => {
+      rh.dispose();
+      sh.dispose();
+    });
     targets.push(...turf, ...litter, rock, scree, rockN, patchy);
     X.maxPut({
       turf: turf[0].texture,
