@@ -220,7 +220,8 @@
       title: 'The Tour in the Alps: the Jungfrau Cup',
       do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
-      chose: 'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
+      chose:
+        'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
       run: () =>
         career(
           'alpsCup',
@@ -323,6 +324,18 @@
       do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the whole flight in. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
       look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the ground sharp from the first picture of the flight in, with nothing that changes shape as you watch? Does it run smoothly? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
       run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
+    },
+    {
+      id: 'siteCards',
+      mins: 2,
+      phone: true,
+      builds: 'Build 826',
+      chose:
+        'I drew the five pictures in the same style as the others: the statue and Sugarloaf, the red rim over the river, the arch, the Sassolungo, the Tofana over Cortina.',
+      title: 'Custom Flight: pictures and TURN BACK',
+      do: 'On a phone held upright, tap CUSTOM FLIGHT and turn through the pages of places.',
+      look: 'Does every place have a picture that fits it? Is TURN BACK wholly on the card?',
+      run: () => {}
     },
     {
       id: 'newMusic',

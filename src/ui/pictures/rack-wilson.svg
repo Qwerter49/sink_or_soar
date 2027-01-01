@@ -1,0 +1,14 @@
+<!-- Wilson Arch: the sandstone arch beside the road site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="124" cy="62" r="30" fill="#dfa54e"/>
+ <path fill="#8c2a1f" d="M30 104Q38 52 70 40T132 26Q182 28 196 62L214 104H164Q166 58 124 56T84 104Z"/>
+ <path fill="#181613" d="M164 104Q165 70 142 60 180 58 184 104ZM196 62L214 104H196Q194 74 178 52ZM30 104Q36 66 54 50 48 72 52 104Z"/>
+ <path fill="none" stroke="#efe6cf" stroke-width="3" d="M70 45Q100 32 134 31M58 66l22-5M62 82l18-3"/>
+ <path fill="#a88755" d="M0 96L40 100 90 98 160 102 240 94V120H0Z"/>
+ <path fill="#181613" d="M0 110L240 104v9L0 120Z"/>
+ <path fill="none" stroke="#efe6cf" stroke-width="2" stroke-dasharray="12 9" d="M0 115L240 109"/>
+ <g transform="translate(6 6) rotate(10)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>
