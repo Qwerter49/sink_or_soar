@@ -2,7 +2,7 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 823, 2027-01-01)
+## What has to happen before it ships (looked at on Build 826, 2027-01-01)
 
 **v1.2.0 waits for Rio and Moab, both in career mode.** The owner, 2027-01-01: "id like to hold off until we can ship the new maps and have them in
 career mode" (18:04 UTC) and "yes we can release without the dolomites" (19:01 UTC). The Dolomites switch stays off on `main`. The switches `rio` and `moab`
@@ -11,12 +11,8 @@ go into the `SW_FEATURES` line of `main`; the release script does that since Bui
 **Passed by the owner on the phone:** both maps and the Christ Run, the trip to Rio (Build 809); no more stalls after the launch, the snap push-out, the
 aerotow, the warning of wind before the ramp (Build 816); Rio's skies and statue (Build 820, "okay for release"; SOS-277 makes them less flat afterwards).
 
-**Still to be fixed and tried again** (the owner on Build 820):
-
-- Wilson Arch: the cliff wall comes up halfway through the arch, and the launch shows a second, ghosted cliff side.
-- The trip to Moab: the flight in should end on the Anticline cliff, showing its side, not go over the top to the valley.
-
-The Tour's peak hours and the house thermal on the thermal day are on `dev` (Build 823), for the owner to fly. What is live is no worse, so the release doesn't wait for them.
+**Passed by the owner on the phone, Build 826:** Wilson Arch, the trip to Moab, Custom Flight's pictures, the thermal day, the bumpier day and the Jungfrau
+Cup. The new music did not pass ("Too many lyricz"): `music2` stays off `main`.
 
 **Put aside by the owner, not flown:** Golden Hour ("we won't test it for awhile") and the Tour's Final with the next season. Both are live already. Don't put
 them back on the PLAYTEST list until the owner asks.
@@ -28,6 +24,7 @@ thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smoo
 
 ## Waiting on DEV
 
+- **Build @@@:** WHAT'S NEW for v1.1.0 and v1.2.0 on one card, at the owner's word (`RELEASE` in `src/ui/whats-new.js`) and the sources of Rio and Moab in the credits line (`src/app/version.js`). To try: PLAYTEST, "What's New for v1.2.0", on the phone. Seen in a browser at phone sizes only.
 - **Build 826:** five new site pictures for Custom Flight (`src/ui/pictures/rack-*.svg`), and the page-turn row fits an upright phone (`journal.css`; also wrong in the live game until the release). To try: PLAYTEST, "Custom Flight: pictures and TURN BACK", on the phone. Seen in a browser at phone sizes only.
 - **Build 824:** the rock picture on cliffs lies on the cliff itself (`OUT` in `src/world/worlds/jungfrau-rock.js`; Low and High, also in the live Alps), not half a metre in front of it. On DEV only: no wall in Wilson Arch, and the flight in to Moab ends facing the launch (docs/MOAB.md). To try: PLAYTEST, "Wilson Arch: through the opening" and "Career: the trip to Moab", on the phone. Not seen on a real phone.
 - **Build 823:** a house thermal over each of the two little hills on a new career's thermal day (`schoolLift` in `lookout.js`), Dusty's advice to move up on the bumpier day, and Jungfrau Cup days from noon to 4 PM (`CUP.hours`; docs/TOUR.md, docs/FULL-DAY.md). To try: PLAYTEST, "Career weather 4", "Career weather 5" and "The Tour in the Alps". Not tried on a real phone.
@@ -80,7 +77,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, dolomites, raceCourse, scenic, summitDrop), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, moab, dolomites, raceCourse, scenic, summitDrop, music2), no test menu and no `src/audio/music/second/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

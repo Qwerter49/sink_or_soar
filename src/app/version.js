@@ -10,7 +10,7 @@ SW_BUILD.name = typeof SW_BUILD.n === 'number' ? `Build ${SW_BUILD.n}` : `v${SW_
 (() => {
   const el = document.getElementById('buildTag');
   if (el)
-    el.textContent = `${SW_BUILD.name} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''} · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height and ESA WorldCover (CC BY 4.0)${window.SW && SW.FEAT && SW.FEAT.jungfrau ? ', ©swisstopo' : ''}`;
+    el.textContent = `${SW_BUILD.name} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''} · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height and ESA WorldCover (CC BY 4.0)${window.SW && SW.FEAT && SW.FEAT.jungfrau ? ', ©swisstopo' : ''}${window.SW && SW.FEAT && SW.FEAT.rio ? ', Instituto Pereira Passos (PCRJ), Copernicus DEM (© DLR, Airbus) and Sentinel data' : ''}${window.SW && SW.FEAT && SW.FEAT.moab ? ', USDA NAIP' : ''}`;
 })();
 /* SOS-6: the menu's SEND FEEDBACK link opens the pilot feedback form on GitHub with this build filled in. */
 (() => {
