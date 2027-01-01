@@ -29,7 +29,8 @@ function makeCards(H) {
     'wilson',
     'rodella',
     'cortina',
-    'penon'
+    'penon',
+    'torre'
   ]) {
     const w = H.run(`SW.worlds.${key}`);
     if (!w) continue; // (a site behind a switch that is off on this page)

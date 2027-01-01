@@ -1,16 +1,16 @@
-# The Valle de Bravo map (DEV only, steps 1, 2 and 4 of 5, since Build 836)
+# The Valle de Bravo map (DEV only, steps 1 to 4 of 5, since Build 836)
 
 The owner (2027-01-01): "The next big project should be Valle de Bravo Mexico, Wills wings headquarters", then picked the focus "Launch bowl and lake shore". The research with its
 sources: https://claude.ai/artifact/1RJEKHFaZZphxFdxzZQb2x. This file holds what is built, the data, and what the next steps need.
 
 **Files** (`src/world/worlds/`): `valle.js` (places, day, thermals, what is built), `valle-ground.js` (heights, colours, woods), `valle-data.js` and, not on a phone, `valle-fine-data.js`. The air is
-`valle-air.js` ("The air"), on the Jungfrau map's `jungfrau-air.js` and `jungfrau-thermals.js`; the tasks are `valle-tasks.js`. Houses and names are the Jungfrau map's modules, the people the Rio map's, the look of the rock the Dolomites'. `valle-bowl.js`: what stands in the launch bowl; `valle-houses.js`: its houses. Behind `SW_FEATURES.valle`; the site's key is `penon`. Tests: `node tests/valle.cjs` (also flies to both fields), `node tests/valle-tasks.cjs` (every task).
+`valle-air.js` ("The air"), on the Jungfrau map's `jungfrau-air.js` and `jungfrau-thermals.js`; the tasks are `valle-tasks.js`. Houses and names are the Jungfrau map's modules, the people the Rio map's, the look of the rock the Dolomites'. `valle-bowl.js`: what stands in the launch bowl; `valle-shore.js`: the lake shore and La Torre; `valle-lake.js`, `valle-lake-data.js`: the water and its outline; `valle-houses.js`: the houses of both. Behind `SW_FEATURES.valle`; the sites' keys are `penon` and `torre` (`SITES` in valle.js), two launches on one map. Tests: `node tests/valle.cjs` (also flies to both fields), `node tests/valle-tasks.cjs` (every task).
 Pictures: `node tests/playtest/valle.cjs <folder> [view ...] [--phone] [--sky evening]`.
 
 **Frame:** metres, x east, z south, 0,0 at 19.06162 N, 100.09058 W, the race's launch point. The square: x -19000 to 17000, z -21000 to 15000; the far ground reaches the Nevado de Toluca, 34 km east.
 
 **Steps:** 1 ground, launch, both fields, the day (done). 2 the launch bowl: the rock and the Wall, the launch itself, the Piano, the village (done, Build 840). 3 the lake shore: the field, Santa María, roofs, water, La
-Torre as a second launch. 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build 843). 5 the career trip with the El Peñón Classic Race.
+Torre as a second launch (done, Build @@@). 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build 843). 5 the career trip with the El Peñón Classic Race.
 
 ## The data
 
@@ -23,13 +23,14 @@ Torre as a second launch. 4 the air and the tasks: wind by place, thermals at th
 | Far ground | 30 m | to the horizon | Copernicus GLO-30 |
 | Colours | 10 m | everything | Sentinel-2, 2026-02-19, the race's week, no cloud |
 | Rock outline, houses | | the launch bowl | OpenStreetMap, through Overture Maps 2026-12-16 |
+| Houses, piers, field at the shore | | Santa María and the town's edge | OpenStreetMap, through Overture; storeys: INEGI's 5 m surface minus its ground |
 | Cover | 10 m | everything | ESA WorldCover 2021 |
 
 - **The 15 m ground stands 4.4 m higher** than the 5 m one on open, level ground (the middle of all such places in the north), and the radar heights side with the 5 m one. So 4.4 m are taken off it. The launch point
   comes out at 2,336 m, the event page's figure; the rock at 2,437 m.
 - **It comes in contour steps** of a few metres. They are smoothed off every slope that is no cliff.
 - **The lake** lies at 1,779.4 m, 17.9 km². Where it is comes from the heights: the land cover took the water plants of 2021 for fields.
-- **Shaped by hand** (`shaped()` in make-data.py): the launch, one even slope of 20 degrees (ours; the real slope may differ), the plateau at the Piano, and the lake field, half of which the survey has as lake.
+- **Shaped by hand** (`shaped()` in make-data.py): the launch, one even slope of 20 degrees (ours; the real slope may differ), the plateau at the Piano, and the run at La Torre.
 
 ## As built
 
@@ -37,13 +38,13 @@ Torre as a second launch. 4 the air and the tasks: wind by place, thermals at th
 |---|---|
 | Launch | 14, -14, 2,343 m, facing 225 degrees |
 | The Piano | -1462, 2084, 1,775 m, where the race has its goal; open 110 m round it, glide 4.5 |
-| Lake field | -3910, -13482: a strip 45 x 85 m, as the satellite shows it, falling to the water at its south end. The race's own point lies 100 m south of it, in the lake |
+| La Torre (Monte Alto) | -2436, -13612, 2,206 m, facing 270 degrees, 16:30, sun at 248 degrees, 30 up; concrete 17 x 12 m. Free flight only |
+| Lake field | -3915, -13490: see step 3. The race's own point lies 100 m south of it, in the lake |
 | The day | last week of February, 13:30: sun at 197 degrees, 59 up; cloud base 3,600 m; or the evening ("The air") |
-| Wind, thermals | "The air", below |
+| Wind, thermals | "The air", below. From La Torre thermals have three quarters of the race hour's strength |
 
 - A spur stands to the left of the launch, higher than it: turn right, or go straight out, until you are over it. (The real advice is to turn left.)
-- **The lake field is hard, as the real one is.** The way in is over the water from the south, heading about 345 degrees, across the wind off the lake ("The air"); from the north the roofs of Santa María stand in the way. Too short is the water,
-  which counts as a crash like every lake in the game. Trees are kept 35 m back from its long sides.
+- **The lake field is hard, as the real one is:** see step 3. Too short is the water, which counts as a crash like every lake in the game.
 - **The woods** take the satellite's own colours, so that the sheet of treetops close by and the painted woods beyond it match.
 - **Heights of places** in `PLACES`: the rock, Cerro Gordo and the Nevado are the maps' figures, the others this ground's own.
 - Cost: a phone downloads 1.7 MB, a computer 3.7. About 820 tiles on High.
@@ -72,7 +73,31 @@ Cost: a phone downloads 1.85 MB (1.7 before), a computer 3.9. About 850 tiles on
 
 **Looked for and not found:** an air photo or a laser survey of the rock that may be used; the airstrip at the Piano, which a source names but neither OpenStreetMap nor the 10 m picture shows. So there is none.
 
-**La Torre** was not built in this step: it stands over the lake shore and belongs with step 3.
+## The lake shore and La Torre (step 3, Build @@@)
+
+### The landing field: is it really that hard?
+
+In step 1's test flights only a Falcon in light wind landed there. Looked into on 2027-01-01:
+
+- **The field is really that small.** OpenStreetMap's outline "El Aterrizaje", INEGI's 5 m survey and the satellite picture of 2026 agree: a tongue of land, about 40 x 95 m with its banks, level on top, 4 m over the water, with a wall along
+  its east side. Step 1 had the size right, but let it slope down to the water.
+- **Race pilots come in over the bay.** 36 landings of the 2024 race (flight recorder tracks) all came from the south, heading about 345 degrees, 25 to 30 m up 15 seconds before the end. The lake was low that week: they came to rest on dry lake bed, 30 to
+  100 m south of the field. The organisers of the Monarca race say: small field, approach over the water, rather end in the water than in a fence or a tree.
+- **The wind there is west**, not south-west: 286 degrees at 19 km/h up to 150 m (circles of the same tracks, 14:30 to 17:10). So the landing is across the wind, not downwind as on step 1's map, which had one wind for all of it. Step 4 put that right.
+- **The rest was the approach and a rule of the game.** Our test pilot flew a straight final, which here comes out short or long; and the game let no pilot go upright or flare over water. Now `world.finalOver(x, z)` names the bay south of the field
+  as part of the way in (`overFinal()` in `src/sim/landing.js`); touching the water is still a crash (`canLand()`).
+- **Result, in step 4's wind:** circling down over the bay 120 m short of the field and turning north late, Falcon, Sport and Litespeed land there from La Torre in Medium wind, the Falcon in Light wind too. The Litespeed has little to spare: it
+  rolled out 30 m past the middle, and aimed 10 m farther in it ran into the trees. In Strong wind neither Falcon nor Sport got in, in two tries each. (`PILOT_OVER_WATER` in `tests/playtest/pilot-dolomites.js`.)
+
+**Real:** the field's outline and height, the shore's line, 2,759 houses by their outlines and about their storeys, eleven piers, the church's outline, the school's name and place (the house nearest to its point on the map), La Torre's place, height, direction and steepness,
+and the yellow lookout tower behind its launch that it is named for (photo on southwestairsports.com; looked at, not copied).
+
+**Made up:** the lake's bed (`bed()` in make-data.py: it falls 0.3 m a metre to 12 m), the church's look, the boats, the school's sign, the roofs' colours, the run at La Torre (one even slope of 22 degrees), and everything that stands on the field.
+Six houses that the map has in the lake (rafts, it seems) are left out. The lake is full; in the real late February it is often lower.
+
+**How it is drawn:** the ground goes on under the water as a bed, so that the shore is where the two meet. `G.isWater` is "lower than the lake's level". `world.surface` gives the water's height, `world.height` the bed's. The water (valle-lake.js) is one flat sheet.
+
+Cost: a phone downloads about 2.0 MB (1.85 before), a computer 4.1 (3.9). Phones leave the small houses away from the field out.
 
 ## The air (step 4, Build 843)
 
@@ -120,11 +145,10 @@ touch, are 1 km here, with their edge where the shortest way touches the real on
 
 ### Still rough
 
-- The lake is a colour on flat ground, without waves or mirror. Houses are plain boxes where the land cover says built up; no roads, boats or pier (step 3). In the launch bowl they stand on their real outlines, and the roads are only what the picture shows.
+- No streets: roads are only what the picture shows. Away from the launch bowl and Santa María, houses are plain boxes where the land cover says built up.
 - No convergence line ("The air").
 - Not seen on a real phone or graphics card.
 
 ## Decided
 
-The owner said yes on 2027-01-01 to La Torre (Monte Alto) as a second launch and to the real names of the race and the school. No aerotow here. La Torre lies at -2424, -13612 on this map, 2,210 m, 1.5 km east of
-the lake field, facing west; the ground there is the 10 m grid `lago`, made from the 5 m survey, so it only needs a launch, a `SITES` table as in dolomites.js, and a finer grid like `penon` round it.
+The owner said yes on 2027-01-01 to La Torre (Monte Alto) as a second launch and to the real names of the race and the school. No aerotow here. La Torre is step 3.
