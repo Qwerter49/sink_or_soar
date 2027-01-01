@@ -31,6 +31,8 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1, ownI
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }; // mulberry32
+  // The same moment in every run, unless the test has set one: some of the weather is drawn from the clock.
+  if (/native code/.test(Date.now)) Date.now = () => 1766600000000;
   // The tests that time things run at 100% game speed; tests/game-speed.cjs asks for a clean save.
   const store = process.env.SW_CLEAN_SAVE ? { 'groundhorny.tryouts': '0' } : { 'groundhorny.flySpeed': '1', 'groundhorny.tryouts': '0' },
     g = global,

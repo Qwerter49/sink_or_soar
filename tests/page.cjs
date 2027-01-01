@@ -444,6 +444,8 @@ function open({
     }
   };
   for (const [k, v] of Object.entries(browser)) define(k, v);
+  // The date starts at the same moment in every run and goes on with the page's own clock: some of the weather is drawn from it.
+  if (/native code/.test(Date.now)) Date.now = () => 1766600000000 + Math.floor(clock.now);
 
   console.warn = () => {}; // (three.js repeats one harmless warning hundreds of times)
 

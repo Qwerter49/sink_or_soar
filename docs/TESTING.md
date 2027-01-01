@@ -44,8 +44,7 @@ The choice is a help while you work, never the gate. A script can change a test 
 
 Put `tests/<name>.cjs` there, exiting with 1 when something fails. It runs on GitHub by itself; there is no list to add it to.
 Load the game with `tests/harness.cjs` (no page) or `tests/page.cjs` (menus and buttons). Keep chance out of it: both seed
-`Math.random`, but a test that takes the date or the weather as it comes will fail some day for nothing (`Date.now = () => ...` holds the
-sky, and a launch has to wait for a good wind).
+`Math.random` and hold the date, because some of the weather is drawn from the clock. A launch still has to wait for a good wind.
 
 `tests/sets.json` holds the exceptions: `browser`, `quick`, `slow` (left out, each with the reason), `rules`, and `seconds`, the processor
 time of each on GitHub (the "s of work" in its log). The seconds only share the work out evenly: correct them when one share takes much
