@@ -26,6 +26,7 @@ under it). Settle that before the release, or its check stays red: it is 1% over
 
 ## Waiting on DEV
 
+- **Build 810 (stays on DEV):** Rio's skies (docs/RIO.md, "Skies": `rio-mist.js`, `SKIES` in `rio.js`, `drawSkies` and the `skyPick` row in the menu for any world with `skies`) and the statue in more detail. To try: PLAYTEST, "Rio: sunset and a sea of cloud". Not seen on a real phone or graphics card.
 - **Build 809:** the red dots explained, van tips and Lookout's board for new pilots (`newHere` in `src/modes/career.js`), Joe at 14 flights, the vario tip at 18, the Sport 3 card three days after a rated start (docs/CAREER-TIMELINE.md). A career that has met Joe keeps his tasks. To try: PLAYTEST, "New pilot: the first days in the van" and "Suki bets on your landing", "I’m an H2" and "I’m soaring rated", on the phone. Suki's bet after flight 7 (`sukiSays` in `src/modes/career.js`, `xSuki` in `src/modes/career-tasks.js`) is for the flights with nothing new. Not tried on a real phone.
 - **Build 808 (stays on DEV):** the career's trip to Moab (`src/modes/career-moab.js`, docs/MOAB.md, "In career mode"; `node tests/career-moab.cjs`), behind `SW_FEATURES.moab`. To try: PLAYTEST, "Career: the trip to Moab". Not tried on a real phone.
 - **Build 806 (stays on DEV):** no aerotow at Moab (`noTow` in `src/world/worlds/moab.js`), no Falcon or Malibu (`gliders`), and the HUD goes by the nearer of its two fields (`lzAt`). To try: PLAYTEST, "Moab: off the cliff at Antichrist".

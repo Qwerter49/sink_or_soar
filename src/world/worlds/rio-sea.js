@@ -10,7 +10,8 @@
 (function () {
   'use strict';
   const U = SW.util;
-  const SIZE = 90000, // m: a side of the sheet
+  const WHITE = new THREE.Color(1, 1, 1),
+    SIZE = 90000, // m: a side of the sheet
     TILE = 256, // texels a side of the picture of waves
     COLOURS = { deep: [0.008, 0.05, 0.085], mid: [0.01, 0.115, 0.14], shoal: [0.06, 0.34, 0.32] };
   // A tiling picture of waves: rg the slope of the water, b how high it stands (for the foam's edges)
@@ -65,7 +66,7 @@
     return t;
   }
   const vec = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
-  const HEAD = `varying vec3 vSea; uniform sampler2D tWaves, tShore; uniform vec4 uShore; uniform vec3 uSun, uGlow, uLow, uHigh, uEye; uniform float uT;
+  const HEAD = `varying vec3 vSea; uniform sampler2D tWaves, tShore; uniform vec4 uShore; uniform vec3 uSun, uGlow, uLow, uHigh, uEye, uHour; uniform float uT;
 vec3 seaWave(vec2 p) { return texture2D(tWaves, p).xyz - 0.5; }`;
   const FRAG = `
   vec2 p = vSea.xz; vec3 eye = uEye - vSea; float far = length(eye); eye /= far;
@@ -103,7 +104,7 @@ vec3 seaWave(vec2 p) { return texture2D(tWaves, p).xyz - 0.5; }`;
   foam = clamp(foam, 0.0, 1.0);
   lit = mix(lit, vec3(0.8, 0.86, 0.87) + 0.12 * front, foam * 0.94);
   float clear = mix(0.12, 1.0, smoothstep(0.0, 34.0, d)); clear = max(clear, foam); clear = max(clear, smoothstep(1500.0, 5000.0, far));
-  vec4 diffuseColor = vec4(lit, clear);`;
+  vec4 diffuseColor = vec4(lit * uHour, clear);`;
   function make(api, { coast, sand, sky }) {
     const uniforms = {
       tWaves: { value: waves() },
@@ -121,8 +122,12 @@ vec3 seaWave(vec2 p) { return texture2D(tWaves, p).xyz - 0.5; }`;
       uLow: { value: U.lin(sky[0]) },
       uHigh: { value: U.lin(sky[1]) },
       uEye: { value: new THREE.Vector3() },
-      uT: { value: 0 }
+      uT: { value: 0 },
+      uHour: { value: new THREE.Color(1, 1, 1) } // the hour's light, as a share of the day's (a sunset or a sunrise: render/day-light.js)
     };
+    const low = U.lin(sky[0]),
+      high = U.lin(sky[1]),
+      glow = new THREE.Color(1, 0.9, 0.72);
     const material = new THREE.MeshBasicMaterial({ transparent: true });
     material.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uniforms);
@@ -141,6 +146,16 @@ vec3 seaWave(vec2 p) { return texture2D(tWaves, p).xyz - 0.5; }`;
     api.add(sheet);
     api.onUpdate(() => {
       uniforms.uT.value = (SW.wind ? SW.wind.t : 0) % 4000;
+      const now = SW.dayLight && SW.dayLight.now;
+      uniforms.uHour.value.copy(now ? now.sky : WHITE).multiplyScalar(now ? 1.1 : 1);
+      uniforms.uLow.value.copy(low);
+      uniforms.uHigh.value.copy(high);
+      uniforms.uGlow.value.copy(glow);
+      if (now) {
+        // (the sky low over the water is the colour of the sun's band, and so is its glitter)
+        uniforms.uLow.value.lerp(now.warm, 0.6 * now.band);
+        uniforms.uGlow.value.multiply(now.sun).multiplyScalar(1.6);
+      }
       api.camera.getWorldPosition(uniforms.uEye.value);
       sheet.position.set(Math.round(uniforms.uEye.value.x / 1000) * 1000, 0, Math.round(uniforms.uEye.value.z / 1000) * 1000);
     });

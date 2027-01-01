@@ -13,7 +13,7 @@ World key `rio`, behind `SW_FEATURES.rio` (docs/DEV-ONLY.md), with free flight a
 
 - **Frame:** metres, x east, z south, 0,0 at the lip of the ramp (22.98794 S, 43.27904 W, OpenStreetMap). Heights are over the sea.
 - **Files** (`src/world/worlds/`): `rio.js` the site (places, day, thermals, what is built), `rio-ground.js` heights, kinds of ground, colours and woods,
-  `rio-launch.js` the ramp and the ground round it, `rio-beach.js` what stands on the beach, `rio-sea.js` the water, `rio-christ.js` the statue,
+  `rio-launch.js` the ramp and the ground round it, `rio-beach.js` what stands on the beach, `rio-sea.js` the water, `rio-mist.js` the sea of cloud, `rio-christ.js` the statue,
   `rio-props.js` people and small things, `rio-city.js` buildings, streets and trees, `rio-data.js` and `rio-city-data.js` the data. Air,
   thermals and place names come from `jungfrau-air.js`, `jungfrau-thermals.js` and `jungfrau-labels.js`, which work on any ground.
 - **Data:** `tools/rio/fetch.py` downloads (into `tmp/rio`, not in git), `tools/rio/make-data.py` makes `rio-data.js`. Its header has the commands.
@@ -73,12 +73,37 @@ camera, and three.js does not tell a Lambert material where the camera is (`came
 to 97° (about east). The figure is 30 m tall on a base of 8 m and 28 m wide, as the real one; every other measure is a guess. It stands 5 m behind the
 platform's middle, on a paved round terrace (15.4 m) with a parapet, on a wall that goes 14 m down into the rock. 22 visitors (10 on a phone) give its
 size. `figure()` shapes it from tables of numbers (`BODY`, `ARM`): a robe in 14 folds, sleeves that hang lowest by the wrists, open hands, a bowed head.
-About 12,000 triangles, one draw. Body, arms and terrace are solid (`addBox`, kinds `statue` and `terrace`): a glider that touches them crashes.
+About 17,000 triangles, one draw. Body, arms and terrace are solid (`addBox`, kinds `statue` and `terrace`): a glider that touches them crashes.
 
-**Rights, not settled (2027-01-01, a quick look, not legal advice):** the Archdiocese of Rio claims rights in the statue's image and objected to a film
-that showed it destroyed; a Rio court allowed an advert that showed it as part of the city. So the rules are: shaped here from numbers, no model or photo
-of anyone else; shown with respect, as part of the landscape; nothing in the game breaks or moves it; not in a logo, an icon or a promo picture. **The
-owner decides about the rights before the map goes live.**
+Build 810 reshaped it after the owner's photos of the real one: the shoulders and arms 1 m higher so that the head sits on them; a mantle over the
+shoulders whose edge slants round the body and which hangs in bowl folds across the breast, with a heart on it; flat hands with fingers, palms down and
+forward; a head bowed 0.2 rad with parted hair that falls to the shoulders, a brow, eye sockets, a nose, a mouth and a short beard; a base that is square
+with cut corners. The face is lighter than the hair on purpose (`k = 1.12`): it looks down, away from the sky's light, and came out as a dark mask.
+Fold shading is kept weak: in the game's light strong shades came out as stripes.
+
+**Rights: the owner decided on 2027-01-01, "dont worry about rights".** The statue may be shown in pictures and videos of the game. What was found
+before that (a quick look, not legal advice): the Archdiocese of Rio claims rights in the statue's image and objected to a film that showed it destroyed;
+a Rio court allowed an advert that showed it as part of the city. It is still shaped here from numbers, and nothing in the game breaks or moves it.
+
+## Skies
+
+Build 810. Rio has a SKY pick in the menu (free flight and freestyle only; not in career, the Christ Run or a Full day): `SKIES` in `rio.js`, drawn by
+`drawSkies` in `ui/menus.js` for any world with a `skies` list, saved as `sky.rio`, read with `SW.skyOf('rio')`.
+
+| Sky | What it is |
+|---|---|
+| Morning | The map's own light, as before. |
+| Sunset | The light of 7:24 to 7:39 PM in `render/day-light.js`: the sun 3 to 6° up in the west (bearing about 277°), so behind the statue as you come to it from the sea, and low over Pedra da Gávea from the beach. |
+| Sea of cloud | The light of 7:30 to 7:51 AM (the sun as low in the east, on the statue's face) and a layer of cloud with its top at 400 m (`MIST_TOP`): the city, the beach and the sea are under it, and Pedra Bonita with the ramp (507 m), Pedra da Gávea, Dois Irmãos and Corcovado stand out as islands. You launch over it and land under it. |
+
+How: `W.morning` is a getter that gives the picked sky's hours, so `day-light.js` turns the sun and colours light, haze and sky as it does for the
+training hills' mornings; the hours are the engine's own clock (Lookout's latitude), not Rio's. The sea takes the hour's light too (`uHour` in
+`rio-sea.js`). The cloud is `rio-mist.js`: three flat sheets 35 m apart (two on a phone) with holes where a tiling picture of heaps is thin, lit from the sun's side.
+Its shader writes logarithmic depth itself (the `logdepthbuf` lines), or the land would not cover it on computers.
+
+**Only looks.** Wind, lift and thermals are the same under every sky, and flying through the cloud does not turn the screen white: you pass three thin
+sheets. Ideas not built: cloud that pours over the ridge, a white-out inside cloud, rain showers over the sea with a rainbow, towering clouds inland in
+the afternoon, a full moon night with the statue floodlit and the city's lights, the fog of a cold front.
 
 ## The city
 
@@ -207,7 +232,7 @@ Christ Run $100 and 90, all once: $430 and 300 in all. 15 places to find.
 
 ## Still rough
 
-- **Still plain after step 2:** the statue's face (an oval with a nose), the club house (a white box), the palms (few fronds), nobody moves, the
+- **Still plain after step 2:** the statue's face (simple from close), the club house (a white box), the palms (few fronds), nobody moves, the
   lagoon has no reflections, and the engine's sheet of treetops is lumpy from close by. Corcovado has no railway, road or café under the terrace.
 - **The city, still plain:** no cars, no bridges or elevated roads, no lights, nobody on Ipanema's or Copacabana's sand, no stadium at Maracanã. Far towns (Barra, the north, Niterói) are mostly painted ground.
 - **The Christ Run:** the course has no stage for beginners (Rocinha and back would be one), no other pilots, and its cylinder stands round the statue as a pale yellow wall until you have turned.

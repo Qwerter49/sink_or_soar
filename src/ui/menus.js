@@ -309,6 +309,25 @@ function drawWinds() {
   });
 }
 drawWinds();
+/* The skies that the picked site offers (a world's `skies`: [{ key, name, sub }], the first is its usual one; Rio has a sunset and a sea of cloud).
+   The pick is kept for each site as 'sky.<site>', and the world reads it itself (SW.skyOf). Only in free flight and freestyle. */
+SW.skyOf = key => {
+  const w = SW.worlds[key],
+    picked = store.get('sky.' + key);
+  return !w || !w.skies || !skyOffered() ? null : (w.skies.find(s => s.key === picked) || w.skies[0]).key;
+};
+const skyOffered = () => (mode === 'free' || mode === 'trick') && !SW.fullDay.picked() && !SW.career.on();
+function drawSkies() {
+  const w = SW.worlds[worldKey],
+    has = !!(w && w.skies) && skyOffered();
+  $('skyPick').hidden = !has;
+  if (!has) return;
+  radioGroup($('skies'), w.skies, 'sky', SW.skyOf(worldKey), k => {
+    store.set('sky.' + worldKey, k);
+    if (E.world) resetRun(); // (the flight's hour is picked anew)
+  });
+}
+drawSkies();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
@@ -579,6 +598,7 @@ function refreshMenu() {
     !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills' || !!w.towOnly || !!w.noTow; // (no tow at the hills and Moab, nothing else in Florida)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
+  drawSkies();
   drawWorlds();
   menuSync();
 }

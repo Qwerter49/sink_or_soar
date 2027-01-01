@@ -367,11 +367,26 @@
       phone: true,
       builds: 'Build 792',
       chose:
-        'I shaped the statue myself from its real sizes; its face is only an oval with a nose. Nobody on the beach moves. The wave pavement is the one Rio is known for; I did not check that São Conrado has it. You must decide about the rights to the statue’s image before Rio goes live.',
+        'I shaped the statue myself from its real sizes; its face is simple. Nobody on the beach moves. The wave pavement is the one Rio is known for; I did not check that São Conrado has it.',
       title: 'Rio: the statue, the beach and the launch',
       do: 'Look round on the deck before you launch. Land on the beach and look at the surf, the people and the promenade. In a second flight pick the strongest wind, climb over the rock and in the thermals, and fly east to the statue on Corcovado, 5 miles away. 10x helps.',
       look: 'Is the statue shown well and with respect? Do the beach and the launch feel alive and like Rio? Is the surf right? Does it still run smoothly on your phone?',
       saved: { world: 'rio', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'rio-sky',
+      group: 'world',
+      order: 6.5,
+      mins: 8,
+      phone: true,
+      builds: 'Build 810',
+      chose:
+        'The skies are looks only: wind and lift are the same under each, and flying through the cloud does not turn the screen white. The sunset and sunrise are the game’s own hours, not Rio’s real ones. I put the cloud’s top at 1,300 ft. The statue is reshaped from your photos; its face is still simple from close.',
+      title: 'Rio: sunset and a sea of cloud',
+      do: 'In the menu pick Rio and free flight, and under SKY pick Sea of cloud. Look round from the deck, launch, fly over the cloud and come down through it to the beach. Then pick Sunset and the strongest wind, and fly east to the statue, 5 miles away, with 10x.',
+      look: 'Is the sea of cloud beautiful from the ramp, and does it hold up when you fly low over it and through it? Is the sunset one you would film? Does the statue look like the real one now? Does it still run smoothly on your phone?',
+      saved: { world: 'rio', mode: 'free', 'sky.rio': 'clouds' },
       run: () => world(beginCountdown)
     },
     {

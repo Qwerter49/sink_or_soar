@@ -134,6 +134,7 @@
     W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
     W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
     SW.rioSea.make(api, { coast: G.COAST, sand: SW.rioData.fineSand, sky: [W.skyGrad.hor, W.skyGrad.top] });
+    SW.rioMist.make(api, { top: MIST_TOP, show: () => sky() === 'clouds' });
     L.draw(api);
     B.make(api, { height, sand: G.sand, coast: G.coast });
     const { mat, windsock, parkVan } = SW.siteParts.builder(api),
@@ -146,8 +147,23 @@
   }
   const az = (SUN.az * Math.PI) / 180,
     up = (SUN.elev * Math.PI) / 180;
+  /* The skies to pick from in the menu (ui/menus.js, SW.skyOf). The first is the day above. The others stand at one hour of render/day-light.js, which
+     turns the sun and colours the light; the air stays the morning's. Sunset: the sun 3 to 6 degrees up in the west, behind the statue as you come to it
+     from the sea. Sea of cloud: the sun as low in the east, on the statue's face, and a layer of cloud (rio-mist.js) with its top MIST_TOP m up, under
+     the ramp (507 m) and Corcovado (704 m). */
+  const SKIES = [
+      { key: 'day', name: 'Morning', sub: 'clear and blue' },
+      { key: 'sunset', name: 'Sunset', sub: 'the sun low behind the mountains', hours: [19.4, 19.65] },
+      { key: 'clouds', name: 'Sea of cloud', sub: 'sunrise, the city under cloud', hours: [7.5, 7.85] }
+    ],
+    MIST_TOP = 400, // m
+    sky = () => (SW.skyOf ? SW.skyOf('rio') : null) || 'day';
   const W = {
     key: 'rio',
+    skies: SKIES,
+    get morning() {
+      return SKIES.find(s => s.key === sky()).hours; // (none on the day itself: its light is the world's own)
+    },
     name: 'Pedra Bonita',
     sub: `Rio de Janeiro · ${(Math.round(L.LIP / FT / 10) * 10).toLocaleString('en-US')} ft · beach landing`,
     tag: 'SÃO CONRADO · RIO DE JANEIRO, BRAZIL',
@@ -230,5 +246,5 @@
   };
   SW.worlds.rio = W;
   // For the tests, the tools and the next steps: the places and the shape of everything (docs/RIO.md)
-  SW.rio = { PLACES, CHRIST, LZ: B.LZ, CLUB: B.CLUB, SUN, height, air: () => air };
+  SW.rio = { SKIES, MIST_TOP, PLACES, CHRIST, LZ: B.LZ, CLUB: B.CLUB, SUN, height, air: () => air };
 })();

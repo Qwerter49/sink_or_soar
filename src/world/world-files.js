@@ -91,7 +91,7 @@
   const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
   if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Rio de Janeiro (worlds/rio.js): a map of its own, with the air, thermals and place names of the Jungfrau map's modules
-  const RIO = ['site-air.js', 'site-parts.js', 'rio-data.js', 'rio-props.js', 'rio-christ.js', 'rio-launch.js', 'rio-ground.js', 'rio-beach.js', 'rio-sea.js', 'rio-city-data.js', 'rio-city.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-labels.js', 'rio.js', 'rio-career.js'].map(f => FOLDER + f); // prettier-ignore
+  const RIO = ['site-air.js', 'site-parts.js', 'rio-data.js', 'rio-props.js', 'rio-christ.js', 'rio-launch.js', 'rio-ground.js', 'rio-beach.js', 'rio-sea.js', 'rio-mist.js', 'rio-city-data.js', 'rio-city.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-labels.js', 'rio.js', 'rio-career.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).rio) FILES_OF.rio = RIO; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Moab (worlds/moab.js): a map of its own, with the air, thermals, rock faces and place names of the Jungfrau map's modules and the people of Rio's
   const MOAB = ['site-air.js', 'site-parts.js', 'moab-data.js', 'rio-props.js', 'moab-launch.js', 'moab-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-rock.js', 'jungfrau-labels.js', 'moab.js', 'moab-career.js'].map(f => FOLDER + f); // prettier-ignore

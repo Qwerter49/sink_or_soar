@@ -1,6 +1,6 @@
 /* Pictures of the Rio map (docs/RIO.md) in a hidden browser (browser.cjs): the launch, the beach, the mountains and the coast from fixed places, then a
    flight from the ramp to a landing on the beach (fly).
-   Run: node tests/playtest/rio.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone]
+   Run: node tests/playtest/rio.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--sky day|sunset|clouds] [--size 1600x900] [--phone]
    Without a view: all of VIEWS, then the flight. A view is a place to stand and a place to look at, in the map's metres (x east, y up, z south); to add
    one, add a line to VIEWS. Prints every error of the page, and FAILED when the flight does not end in a landing. Then look at every picture.
    Uses: browser.cjs, pilot-rio.js. */
@@ -22,8 +22,11 @@ const VIEWS = {
   coast: [900, 900, 1300, 7000, 300, -2500, 65], // east along the coast to Corcovado
   christ: [7500, 800, -3400, 7021, 690, -3984, 60], // Corcovado and the statue from the air
   statue: [7120, 720, -3955, 7031, 728, -3989, 55], // the statue from in front of it
+  head: [7056, 739, -3980, 7026, 737.5, -3988.5, 30], // its head and breast from close
   face: [7087, 736, -3977, 7031, 730, -3989, 50], // nearer, at the height of its arms
   behind: [6965, 743, -4015, 7031, 728, -3989, 50], // from behind it, over the city
+  glow: [7230, 722, -3950, 7021, 724, -3984, 40], // the statue against the western sky (for --sky sunset)
+  isles: [150, 640, 250, 7021, 520, -3984, 60], // from over the ramp east to Corcovado (for --sky clouds)
   club: [690, 9.5, 1466, 655, 2, 1432, 65], // the gliders by the club, from the landing field
   camp: [1010, 4.5, 1378, 1060, 1, 1362, 60], // sunshades and people on the sand
   walk: [1190, 9, 1318, 1260, 3, 1306, 65], // the promenade and a kiosk
@@ -53,8 +56,12 @@ function view(v, width, height) {
   E.camera.position.copy(eye.position);
   E.loadWorld(E.world.key); // (the woods are made in full only at a world's start, round the camera)
   E.camera.position.copy(eye.position);
+  SW.dayLight.newMorning(); // (the hour of the picked sky)
   E.camera.updateMatrixWorld(true);
   for (let i = 0; i < 4; i++) E.update(0.5, 0);
+  SW.dayLight.frame(); // (the main loop does this for each picture)
+  for (let i = 0; i < 2; i++) E.update(0.5, 0);
+  E.update(0.02, 0.02); // (the world's own moving things: the sea, the sea of cloud)
   E.tiles.settle(1e9);
   const picture = P.shot({
       view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov },
@@ -87,6 +94,7 @@ async function main() {
       return i < 0 ? otherwise : words.splice(i, 2)[1];
     },
     level = option('level', 'high'),
+    sky = option('sky', 'day'), // day | sunset | clouds (SKIES in rio.js)
     phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1),
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
@@ -99,7 +107,7 @@ async function main() {
     const page = await browser.load({
       seed: 1,
       gfx: phone ? 'phone' : 'full', // (the page's address decides the profile)
-      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'rio', windLevel: 1, mode: 'free' }
+      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'rio', windLevel: 1, mode: 'free', 'sky.rio': sky }
     });
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);

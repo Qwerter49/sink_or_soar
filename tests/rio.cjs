@@ -37,6 +37,27 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   );
   check(Math.max(...top) - Math.min(...top) < 0.1, 'the platform for the statue on Corcovado is level');
 
+  // The skies of the menu: the morning is the map's own light, the other two stand at an hour with the sun low, and only one has the cloud
+  const skies = get(`(() => { const out = {}, cloud = () => { let on = 0; E.update(0.02, 0.02);
+      E.scene.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uCover && m.visible) on++; }); return on; };
+    for (const s of SW.rio.SKIES) { store.set('sky.rio', s.key); const h = E.world.morning;
+      out[s.key] = { sky: SW.skyOf('rio'), sun: h ? h.map(x => SW.day.sunAt(x).el) : null, cloud: cloud(), top: SW.rio.MIST_TOP }; }
+    mode = 'xc'; out.task = SW.skyOf('rio'); mode = 'free'; store.set('sky.rio', 'day'); return out; })()`),
+    low = s => s.sun && s.sun.every(el => el > 2 && el < 12);
+  check(
+    skies.day.sun === null &&
+      skies.day.cloud === 0 &&
+      low(skies.sunset) &&
+      skies.sunset.cloud === 0 &&
+      low(skies.clouds) &&
+      skies.clouds.cloud >= 2,
+    `three skies: the morning as it was, a sunset with the sun ${skies.sunset.sun.map(x => x.toFixed(0)).join(' to ')} degrees up, a sunrise over ${skies.clouds.cloud} sheets of cloud`
+  );
+  check(
+    skies.clouds.top < 507 - 60 && skies.task === null,
+    `the cloud's top (${skies.clouds.top} m) is under the ramp, and a task has no sky to pick`
+  );
+
   // The statue: 30 m on a base of 8 m, its arms 28 m wide, and it looks east
   const statue =
     get(`(() => { const g = SW.rioChrist.figure(); g.computeBoundingBox(); const b = g.boundingBox, C = SW.rio.CHRIST; let solid = 0;
