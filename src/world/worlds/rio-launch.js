@@ -89,25 +89,21 @@
         add(m, true, true);
       };
     // The boards, laid across the run, in four tones of weathered wood
+    // (one mesh with its colours in its points, marked as a thing of its own colours: Max painted boards coloured one by one white, with weeds on them)
     const STEP = 0.25,
-      tones = [0x86705a, 0x78634c, 0x917b64, 0x7e6953].map(h => new THREE.Color(lin(h))),
-      onRamp = Math.floor(RAMP.long / Math.cos((RAMP.fall * Math.PI) / 180) / STEP),
+      tones = [0x86705a, 0x78634c, 0x917b64, 0x7e6953],
+      fall = (RAMP.fall * Math.PI) / 180,
+      onRamp = Math.floor(RAMP.long / Math.cos(fall) / STEP),
       onDeck = Math.floor(DECK.long / STEP),
-      boards = new THREE.InstancedMesh(new THREE.BoxGeometry(STEP - 0.02, 0.06, 1), new THREE.MeshLambertMaterial(), onRamp + onDeck),
-      one = new THREE.Object3D();
-    one.rotation.order = 'YXZ';
+      boards = SW.rioProps.pile();
     for (let i = 0; i < onRamp + onDeck; i++) {
       const tilted = i < onRamp,
         u = tilted ? -((i + 0.5) / onRamp) * RAMP.long : -RAMP.long - (i - onRamp + 0.5) * STEP,
         [x, z] = at(u, 0);
-      one.position.set(x, plank(u) - 0.03, z);
-      one.rotation.set(0, turn, tilted ? (-RAMP.fall * Math.PI) / 180 : 0);
-      one.scale.set(1, 1, tilted ? RAMP.wide : DECK.wide);
-      one.updateMatrix();
-      boards.setMatrixAt(i, one.matrix);
-      boards.setColorAt(i, tones[(i * 7 + (i >> 3)) % 4]);
+      boards.at(x, plank(u) - 0.03, z, Math.atan2(dx, dz), 1, tilted ? fall : 0);
+      boards.box([0, 0, 0], [tilted ? RAMP.wide : DECK.wide, 0.06, STEP - 0.02], tones[(i * 7 + (i >> 3)) % 4]);
     }
-    add(boards, true, true);
+    add(boards.mesh(), true, true);
     // What carries them: beams under the ramp, a frame round the deck, posts down to the ground
     const slant = RAMP.long / Math.cos((RAMP.fall * Math.PI) / 180),
       mid = -RAMP.long / 2;

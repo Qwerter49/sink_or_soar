@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, Rio, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 793 (DEV only): on Max graphics the ramp and deck at Rio are weathered wood. They were white.
 - Build 792 (DEV only): Rio has its statue, and its beach and launch have come to life. Christ the Redeemer stands on Corcovado, 100 ft tall with arms 92 ft wide, on a terrace with visitors; you can fly round it, but touching it ends your flight. At the ramp, gliders are set up on the deck, people watch from the grass, and the woods end in single trees instead of a green wall. On the beach the surf comes in long rows with lace behind them, the sand is damp by the water, and there are sunshades, chairs, people, surfers, volleyball nets and kiosks, with gliders parked by the club. The promenade wears Rio's black and white waves, and no longer hangs in the air as a dark band.
 - Build 791 (DEV only): a new place to fly, Rio de Janeiro. You run off the wooden ramp at Pedra Bonita, 1,660 ft over the sea, glide past the huge rock of Pedra da Gávea and land on the beach of São Conrado. Sugarloaf, Corcovado, the lagoon and Copacabana stand where they really are. The city and the statue of Christ come in the next steps.
 - Build 791: your glider's shadow lies flat on sloping ground. Before, half of it could sink into the slope just before you landed.

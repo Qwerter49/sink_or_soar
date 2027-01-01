@@ -87,6 +87,11 @@ To look at a shape without the game: a page that loads three.js, `util.js`, `rio
 Max paints the country as American farmland, and bare ground with weeds and dead leaves. `world.trueColours` in `rio.js` turns that off, so that sand, granite
 and roofs keep the colours of `color()` (`render/ultra/country-photo.js` from afar, `render/ultra/ground.js` close by).
 
+Max sorts a world's meshes by their material (`render/ultra/ground.js`, `kindOf`). Two traps: a two-sided mesh with colours in its points counts as ground or
+cliff and gets rock and bushes, unless it carries `userData.ownColours` (every `pile()` of `rio-props.js` does, and the statue); and an instanced mesh
+coloured piece by piece comes out white, which is why the ramp's boards are a pile since Build 793. Not fixed: Max gives the promenade its own paving, so
+the black and white waves show on the other levels and on phones only.
+
 ## The sea
 
 One flat sheet with the waves, the mirror of the sky and the surf worked out for each pixel (`rio-sea.js`). The surf goes by the distance to the real
