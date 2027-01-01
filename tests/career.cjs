@@ -1571,7 +1571,7 @@ const PARTS = {
     // The weather days of a new career (modes/career-weather.js): one kind at a time, in their order, with room to launch in them
     const newDay = async (flights, done) => {
       P.run(`toMenu(); { const s = SW.career.progress(); s.flights = ${flights}; s.glassFlown = 0; s.solo = 0; s.kit = {}; s.fly = 'school'; s.energy = 200;
-          s.wxDone = Object.fromEntries(${JSON.stringify(done)}.map(k => [k, 1])); s.wxDays = {}; store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
+          s.wxDone = Object.fromEntries(${JSON.stringify(done)}.map(k => [k, 1])); s.wxDays = {}; delete s.done.crossFirst; store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
       await A.fly();
       return P.run('SW.fullDay.lesson()');
     };
@@ -1586,7 +1586,17 @@ const PARTS = {
     const across = hour =>
       P.run(`SW.forecast.truth().filter(h => h.hour === ${hour}).map(h => h.mph * Math.abs(Math.sin(h.from * Math.PI / 180)))[0]`);
     await newDay(5, []);
-    check('the crosswind day is a light one', across(17) >= 2.5 && across(17) < 6, across(17));
+    check('the crosswind day is a light one', across(17) >= 0.7 && across(17) < 3, across(17));
+    check('...with a task of its own', P.run(`SW.career.tasks().map(t => t.key).join()`) === 'crossFirst');
+    // Launches by a pilot who never leans against the wind, in the school's Falcon, without waiting for a good moment
+    const away = P.run(`{ const K = { l: wind.level, c: wind.dayCross, b: SW.day.blow }, read = readInput; let n = 0; readInput = () => {};
+      for (let i = 0; i < 40; i++) { resetRun(); setWind(K.l); wind.dayCross = wind.dayOff = K.c; SW.day.blow = K.b; SW.day.start(17);
+        applyGlider('falcon'); state = 'ready'; wind.t = i * 9.1 + 2; LW.ph = [(i * 7.3) % 100, (i * 13.7) % 100, (i * 3.1) % 100, (i * 29.9) % 100];
+        const fly = () => { input.roll = 0; input.pitch = Math.min(1, SW.launchStance.need()); flyStep(1 / 60, 0); };
+        for (let t = 0; t < 200; t++) fly();
+        startLaunch(); while (state === 'launch') fly(); while (state === 'flying' && S.airT < 4) fly(); if (state === 'flying') n++; }
+      readInput = read; n }`);
+    check('...that a new pilot launches in without leaning', away >= 36, `${away} of 40`);
     // Dusty skips the clock to the hour of it, if you like
     const skip =
       P.run(`{ const s = SW.career.progress(); for (const k in s.seen) if (k.startsWith('wx:')) delete s.seen[k]; store.set('career', JSON.stringify(s));

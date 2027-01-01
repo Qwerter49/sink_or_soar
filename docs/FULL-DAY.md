@@ -213,11 +213,13 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 
 | From (flights behind you) | Kind | The day | What opens up | Dusty skips to |
 | --- | --- | --- | --- | --- |
-| 5 | Light crosswind | 7 mph, 50 deg off the launch, all day | To 9 mph | 5 PM |
+| 5 | Light crosswind | 5 mph, 20 deg off the launch, all day; no turns of the wind. Its own task: take off and land | | 5 PM |
 | 8 | Glass-off | 9 mph, warm | To 9 mph; you keep the bar; a reserve on loan | 6:30 PM |
 | 10 | Ridge lift | 13 mph up the ramp | To 12 mph; a reserve on loan | 5 PM |
 | 12 | Gentle thermals | 6 mph, thermals at 0.75 of their strength, less rough | Launch till 2 PM on rental gear; a reserve on loan | 12 PM |
 | 16 | Bumpy | 10 mph, a third gustier | Launch till 1 PM on rental gear, to 11 mph; a reserve on loan | 12:30 PM |
+
+**A new pilot's launch run** (Build 800). While career mode still limits your wind and hours (before flight 21), a crosswind lifts a wing with a quarter of its force on the run (`EASE` in `src/modes/career.js`; the sway and gusts you feel standing are unchanged, and the training hills keep all of it). In simulated launches in the school Falcon on the crosswind day, a pilot who never leans got away 97 to 100 times in 100 at 10 AM to 7 PM (62 at 5 PM before), and one who leans late 97 to 100. Keep the day's angle under about 20 deg: from 22 deg on the run pushes a wing up hard.
 
 A kind is behind you after a flight that met it, or after three days flown on it. All other days come by chance.
 

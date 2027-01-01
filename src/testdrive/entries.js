@@ -496,10 +496,10 @@
       order: 90,
       mins: 4,
       chose: 'A reserve on loan on all the weather days but this one.',
-      builds: 'Build 715',
+      builds: 'Builds 715, 800',
       title: 'Career weather 1. a light crosswind, flight 6',
-      do: 'Read Dusty, SKIP TO 5 PM, then launch and land.',
-      look: 'An easy first taste: enough to feel on the ramp and at the field?',
+      do: 'Read Dusty, SKIP TO 5 PM, then launch and land. Launch a few times without waiting for a good moment.',
+      look: 'Since Build 800: 5 mph, a little across. Easy to launch in your Falcon, and is there still something to feel? Is the task YOUR FIRST CROSSWIND?',
       run: () => weatherDay('cross', 5)
     },
     {
@@ -1596,6 +1596,22 @@
         'The Finsteraarhorn (4,274 m) is the highest on our map, higher than the Jungfrau (4,158 m). You head for the Jungfraujoch. While the switch is on, every free flight and freestyle starts there; no scoreboard.',
       saved: { summitDrop: '1', mode: 'free', world: 'murren' },
       run: () => ramp()
+    },
+    {
+      id: 'phone-resolution',
+      mins: 4,
+      phone: true,
+      builds: 'Build 799',
+      title: 'Sharp picture on the phone',
+      do: 'On the phone: fly for about three minutes at 1x. Then pause and open GRAPHICS.',
+      look: 'The picture is sharp from the start and flying feels smooth. RESOLUTION says Auto, 100%. If it says less, the flight ran under 40 pictures a second. Does the phone get hot?',
+      chose:
+        'Phones with 4 GB of memory or less start at 50%. What ran well is kept for a week, then the game tries 100% again. It goes down without a message.',
+      saved: { world: 'lookout' },
+      run: () => {
+        SW.gfxOptions.set('resolution', 'auto');
+        flight('free');
+      }
     },
     {
       id: 'vario-hitch',

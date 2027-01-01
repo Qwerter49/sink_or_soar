@@ -4,12 +4,14 @@
      flights  flights behind you from which the day may come. They come in this order: the next one waits for the one before it
      mph      the day's wind at launch from 2 to 4 PM (mornings and evenings have a share of it: sim/day.js)
      high     °F, the day is at least this warm
-     aim      deg off the launch heading that the wind comes from all day, to one side or the other (none: straight up the ramp)
+     cross    deg off the launch heading that the wind comes from all day, to one side or the other (none: straight up the ramp). Keep it under
+              about 20: from 22 deg on the launch pushes a wing up hard (sim/launch.js launchControl)
      air      what the day does to the numbers of sim/day.js, x (sim/day-weather.js)
      wind, to what you may launch in that day: up to `wind` mph and until the hour `to`, if LIMITS in modes/career.js allow less
      midday   1: no gear of your own needed from noon until `to`
      at       the hour Dusty offers to skip the clock to
      reserve  1: the school lends you a parachute
+     task     the flight's task that day, until it is done: a key in modes/career-tasks.js (none: the task that was due anyway)
      bar      1: nobody flies you to the field, however few flights you have
      met      did the flight that just ended have it? { speed: mph up the ramp, across: mph, now: SW.day.now }
 
@@ -24,7 +26,7 @@
     FREE = 20; // flights: from here the days are all by chance
 
   const LESSONS = [
-    { key: 'cross', flights: 5, mph: 7, aim: 50, wind: 9, to: 11, at: 17, met: f => f.across >= 2.5 },
+    { key: 'cross', flights: 5, mph: 5, cross: 20, wind: 6, to: 11, at: 17, task: 'crossFirst', met: f => f.across >= 0.7 },
     { key: 'glass', flights: 8, mph: 9, high: 74, wind: 9, to: 12, at: 18.5, reserve: 1, bar: 1, met: f => f.now.glass > 0.3 },
     { key: 'ridge', flights: 10, mph: 13, wind: 12, to: 12, at: 17, reserve: 1, met: f => f.speed >= 6 },
     {
@@ -83,9 +85,9 @@
   }
 
   // The plan of a day of this kind (sim/day-weather.js). side: 1 the cross wind comes from the right, -1 from the left
-  const plan = (lesson, side = Math.random() < 0.5 ? -1 : 1) => ({
+  const plan = lesson => ({
     kind: 'usual',
-    spells: lesson.aim ? [{ at: 5, till: 23, aim: side * lesson.aim, all: true }] : [],
+    spells: [],
     over: null,
     ...(lesson.air ? { air: lesson.air } : {})
   });
