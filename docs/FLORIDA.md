@@ -15,6 +15,41 @@ World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md). First ver
   kind of ground every 40 m (NLCD 2021), the highways (OpenStreetMap).
 - `florida.js`: ground, colours, places, tasks. `florida-air.js`: thermals, streets and clouds. Both headers say how they work.
 
+## The field
+
+The owner (2027-01-01): "The lz should be modeled as close to the real one as possible, once you get away from the lz the ground detail can drop
+drastically." Built in DEV Build 837: `florida-field.js` (its header says what it gives and how to move a thing) and `florida-field-data.js`, made by
+`tools/florida/field.py` from the aerial photo of 17 May 2025 (30 cm) and the laser survey of 2018 (28 points a square metre). It has the ground for
+750 m to each side of 0,0; the near ground (2.5 m) is x -500..440, z -620..460.
+
+| What | Where (x, z in m) | From |
+|---|---|---|
+| North-south runway | x -86..8, z -222..385; north of the road x -70..42, z -558..-230 | photo |
+| East-west runway | x -322..305, z 92..182; its west part, x under -85, is the slot | photo |
+| Groveland Airport Road | z -224.5, across the north-south runway 335 m (1,100 ft) below its north end | photo |
+| Clubhouse, two floors, ridge 9 m | 62, -158 | laser |
+| Flag hangar, grey hangar, tent hangar | 66, -193; 98, -194; 273, -191 | laser |
+| South hangars | -36, 412 and -35, 428 | photo; their height is a guess |
+| Trailers, campers, cars, two planes, pool, volleyball, tie-downs | tables in `florida-field.js` | photo |
+| Trees: 1,100 single ones, woods as a sheet at their real height | `florida-field-data.js` | laser, without what was gone by 2025 |
+| The two ponds, 2.8 and 2.2 ha | 305, -30 and -265, -480 | photo |
+| Target and windsock | 62, 8 and 50, 55 | target: where the 2022 landings ended; windsock: a guess |
+
+Made up: the gliders, bags and people on the grass in front of the clubhouse (the owner: "Advanced pilots try to land near the clubhouse as that's the
+breakdown area") and the gliders at the tie-downs. Not there: the power line along Highway 33, so that nobody is caught by a wire they can't see.
+The runways are greener than in the photo, so that they read from the air.
+
+Tows start 30 m in from a runway's end (`RUNWAYS`): south at the road, north by the south hangar, east in the slot. West still exists.
+
+### The rework, step by step
+
+1. The real lakes: "The lakes".
+2. **Built, DEV Build 837.** The field.
+3. The tows and the landing. The owner: the tug goes north, south or east; "West wind days just shouldn't exist"; a standard downwind, base and final to
+   any of the main runways, and the good ones land by the clubhouse.
+4. The house thermal over Mickey Mouse lake (Big Bear Lake, middle at -1270, -1240).
+5. A bigger map for the real tasks, without the parts that no task goes near.
+
 ## The air
 
 Every plot of 1.7 x 3.4 km has a thermal of its own, on for three quarters of its cycle: the air in its core rises at 3.4 to 8.1 m/s over dry ground, up to
@@ -24,7 +59,7 @@ between. Two house thermals stand by the field. To change the day: the numbers a
 
 ## The start
 
-By aerotow only (`towOnly`, `towField`): the tug takes the runway end that points best into the wind, to 2,500 ft (docs/AEROTOW.md).
+By aerotow only (`towOnly`, `towField`: `RUNWAYS` in `florida-field.js`): the tug takes the runway end that points best into the wind, to 2,500 ft (docs/AEROTOW.md).
 
 ## The tasks
 
@@ -54,7 +89,7 @@ On the Sport 3 the same pilot does not finish the open class tasks within 4 hour
 
 ## Tests
 
-- `node tests/florida.cjs`: builds, places, thermals, tows; computer and phone builds.
+- `node tests/florida.cjs`: builds, places, the field, thermals, tows from every runway end; computer and phone builds.
 - `node tests/florida-tasks.cjs`: the tasks (some minutes).
 - `node tests/playtest/florida.cjs <folder>`: pictures.
 

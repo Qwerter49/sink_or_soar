@@ -15,7 +15,8 @@
 
    PLACES, TURNS and TASKS are plain data that other code may read (SW.florida). To add a task: a row in TASKS with a mode key of SW.SPORT
    or SW.OPEN (modes/comp.js), then `npm run site-cards`.
-   Uses: util/util.js, world/worlds/florida-data.js; in build(): world/worlds/florida-air.js, site-parts.js; THREE.
+   Uses: util/util.js, world/worlds/florida-data.js, florida-field.js (the airfield: its ground, trees, ponds, buildings and runways); in build():
+     world/worlds/florida-air.js; THREE.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js, sim/aerotow.js (towField). */
 (function () {
   'use strict';
@@ -51,26 +52,9 @@
   }
 
   /* ---------- 2. The airfield ---------- */
-  // The two grass runways of Wilotree Park: their ends [x, z] and half their width, m
-  const STRIPS = [
-      { a: [-34, -500], b: [14, 335], half: 20 }, // 18/36
-      { a: [-295, 119], b: [285, 138], half: 22 } // 09/27
-    ],
-    LAKE = { x: 322, z: -33, r: 104 }; // the round pond beside them
-  // m from (x, z) to the middle line of the nearest runway, less half its width: under 0 on it
-  function toStrip(x, z) {
-    let best = 1e9;
-    for (const { a, b, half } of STRIPS) {
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
-      best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) - half);
-    }
-    return best;
-  }
-  // 1 on the open field round the runways .. 0 from 130 m off it: no woods stand there
-  const onField = (x, z) => (Math.abs(x) > 700 || Math.abs(z) > 900 ? 0 : smooth(130, 80, toStrip(x, z)));
-  const inPond = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r;
+  // All of it is in florida-field.js, which has the ground for 750 m to each side
+  const FIELD_AT = SW.floridaField,
+    { onField, inPond, LZ, START } = FIELD_AT;
 
   /* ---------- 3. What covers it ---------- */
   const KIND = { pasture: 0, pines: 1, cypress: 2, marsh: 3, water: 4, crops: 5, parks: 6, houses: 7, town: 8, scrub: 9, sand: 10 },
@@ -115,7 +99,10 @@
       scrub: 1,
       sand: 1.1
     });
-  const woods = (x, z) => smooth(0.35, 0.65, share(WOODS, x, z)) * (1 - onField(x, z));
+  const woods = (x, z) => {
+    const f = onField(x, z);
+    return f >= 1 ? FIELD_AT.woods(x, z) : lerp(smooth(0.35, 0.65, share(WOODS, x, z)), FIELD_AT.woods(x, z), f);
+  };
   // For the engine's sheet of treetops, which goes from nothing at 0.3 to all at 0.62
   const canopy = (x, z) => {
     const w = woods(x, z);
@@ -197,20 +184,15 @@
     };
     return out.setRGB(mix(0), mix(1), mix(2));
   }
-  let C = null; // the airfield's colours, made when first asked for
+  let own = null; // the airfield's colour there
   // cell: how far apart the points are that ask, m (nothing: close together)
   function color(x, y, z, ny, out, cell = 0) {
     if (!copies) paint();
-    if (!C) C = { rough: U.lin(0x8d9a55), mown: U.lin(0x86a650), line: U.lin(0x9bb35c), pond: U.lin(LOOK[KIND.water]) };
     const at = clamp(Math.round(Math.log2(Math.max(1, cell / copies[0].step))), 0, copies.length - 1);
     if (cell > 60) return look(x, z, at, out);
-    look(x + warp(x, z, 1), z + warp(x, z, 2), at, out);
     const f = onField(x, z);
-    if (f > 0) {
-      const d = toStrip(x, z);
-      out.lerp(C.rough, f).lerp(C.mown, smooth(3, -1, d));
-      if (inPond(x, z)) out.copy(C.pond);
-    }
+    if (f < 1) look(x + warp(x, z, 1), z + warp(x, z, 2), at, out);
+    if (f > 0) out.lerp(FIELD_AT.color(x, z, cell, (own = own || out.clone())), f);
     return out.multiplyScalar(1 + 0.07 * vnoise(x * 0.09, z * 0.09));
   }
   // For Ultra and Max: [open, built, water, how much of the look is the world's own colour]
@@ -223,10 +205,11 @@
   }
   const isWater = (x, z) => inPond(x, z) || (onField(x, z) < 0.5 && share(WATER, x, z) > 0.5);
   // A place to land: open, dry, not built up
-  const open = (x, z) => woods(x, z) < 0.2 && share(WET, x, z) < 0.3 && share(BUILT, x, z) < 0.4 && !inPond(x, z);
+  const open = (x, z) =>
+    onField(x, z) > 0.5 ? FIELD_AT.open(x, z) : woods(x, z) < 0.2 && share(WET, x, z) < 0.3 && share(BUILT, x, z) < 0.4;
   // Live oaks and palms standing by themselves in the pastures and yards, more along the edges of the woods
   function treeDensity(x, y, z) {
-    if (onField(x, z) > 0.02 || isWater(x, z)) return 0;
+    if (onField(x, z) > 0.02 || isWater(x, z)) return 0; // (the field's own trees: rowTrees)
     const w = woods(x, z);
     return w > 0.7 ? 0 : 0.05 + 0.6 * smooth(0.05, 0.4, w);
   }
@@ -276,7 +259,6 @@
     xcr: ['Polk City and back', 6300, 'polkCity'],
     xct: ['Lakes and swamp', 8200, 'clermont', 'deanStill', 'tarrytown']
   };
-  const START = { x: -33, z: -470, dx: 0, dz: 1 }; // the north end of 18/36, looking down it to the south, to the swamp
   function tasks() {
     const out = {},
       goal = { x: 0, z: 60, r: 400, name: 'LZ GOAL' };
@@ -366,16 +348,7 @@
       api.add(mesh);
     });
   }
-  // The airfield: hangars and the clubhouse west of 18/36, a windsock where the runways cross
-  function furnish(api) {
-    const { mat, box, windsock, targetRings } = SW.siteParts.builder(api);
-    for (const [x, z, w, h, d] of [[-105, 215, 24, 7, 36], [-105, 262, 24, 7, 36], [-105, 309, 20, 6, 30]]) box(x, z, w, h, d, 'hangar', 0, 0xc9cdd0); // prettier-ignore
-    box(-150, 190, 14, 4, 22, 'clubhouse', 0, 0x8a6f52);
-    windsock(-62, 90, mat(0x9a9d9f));
-    targetRings([12, 8, 4], LZ.x, height(LZ.x, LZ.z), LZ.z);
-  }
-  const LZ = { x: -15, z: 60 },
-    OVER = 40960; // (as far as the camera sees)
+  const OVER = 40960; // (as far as the camera sees)
 
   let air = null; // this build's air (florida-air.js)
   const W = {
@@ -395,15 +368,10 @@
     // For the other pilots (modes/rivals.js): from this high up they see the next climb further off, and with no ridge to run to they look for it earlier
     seeFar: 3,
     lookEarly: 2.2,
-    towField: {
-      strips: STRIPS.map(({ a, b }) => [
-        { x: a[0], z: a[1] },
-        { x: b[0], z: b[1] }
-      ])
-    },
+    towField: { strips: FIELD_AT.RUNWAYS },
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 28,
-    near: { x0: -340, x1: 340, z0: -560, z1: 400, gx: 340, gz: 480 }, // 2 m
+    near: FIELD_AT.NEAR, // 2.5 m
     far: { x0: BASE.x0, x1: BASE.x1, z0: BASE.z0, z1: BASE.z1, gx: 256, gz: 256 },
     // The ground that is drawn: the map and OVER m past each of its edges, where height and color give its mirror image
     tiles: {
@@ -426,7 +394,9 @@
     sky: { turbidity: 5, rayleigh: 1.2, mie: 0.005, g: 0.82 },
     shadowTint: [0.6, 0.65, 0.78],
     snowyTrees: false,
-    treeCount: 1200,
+    treeCount: 0, // (the engine's scatter: here every tree round the field is a real one)
+    rowTrees: FIELD_AT.trees,
+    broadleaf: true,
     farTrees: 0,
     treeScale: 0.7,
     canopyFarK: 1, // (the woods' own colour is as dark as it should be from afar)
@@ -435,9 +405,8 @@
     wind: { alt0: 30, alt1: CLOUD_BASE, mph0: 6, mph1: 9, from0: 0, from1: 12, compass: 180 }, // from the south, a little west of it higher up
     lz: { x: LZ.x, z: LZ.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
     gates: () => [],
-    noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || toStrip(x, z) < 8,
+    noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || FIELD_AT.mown(x, z) || FIELD_AT.camp(x, z),
     landable: open,
-    clearing: (x, z) => onField(x, z) > 0,
     openField: open,
     swampy: (x, z) => share(SWAMP, x, z) > 0.45, // swamp and marsh, for the chalk talk (ui/chalk-talk.js)
     height,
@@ -446,15 +415,16 @@
     treeDensity,
     canopy,
     canopyH: 14,
+    canopyHAt: FIELD_AT.treetops,
     build(api) {
       air = SW.floridaAir.make(api, { base: CLOUD_BASE, height, heat, house: HOUSE });
       api.setLift(P => air.lift(P));
       W.rivalThermals = air.strongOnes; // (the birds circle in them, and the glide help finds them)
       W.newFlight = air.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
       highways(api);
-      furnish(api);
+      FIELD_AT.furnish(api);
     }
   };
   SW.worlds.paradise = W;
-  SW.florida = { PLACES, TURNS, TASKS, KIND, STRIPS, height, heat, kindAt, woods, isWater, open, air: () => air };
+  SW.florida = { PLACES, TURNS, TASKS, KIND, RUNWAYS: FIELD_AT.RUNWAYS, height, heat, kindAt, woods, isWater, open, air: () => air };
 })();

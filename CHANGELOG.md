@@ -8,6 +8,8 @@ v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV on
 
 - Build 836 (DEV only): a new place to fly, Valle de Bravo in Mexico, from the launch at El Peñón. The plateau’s edge, the rock, the dry lowland, the pine woods, the lake and the town lie where they really are, in the colors of late February. Land on the big field at the Piano, 1,870 ft below, or fly nine miles north to the small field on the lake shore. Free flight only so far.
 
+- DEV Build 837 (Florida stays on DEV): Paradise Airsports has its real landing field. The two crossing runways, the road through the field, the clubhouse, the hangar with the flag on its roof, the trailers and campers, the pool, the two ponds and 1,100 trees stand where a 2025 aerial photo and a laser survey have them. Tows start where the real ones do: at the road, at the south end or in the slot between the trees.
+
 ## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there
 
 DEV Builds 775 to 833 on top of v1.1.2, at the owner's word. Held back on DEV: the Dolomites (not finished), the Lime music set, Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit adc0235.
