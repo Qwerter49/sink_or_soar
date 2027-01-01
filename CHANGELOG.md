@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build @@@ (DEV only): the playtest list is down to 4 steps. What passed on Build 826 is out.
 - Build 826: in Custom Flight every place has its picture again: Rio, Antichrist, Wilson Arch, Col Rodella and Duca d’Aosta had none. On a phone held upright the TURN BACK button under a list no longer sticks out off the left of the screen.
 - Build 825 (DEV only): with the new music, the garage track now also plays at the set-up area and in the great day intro. The piece with singing is gone.
 - Build 824: on a steep cliff close by you no longer see a second, see-through edge in front of the real one (the Alps and, on DEV, Rio, Moab and the Dolomites). DEV only: under Wilson Arch the ground is now one low ramp, where a wall of rock filled the lower half of the opening. The flight in to Moab comes round the cliff and ends outside it, looking at the launch.

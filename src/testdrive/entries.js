@@ -211,28 +211,6 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
-      id: 'tour-alps',
-      quick: true,
-      group: 'career',
-      order: 295,
-      mins: 12,
-      builds: 'Builds 729, 735, 823',
-      title: 'The Tour in the Alps: the Jungfrau Cup',
-      do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
-      look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
-      chose:
-        'A Cup day is noon to 4 PM, with no launch after that. Cup days never blow over the back or cloud over. The Cup counts once a season, and for the most points of all: 350.',
-      run: () =>
-        career(
-          'alpsCup',
-          s => {
-            read(s, ...ALL_CARDS);
-            SW.tour.played(s, 'sport', 1);
-          },
-          () => SW.careerUi.page('events')
-        )
-    },
-    {
       id: 'alps-max',
       group: 'world',
       order: 32,
@@ -258,45 +236,6 @@
       run: ramp
     },
     {
-      id: 'weather2-thermals',
-      group: 'career',
-      order: 150,
-      mins: 6,
-      chose: 'Midday without your own gear on the thermal day, until 2 PM.',
-      builds: 'Builds 715, 823',
-      title: 'Career weather 4. gentle thermals, flight 13',
-      do: 'Read Dusty, SKIP TO noon, launch and circle over one of the two little hills on the way to the field.',
-      look: 'Is there lift over both hills, and can you climb in it?',
-      run: () => weatherDay('thermals', 12)
-    },
-    {
-      id: 'weather2-bumpy',
-      group: 'career',
-      order: 155,
-      mins: 2,
-      builds: 'Builds 715, 813, 823',
-      chose: 'Dusty says to move up once, and only while you have the school’s Falcon or the old one you were given.',
-      title: 'Career weather 5. a bumpier day: Dusty says to move up',
-      do: 'Read Dusty in the van.',
-      look: 'Does he tell you to get a better glider, and does it read well?',
-      run: () => weatherDay('bumpy', 16)
-    },
-    {
-      id: 'wilson-arch',
-      group: 'must',
-      order: 66,
-      mins: 4,
-      phone: true,
-      builds: 'Builds 817, 824',
-      chose:
-        'That it was Wilson Arch is my conclusion: no page I could read names it. The launch is a guess too: the one level ledge in line with the opening. The two fields are picked on the map. The real arch has a step of rock in its opening on the far side; I left it out, so the hole is about twice as high as the real one. The roof of the arch is a smooth curve between real laser points. The houses nearby are left out.',
-      title: 'Wilson Arch: through the opening',
-      do: 'Run off the ledge, aim at the arch and pull in to come down to the height of its opening. Fly through, bend left over the highway and land on the far target, or straight on by the road. Then try to hit the rock.',
-      look: 'Is the opening free of the cliff wall now? Is the double cliff edge at the launch gone? Does it look like Wilson Arch? Is the launch where the real one was? Is the opening hard enough, or too hard? Did the rock stop you where you saw rock?',
-      saved: { world: 'wilson', mode: 'free', windLevel: '1', glider: 'rx' },
-      run: () => world(beginCountdown)
-    },
-    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,
@@ -310,32 +249,6 @@
       look: 'Do the towers look like real Dolomite rock, from far away and close up? Are the cracks too strong or too weak, is the rock too orange or too gray? Does it still run smoothly, on your phone too?',
       saved: { world: 'rodella', mode: 'free', windLevel: '2' },
       run: () => world(beginCountdown)
-    },
-    {
-      id: 'moabTicket',
-      group: 'must',
-      order: 70,
-      mins: 5,
-      phone: true,
-      builds: 'Builds 808, 815, 820, 824',
-      chose:
-        'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
-      title: 'Career: the trip to Moab',
-      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the whole flight in. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
-      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the ground sharp from the first picture of the flight in, with nothing that changes shape as you watch? Does it run smoothly? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
-      run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
-    },
-    {
-      id: 'siteCards',
-      mins: 2,
-      phone: true,
-      builds: 'Build 826',
-      chose:
-        'I drew the five pictures in the same style as the others: the statue and Sugarloaf, the red rim over the river, the arch, the Sassolungo, the Tofana over Cortina.',
-      title: 'Custom Flight: pictures and TURN BACK',
-      do: 'On a phone held upright, tap CUSTOM FLIGHT and turn through the pages of places.',
-      look: 'Does every place have a picture that fits it? Is TURN BACK wholly on the card?',
-      run: () => {}
     },
     {
       id: 'newMusic',
