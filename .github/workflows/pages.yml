@@ -103,6 +103,7 @@ jobs:
           # Which copies send players on from the old address (src/app/move.js).
           echo '{"dev":true,"main":true}' > _site/move.json
           {
+            printf '/*\n  Strict-Transport-Security: max-age=31556952\n' # always over https, as GitHub Pages says too
             printf '/move.json\n  Access-Control-Allow-Origin: https://qwerter49.github.io\n  Cache-Control: no-store\n'
             # Scripts carry their build in the address, so a browser may use its copy at once and ask whether it is the latest afterwards.
             for copy in / /dev/ /no-arcade/; do
