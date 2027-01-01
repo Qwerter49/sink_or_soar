@@ -12,10 +12,11 @@ const fs = require('fs'),
 
 // name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground
 const VIEWS = {
-  launch: [30, 2352, -34, -250, 2240, 230, 70], // behind the gliders, over the dry lowland
+  launch: [24, 2351, -24, -250, 2240, 160, 70], // behind the gliders, over the dry lowland
   slope: [-190, 2330, 190, 20, 2340, -20, 60], // the launch from the air in front of it
   rock: [-900, 2420, 900, -2450, 2300, 0, 60], // the rock and the Wall
   face: [-1900, 2330, 620, -2430, 2290, 120, 60], // the rock from close by, as you soar it
+  dome: [-1560, 1778, 1960, -2430, 2150, 200, 45], // from the fields at the Piano, as in the best known photo
   sheer: [-3150, 2380, -150, -2520, 2270, 120, 60], // its north-west side
   wall: [-3300, 2480, 150, -3800, 2480, -600, 65], // the Wall, flying along it
   meadow: [60, 2352, -30, -10, 2340, 20, 70], // where the gliders are set up

@@ -58,11 +58,13 @@ Torre as a second launch. 4 the air: south-west wind from noon, the convergence,
 - The cliffs of the Wall and the mesa's east rim lie where the 15 m ground is steep and the picture shows bare, pale rock. Both agree with OpenStreetMap's cliff lines.
 - The dry slopes between the woods: where the picture is redder than it is green, the land cover's "trees" are taken away (`RED` in make-data.py).
 - The launch's clearing (a square of 100 m in OpenStreetMap), the dirt road to it, the landing field's outline at the Piano, and 526 houses by their outlines.
+- From photos (southwestairsports.com, wanderexpeditions.com; looked at, not copied): the rock is a steep round dome in upright grooves from top to foot, without beds, green on top; the turf covers the whole launch.
 - From descriptions: a wide launch with artificial grass (new in 2025) and a weather station; food is sold at the Piano.
 
 **Made up**
 
-- Every rib, gully and ledge (`crag()` in make-data.py: a 5 m grid `crag` of 2.9 x 1.75 km, for phones too), and the drawing on the rock (dolomites-rock.js).
+- Every rib, gully and ledge (`crag()` in make-data.py: a 5 m grid `crag` of 2.9 x 1.75 km, for phones too), and the drawing on the rock (dolomites-rock.js, stretched upright five times: `tall`). The dome (`DOME`) is fuller than the 15 m ground, which has a cone
+  of 45 degrees there: shaped by eye after a photo from the Piano.
 - The heights of the houses, every single tree and bush, the palm-leaf shades, cars, people and gliders, and the taco stand's exact place. One house of 46 m² that stands on the landing field's rings is left out.
 
 **How it is drawn:** the ground is drawn every 5 m on the cliffs (10 on a phone), and finely from twice as far away as elsewhere. The heights, the lift and what you hit are the same shape. Bushes (`valle-bowl.js`) stop nobody.
@@ -70,8 +72,7 @@ The engine's spruces are gone at the launch: `trees()` puts oaks there with a pi
 
 Cost: a phone downloads 1.85 MB (1.7 before), a computer 3.9. About 850 tiles on High (820).
 
-**Looked for and not found:** an air photo or a laser survey of the rock that may be used; the airstrip at the Piano, which a source names but neither OpenStreetMap nor the 10 m picture shows. So there is none. The one
-photo seen of the rock (the logo of the Monarca Open 2021, from Airtribune) has a broken, tan dome with bushes on its ledges and a green top.
+**Looked for and not found:** an air photo or a laser survey of the rock that may be used; the airstrip at the Piano, which a source names but neither OpenStreetMap nor the 10 m picture shows. So there is none.
 
 **La Torre** was not built in this step: it stands over the lake shore and belongs with step 3.
 
