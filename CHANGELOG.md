@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 830 (DEV only): the MIX music set no longer has any piece with voices in it. New pieces for the set-up area and competitions.
 - Build 829 (DEV only): the playtest list is down to 4 steps. What passed on Build 826 is out.
 - Build 828: Max graphics go easier on your graphics card. When Max starts, when a map loads and when a flight starts somewhere else, its big pictures are made a piece at a time instead of all at once; the far ground sharpens in the first second. FRAME RATE starts at 60 on Max (GRAPHICS SETTINGS has the other choices, and what you picked yourself stays).
 - Build 827 (DEV only): two new music sets to pick from under SOUND. LIME is one song cut differently for the menu, set-up, flying, competitions and landing. MIX is parts without singing from several songs. Classic stays the one you start with.

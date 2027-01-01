@@ -5,16 +5,16 @@
 SW.music = (() => {
   // Who the two other sets are by, as the sound mix shows it (the menu's credit line says it too: app/version.js)
   const CREDIT = 'Static Music';
-  /* The two other sets, mix.set 1 and 2: parts without singing of several songs ('second'), and all from one song ('lime').
+  /* The two other sets, mix.set 1 and 2: the clean parts of two songs ('second': the only two no voice was found in), and all from one song ('lime').
      loop: where a file goes round, in seconds (what lies before it plays once); no loop: played once. file: another set's file. */
   const LEVELS = { menu: 0.55, walk: 0.41, shop: 0.49, air: 0.23, race: 0.2, landing: 0.3 };
   const SETS = {
     second: {
       menu: { loop: [0.05, 34.959] },
-      walk: { loop: [0.05, 39.634] },
+      walk: { loop: [0.05, 34.959] },
       shop: { loop: [0.05, 46.315] },
       air: { loop: [35.184, 105.002] },
-      race: { loop: [0.05, 61.49] },
+      race: { loop: [0.05, 31.786] },
       landing: {}
     },
     lime: {
