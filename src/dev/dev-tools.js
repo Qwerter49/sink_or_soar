@@ -242,7 +242,7 @@ function startAirborne(where) {
   showFlash(
     'ON TOW · ' +
       (atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH')) +
-      ' · TAP TO RELEASE',
+      ' · PRESS RELEASE TO LET GO',
     'trick'
   );
 }

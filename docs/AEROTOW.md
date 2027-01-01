@@ -1,5 +1,7 @@
 # Aerotow from the field
 
+**Release (Build 799).** A tap on the picture never lets go (`pictureTap` in `src/sim/aerotow.js`, asked by `src/input/devices.js`). The small RELEASE button does (`#btnRelease`, bottom middle), and Space or A on a controller. At the height the tug rocks its wings (`ROCK`: 0.35 rad to each side, 3.6 rad/s), its pilot holds the arm out, the screen says PRESS RELEASE every 3.5 s, the button turns red and the speed goes to 1x. Still on the rope 10 real seconds later (`STAY_S`, counted over the sim and game speed), the tug pilot lets go, some 150 ft higher. The owner (2027-01-01): "Tapping shouldn't auto release any time in the flight ... they shouldn't release you unless you stay on longer than 10 seconds after that". The old start in the air has the same button, without the signal.
+
 **Speed (Build 790).** Once the glider is out of the field (30 m beyond its ends from the middle, and 30 m up; about 45 s into the tow at Lookout) the sim speed goes to 2x by itself. It drops to 1x while there is a warning, comes back after 3 s in place, and is 1x at the release. A speed the player picks stays. Numbers: `OUT` in `src/sim/aerotow.js`. A career tow needs no glider set-up: the glider goes on the cart ready.
 
 **Released over the Alps' highest summit (DEV, Build 782).** DEV screen, ALPS SUMMIT: free flight and freestyle start at the release, 800 ft over the Finsteraarhorn (4,274 m), heading for the Jungfraujoch, at towing speed, the tug turning away. No tow up. Numbers: `DROP` in `src/sim/aerotow.js`.
@@ -8,7 +10,7 @@ A plan and a guide for the aerotow that starts on a cart in Lookout's landing fi
 landing field in front of the pavilion, from the north or the south end by the wind; the glider on a cart behind the tug; wings level and the bar left alone
 until the glider flies off the cart; then stay behind the tug (a lockout to the side is dangerous, too high or low disturbs the tug, and too far any way the tug
 pilot lets go); a steady 900 ft a minute in a wide, slow circle to the left over the foothills or the side of the ridge; a wave of the tug pilot's arm in a
-thermal; a tap to release, or stay on to 2,500 ft, where the tug pilot lets go. Aerotow is for the days when the wind is from the north or south and the
+thermal; a tap to release (since Build 799 a button), or stay on to 2,500 ft, where the tug pilot lets go. Aerotow is for the days when the wind is from the north or south and the
 mountain can't be launched, so the wind gets north and south days.
 
 The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/dev-tools.js`) stays until this is finished, then this replaces it (the owner, 2026-12-30).
@@ -44,11 +46,11 @@ into the wind (`findStrip`), and with `towOnly` every flight there starts on the
 `src/sim/aerotow.js` has every number at its top, with units. While the glider is on the cart or the rope, `main-loop.js` calls `SW.aerotow.step` in place of
 the flight model; at the release the flight model gets the glider back as it flies at that moment.
 
-| Phase                 | What the player does                                                                                                              | What ends it                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| On the cart, standing | Tap when ready (or 4 s pass)                                                                                                      | The tug goes                                                                                                                                                       |
-| The roll              | Wings level, bar alone. A weight shift and the air roll the wing more the faster it goes                                          | It flies off at 1.22 x its stall speed. Pushed out: off too slow, a crash. A wing tip down 24 degrees: a crash                                                     |
-| On the rope           | Stay behind the tug: weight to a side banks and moves it there, pulled in it sinks, pushed out it climbs. The air pushes it about | A tap. Or 30 m to a side (past 13 m the rope rolls the wing further out: a lockout), 11 m too high, 9 m too low: the tug pilot lets go. Or 2,500 ft over the field |
+| Phase                 | What the player does                                                                                                              | What ends it                                                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| On the cart, standing | Tap when ready (or 4 s pass)                                                                                                      | The tug goes                                                                                                                                                                   |
+| The roll              | Wings level, bar alone. A weight shift and the air roll the wing more the faster it goes                                          | It flies off at 1.22 x its stall speed. Pushed out: off too slow, a crash. A wing tip down 24 degrees: a crash                                                                 |
+| On the rope           | Stay behind the tug: weight to a side banks and moves it there, pulled in it sinks, pushed out it climbs. The air pushes it about | RELEASE. Or 30 m to a side (past 13 m the rope rolls the wing further out: a lockout), 11 m too high, 9 m too low: the tug pilot lets go. Or 10 s after the signal at 2,500 ft |
 
 The tug rolls to 30 mph through the air (more for a glider that stalls faster), climbs 900 ft a minute, goes straight to 200 ft over the field and then
 steers onto a circle of 330 m to the left around a point between the field and launch. Where it meets 1.3 m/s of lift, above 400 ft, its pilot holds the left arm

@@ -40,7 +40,8 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
   var steady = a => { input.roll = clamp(-a.bank * 3 - a.x * 0.08, -1, 1); input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); };`);
 const tow = (pilot, more = '') => H.run(`tow(${pilot}${more})`);
 
-const good = tow('steady');
+const OFF = 'if (a.top && a.held > 1) launchTap();'; // (lets go at the tug pilot's signal)
+const good = tow(`a => { steady(a); ${OFF} }`);
 check(
   'the start is on the cart in the field, by a pavilion',
   good.started === 'wait' && Math.min(...good.from) < 45 && good.cartAgl > 1.8 && good.cartAgl < 3.2,
@@ -64,23 +65,40 @@ check(
 );
 check('the tug stays well clear of the ground on its circle', good.tugLow > 80, good.tugLow.toFixed(0) + ' m');
 check(
-  'the tug pilot lets go at 2,500 ft over the field',
-  good.phase === 'free' && Math.abs(good.over - 762) < 25 && /2,500/.test(good.flash),
+  'the signal comes at 2,500 ft over the field, and the pilot lets go',
+  good.phase === 'free' && Math.abs(good.over - 762) < 25 && good.flash === 'RELEASED',
   `${good.over.toFixed(0)} m, "${good.flash}"`
 );
-check('out of the field the tow goes to 2x by itself, and it is 1x again at the release', good.fast === 2 && good.speed === 1, `${good.fast}x, then ${good.speed}x`);
+check(
+  'out of the field the tow goes to 2x by itself, and it is 1x again at the release',
+  good.fast === 2 && good.speed === 1,
+  `${good.fast}x, then ${good.speed}x`
+);
 check('the glider flies on by itself after that', good.state === 'flying' && good.v > 9, good.v.toFixed(1));
 
-const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); }, 1, 330)`);
+const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); ${OFF} }, 1, 330)`);
 check(
   'the $20 tow goes to 3,500 ft over the field',
-  twenty.phase === 'free' && Math.abs(twenty.over - 1066.8) < 25 && /3,500 FT/.test(twenty.flash),
+  twenty.phase === 'free' && Math.abs(twenty.over - 1066.8) < 25 && twenty.flash === 'RELEASED',
   `${twenty.over.toFixed(0)} m, "${twenty.flash}"`
+);
+
+const stay = H.run(
+  `tow(a => { steady(a); if (a.top && !a.sigAt) { a.sigAt = T.pos.y; a.real = 0; SW.setSimSpeed(2); } if (a.top) a.real += 1 / 60; })`
+);
+check(
+  'stayed on after the signal: the tug pilot lets go 10 s of real time later, also at 2x',
+  stay.phase === 'free' && /THE TUG PILOT/.test(stay.flash) && Math.abs(H.run('A.real') - 10) < 0.3,
+  `${H.run('A.real').toFixed(2)} s, "${stay.flash}"`
+);
+check(
+  'a tap on the picture is swallowed on the rope, not on the cart',
+  H.run(`(() => { beginCountdown(); const cart = SW.aerotow.pictureTap(); A.phase = 'tow'; return !cart && SW.aerotow.pictureTap(); })()`)
 );
 
 const tap = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 200) launchTap(); }');
 check(
-  'a tap releases',
+  'Space or A releases',
   tap.phase === 'free' && tap.over > 195 && tap.over < 230 && tap.flash === 'RELEASED',
   `${tap.over.toFixed(0)} m, "${tap.flash}"`
 );

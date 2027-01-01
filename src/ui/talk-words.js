@@ -132,7 +132,8 @@ SW.talkWords = (() => {
       'In the air, keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out.',
       'Drift to one side and lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
       'Turns: the tug circles left. Cheat a little to the inside as it starts, and the rope pulls you round. Never swing to the outside.',
-      'Release is one tap, any time. If the tug pilot waves an arm, there’s lift right there. Otherwise I wave you off at your height.'
+      'To release, press the small RELEASE button at the bottom, or Space, or A on a controller. Tapping the picture won’t do it. If I wave on the way up, there’s lift right there.',
+      'At your height I rock my wings and wave: release. Still on the rope ten seconds later, and I drop you.'
     );
     pages[pages.length - 1].button = 'TO THE CART';
     return pages;
@@ -148,7 +149,9 @@ SW.talkWords = (() => {
           ? 'You ballooned up over the tug. When it starts to drop below the horizon, pull in a little and hold it there.'
           : /^TOO LOW/.test(why)
             ? 'You got down under the tug. Ease the bar out early, before it has climbed away from you.'
-            : 'Clean release. That height is yours to use: go looking for lift while you have plenty of air under you.'
+            : /TUG PILOT/.test(why)
+              ? 'You hung on till I dropped you. When I rock my wings, press RELEASE yourself.'
+              : 'Clean release. That height is yours to use: go looking for lift while you have plenty of air under you.'
     );
   }
 

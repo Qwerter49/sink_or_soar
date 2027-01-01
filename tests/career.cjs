@@ -650,9 +650,11 @@ const PARTS = {
     check('...with no flight counted yet', A.save().flights === 5, A.save().flights);
     check('nobody flies you to the field after a tow', !P.run('SW.career.guided()'));
     P.run('SW.aerotow.GUST.roll = SW.aerotow.GUST.lift = 0'); // (hands off in still air: off the cart and up behind the tug)
-    for (let i = 0; i < 400 && P.run('SW.aerotow.state.phase') !== 'free'; i++) await P.wait(1);
+    for (let i = 0; i < 400 && !P.run('SW.aerotow.state.top'); i++) await P.wait(1);
     const over = P.run('(S.pos.y - S.launchG) / 0.3048');
-    check('the tug lets go at 1,000 ft over launch', Math.abs(over - 1000) < 60, over);
+    check('the tug signals at 1,000 ft over launch', Math.abs(over - 1000) < 60, over);
+    for (let i = 0; i < 40 && P.run('SW.aerotow.state.phase') !== 'free'; i++) await P.wait(1);
+    check('...and lets go of a pilot who stays on', /TUG PILOT/.test(P.run('SW.aerotow.state.why')), P.run('SW.aerotow.state.why'));
     await P.wait(2);
     const f = P.run(`SW.careerTasks.sum('flying', null)`);
     check('the height it gave you counts for no task', f.towed && f.over < 30 && f.top < P.run('S.launchG') + 30, [f.over, f.top]);
