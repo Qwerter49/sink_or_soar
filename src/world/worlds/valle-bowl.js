@@ -25,7 +25,7 @@
     across = (x, z) => z * dx - x * dz;
   const ROOM = { u: [-66, 36], v: [-58, 42] }, // m: the clearing
     OUT = { to: 105, half: 27 }, // m: the way out below it, kept free of trees
-    TURF = { u: [-22, 16], v: [-17, 17] }, // m: the artificial grass
+    TURF = { u: [-46, 18], v: [-28, 30] }, // m: the artificial grass
     // The dirt road to the launch, x, z (m), and the field at the Piano, both after OpenStreetMap
     ROAD = [[198, -210], [166, -228], [110, -246], [63, -249], [45, -234], [35, -178], [13, -154], [-6, -143], [12, -77], [26, -48]], // prettier-ignore
     PIANO = [[-1427, 1976], [-1475, 2056], [-1505, 2038], [-1532, 2142], [-1444, 2173], [-1356, 1982]]; // prettier-ignore
@@ -85,7 +85,7 @@
     return smooth(0, 16, d - 9 * vnoise(x * 0.05, z * 0.05) - 15 * vnoise(x * 0.019 + 3, z * 0.019));
   }
   const C = {};
-  for (const [name, hex] of Object.entries({ turf: 0x3f6331, earth: 0x866b50, grass: 0x716844, straw: 0x8f8054 })) C[name] = U.lin(hex);
+  for (const [name, hex] of Object.entries({ turf: 0x33503a, earth: 0x866b50, grass: 0x716844, straw: 0x8f8054 })) C[name] = U.lin(hex);
   function paint(x, z, out) {
     if (isNear(x, z)) {
       const u = along(x, z),
@@ -149,10 +149,11 @@
         const x = AREA.x0 + (i + hash(i, j)) * SPACE,
           z = AREA.z0 + (j + hash(j + 7919, i)) * SPACE,
           rock = x > crag.x0 && x < crag.x1 && z > crag.z0 && z < crag.z1 && G.slope(x, z, 25) > 0.75;
-        if (hash(i + 31, j + 17) > (rock ? 0.6 : 0.07) + (rock ? 0.4 : 0.25) * G.green(x, z)) continue;
+        const top = rock && Math.hypot(x + 2410, z - 60) < 190 ? smooth(2360, 2405, height(x, z)) : 0; // (the rock's own top is green)
+        if (hash(i + 31, j + 17) > top + (rock ? 0.6 : 0.07) + (rock ? 0.4 : 0.25) * G.green(x, z)) continue;
         if (G.slope(x, z, 4) > (rock ? 2.1 : 0.9) || G.canopy(x, z) > 0.3 || clear(x, z) < 1) continue;
         const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`,
-          size = (rock ? 1.7 : 1.8) + 2.6 * hash(i + 101, j) ** 2;
+          size = (rock ? 1.7 : 1.8) + 2.2 * top + 2.6 * hash(i + 101, j) ** 2;
         if (!tiles.has(key)) tiles.set(key, []);
         tiles.get(key).push([x, height(x, z), z, size, hash(i, j + 211)]);
       }

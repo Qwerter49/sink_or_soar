@@ -230,7 +230,7 @@
     build
   };
   W.air = () => air;
-  SW.dolomitesRock.make(W, { maps: SW.PHONE ? [] : G.MAPS, sun: new THREE.Vector3(...W.sun), tint: W.shadowTint, over: NO_TOWERS });
+  SW.dolomitesRock.make(W, { maps: SW.PHONE ? [] : G.MAPS, sun: new THREE.Vector3(...W.sun), tint: W.shadowTint, over: NO_TOWERS, tall: 5 });
   SW.worlds.penon = W;
   // For the tests, the tools and the next steps (docs/VALLE.md)
   SW.valle = { PLACES, FIELDS, PIANO, LAKE, SUN };

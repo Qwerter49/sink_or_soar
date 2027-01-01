@@ -171,7 +171,7 @@
   const now = [0, 0]; // how much of the last colour asked for was bare rock, and how much snow (never any)
   // The colour of the ground at (x, y, z); ny: the up part of its normal; cell: how far apart the points are that ask, m
   function color(x, y, z, ny, out, cell = 0) {
-    C = C || { rock: U.lin(0x8f7c69), dark: U.lin(0x4b443d), ochre: U.lin(0xa9805a), lake: U.lin(0x25412f), now: new THREE.Color() };
+    C = C || { rock: U.lin(0x7d6756), dark: U.lin(0x433a33), ochre: U.lin(0x946a4b), lake: U.lin(0x25412f), now: new THREE.Color() };
     picture(x, z, cell, out);
     // (a sharp shore: the picture's points are 10 to 40 m wide)
     const wet = onLake(x, z) ? smooth(0.35, 0.6, share(KIND.water, x, z)) : 0;
@@ -206,8 +206,8 @@
   }
   /* The sheet of treetops, in the picture's own colours, so that the woods close by and the painted ones beyond the sheet match: dark pine and oak in the
      highland, dull and brownish green in the dry lowland. A little of the engine's green stays in it (KEEP). */
-  const KEEP = 0.15,
-    TREETOP = 0.8, // how dark treetops are beside the picture
+  const KEEP = 0.06,
+    TREETOP = 0.95, // how dark treetops are beside the picture
     sheet = new THREE.Color();
   const canopyCol = (x, z, col) =>
     col.lerp(picture(x, z, 12, sheet).multiplyScalar(TREETOP * (1 + 0.15 * vnoise(x * 0.011, z * 0.011))), 1 - KEEP);

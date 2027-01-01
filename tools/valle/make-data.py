@@ -111,6 +111,9 @@ RIM = [(-2863, 363), (-2816, 296), (-2737, 262), (-2683, 163), (-2574, 87), (-24
 # ROCK: the whole outline, RIM and the low pale lobes on its south and east side, which are bare rock too although they are no steeper than the slopes round them
 ROCK = RIM + [(-2190, -72), (-2122, 38), (-2183, 157), (-2118, 208), (-2102, 300), (-2134, 395), (-2202, 426), (-2242, 475), (-2405, 491), (-2509, 435), (-2608, 374), (-2665, 350), (-2703, 374), (-2771, 412), (-2818, 424)]
 
+# DOME: the foot of its upper part. Photos show a round dome with a full shoulder and sides of about 60 degrees, where the 15 m ground has a cone of 45
+DOME = [(-2540, -50), (-2440, -130), (-2330, -130), (-2240, -50), (-2205, 60), (-2215, 170), (-2265, 270), (-2350, 335), (-2450, 350), (-2550, 330), (-2640, 280), (-2700, 200), (-2620, 110), (-2545, 60)]
+
 
 def crag(h, x, z, s):
     dice = np.random.default_rng(2445)
@@ -121,6 +124,18 @@ def crag(h, x, z, s):
         return np.clip(a / a.std() / 2, -1.3, 1.3)
 
     look = lambda a, px, pz: nd.map_coordinates(a, [(pz - z[0, 0]) / s, (px - x[0, 0]) / s], order=1, mode='nearest')
+    def inside(line):
+        shape = Image.new('L', h.shape[::-1])
+        ImageDraw.Draw(shape).polygon([((a - x[0, 0]) / s, (b - z[0, 0]) / s) for a, b in line], fill=1)
+        return np.asarray(shape, 'f4')
+
+    # 0. The dome: from the ground at its foot up to the highest ground near by, round like a bell
+    deep, near = nd.distance_transform_edt(inside(DOME), return_indices=True)
+    foot = h[tuple(near)]
+    size = int(2 * 75 / s) + 1
+    full = nd.gaussian_filter(nd.maximum_filter(h, size=size), 6)
+    t = np.clip(deep * s / 125, 0, 1)
+    h = np.maximum(h, nd.gaussian_filter(foot + np.maximum(full - foot, 0) * (1 - (1 - t) ** 2.3) ** (1 / 1.5), 2) - 3)
     # 1. The sheer side. n: m out from the rim, to the north-west; (rx, rz): the rim's nearest point
     n, rx, rz = np.full(h.shape, 1e9), x * 0, z * 0
     side = x * 0
@@ -142,9 +157,8 @@ def crag(h, x, z, s):
     gz, gx = np.gradient(nd.gaussian_filter(h, 5), s)
     wall = smooth(0.62, 1.0, np.hypot(gx, gz))
     wall = nd.gaussian_filter(nd.grey_dilation(wall, size=5), 4)
-    shape = Image.new('L', h.shape[::-1])
-    ImageDraw.Draw(shape).polygon([((a - x[0, 0]) / s, (b - z[0, 0]) / s) for a, b in ROCK], fill=1)
-    wall = np.maximum(wall, 0.75 * nd.gaussian_filter(np.asarray(shape, 'f4'), 3))
+    rock = nd.gaussian_filter(inside(ROCK), 3)
+    wall = np.maximum(wall, 0.9 * rock)
     edge = np.minimum(np.minimum(x - x.min(), x.max() - x), np.minimum(z - z.min(), z.max() - z))
     wall *= smooth(20, 110, edge)
     # 3. Ribs and gullies run down a face: its foot and its rim step in and out
@@ -161,21 +175,22 @@ def crag(h, x, z, s):
                 px, pz = px + way * s * look(gx / g, px, pz), pz + way * s * look(gz / g, px, pz)
         return total / total.std() / 2
 
-    push = 15 * down(noise(80), 60) + 7 * down(noise(36), 45) + 3 * down(noise(18), 25)
-    gully = 1 - np.minimum(1, 2.5 * np.abs(down(noise(55), 70)))
+    push = 13 * down(noise(75), 70) + 9 * down(noise(30), 90) + 4 * down(noise(17), 90)
+    gully = 1 - np.minimum(1, 2.5 * np.abs(down(noise(40), 90)))
+    wall = wall * smooth(0.35, 1.0, np.hypot(gx, gz))  # (not over the top)
     h = look(h, x + wall * push * gx / g, z + wall * push * gz / g)
-    h -= wall * 11 * gully**2
+    h -= wall * 9 * gully**2
     # 4. Steeper in its middle, flatter at its foot and its rim
     k = int(2 * 65 / s) + 1
     lo, hi = (nd.gaussian_filter(f(h, size=k), 5) for f in (nd.minimum_filter, nd.maximum_filter))
     t = np.clip((h - lo) / np.maximum(hi - lo, 1), 0, 1)
-    h = h + 0.55 * wall * (lo + (hi - lo) * smooth(0.14, 0.86, t) - h)
-    # 5. Ledges: old lava in beds of unequal thickness, each a step and a shelf
+    h = h + 0.55 * wall * (1 - rock) * (lo + (hi - lo) * smooth(0.14, 0.86, t) - h)
+    # 5. Ledges, each a step and a shelf: a few on the Wall. The rock has none, it is grooved from top to foot
     bend = 9 * noise(160) + 3 * noise(35)
     for bed, deep in ((37, 0.62), (14, 0.5)):
         u = (h + bend) / bed
         f = u - np.floor(u)
-        on = wall * deep * smooth(-0.9, 0.3, noise(85))  # (a ledge comes and goes along the wall)
+        on = 0.6 * wall * (1 - 0.95 * rock) * deep * smooth(-0.9, 0.3, noise(85))  # (a ledge comes and goes along the wall)
         h = h + on * bed * (smooth(0.3, 0.85, f) - f)
     return h + wall * 0.7 * noise(12)
 

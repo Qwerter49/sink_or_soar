@@ -78,3 +78,4 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | DEV screen and test list | `dev/`, `testdrive/` | docs/DEV-ONLY.md |
 | Arcade (keep as it is) | `../arcade/` (it also loads some files from `src/`) | |
 | Level editor | `../level-editor/` | its README |
+| Flying site guide for real pilots (PDF, real data only) | `../docs/site-guide/` | docs/site-guide/README.md |
