@@ -227,7 +227,10 @@
                 ? Math.max(0, BASE - 1)
                 : BASE
               : BASE;
-      return t.L > minL && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L);
+      // world.tileReach(x0, z0, size), optional: from how many times as far away a tile is drawn finely (the rock towers of the Dolomites). Asked once a tile
+      if (t.reach === undefined)
+        t.reach = world.tileReach ? world.tileReach(T.x0 + t.ix * sizeOf(t.L), T.z0 + t.iz * sizeOf(t.L), sizeOf(t.L)) : 1;
+      return t.L > minL && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * t.reach * sizeOf(t.L);
     }
     // all: make the four parts known at once (the start of a flight), else ask for those that are missing and show t until they are there.
     // out: the list that gets the tiles to draw; till: the picture up to which they stay in the cache

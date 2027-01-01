@@ -26,6 +26,10 @@ const VIEWS = {
   cortina: [27000, 2200, -2500, 29200, 1250, -5000, 65], // the town
   sotto: [28950, 1350, -2200, 28840, 1128, -2771, 65], // Campo di Sotto
   torri: [24200, 2500, -2800, 22600, 2300, -1200, 50], // the Cinque Torri, Averau and Nuvolau
+  towers: [22930, 2330, -1290, 22660, 2270, -1530, 60], // the Cinque Torri close by
+  dita: [-700, 2850, -700, -1500, 2800, -2000, 60], // the Cinque Dita and the Sassolungo, close by
+  vajolet: [-10900, 2700, 3300, -9900, 2700, 3800, 55], // the Vajolet towers from the west
+  parete: [6000, 3050, 9700, 7900, 2850, 7000, 60], // the south wall of the Marmolada
   pelmo: [26000, 2600, 3000, 29110, 2700, 8400, 50],
   high: [-2000, 4200, 9500, 3000, 2000, -2000, 70] // all of the western half
 };

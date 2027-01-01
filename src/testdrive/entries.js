@@ -309,6 +309,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'dolomites-rock',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 821',
+      chose:
+        'The shapes are laser measurements where they are free: Sassolungo, Cinque Dita, Vajolet, Sella and Marmolada. The Cinque Torri stand on their real outlines. The beds, cracks and streaks on the walls are invented. The mountains round Cortina have no free laser data, so their shapes stay a little softer.',
+      title: 'The Dolomites: sharp rock towers',
+      do: 'Launch from Col Rodella, climb in the thermal in front of the launch, turn round and fly along the Sassolungo and the Cinque Dita, far off first and then close by. Then pick Duca d’Aosta in the menu and fly south-west to the Cinque Torri, 2.5 miles away.',
+      look: 'Do the towers look like real Dolomite rock, from far away and close up? Are the cracks too strong or too weak, is the rock too orange or too gray? Does it still run smoothly, on your phone too?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'rio-sky',
       group: 'must',
       order: 65,

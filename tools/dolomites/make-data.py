@@ -8,10 +8,10 @@
    points and still passes through them.
    The colours are what the satellite saw, with the sun's light and shade taken out (unlit()), because the game lights the ground itself. They are kept as
    light (log2 of the green's reflectance) and two tints (log2 of red / green and of blue / green), the tints every second point."""
-import base64, json, os, sys
+import base64, json, os, re, sys
 import numpy as np
 from scipy import ndimage as nd
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import BOXES
@@ -26,8 +26,12 @@ GRIDS = {
     'duca': (24400, -5600, 541, 381, 10, 0.5, ''),  # Duca d'Aosta, Cortina and the field at Campo di Sotto
     'base': (-12500, -20500, 1101, 1101, 40, 1, ''),  # the whole square
     'wide': (-31400, -39400, 513, 513, 160, 2, ''),  # the horizon
+    'sasso': (-3700, -4400, 351, 351, 10, 1, ''),  # the towers of the Sassolungo and the Cinque Dita, for phones too
+    'vajolet': (-10900, 2000, 271, 361, 10, 1, ''),  # the Rosengarten, the Vajolet towers, Catinaccio d'Antermoia
     'fassa': (-12000, -5000, 2251, 1401, 10, 1, '-fine'),  # Rosengarten, Sassolungo, Sella and Marmolada
     'tofane': (18500, -8500, 1201, 901, 10, 1, '-fine'),  # Tofane, Falzarego, Cinque Torri and Cortina
+    'sasso5': (-3700, -4400, 701, 701, 5, 1, '-fine'),
+    'vajolet5': (-10900, 2000, 541, 721, 5, 1, '-fine'),
 }
 COLOURS = {'base': 40, 'wide': 320, 'fassa': 20, 'tofane': 20}  # name: step (m)
 KINDS = {'base': 40, 'fassa': 20, 'tofane': 20}
@@ -60,24 +64,41 @@ def mean(a, src, dst):
     return nd.gaussian_filter(a, 0.42 * k) if k > 1.3 else a
 
 
-# The laser survey of South Tyrol on the whole map's 10 m points: in full from 150 m inside its edge
-t = raw['towers']
-known = np.isfinite(t)
-full = np.where(known, t, 0)
-part = nd.uniform_filter(known.astype('f4'), 3)
-ten = (nd.uniform_filter(full, 3) / np.maximum(part, 1e-6))[::2, ::2]
-inside = np.clip(nd.distance_transform_edt(np.pad(nd.binary_erosion(known, iterations=2)[::2, ::2], 1))[1:-1, 1:-1] / 15, 0, 1)
-j0 = (BOXES['towers'][1] - BOXES['all'][1]) // 10
-best = raw['all'].copy()
-part = best[j0 : j0 + ten.shape[0], : ten.shape[1]]
-part += inside * (ten - part)
-# and the one of Trento round Col Rodella, in full from 100 m inside
-l = nd.uniform_filter(raw['launch'], 5)[::5, ::5]
-i0, j0 = (BOXES['launch'][0] - BOXES['all'][0]) // 10, (BOXES['launch'][1] - BOXES['all'][1]) // 10
-edge = np.minimum.outer(np.minimum(np.arange(l.shape[0]), np.arange(l.shape[0])[::-1]), np.full(l.shape[1], 99))
-edge = np.minimum(edge, np.minimum(np.arange(l.shape[1]), np.arange(l.shape[1])[::-1]))
-part = best[j0 : j0 + l.shape[0], i0 : i0 + l.shape[1]]
-part += np.clip(edge / 10, 0, 1) * (l - part)
+
+
+def lay(out, x0, z0, step, name, edge):
+    """Lays the survey `name` over the heights `out` (first point x0, z0), in full from `edge` m inside its border"""
+    bx, bz, _, _, s = BOXES[name]
+    known = np.isfinite(raw[name])
+    k = max(1, round(step / s))
+    full, part = (nd.uniform_filter(a.astype('f4'), k) for a in (np.where(known, raw[name], 0), known))
+    inside = np.clip(nd.distance_transform_edt(np.pad(known, 1))[1:-1, 1:-1] * s / edge - 0.1, 0, 1)
+    j, i = np.mgrid[0 : out.shape[0], 0 : out.shape[1]]
+    at_ = [(j * step + z0 - bz) / s, (i * step + x0 - bx) / s]
+    full, part, inside = (nd.map_coordinates(a, at_, order=1, cval=0) for a in (full, part, inside.astype('f4')))
+    return np.where(inside > 0, out + inside * (full / np.maximum(part, 0.3) - out), out)
+
+
+def surveyed(out, x0, z0, step):
+    """The laser surveys over TINITALY's ground: South Tyrol's 2.5 m, and Trento's"""
+    for name, edge in (('towers', 60), ('sasso', 60), ('vajolet', 60), ('sella', 60), ('marmolada', 60), ('launch', 100)):
+        out = lay(out, x0, z0, step, name, edge)
+    return out
+
+
+best = surveyed(raw['all'].copy(), *BOXES['all'][:2], 10)
+# The Cinque Torri stand on the ground as bodies of their own (dolomites-torri.js): the lump that TINITALY has in their place goes, and the slope runs on under them
+js = open(os.path.join(ROOT, 'src/world/worlds/dolomites-torri.js')).read()
+lump = Image.new('L', (80, 80))
+for _, _, o in json.loads(re.search(r'/\* json \*/(.*)/\* end \*/', js, re.S).group(1)):
+    ImageDraw.Draw(lump).polygon([((a - 22300) / 10, (b + 1950) / 10) for a, b in zip(o[::2], o[1::2])], fill=1, outline=1)
+lump = nd.binary_dilation(np.array(lump) > 0, iterations=3)
+hole = best[1855:1935, 3480:3560]
+fill = hole.copy()
+for _ in range(4000):
+    fill[lump] = (0.25 * (np.roll(fill, 1, 0) + np.roll(fill, -1, 0) + np.roll(fill, 1, 1) + np.roll(fill, -1, 1)))[lump]
+print('Cinque Torri: the lump was', round(float((hole - fill).max())), 'm high')
+hole[:] = fill
 
 
 def heights(name):
@@ -86,6 +107,8 @@ def heights(name):
     if name == 'wide':
         return at(mean(raw['wide'], 40, s), 'wide', x, z)
     if s < 10:
+        if name in ('sasso5', 'vajolet5'):
+            return surveyed(at(best, 'all', x, z, 3), *GRIDS[name][:2], s)
         return at(mean(raw['launch'], 2, s), 'launch', x, z)
     return at(mean(best, 10, s), 'all', x, z)
 
@@ -177,9 +200,9 @@ for name, s in KINDS.items():
 
 for file, grids in data.items():
     what = (
-        'rodella (2 m), field (5 m), slope and duca (10 m), base (40 m), wide (160 m)'
+        'rodella (2 m), field (5 m), slope, duca, sasso and vajolet (10 m), base (40 m), wide (160 m)'
         if not file
-        else 'fassa and tofane (10 m), which a phone does without'
+        else 'fassa and tofane (10 m), sasso5 and vajolet5 (5 m), which a phone does without'
     )
     HEAD = f'''/* The Dolomites: map data. Made by tools/dolomites/make-data.py, which says how to make it again and what each grid is (docs/DOLOMITES.md).
    The frame: metres, x to the east, z to the south, 0,0 on the south slope of Col Rodella. A cell v means off + v * unit.
