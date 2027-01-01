@@ -472,8 +472,10 @@
     G.cols = new Float32Array(P.count * 3);
     geo.setAttribute('color', new THREE.BufferAttribute(G.cols, 3));
     startPaint(G, geo);
-    const mesh = new THREE.Mesh(geo, SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })));
-    if (SW.gfx) SW.gfx.applyTo(mesh, 'near');
+    const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
+      mesh = new THREE.Mesh(geo, lo),
+      hi = SW.gfx ? SW.gfx.applyTo(mesh, 'near') : null;
+    if (world.dressGround) for (const m of [lo, hi]) if (m) world.dressGround(m, true); // (see dressed, in loadWorld)
     mesh.receiveShadow = true;
     worldGroup.add(mesh);
     ground = mesh;
@@ -1274,6 +1276,7 @@
     startRenderer(); // (only the first world on a phone: see startRenderer)
     if (worldGroup) disposeGroup(worldGroup);
     puffSets.length = 0;
+    if (world && world.undressGround) world.undressGround(); // (see dressed, below)
     world = SW.worlds[key];
     SW.cloudShade.clear();
     SW.birdMarks = null;
@@ -1309,7 +1312,8 @@
     if (tiles) tiles.dispose();
     // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR are height caches for sampleH
     const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
-      hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
+      hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null,
+      dressed = m => (world.dressGround ? world.dressGround(m) : m); // (a world may add to the ground's look: world/worlds/dolomites-rock.js)
     tiles = SW.terrainTiles({
       THREE,
       world,
@@ -1317,7 +1321,13 @@
       camera,
       inner: [NEAR],
       tint: world.shadowTint,
-      sunVis,
+      // (world.shadowsDrawn, 0..1: how much of the sun's shadow the world draws by itself)
+      sunVis: world.shadowsDrawn
+        ? (x, y, z) => {
+            const own = world.shadowsDrawn(x, z);
+            return own >= 1 ? 1 : lerp(sunVis(x, y, z), 1, own);
+          }
+        : sunVis,
       height: drawnH,
       color: (x, y, z, ny, c, cell) => {
         // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
@@ -1326,7 +1336,7 @@
         if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
         return c;
       },
-      material: far => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial(far) : hi && SW.gfx.quality === 'high' ? hi : lo)
+      material: far => dressed(SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial(far) : hi && SW.gfx.quality === 'high' ? hi : lo)
     });
     E.tiles = tiles;
     buildGates(world.gates());

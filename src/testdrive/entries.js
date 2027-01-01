@@ -230,7 +230,7 @@
       group: 'career',
       order: 295,
       mins: 12,
-      builds: 'Builds 729, 735, 821',
+      builds: 'Builds 729, 735, 822',
       title: 'The Tour in the Alps: the Jungfrau Cup',
       do: 'Pick a launch with FLY HERE, then EVENTS: enter for $100. The next day starts at noon with your glider set up. Fly the course, end the day and read the table. After day 3 the Tour points are given.',
       look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
@@ -287,7 +287,7 @@
       order: 150,
       mins: 6,
       chose: 'Midday without your own gear on the thermal day, until 2 PM.',
-      builds: 'Builds 715, 821',
+      builds: 'Builds 715, 822',
       title: 'Career weather 4. gentle thermals, flight 13',
       do: 'Read Dusty, SKIP TO noon, launch and circle over one of the two little hills on the way to the field.',
       look: 'Is there lift over both hills, and can you climb in it?',
@@ -298,7 +298,7 @@
       group: 'career',
       order: 155,
       mins: 2,
-      builds: 'Builds 715, 813, 821',
+      builds: 'Builds 715, 813, 822',
       chose: 'Dusty says to move up once, and only while you have the school’s Falcon or the old one you were given.',
       title: 'Career weather 5. a bumpier day: Dusty says to move up',
       do: 'Read Dusty in the van.',
@@ -318,6 +318,21 @@
       do: 'Run off the ledge, aim at the arch and pull in to come down to the height of its opening. Fly through, bend left over the highway and land on the far target, or straight on by the road. Then try to hit the rock.',
       look: 'Does it look like Wilson Arch? Is the launch where the real one was? Is the opening hard enough, or too hard? Did the rock stop you where you saw rock?',
       saved: { world: 'wilson', mode: 'free', windLevel: '1', glider: 'rx' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'dolomites-rock',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 821',
+      chose:
+        'The shapes are laser measurements where they are free: Sassolungo, Cinque Dita, Vajolet, Sella and Marmolada. The Cinque Torri stand on their real outlines. The beds, cracks and streaks on the walls are invented. The mountains round Cortina have no free laser data, so their shapes stay a little softer.',
+      title: 'The Dolomites: sharp rock towers',
+      do: 'Launch from Col Rodella, climb in the thermal in front of the launch, turn round and fly along the Sassolungo and the Cinque Dita, far off first and then close by. Then pick Duca d’Aosta in the menu and fly south-west to the Cinque Torri, 2.5 miles away.',
+      look: 'Do the towers look like real Dolomite rock, from far away and close up? Are the cracks too strong or too weak, is the rock too orange or too gray? Does it still run smoothly, on your phone too?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
       run: () => world(beginCountdown)
     },
     {

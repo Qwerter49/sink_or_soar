@@ -157,6 +157,7 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     const hi = X.terrainMaterial(which);
     swaps.push({ mesh, lo: mesh.material, hi });
     if (X.quality === 'high') mesh.material = ultraGround() || hi;
+    return hi;
   };
   /* A mesh that a world built, with a material of its own (hi) for High. Ultra dresses it from its Low one (ultra/surface.js), as it does everything that
      a world builds. */

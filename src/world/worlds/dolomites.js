@@ -3,9 +3,9 @@
 
    One map, two sites: each is a world of its own in SW.worlds that differs in its launch, its field and its hour of the day (SITES).
    The frame: metres, x to the east, z to the south (-z is north), 0,0 on the south slope of Col Rodella. Heights are metres above the sea.
-   This file holds the sites: the places, the air, the light, and what is built. The ground is dolomites-ground.js. Its air, thermals, rock faces, villages and
+   This file holds the sites: the places, the air, the light, and what is built. The ground is dolomites-ground.js. The look of its rock is dolomites-rock.js, the Cinque Torri dolomites-torri.js. Its air, thermals, villages and
    place names are the modules of the Jungfrau map, and its people and gliders on the ground those of the Rio map: they work on any ground.
-   Uses: util/util.js, world/worlds/dolomites-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, jungfrau-rock.js, jungfrau-villages.js,
+   Uses: util/util.js, world/worlds/dolomites-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, dolomites-rock.js, dolomites-torri.js, jungfrau-villages.js,
      jungfrau-labels.js, rio-props.js, site-parts.js. Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
@@ -138,6 +138,14 @@
   // Ground with no tufts of grass on it: the pastures up at the launches are grazed short, and rock has none
   const noGrass = (x, z) => G.height(x, z) > 1800 || G.share(K.grass, x, z) + G.share(K.trees, x, z) < 0.5 || G.slope(x, z, 6) > 0.9;
 
+  // How much of a square of ground is wall, 0..1
+  function rocky(x0, z0, size) {
+    let n = 0;
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < 5; i++) if (G.slope(x0 + ((i + 0.5) * size) / 5, z0 + ((j + 0.5) * size) / 5, 10) > 1) n++;
+    return n / 25;
+  }
+
   // At each launch a few pilots with their gliders and a small windsock; on each field the rings of the target, a windsock and somebody who has just landed
   function furnish(api) {
     const { mat, windsock, targetRings } = SW.siteParts.builder(api),
@@ -180,7 +188,7 @@
 
   const R = 200, // m: the fine ground round the launch reaches this far to each side
     SPAN = 81920,
-    CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the launch. The rock faces reach 800 m (jungfrau-rock.js), so 32 * CELL * k must be more
+    CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the launch, but for the towers (tileFiner)
     snap = (v, from) => from + Math.round((v - from) / 40) * 40; // to a corner of the streamed ground's cells, so that the two meet without a gap
 
   function world(key, S) {
@@ -223,17 +231,7 @@
           keep: (x, z) => !had(x, z) && G.open.clear(x, z) > 0.99 && !G.isWater(x, z)
         });
       });
-      SW.jungfrauRock.make(api, {
-        step: CELL,
-        x0: G.WIDE.x0,
-        z0: G.WIDE.z0,
-        near: W.near,
-        color: G.color,
-        shares: G.shares,
-        flat: G.flat,
-        shade: (x, z) => lerp(1, W.canopyFarK, smooth(0.3, 0.62, G.canopy(x, z))),
-        tint: W.shadowTint
-      });
+      SW.dolomitesTorri.draw(api, G.height);
     }
     /* The drawn ground. At its border the fine ground round the launch takes the shape of the streamed ground's cells, or the sky would show between the two.
        Everywhere else it is the survey's (G.height). */
@@ -256,7 +254,7 @@
       tag: 'DOLOMITES · ITALY',
       blurb: S.blurb,
       credit:
-        'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
+        'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Cinque Torri: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
       only: ['free'],
       feature: 'dolomites', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
       xcTasks: {},
@@ -269,10 +267,14 @@
         x0: G.WIDE.x0,
         z0: G.WIDE.z0,
         roots: [1, 1],
-        cell: CELL,
-        levels: Math.round(Math.log2(SPAN / 32 / CELL)) + 1,
-        ...(SW.PHONE ? { k: 1.5 } : { k: 3.4, cache: 1400 })
+        cell: CELL / 2, // (only where tileFiner() says so: the towers)
+        base: 1,
+        levels: Math.round(Math.log2(SPAN / 32 / CELL)) + 2,
+        ...(SW.PHONE ? { k: 1.5 } : { k: 3.4, cache: 2000 })
       },
+      tileFiner: (x, z, s) => G.FINE.some(g => x < g.x1 && x + s > g.x0 && z < g.z1 && z + s > g.z0 && rocky(x, z, s) > 0.1),
+      tileReach: (x, z, s) => (s > 1400 ? 1 : 1 + smooth(0.1, 0.4, rocky(x, z, s))), // walls keep their edges from twice as far away
+      surface: SW.dolomitesTorri.top,
       maxH: G.MAX_H,
       sun: [Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up)],
       sunColor: 0xfff1dc,
@@ -314,6 +316,7 @@
       build
     };
     W.air = () => air;
+    SW.dolomitesRock.make(W, { maps: G.MAPS, sun: new THREE.Vector3(...W.sun), tint: W.shadowTint, over: SW.dolomitesTorri });
     return W;
   }
   for (const [key, S] of Object.entries(SITES)) SW.worlds[key] = world(key, S);

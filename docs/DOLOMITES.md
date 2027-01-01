@@ -1,20 +1,20 @@
-# The Dolomites map (DEV only, step 1 of 4 since Build 811)
+# The Dolomites map (DEV only, steps 1 and 2 of 4, since Build 821)
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
 https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what is built, the data, and the weather the map has to have.
 
 **Files** (`src/world/worlds/`): `dolomites.js` (the two sites, their day, the thermals, what is built), `dolomites-ground.js` (heights, colours, woods), `dolomites-data.js` and, not on a phone,
-`dolomites-fine-data.js`. The air, rock, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.dolomites`. Test: `node tests/dolomites.cjs` (also flies from
+`dolomites-fine-data.js`, `dolomites-rock.js` (the look of the rock, the slopes' light and shadow), `dolomites-torri.js` (the Cinque Torri). The air, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.dolomites`. Test: `node tests/dolomites.cjs` (also flies from
 both launches to their fields). Pictures: `node tests/playtest/dolomites.cjs <folder> [view ...] [--site cortina] [--phone]`.
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light. 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
 
 ## The data
 
-`tools/dolomites/fetch.py` downloads the heights into `tmp/dolomites` (not in git, about 15 minutes). Tried on 2027-01-01, works. It also fetches the far ground (Copernicus, 40 m),
+`tools/dolomites/fetch.py` downloads the heights into `tmp/dolomites` (not in git, about 20 minutes; the names of some grids after it fetch only those, and several can run side by side). Tried on 2027-01-01, works. It also fetches the far ground (Copernicus, 40 m),
 a Sentinel-2 picture of 2025-09-19 (20 m) and ESA's land cover. `tools/dolomites/make-data.py` (1 minute) thins and packs them; then `npm run site-cards`. Terms: open-data/LICENSE-DATA.md.
 
 | Grid | Step | Covers | From | Terms |
@@ -23,8 +23,12 @@ a Sentinel-2 picture of 2025-09-19 (20 m) and ESA's land cover. `tools/dolomites
 | `towers` | 5 m | Rosengarten, Sassolungo, the north of the Sella; empty outside South Tyrol | laser survey of the Province of Bolzano, 2.5 m | CC0 |
 | `launch` | 2 m | Col Rodella to the fields at Campitello, 3 x 3.8 km, no gaps | laser survey of the Province of Trento, 0.5 m, 2014 and 2018 | CC BY 4.0 |
 
+| `sasso`, `vajolet`, `sella`, `marmolada` | 2.5 m | the walls on Trento's side of the border; a few files of 500 m are missing | as `launch` | CC BY 4.0 |
+
+Where there is a laser survey it lies over TINITALY in every grid of the map, blended in over 60 m (`surveyed()` in make-data.py). Round Cortina there is none.
+
 - **Good enough:** `all` has nine summits right within 10 m (Marmolada 3,343 of 3,343, Sassolungo 3,172 of 3,181), where the radar ground was 44 m too low at the median.
-- **Trento's survey** has files for the Marmolada and the Sella's south side too, but every file is 500 m wide: ask for a few, nine at a time.
+- **Trento's survey** comes in files 500 m wide: nine at a time.
 - **Cortina:** Veneto has a laser ground of 5 m (IODL 2.0) whose index covers Tofana, Cortina, Civetta and Pelmo, but its page links no files. `all` has to do for the launch at Duca d'Aosta, unless the
   region's office sends them.
 - **The launches, on this ground:** DHV's south-east launch stands at 2,365 m and falls 0.62 per metre to the south-east; its south-west one (46.49494, 11.75014) at 2,387 m, 0.59 to the south-south-east. The
@@ -118,9 +122,30 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
   it first has to climb about 150 m: straight out it ends in the woods at Pocol.
 - **Colours:** meadows and woods are drawn greener than the September picture (up to 30%), and the Marmolada's glacier whiter.
 
+## The rock (step 2, Build 821)
+
+Three things made the towers look like clay: ground from contour lines, one slope and one colour at each corner of triangles 20 to 80 m wide, and nothing drawn on the walls.
+
+- **Shape:** laser heights on the Sassolungo, Cinque Dita, Vajolet, Rosengarten, Sella and Marmolada. On a computer the two groups of towers have a point every 5 m (`sasso5`, `vajolet5`) and the ground is
+  drawn that finely there (`tileFiner`); a phone has them every 10 m (`sasso`, `vajolet`; the rest of its map 40 m). Ground with walls in it is drawn finely from up to twice as far away as the rest
+  (`world.tileReach`, a new option of terrain-tiles.js).
+- **Light:** a map of the true slope and of the sun's shadow every 10 m, worked out from the heights in about 0.15 s (`relief()` in dolomites-rock.js). The ground's shaders use it at any distance, so a
+  face 5 km off keeps its edges. Not on a phone.
+- **Drawing:** a picture of a dolomite wall (beds, clefts, black water streaks, ochre where pieces broke off), laid on steep ground from the side at 470, 113 and 21 m; stones on the screes. It multiplies the
+  ground's own colour and works on Low, High, Ultra, Max and the phone. **Invented**; it is not each wall's real drawing. It replaces `jungfrau-rock.js` on this map. A worker makes it during the download.
+- **Hooks for it in the engine:** `world.dressGround(material, near)`, `undressGround()`, `shadowsDrawn(x, z)`. Worlds without them are drawn as before.
+
+### The Cinque Torri
+
+Bodies of their own (`dolomites-torri.js`), 19 of them, solid: `world.surface` is their top. Outlines and the heights of the named ones are OpenStreetMap's (Overture Maps 2026-12-16, theme base, type land: classes
+`bare_rock` and `peak`), so the list is under the ODbL. Torre Grande's three summits share one outline there; where it is cut, and the heights of its north and west summits (2,349 and 2,322 m, after TINITALY), are
+ours, as are the heights of the nameless rocks. make-data.py takes TINITALY's lump (132 m high) away from under them. The Trephor tower fell in 2004 and is not there.
+
+Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,000 tiles on High where there were 800.
+
 ### Still rough
 
-- The summits are soft: the Cinque Torri, the Vajolet towers and the Cinque Dita need towers of their own (step 2). The Marmolada's snow and the scree are only colours.
+- Cortina's side (Tofane, Averau, Pelmo, Civetta) has TINITALY's softer shapes under the new drawing: no open laser survey. The glacier is only a colour.
 - Towns are plain houses where the land cover says built up; no roads, lifts, huts or waterfalls (step 3).
 - One wind for the whole map (step 4). No tasks. Not seen on a real phone or graphics card.
 

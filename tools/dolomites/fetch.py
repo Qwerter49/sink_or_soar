@@ -1,10 +1,11 @@
 """Downloads the ground that the Dolomites map (docs/DOLOMITES.md) is made from into tmp/dolomites, which git ignores.
      python3 -m venv tmp/dolomites/v && tmp/dolomites/v/bin/pip install rasterio pyproj
      tmp/dolomites/v/bin/python tools/dolomites/fetch.py          everything (about 20 minutes)
-     tmp/dolomites/v/bin/python tools/dolomites/fetch.py launch   only that: all, towers, launch, wide, sat or cover
+     tmp/dolomites/v/bin/python tools/dolomites/fetch.py launch   only that: a name of BOXES
    All of it is open and needs no account; the terms are in docs/DOLOMITES.md, "The data".
    Every grid is saved turned to the map's frame: metres, x to the east, z to the south, 0,0 at HOME; row 0 is the northernmost. Nothing known: NaN."""
 import io, json, os, sys, time, urllib.parse, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np, rasterio
 from rasterio.transform import Affine
 from rasterio.warp import reproject, Resampling
@@ -22,6 +23,11 @@ BOXES = {
     'sat': (-31400, -39400, 4097, 4097, 20),
     'cover': (-12500, -20500, 2201, 2201, 20),
     'launch': (-1500, -1000, 1500, 1900, 2),  # Col Rodella down to the fields at Campitello
+    # The walls on Trento's side of the border, to go with `towers` (empty outside Trento)
+    'sasso': (-3600, -3400, 1360, 1000, 2.5),  # Sassopiatto and the Cinque Dita, from the south
+    'vajolet': (-11200, 1600, 1200, 1720, 2.5),  # Rosengarten, the Vajolet towers, Catinaccio d'Antermoia
+    'sella': (1600, -2600, 2000, 1640, 2.5),  # the Sella's south side: Sass Pordoi, Piz Boe
+    'marmolada': (4400, 4800, 2040, 1400, 2.5),  # Gran Vernel and the Marmolada
 }
 
 
@@ -81,22 +87,23 @@ def all_():
 
 
 def towers():
-    """South Tyrol's laser survey, 2.5 m, in pieces of 4 km"""
+    """South Tyrol's laser survey, 2.5 m, in pieces of 2 km"""
     out, t = grid('towers')
     w, s, e, n = bounds('towers')
     url = 'https://geoservices9.civis.bz.it/geoserver/ows?service=WCS&version=2.0.1&request=GetCoverage&format=image/tiff&coverageId=p_bz-Elevation__DigitalTerrainModel-2.5m'
-    for E in range(int(w) // 4000 * 4000, int(e), 4000):
-        for N in range(int(s) // 4000 * 4000, int(n), 4000):
-            b = get(f'{url}&subset=E({E},{E + 4010})&subset=N({N},{N + 4010})')
+    cells = [(E, N) for E in range(int(w) // 2000 * 2000, int(e), 2000) for N in range(int(s) // 2000 * 2000, int(n), 2000)]
+    with ThreadPoolExecutor(4) as pool:
+        for k, b in enumerate(pool.map(lambda c: get(f'{url}&subset=E({c[0]},{c[0] + 2010})&subset=N({c[1]},{c[1] + 2010})'), cells)):
             with rasterio.MemoryFile(b) as m, m.open() as d:
                 into(out, t, d)
+            print('towers', k + 1, 'of', len(cells), flush=True)
     save('towers', out)
 
 
-def launch():
+def trento(name):
     """The Trento province's laser survey (2014, with flights of 2018), 0.5 m, in files of 500 m: asked for as its own page does, nine at a time"""
-    out, t = grid('launch')
-    w, s, e, n = bounds('launch')
+    out, t = grid(name)
+    w, s, e, n = bounds(name)
     stem = 'https://siat.provincia.tn.it/stem/services/'
     q = urllib.parse.urlencode(dict(service='WFS', version='2.0.0', request='GetFeature', typeNames='stem:inqlid2014_dtm_asc', outputFormat='application/json', srsName='EPSG:25832', bbox=f'{w},{s},{e},{n},urn:ogc:def:crs:EPSG::25832'))
     files = [f['properties']['location'] for f in json.loads(get('https://siat.provincia.tn.it/geoserver/stem/wfs?' + q))['features']]
@@ -115,7 +122,7 @@ def launch():
             if g.endswith('.asc'):
                 with rasterio.MemoryFile(y.read(g), ext='.asc') as m, m.open() as d:
                     into(out, t, d)
-    save('launch', out)
+    save(name, out)
 
 
 def wide():
@@ -152,6 +159,6 @@ def cover():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    jobs = {'all': all_, 'towers': towers, 'launch': launch, 'wide': wide, 'sat': sat, 'cover': cover}
+    jobs = {'all': all_, 'towers': towers, **{k: (lambda k=k: trento(k)) for k in ('launch', 'sasso', 'vajolet', 'sella', 'marmolada')}, 'wide': wide, 'sat': sat, 'cover': cover}
     for name in sys.argv[1:] or jobs:
         jobs[name]()
