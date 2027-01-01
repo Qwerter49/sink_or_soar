@@ -12,6 +12,8 @@ v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV on
 
 - Build 838 (DEV only): Florida has its real lakes: 8,700 lakes and ponds with their true shapes, checked against air photos of 2025, so you can find your way by them as the pilots there do. The Mickey Mouse lake is north-west of the field. Highways are gray again instead of black.
 
+- DEV Build 839 (Florida stays on DEV): at Paradise Airsports the tug takes you south from the road, north from the south hangars or east out of the slot, whichever way the wind blows, and there are no west wind days any more. Land on the big target where the runways cross, or on the small one near the clubhouse. The house thermal stands over Mickey Mouse lake, just northwest of the field.
+
 ## v1.2.0 (2027-01-01): fly Rio and Moab, and take your career there
 
 DEV Builds 775 to 833 on top of v1.1.2, at the owner's word. Held back on DEV: the Dolomites (not finished), the Lime music set, Florida (its map is to be reworked), the Cloudland run, Scenic Route, the rougher fall out of a thermal, the playtest list, and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit adc0235.

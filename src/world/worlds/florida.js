@@ -14,7 +14,7 @@
    cloud base.
 
    PLACES, TURNS and TASKS are plain data that other code may read (SW.florida). To add a task: a row in TASKS with a mode key of SW.SPORT
-   or SW.OPEN (modes/comp.js), then `npm run site-cards`.
+   or SW.OPEN (modes/comp.js), then `npm run site-cards`. SW.florida.setDay('north') makes every flight's wind a north wind (null: any).
    Uses: util/util.js, world/worlds/florida-data.js, florida-lakes.js, florida-field.js (the airfield: its ground, trees, ponds, buildings and runways); in build():
      world/worlds/florida-air.js; THREE.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js, sim/aerotow.js (towField). */
@@ -69,7 +69,18 @@
   /* ---------- 2. The airfield ---------- */
   // All of it is in florida-field.js, which has the ground for 750 m to each side
   const FIELD_AT = SW.floridaField,
-    { onField, inPond, LZ, START } = FIELD_AT;
+    { onField, inPond, LZ, CLUB, START, TOWS } = FIELD_AT;
+
+  /* The day's wind comes from the south, the north or the east, and the tug goes that way (TOWS). The owner: "West wind days just shouldn't exist". So
+     a south or north wind swings off to the east only, and the north and east winds turn a little to the right higher up, a south wind (which would
+     turn to the west) does not. A new day for each flight, all three as likely (rollDay, which sim/wind.js asks). */
+  const WAYS = Object.keys(TOWS);
+  let day = 'south',
+    asked = null; // (a day that the tests or the test list want: setDay)
+  function rollDay(cross) {
+    day = asked || WAYS[Math.floor(Math.random() * WAYS.length)];
+    return day === 'south' ? -Math.abs(cross) : day === 'north' ? Math.abs(cross) : cross; // (degrees, over 0 to the right of the way the tug goes)
+  }
 
   /* ---------- 3. What covers it ---------- */
   const KIND = { pasture: 0, pines: 1, cypress: 2, marsh: 3, water: 4, crops: 5, parks: 6, houses: 7, town: 8, scrub: 9, sand: 10 },
@@ -282,7 +293,7 @@
   };
   function tasks() {
     const out = {},
-      goal = { x: 0, z: 60, r: 400, name: 'LZ GOAL' };
+      goal = { x: 60, z: -20, r: 400, name: 'LZ GOAL' }; // (by the clubhouse, over both targets)
     for (const [mode, [title, ref, ...turns]] of Object.entries(TASKS)) {
       const tps = turns.map(k => ({ x: TURNS[k][0], z: TURNS[k][1], r: TURNS[k][2], name: TURNS[k][3] }));
       let km = 0,
@@ -307,10 +318,8 @@
   /* ---------- 6. What is built ---------- */
   const BASE_FT = 7500,
     CLOUD_BASE = BASE_FT * FT, // m above the sea
-    HOUSE = [
-      { x: 520, z: 900, S: 5 }, // beside the tug's circle: the climb out of every flight
-      { x: -900, z: -600, S: 4.4 }
-    ];
+    MICKEY = { x: -1270, z: -1240 }, // Big Bear Lake, which pilots call Mickey Mouse lake after its two ears
+    HOUSE = [{ ...MICKEY, S: 5 }]; // the owner: "there is a house thermal over mickey mouse lake". 1.8 km north-west of the field
   // Highways: ribbons a little wider than they are, so that they show from cloud base. By the kind in the data: width, m, and tone
   const ROADS = [
     { w: 9, hex: 0x464541 },
@@ -399,13 +408,13 @@
     feature: 'florida', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
     xcTasks: tasks(),
     cloudBase: CLOUD_BASE,
-    /* No launch on foot: every flight starts on the cart behind the tug (sim/aerotow.js). strips: the runways, each from one end to the
-       other; the tug takes the one, and the way along it, that points best into the wind. */
+    /* No launch on foot: every flight starts on the cart behind the tug (sim/aerotow.js). ways: each from where the tug starts to the runway's
+       other end; it takes the one that points best into the wind. */
     towOnly: true,
     // For the other pilots (modes/rivals.js): from this high up they see the next climb further off, and with no ridge to run to they look for it earlier
     seeFar: 3,
     lookEarly: 2.2,
-    towField: { strips: FIELD_AT.RUNWAYS },
+    towField: { ways: Object.values(TOWS).map(({ from, to }) => [from, to]) },
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 28,
     near: FIELD_AT.NEAR, // 2.5 m
@@ -437,10 +446,30 @@
     farTrees: 0,
     treeScale: 0.7,
     canopyFarK: 1, // (the woods' own colour is as dark as it should be from afar)
-    start: { ...START, runLen: 12 },
+    // The day's tow: its cart, looking into the wind
+    get start() {
+      const { x, z, dx, dz } = TOWS[day];
+      return { x, z, dx, dz, runLen: 12 };
+    },
+    taskStart: START, // (a task is as long on every day)
+    rollDay,
     timeBase: 60,
-    wind: { alt0: 30, alt1: CLOUD_BASE, mph0: 6, mph1: 9, from0: 0, from1: 12, compass: 180 }, // from the south, a little west of it higher up
-    lz: { x: LZ.x, z: LZ.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
+    wind: {
+      alt0: 30,
+      alt1: CLOUD_BASE,
+      mph0: 6,
+      mph1: 9,
+      from0: 0,
+      get from1() {
+        return day === 'south' ? 0 : 12;
+      },
+      get compass() {
+        return TOWS[day].compass;
+      }
+    },
+    lz: { ...LZ, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
+    lzBest: CLUB, // where the best of the other pilots land (modes/rivals.js)
+    lzAt: FIELD_AT.lzAt,
     gates: () => [],
     noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || FIELD_AT.mown(x, z) || FIELD_AT.camp(x, z),
     landable: open,
@@ -470,6 +499,12 @@
     TASKS,
     KIND,
     RUNWAYS: FIELD_AT.RUNWAYS,
+    TOWS,
+    LZ,
+    CLUB,
+    MICKEY,
+    setDay: way => (asked = way),
+    day: () => day,
     height,
     heat,
     kindAt,

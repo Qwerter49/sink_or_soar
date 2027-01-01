@@ -682,6 +682,7 @@
      final line, turning base when (by their own judgement of the height) a base and final from here would just reach the spot; base
      across; final into the wind, using speed to steepen or stretch the glide to the spot. They land where they actually touch down:
      the judgement errors (bigger for the weaker pilots), the air and the bumps decide how close to the spot that is. VG off for the approach. */
+  const BEST_FIELD = 0.7; // form: from here on they land at world.lzBest, where a site has one
   const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.41;
   function startLanding(r, field) {
     const E = SW.engine,
@@ -689,7 +690,7 @@
       X = SW.xc,
       goal = R.free ? w.lz : X.points[X.points.length - 1],
       s = r.form;
-    let lz = field || (w && w.lz) || null;
+    let lz = field || (w && ((s > BEST_FIELD && w.lzBest) || w.lz)) || null; // (lzBest: a harder place to land, for the best of them)
     if (!field && (!lz || Math.hypot(lz.x - goal.x, lz.z - goal.z) > 2500)) lz = { x: goal.x, z: goal.z };
     const g = E.groundAt(lz.x, lz.z),
       W = SW.wind.mean(g + 20, {}),

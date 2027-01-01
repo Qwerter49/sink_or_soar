@@ -12,7 +12,8 @@
      mown(x, z)         on the mown grass; camp(x, z): among the buildings; open(x, z): a place to land
      furnish(api)       builds what stands on it
      NEAR               the near ground, 2.5 m apart: the same points as the photo's (`light` in the data)
-     RUNWAYS            for the tug: each from one end to the other. START, LZ: where the tasks start; the target and its windsock
+     RUNWAYS            each from one end to the other. TOWS: the three ways the tug goes, by where the wind comes from, and where the glider's cart stands
+     LZ, CLUB           the two targets: where the runways cross, and by the clubhouse; lzAt(x, z): the nearer one. START: where the tasks are measured from
    To move or add a thing: the tables in "What stands on it". Places can be read off the photo: project files, paradise/field-plan.jpg.
    Uses: util/util.js, world/worlds/florida-field-data.js; in furnish(): site-parts.js, rio-props.js, THREE. Used by: world/worlds/florida.js. */
 (function () {
@@ -27,13 +28,25 @@
 
   /* ---------- 1. Where things are ---------- */
   const NEAR = { x0: LIGHT.x0, x1: LIGHT.x0 + 376 * 2.5, z0: LIGHT.z0, z1: LIGHT.z0 + 432 * 2.5, gx: 376, gz: 432 },
-    /* The tug starts 30 m in from an end. South: at the road. North: at the south end, by the hangar. East: in the slot, where the trees clear out. */
     RUNWAYS = [
       [{ x: -40, z: -222 }, { x: -4, z: 382 }], // prettier-ignore
       [{ x: -217, z: 122 }, { x: 300, z: 142 }] // prettier-ignore
     ],
-    START = { x: -40, z: -192, dx: 0, dz: 1 }, // the north end of the runway, looking south
-    LZ = { x: 62, z: 8 }, // the grass south of the tie-downs: where the landings of real competitions end
+    /* The owner: "tug and carts can take off to the north south or east. West is tricky so they dont do it." from, to: the runway from the end where
+       the tug starts, the cart 30 m in from it. South: at the road. North: at the south end, by the hangar. East: in the slot, where the trees clear out.
+       x, z, dx, dz: the cart's place and the way it looks; compass: the same in degrees. */
+    TOWS = {
+      south: { from: RUNWAYS[0][0], to: RUNWAYS[0][1], x: -38, z: -192, dx: 0, dz: 1, compass: 180 },
+      north: { from: RUNWAYS[0][1], to: RUNWAYS[0][0], x: -6, z: 352, dx: 0, dz: -1, compass: 0 },
+      east: { from: RUNWAYS[1][0], to: RUNWAYS[1][1], x: -187, z: 123, dx: 1, dz: 0, compass: 90 }
+    },
+    START = { x: TOWS.south.x, z: TOWS.south.z },
+    /* The owner: "standard downwind base finals into any of the main runways work. Advanced pilots try to land near the clubhouse". So the big target lies
+       where the runways cross, with an open final from every side, and the small one where the landings of real competitions end, on the grass south of
+       the tie-downs. */
+    LZ = { x: -19, z: 129, name: 'RUNWAYS' },
+    CLUB = { x: 62, z: 8, name: 'CLUBHOUSE' },
+    lzAt = (x, z) => (Math.hypot(x - CLUB.x, z - CLUB.z) < Math.hypot(x - LZ.x, z - LZ.z) ? CLUB : LZ),
     SOCK = { x: 50, z: 55 },
     // Mown grass: x0, z0, x1, z1. The first three are the runways
     MOWN = [
@@ -486,7 +499,8 @@
 
     for (const [w, hex, ...line] of ROADS) road(api, parts, w, hex, line);
     parts.windsock(SOCK.x, SOCK.z, parts.mat(0x9a9d9f));
-    parts.targetRings([12, 8, 4], LZ.x, api.gridH(LZ.x, LZ.z), LZ.z);
+    parts.targetRings([18, 12, 6], LZ.x, api.gridH(LZ.x, LZ.z), LZ.z);
+    parts.targetRings([9, 6, 3], CLUB.x, api.gridH(CLUB.x, CLUB.z), CLUB.z);
   }
   // A ribbon on the ground, lifted the more the farther away it is, as the highways are (florida.js)
   function road(api, parts, w, hex, line) {
@@ -509,5 +523,23 @@
     parts.road(pts, w, m, parts.draped(0.05));
   }
 
-  SW.floridaField = { NEAR, RUNWAYS, START, LZ, onField, inPond, color, woods, treetops, trees, mown, camp, open, furnish };
+  SW.floridaField = {
+    NEAR,
+    RUNWAYS,
+    TOWS,
+    START,
+    LZ,
+    CLUB,
+    lzAt,
+    onField,
+    inPond,
+    color,
+    woods,
+    treetops,
+    trees,
+    mown,
+    camp,
+    open,
+    furnish
+  };
 })();

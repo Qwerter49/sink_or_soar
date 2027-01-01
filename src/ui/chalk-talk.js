@@ -265,17 +265,28 @@ SW.chalk = (() => {
       // North up, as far as this round the field, m: the swamp is on it
       box: { x0: -20000, x1: 14000, z0: -8000, z1: 19000 },
       points: [
-        ['Welcome to flatland, hon. No hill here: the tug takes you off the grass and lets you go at 2,500 feet.', ['field']],
         [
-          'All your lift is thermals. Go cloud to cloud. They line up in streets along the south wind.',
+          'Welcome to flatland, hon. No hill here: the tug takes you off the grass, north, south or east, and lets you go at 2,500 feet.',
+          ['field']
+        ],
+        [
+          'All your lift is thermals. Go cloud to cloud. They line up in streets along the wind.',
           ['wind', [9000, 9000], [0, -1]],
           ['thermal', [7000, -2500]],
           ['thermal', [7400, 2500]],
           ['thermal', [7800, 7500], 'CLOUD STREET']
         ],
+        [
+          'Nothing working? Try Mickey Mouse lake, the one with the ears, just northwest of the field. That’s our house thermal.',
+          ['thermal', [-1270, -1240], 'HOUSE THERMAL']
+        ],
         ['Down there is the Green Swamp: weak lift and nowhere to land. Go round it.', ['nogo', 'GREEN SWAMP', [-12000, 13500]]],
-        ['Always have a field you can reach. Come home with height to spare, and land into the wind.', ['ring', 4500, 'STAY IN REACH']]
-      ]
+        ['Always have a field you can reach. Come home with height to spare.', ['ring', 4500, 'STAY IN REACH']]
+      ],
+      close: {
+        text: 'Two runways cross, so there’s a final for any wind: downwind, base, final. Hot shots land by the clubhouse, where we break down.',
+        wind: [0, -1]
+      }
     }
   };
   const PLAIN = {
