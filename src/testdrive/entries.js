@@ -407,12 +407,12 @@
       order: 60,
       mins: 3,
       phone: true,
-      builds: 'Builds 698, 790, 801',
+      builds: 'Builds 698, 790, 801, 816',
       title: 'Jordan and your first aerotow',
-      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Fly the tow and tap the picture a few times: nothing lets go. When the tug rocks its wings, stay on and count: after 10 s it drops you. Land and read what Jordan says. If you like, tow again for $20 to 3,500 ft.',
-      look: 'Is the RELEASE button easy to find and out of the way? Can you tell when to release? Is the lesson clear about both?',
+      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Fly the tow in first person (switch the camera first) for a while: keep the tug on the horizon with the bar. When the tug rocks its wings, stay on and count: after 10 s it drops you. Land and read what Jordan says. If you like, tow again for $20 to 3,500 ft.',
+      look: 'Is it mostly height now, and only a little roll? Does the tow line run all the way to your shoulders in first person? Does RELEASE ROPE say what it lets go of, and when?',
       chose:
-        'The button sits bottom middle and turns red at your height. The tug rocks its wings and waves, and the speed drops to 1\u00d7. The old start 2,000 ft over launch uses the same button.',
+        'With a simulated pilot 7% of the work on the bar was pitch before, now it is about 80%. Let go of the bar and you end up too high or too low after about 40 s, hardly ever out to the side. Holding the weight to one side is still a lockout. The button counts down the feet to your height and turns red there. The tug rocks its wings and waves, and the speed drops to 1\u00d7. The old start 2,000 ft over launch uses the same button.',
       run: () => towStart(false, () => SW.careerUi.page('tow'))
     },
     {
@@ -421,12 +421,12 @@
       order: 88,
       mins: 4,
       phone: true,
-      builds: 'Build 782',
-      title: 'Released over the highest mountain of the Alps',
-      do: 'Nothing to set: you start 800 ft over the Finsteraarhorn. Fly. Later, the same from DEV > ALPS SUMMIT, then FLY on free flight.',
-      look: 'No tow up: you are at the release, the tug turns away to the left, and the mountain is under you. Is this the mountain you meant?',
+      builds: 'Builds 782, 816',
+      title: 'Released over the Jungfrau',
+      do: 'Nothing to set: you start 800 ft over the Jungfrau. Fly. Later, the same from DEV > ALPS SUMMIT, then FLY on free flight.',
+      look: 'No tow up: you are at the release, the tug turns away to the left, and the Jungfrau is under you.',
       chose:
-        'The Finsteraarhorn (4,274 m) is the highest on our map, higher than the Jungfrau (4,158 m). You head for the Jungfraujoch. While the switch is on, every free flight and freestyle starts there; no scoreboard.',
+        'You head northeast for the Jungfraujoch, with the Aletsch glacier on your right. While the switch is on, every free flight and freestyle starts there; no scoreboard.',
       saved: { summitDrop: '1', mode: 'free', world: 'murren' },
       run: () => ramp()
     }

@@ -1,10 +1,25 @@
 # Aerotow from the field
 
+**Mostly height (Build 816).** The owner: "Towing should be 80% pitch, 20% roll. Roll is too important currently". Before, a simulated pilot (0.3 s late, moves the bar only once off the place) spent 7 to 9% of the work on the bar on pitch, and every tow without roll ended in a lockout after 10 to 40 s. Now the rope keeps the wing at the tug's bank (`KEEP`) and takes the glider round the tug's turn from both sides (`TURN`), the air rolls it a little less, and pushes it up and down more and longer, 6.5 s at a time (`GUST.lift`, `GUST.liftS`, `HOLD_UP`).
+
+| 60 tows each, light and strong wind | Before | Build 816 |
+| --- | --- | --- |
+| Share of the bar's work that is pitch | 7 to 9% | 72 to 86% |
+| Pitch only, no roll: reaches the height | 0% | 98% |
+| Farthest to a side, usual tow | 11 m | 3.5 m |
+| Hands off: ends by | lockout, 27 to 38 s | too high or too low, 41 to 46 s |
+
+(The numbers before are from 20 tows each.) Weight held to one side is still a lockout, and a full correction still saves it. Checked by `tests/aerotow.cjs`.
+
+**The tow line in first person (Build 816).** The camera draws nothing closer than 30 cm on a phone, so the line stopped in the air before your eyes. The two legs, the ring and the first 3 m of the rope are now a round cord of 5 mm, tied a little lower than in the chase view so that it stays clear of your eyes (`SHOULDER.seen`), and drawn whole up to the eye (`CORD`, `makeLine`; `closeUp` in `src/render/own-body.js`). The old start in the air uses the same line.
+
+**The button's words (Build 816).** On phones the button was blank until your height: light letters on light paper. It says RELEASE ROPE and how many feet are left, then RELEASE NOW in red. On the old start: ANY TIME.
+
 **Release (Build 801).** A tap on the picture never lets go (`pictureTap` in `src/sim/aerotow.js`, asked by `src/input/devices.js`). The small RELEASE button does (`#btnRelease`, bottom middle), and Space or A on a controller. At the height the tug rocks its wings (`ROCK`: 0.35 rad to each side, 3.6 rad/s), its pilot holds the arm out, the screen says PRESS RELEASE every 3.5 s, the button turns red and the speed goes to 1x. Still on the rope 10 real seconds later (`STAY_S`, counted over the sim and game speed), the tug pilot lets go, some 150 ft higher. The owner (2027-01-01): "Tapping shouldn't auto release any time in the flight ... they shouldn't release you unless you stay on longer than 10 seconds after that". The old start in the air has the same button, without the signal.
 
 **Speed (Build 790).** Once the glider is out of the field (30 m beyond its ends from the middle, and 30 m up; about 45 s into the tow at Lookout) the sim speed goes to 2x by itself. It drops to 1x while there is a warning, comes back after 3 s in place, and is 1x at the release. A speed the player picks stays. Numbers: `OUT` in `src/sim/aerotow.js`. A career tow needs no glider set-up: the glider goes on the cart ready.
 
-**Released over the Alps' highest summit (DEV, Build 782).** DEV screen, ALPS SUMMIT: free flight and freestyle start at the release, 800 ft over the Finsteraarhorn (4,274 m), heading for the Jungfraujoch, at towing speed, the tug turning away. No tow up. Numbers: `DROP` in `src/sim/aerotow.js`.
+**Released over the Jungfrau (DEV, Build 782; the Finsteraarhorn until Build 816).** DEV screen, ALPS SUMMIT: free flight and freestyle start at the release, 800 ft over the Jungfrau (4,158 m), heading for the Jungfraujoch, at towing speed, the tug turning away. No tow up. Numbers: `DROP` in `src/sim/aerotow.js`.
 
 A plan and a guide for the aerotow that starts on a cart in Lookout's landing field. The owner's brief (2026-12-30): a higher detail Dragonfly; the launch in the
 landing field in front of the pavilion, from the north or the south end by the wind; the glider on a cart behind the tug; wings level and the bar left alone
@@ -67,11 +82,11 @@ hard into the turn for the whole climb the glider stays within about 10 m. The o
 control to the other side doesnt save it"). Until then the first warning came 14 m out, where the wing was already banked away and the rope had begun
 to roll it further: a full correction from there failed in most tows. Now weight held against a drift takes the outward bank off quicker (`level`),
 takes most of the lockout's roll away (`hold`) and makes the rope pull harder to the middle (`pull`), all of it from 40% of the bar on. The warning
-says which way to roll, and comes when the glider will be 9 m out in 1.2 s, about 6 m out. The tug pilot waits to 30 m (26 before). Hands off is as
-before: a lockout, after 10 to 20 s in normal air. The tow is the same for every glider; only the towing speed differs.
+says which way to roll, and comes when the glider will be 9 m out in 1.2 s, about 6 m out. The tug pilot waits to 30 m (26 before). Hands off was still
+a lockout then, after 10 to 20 s in normal air (not since Build 816). The tow is the same for every glider; only the towing speed differs.
 
 Share of tows saved, hands off until so far out, then 0.4 s to react and a correction at the usual game speed (50 tows each on the Falcon, normal air,
-the outside of the tug's turn):
+the outside of the tug's turn; measured on Build 755, before the rope kept the wing level):
 
 | Corrected from    | Controller before | now  | Keys before | now  | Touch before | now | Tilt before | now  |
 | ----------------- | ----------------- | ---- | ----------- | ---- | ------------ | --- | ----------- | ---- |

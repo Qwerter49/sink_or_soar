@@ -146,11 +146,11 @@ SW.talkWords = (() => {
     const pages = jordan(
       'Right, your first tow. You sit on a little cart, and the Dragonfly pulls us down the field. Tap when you’re ready to go.',
       'On the cart, do nothing clever. Wings level and leave the bar alone. It flies off by itself. Push out early and you drop back hard.',
-      'In the air, keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out.',
-      'Drift to one side and lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
-      'Turns: the tug circles left. Cheat a little to the inside as it starts, and the rope pulls you round. Never swing to the outside.',
-      'To release, press the small RELEASE button at the bottom, or Space, or A on a controller. Tapping the picture won’t do it. If I wave on the way up, there’s lift right there.',
-      'At your height I rock my wings and wave: release. Still on the rope ten seconds later, and I drop you.'
+      'In the air your job is height: keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out. Small moves, early.',
+      'Side to side, the rope does most of it. If you do drift, lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
+      'Turns: the tug circles left, and the rope pulls you round. Just don’t roll yourself to the outside.',
+      'RELEASE ROPE at the bottom lets go of the tug; so does Space, or A on a controller. It counts down the feet to your height. Tapping the picture won’t do it. If I wave on the way up, there’s lift there.',
+      'At your height I rock my wings and the button turns red: release. Still on the rope ten seconds later, and I drop you.'
     );
     pages[pages.length - 1].button = 'TO THE CART';
     return pages;

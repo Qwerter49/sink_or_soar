@@ -253,14 +253,27 @@
   stroke: currentColor;
   stroke-width: 2;
 }
-/* Let go of the tow rope (sim/aerotow.js): small, bottom middle. .now: the tug pilot is signalling */
+/* Let go of the tow rope (sim/aerotow.js): small, bottom middle, with when to press it under what it does. .now: the tug pilot is signalling */
 #hud #btnRelease {
+  color: var(--j-ink);
+  background: var(--hud-paper);
+  flex-direction: column;
+  white-space: nowrap;
   position: absolute;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   min-height: 40px;
   padding: 0 14px;
+}
+#hud #btnRelease :is(b, small) {
+  display: block;
+  font-weight: inherit;
+  line-height: 1.1;
+}
+#hud #btnRelease small {
+  font-size: 0.78em;
+  opacity: 0.8;
 }
 #hud #btnRelease[hidden] {
   display: none;
@@ -821,6 +834,12 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   }
   #hud #btnMonkey,
   #hud #btnMonkey[aria-pressed='true'] {
+    background: transparent;
+    box-shadow: none;
+  }
+  #hud #btnRelease,
+  #hud #btnRelease.now {
+    padding: 0 10px;
     background: transparent;
     box-shadow: none;
   }

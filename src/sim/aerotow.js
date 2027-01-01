@@ -10,6 +10,7 @@
              sinks, pushed out it climbs; the air pushes it about too. The rope pulls it back toward the middle, but past LOCK_FROM m to a side the
              rope rolls the wing further away (a lockout). Weight held against that in time still gets the
              glider back (SAVE). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
+             The rope keeps the wing level and takes the glider round the tug's turn (KEEP, TURN), so the work is mostly height, with the bar.
              Once out of the field the sim speed goes to OUT.speed by itself. It drops to 1x while there is a warning (drifting, too high, too low),
              comes back once you have held your place for OUT.calm s, and is 1x again at the release. A speed that you pick stays (pace()).
              Only the RELEASE button (Space, A on a controller) lets go: a tap on the picture never does.
@@ -23,14 +24,14 @@
      SW.aerotow.picked()     is this start chosen in the menu? (menus.js: LAUNCH on the Glider and wind page; scoreboard-ui.js starts it)
      SW.aerotow.start()      puts everything in the field, from the end that the wind comes over (after beginCountdown has made a fresh run)
      SW.aerotow.step(dt)     one step of the game
-     SW.aerotow.dropPicked() DEV switch: is free flight set to begin released over the Alps' highest summit? SW.aerotow.drop() does it
+     SW.aerotow.dropPicked() DEV switch: is free flight set to begin released over the Jungfrau? SW.aerotow.drop() does it
      SW.aerotow.tapped()     a tap on the cart, Space or A: true when it was used up (launch.js launchTap)
      SW.aerotow.pictureTap() true on a rope (also the old start's, src/dev/dev-tools.js), where a tap on the picture does nothing (input/devices.js)
      SW.aerotow.draw(dt)     the plane, the cart and the rope, once a picture (main-loop.js)
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
    To change: every number is in the constants below, with its unit.
-   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, rig, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+   Uses: audio/tug-sound.js, render/tow-plane.js, render/tow-cart.js, render/own-body.js (closeUp), render/glider-model.js (glider, rig, CORNERS, PILOT_HELMET, poseAtOnce), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
      (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G, store), util/util.js (U.smooth), world/worlds/jungfrau.js (SW.jungfrau.PLACES, its sites' feature), modes/full-day.js, modes/career.js,
      the globals S, E, GL, input, state, mode, worldKey.
@@ -88,7 +89,11 @@
     /* The tug's turn. A glider behind a turning tug has to turn too: the bank that takes is the tug's own. The rope does that work for a glider that
        sits `in` m to the inside of the turn, as long as the turn asks for no more than `easy` of bank; from `out` m (less than 0: on the outside) the
        glider has to bank for all of it, and `far` m to the outside it is swung wide and needs `wide` as much again. */
-    TURN = { easy: 6 * DEG, in: 0, out: -4, far: 8, wide: 2 },
+    TURN = { easy: 6 * DEG, in: -4, out: -14, far: 24, wide: 1 },
+    /* The rope keeps the wings as the tug's: a bank of its own goes back to the tug's bank by `level` 1/s with the bar let go, and less the more weight
+       is held to a side (`bar`: what is left at full weight). It wears off from `from` to `to` m to a side, where the rope starts to roll the wing out.
+       So roll is a small part of the work: staying behind the tug is mostly height, with the bar out and in. */
+    KEEP = { level: 0.65, bar: 0.35, from: 12, to: 24 },
     /* The inside of the tug's turn is the safe side. The rope goes slack-ward there and swings the glider back out: its pull to the middle grows to
        `pull` times by `deep` m inside, it takes off the bank that goes further into the turn than the tug's own (`level`, 1/s), and it does not roll
        the wing into a lockout there. So a pilot who over-rolls into the turn is held, and has to work at it to be let go. */
@@ -100,7 +105,7 @@
     CAM_UP = -0.4, // m: the chase camera's height on tow, from where it is in free flight. Lower shows better where you are behind the tug; too low and the wing hides it
     FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
     OUT = { speed: 2, past: 30, over: 30, calm: 3 }, // out of the field: past m beyond its ends from its middle, and over m up
-    GUST = { roll: 0.09, lift: 0.7, s: 2.5 }; // the air: rad/s of roll and m/s up and down that come and go over about s seconds
+    GUST = { roll: 0.08, s: 2.5, lift: 1.1, liftS: 6.5 }; // the air: rad/s of roll that comes and goes over about s seconds, m/s up and down over liftS
 
   const A = {
       phase: 'off',
@@ -128,7 +133,7 @@
   let vTow = V_TOW_MIN,
     plane = null,
     cart = null,
-    rope = null,
+    rope = null, // the tow line: { lines, cords, ring } (makeLine)
     field = null; // { n, s (the two ends), mid, half (m from mid to an end), toHill: where the circle's middle lies }
   const _w = {},
     _p = new V3(),
@@ -149,8 +154,8 @@
       !SW.career.on());
   const on = () => A.phase === 'wait' || A.phase === 'roll' || A.phase === 'tow';
   const pushOut = () => clamp(-input.pitch, -1, 1); // the bar: 1 pushed out fully, -1 pulled in fully (input.pitch counts a pull in as +)
-  const noise = (now, sd, dt) =>
-    now + (-now / GUST.s) * dt + sd * Math.sqrt((2 * dt) / GUST.s) * (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+  const noise = (now, sd, dt, s = GUST.s) =>
+    now + (-now / s) * dt + sd * Math.sqrt((2 * dt) / s) * (Math.random() + Math.random() + Math.random() - 1.5) * 2;
 
   /* ---------- The start ---------- */
   // How the glider sits on the cart: its base tube in the cradles and its keel on the fork, NOSE_UP. up, back: the hang point from the cart's origin (m)
@@ -169,13 +174,7 @@
   function build() {
     plane = SW.towPlane.make();
     cart = SW.towCart.make();
-    rope = new THREE.LineSegments(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)),
-      new THREE.LineBasicMaterial({ color: 0xf2f2ea })
-    );
-    rope.frustumCulled = false;
-    rope.name = 'tow line';
-    scene.add(plane, cart, rope);
+    scene.add(plane, cart);
   }
   // The field's two ends (its pavilions) and where the tug circles: a third of the way from the field to the launch, CIRCLE_R at the least from the field
   function findField() {
@@ -392,7 +391,7 @@
     A.t += dt;
     // the air, rougher where the tug has just found lift
     A.gRoll = noise(A.gRoll, GUST.roll * (1 + A.wave), dt);
-    A.gLift = noise(A.gLift, GUST.lift * (1 + A.wave), dt);
+    A.gLift = noise(A.gLift, GUST.lift * (1 + 0.5 * A.wave), dt, GUST.liftS);
     // bank: the weight shift, the air, and past LOCK_FROM the rope rolling the wing away from the tug
     const turnBank = -Math.atan((T.v * T.turn) / G), // (the tug turning left: bank left)
       inside = -Math.sign(T.turn) * A.x, // m toward the middle of the tug's turn
@@ -401,12 +400,14 @@
       over = Math.max(0, (A.bank - turnBank) * Math.sign(turnBank)), // rad of bank further into the turn than the tug's
       back = U.smooth(0, SAVE.full, -r * Math.sign(A.x)), // 0..1: the weight held toward the tug (SAVE)
       against = U.smooth(0, SAVE.full, -r * Math.sign(A.bank - turnBank)), // 0..1: ...and against the bank
+      keep = KEEP.level * lerp(1, KEEP.bar, Math.abs(r)) * (1 - U.smooth(KEEP.from, KEEP.to, side)), // 1/s: the rope levels the wing (KEEP)
       lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side) * (1 - held) * (1 - SAVE.hold * back);
     A.bank = clamp(
       A.bank +
         (ROLL * r +
           A.gRoll +
           lock -
+          keep * (A.bank - turnBank) -
           SAVE.level * against * (A.bank - turnBank) -
           Math.sign(turnBank) * INSIDE.level * turning * U.smooth(-2, INSIDE.deep, inside) * over) *
           dt,
@@ -421,7 +422,7 @@
     A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank) * own) * 0.35 - pull * A.x - DAMP * A.vx) * dt;
     A.x += A.vx * dt;
     // up and down: the bar, the air, the rope
-    A.vy += ((RISE * p + A.gLift - HOLD_UP * A.y * 4 - A.vy) / RISE_S) * dt;
+    A.vy += ((RISE * p + A.gLift - HOLD_UP * A.y - A.vy) / RISE_S) * dt;
     A.y += A.vy * dt;
     const base = T.pos.y + UP;
     S.pos.set(_p.x - hz * A.x, base + A.y, _p.z + hx * A.x);
@@ -594,15 +595,25 @@
   btn.addEventListener('click', e => {
     if (!e.detail) letGo();
   });
+  // Its two rows: what it does, and when to press it
+  const btnDoes = document.getElementById('relDoes'),
+    btnWhen = document.getElementById('relWhen');
+  const say = (el, text) => el.textContent === text || (el.textContent = text);
   function drawButton() {
-    const show = onRope();
+    const show = onRope(),
+      towed = A.phase === 'tow',
+      now = show && towed && A.top;
     if (btn.hidden === show) btn.hidden = !show;
-    btn.classList.toggle('now', show && A.phase === 'tow' && A.top);
+    btn.classList.toggle('now', now);
+    if (!show) return;
+    say(btnDoes, now ? 'RELEASE NOW' : 'RELEASE ROPE');
+    const left = Math.ceil((topOver() - (T.pos.y - T.lz)) / FT / 50) * 50; // ft to climb to where the tug pilot signals
+    say(btnWhen, !towed ? 'ANY TIME' : now ? 'LET GO OF THE TUG' : `IN ${Math.max(50, left).toLocaleString('en-US')} FT`);
   }
 
-  /* ---------- DEV: released over the highest summit (SW_FEATURES.summitDrop, the DEV screen's ALPS SUMMIT switch) ---------- */
-  // No tow up: free flight and freestyle begin at the release, DROP_FT over the Finsteraarhorn, heading for the Jungfraujoch
-  const DROP = { site: 'murren', peak: 'Finsteraarhorn', toward: 'Jungfraujoch', ft: 800 };
+  /* ---------- DEV: released over the Jungfrau (SW_FEATURES.summitDrop, the DEV screen's ALPS SUMMIT switch) ---------- */
+  // No tow up: free flight and freestyle begin at the release, DROP.ft over the Jungfrau, heading for the Jungfraujoch
+  const DROP = { site: 'murren', peak: 'Jungfrau', toward: 'Jungfraujoch', ft: 800 };
   const dropOn = () => !!(window.SW_FEATURES && window.SW_FEATURES.summitDrop && window.SW_FEATURES.jungfrau);
   const dropPicked = () =>
     dropOn() && store.get('summitDrop') === '1' && (mode === 'free' || mode === 'trick') && !SW.fullDay.picked() && !SW.career.on();
@@ -641,17 +652,61 @@
   /* The tow line on the glider's side: a leg from each of the pilot's shoulders, past the head, to a ring just ahead of the base tube, and from there
      the rope to the tug. The line always runs over the base tube: where it would pass lower than CLEAR over it, it rests on the tube.
      tie: where the rope is tied to the tug. Writes the three pieces into `at`. */
-  const SHOULDER = { x: 0.2, y: -0.06, z: 0.2 }, // m from the middle of the helmet, as the glider lies: to a side, up, back
+  const SHOULDER = { x: 0.2, y: -0.06, seen: -0.17, z: 0.2 }, // m from the middle of the helmet, as the glider lies: to a side, up (seen: out of your own eyes, clear of them), back
     RING = { ahead: 0.12, leg: 0.5 }, // m: the ring ahead of the base tube, and at least that far ahead of the shoulders
     CLEAR = 0.07; // m over the middle of the base tube
+  /* A line is one pixel thin however close it is, and the camera cuts it off at its near plane (30 cm on a phone). So what is close to your eyes in the
+     helmet cam, the two legs and the first CORD.near m of the rope, is a round cord as well, drawn whole up to the eye (own-body.js closeUp). */
+  const CORD = { r: 0.0025, near: 3, ring: 0.018 }; // m: the cord's radius, how far ahead it is round, the ring's radius
   const _s = [new V3(), new V3()],
-    _ring = new V3();
+    _ring = new V3(),
+    _far = new V3(),
+    _d = new V3(),
+    UPRIGHT = new V3(0, 1, 0);
+  function makeLine() {
+    const color = 0xf2f2ea,
+      lines = new THREE.LineSegments(
+        new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)),
+        new THREE.LineBasicMaterial({ color })
+      ),
+      mat = new THREE.MeshLambertMaterial({ color, emissive: 0x55554f }),
+      cord = new THREE.CylinderGeometry(CORD.r, CORD.r, 1, 6, 16, true), // (rings along it: closeUp works corner by corner)
+      cords = [0, 1, 2].map(() => new THREE.Mesh(cord, mat)),
+      ring = new THREE.Mesh(new THREE.TorusGeometry(CORD.ring, CORD.r * 1.3, 6, 14).rotateX(Math.PI / 2), mat);
+    SW.ownBody.closeUp(mat);
+    lines.name = 'tow line';
+    for (const o of [lines, ...cords, ring]) {
+      o.frustumCulled = false;
+      scene.add(o);
+    }
+    return { lines, cords, ring };
+  }
+  // The tow line to `tie` on the tug, or none (null)
+  function showLine(tie) {
+    if (!rope) {
+      if (!tie) return;
+      rope = makeLine();
+    }
+    for (const o of [rope.lines, ...rope.cords, rope.ring]) o.visible = !!tie;
+    if (!tie) return;
+    drawLine(tie, rope.lines.geometry.attributes.position);
+    rope.ring.position.copy(_ring);
+    rope.ring.quaternion.copy(glider.quaternion);
+    _far.copy(tie).sub(_ring).setLength(CORD.near).add(_ring);
+    [_s[0], _s[1], _far].forEach((end, i) => {
+      const m = rope.cords[i],
+        long = _d.subVectors(end, _ring).length();
+      m.position.copy(_ring).addScaledVector(_d, 0.5);
+      m.quaternion.setFromUnitVectors(UPRIGHT, _d.divideScalar(long));
+      m.scale.set(1, long, 1);
+    });
+  }
   function drawLine(tie, at) {
     rig.updateWorldMatrix(true, false);
     PILOT_HELMET.getWorldPosition(_q);
     _s.forEach((s, i) =>
       s
-        .set(i ? SHOULDER.x : -SHOULDER.x, SHOULDER.y, SHOULDER.z)
+        .set(i ? SHOULDER.x : -SHOULDER.x, SW.ownBody.on ? SHOULDER.seen : SHOULDER.y, SHOULDER.z)
         .applyQuaternion(glider.quaternion)
         .add(_q)
     );
@@ -668,10 +723,12 @@
   }
   function draw(dt) {
     drawButton();
+    if (oldRope()) showLine(SW.tow.tie);
+    else if (!on()) showLine(null);
     if (!plane) return;
     const shown = A.phase !== 'off' && !['menu', 'ready', 'launch', 'loading', 'watch'].includes(state);
     if (!shown || (A.phase === 'free' && T.after > 45)) {
-      plane.visible = rope.visible = false;
+      plane.visible = false;
       cart.visible = shown && !A.dropped;
       SW.tugSound.set(0, 0);
       if (!shown) A.phase = 'off';
@@ -710,10 +767,9 @@
     cart.position.copy(CART.pos);
     cart.rotation.y = CART.yaw;
     for (const w of cart.userData.wheels) w.rotation.x -= (CART.v * dt) / 0.2;
-    rope.visible = on();
-    if (rope.visible) {
+    if (on()) {
       plane.updateMatrixWorld(true);
-      drawLine(_p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld), rope.geometry.attributes.position);
+      showLine(_p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld));
     }
   }
 
@@ -721,6 +777,7 @@
     CAM_UP,
     GUST,
     TURN,
+    KEEP,
     INSIDE,
     on,
     picked,

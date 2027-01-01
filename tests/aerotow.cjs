@@ -11,7 +11,7 @@ const check = (name, ok, got = '') => {
 };
 
 H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode = 'free'; worldKey = 'lookout'; readInput = () => {}; store.set('launchKind', 'field'); applyGlider('sport');
-  var A = SW.aerotow.state, T = SW.aerotow.tug;
+  var A = SW.aerotow.state, T = SW.aerotow.tug, AIR = { ...SW.aerotow.GUST };
   // One tow. pilot(a): sets input.roll and input.pitch each step. wind: its level in the menu. Returns what happened.
   var tow = (pilot, windLevel = 1, most = 260) => {
     store.set('windLevel', String(windLevel)); A.why = ''; beginCountdown();
@@ -124,6 +124,35 @@ check(
   `${lock.side.toFixed(0)} m, "${lock.flash}"`
 );
 
+// The work on tow is mostly height. A pilot like a person: 0.3 s late, moves the bar only once off the place, and not at once. part: what they steer with
+const person = (roll, pitch) =>
+  tow(`(() => { const seen = []; PART = { roll: 0, pitch: 0 }; return a => {
+    if (a.phase !== 'tow') { input.roll = clamp(-a.bank * 3, -1, 1); input.pitch = 0; return; }
+    seen.push([a.x + 1.2 * a.vx, a.y + 0.6 * a.vy]); const [x, y] = seen[Math.max(0, seen.length - 19)];
+    const r = ${roll} && Math.abs(x) > 3 ? clamp(-x * 0.1, -0.7, 0.7) : 0, p = ${pitch} && Math.abs(y) > 1.5 ? clamp(y * 0.16, -0.7, 0.7) : 0;
+    input.roll += clamp(r - input.roll, -0.05, 0.05); input.pitch += clamp(p - input.pitch, -0.05, 0.05);
+    PART.roll += Math.abs(input.roll); PART.pitch += Math.abs(input.pitch); if (a.top && a.held > 1) launchTap(); }; })()`);
+H.run('var PART');
+let pitchWork = 0,
+  work = 0,
+  both = 0,
+  noRoll = 0;
+for (let i = 0; i < 6; i++) {
+  if (person(true, true).flash === 'RELEASED') both++;
+  pitchWork += H.run('PART.pitch');
+  work += H.run('PART.pitch + PART.roll');
+  if (person(false, true).flash === 'RELEASED') noRoll++;
+}
+check('a person stays on to the top', both === 6, `${both} of 6`);
+check(
+  'most of the work on the bar is pitch',
+  pitchWork / work > 0.65 && pitchWork / work < 0.97,
+  `${((100 * pitchWork) / work).toFixed(0)}%`
+);
+check('without any roll most tows get there too', noRoll >= 5, `${noRoll} of 6`);
+const noPitch = [1, 2, 3, 4].map(() => person(true, false).flash);
+check('without any pitch they end too high or too low', noPitch.filter(f => /TOO (HIGH|LOW)/.test(f)).length >= 2, noPitch.join(', '));
+
 // Drifting off to a side: rolled out until 14 m off (past the start of the lockout), then nothing, or the weight thrown to the other side as slowly as the
 // controller's stick moves the bar at the usual game speed. In straight flight and in the tug's turn (out of the turn: to the right).
 const drift = (over, back) =>
@@ -192,7 +221,7 @@ const hard = way =>
     input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); }`),
   rolledIn = (H.run('SW.aerotow.TURN.easy = 6 * DEG'), hard(1)), // (T.turn is more than 0 in a left turn, a roll to the left less)
   rolledOut = hard(-1),
-  gusty = (H.run('SW.aerotow.GUST.roll = 0.09; SW.aerotow.GUST.lift = 0.7'), hard(1));
+  gusty = (H.run('SW.aerotow.GUST.roll = AIR.roll; SW.aerotow.GUST.lift = AIR.lift'), hard(1));
 check(
   'the bar held hard into the turn: the rope holds you, no lockout',
   rolledIn.phase === 'free' && /2,500/.test(rolledIn.flash) && rolledIn.side < 13,

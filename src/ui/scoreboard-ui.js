@@ -303,7 +303,7 @@ function beginCountdown() {
   if (SW.fullDay.picked() && setupArea.backToResults()) return;
   if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
   SW.lessons.again(); // (after a pass the next try is the next lesson)
-  const summit = !!(SW.aerotow && SW.aerotow.dropPicked()); // (DEV: released over the highest summit of the Alps)
+  const summit = !!(SW.aerotow && SW.aerotow.dropPicked()); // (DEV: released over the Jungfrau)
   ranked = !SW._towing && !summit && !SW.towOn() && !(SW.aerotow && SW.aerotow.picked()); // (a start in the air doesn't go on the shared scoreboard)
   resetRun();
   menu.hidden = true;

@@ -253,7 +253,7 @@ function startAirborne(where) {
 // Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (ownEye), so the tug flies 2.4 m BELOW the
 // glider's keel (up): eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every
 // glider. v: tow speed (m/s), rope: its length (m), after: seconds since the release.
-const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, line: null, after: 0 });
+const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, tie: new V3(), after: 0 });
 function buildTug() {
   const g = new THREE.Group(),
     m = c => new THREE.MeshLambertMaterial({ color: c }),
@@ -289,15 +289,10 @@ function buildTug() {
   g.userData.prop = prop;
   g.visible = false;
   scene.add(g);
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
-  const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff }));
-  line.frustumCulled = false;
-  line.visible = false;
-  scene.add(line);
   TOW.tug = g;
-  TOW.line = line;
 }
+// Where the rope is tied to the tug (sim/aerotow.js draws it)
+const towTie = () => TOW.tie.set(TOW.tug.position.x - TOW.h.x * 4.7, TOW.tug.position.y + 1.3, TOW.tug.position.z - TOW.h.z * 4.7);
 const towGap = () => Math.sqrt(TOW.rope * TOW.rope - TOW.up * TOW.up); // m along the ground between tug and glider
 function towStart(h) {
   if (!TOW.tug) buildTug();
@@ -308,7 +303,7 @@ function towStart(h) {
   TOW.tug.position.y += TOW.up;
   TOW.tug.rotation.set(0, Math.atan2(-h.x, -h.z), 0);
   TOW.tug.visible = true;
-  TOW.line.visible = true;
+  towTie();
   towHold();
 }
 const _tw = {};
@@ -329,7 +324,6 @@ function towRelease() {
   if (!TOW.on) return;
   TOW.on = false;
   TOW.after = 0;
-  TOW.line.visible = false;
   ffReset(); // free-flight points (height gained, distance, airtime) count from the release, not from the ramp
   showFlash('RELEASED', 'trick');
 }
@@ -353,7 +347,6 @@ function towFrame(dt) {
     gone = state !== 'flying' && state !== 'paused' && state !== 'finished';
   if (gone || (!TOW.on && TOW.after > 40)) {
     g.visible = false;
-    TOW.line.visible = false;
     TOW.on = false;
     return;
   }
@@ -371,11 +364,7 @@ function towFrame(dt) {
     g.position.y -= 2.5 * dt * Math.min(1, TOW.after / 3);
     return;
   }
-  // the rope, from the tug's tail to the glider
-  const rope = TOW.line.geometry.attributes.position;
-  rope.setXYZ(0, g.position.x - TOW.h.x * 4.7, g.position.y + 1.3, g.position.z - TOW.h.z * 4.7);
-  rope.setXYZ(1, S.pos.x, S.pos.y, S.pos.z);
-  rope.needsUpdate = true;
+  towTie();
 }
 document.querySelectorAll('button[data-air]').forEach(b =>
   b.addEventListener('click', () => {
