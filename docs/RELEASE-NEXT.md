@@ -16,7 +16,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, raceCourse, scenic), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, raceCourse, scenic), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

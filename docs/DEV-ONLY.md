@@ -17,6 +17,21 @@ Career mode, the Full day at Lookout, the training hills and the balancing befor
 
 The Milk Run used to stand here. It was removed in Build 484 (docs/SIZE-REPORT-484.md), and from production with 494r.
 
+## Leaving Scenic Route's files off `main`
+
+Its switch hides the mode, but v1.1.1 still sends its 23 files (about 96 KB) to everybody. At the next release, on the release branch:
+
+```
+sed -i '/src\/scenic\//d; /src\/audio\/calm-sound\.js/d' index.html
+```
+
+That takes out 24 lines: the style sheet, 21 scripts of `src/scenic/`, the comment over the second half of them, and `calm-sound.js`. The files themselves can stay in the
+repo: nobody asks for them then. Leave `src/render/calm-cam.js` in, other cameras use it. The game checks for the mode wherever it calls it (`main-loop.js`, `launch.js`,
+`music.js`, `flight-log-modes.js`), and `tests/scenic.cjs` steps aside by itself. Tried on v1.1.1 and on Build 778 with the switches of `main`: menu, a flight and pause
+in Chromium without an error or a missing file, and the tests `smoke`, `controls` (v1.1.1), `scores`, `scenic-fx`, `sound-mix` (Build 778).
+
+When the mode is to go live, put the lines back from `dev` and add `scenic: true`.
+
 ## Removing the test menu
 
 Also to leave it off `main` in a release:

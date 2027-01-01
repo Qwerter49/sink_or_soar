@@ -45,7 +45,8 @@ Comments and layout are about a third of what is sent, and 262 requests cost mor
 ### 3. Load the modes when they are opened
 Everybody downloads, before the menu: Golden Hour 110 KB (29 files), Scenic Route 96 KB (22 files), the DEV screen 18 KB, on DEV the playtest list 27 KB.
 - **3a. Scenic Route off the live page.** v1.1.1 sends its 22 files although live players have no way in. Leave its tags out of `main` at the next release; its calls in
-  `main-loop.js` and `launch.js` already check that it is there. First check `flight-log-modes.js` without it. **Size:** small. Sonnet, medium.
+  `main-loop.js` and `launch.js` already check that it is there. **Prepared, not live:** one command at the next release,
+  tried on v1.1.1 and Build 778 ([DEV-ONLY.md](DEV-ONLY.md)).
 - **3b. Golden Hour on a tap,** the way the workshop does it (`src/workshop/door.js`). `main-loop.js` and `setup-area.js` call it in every frame and need a check.
   It wraps functions of the game as it loads, so the order needs care. Gain with item 2 in place: about 60 KB and 0.1 s, so only worth it if item 2 is not done.
   **Size:** medium. Opus, medium.
