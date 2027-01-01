@@ -257,7 +257,7 @@
       order: 80,
       mins: 1,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 831',
       chose:
         'Five lines for 1.1.0 and 1.2.0 together: the three new places, the career on the road, the Tour, Golden Hour and aerotow. New gliders, the faster start and the calmer launches are only in the list behind EVERY CHANGE.',
       title: 'What’s New for v1.2.0',
@@ -269,9 +269,9 @@
       id: 'newMusic',
       mins: 10,
       phone: true,
-      builds: 'Builds 822, 825, 827',
+      builds: 'Builds 822, 825, 827, 830',
       chose:
-        'LIME is all cut from your lime.mp3, with the garage loop you liked left as it was. MIX is parts of your five songs without singing; its set-up piece is now the quiet end of another song. The flying pieces start from their opening at each launch, competitions and races get a faster one, and a crash stays silent. Classic is still the one you start with.',
+        'LIME is all cut from your lime.mp3, with the garage loop you liked left as it was. MIX now uses only lime and 1154 (Orbit): I found voices in the other three, also buried in the old competition piece. The flying pieces start from their opening at each launch, competitions and races get a faster one, and a crash stays silent. Classic is still the one you start with.',
       title: 'Two new music sets by Static Music',
       do: 'Tap SOUND on the menu and pick LIME. Stay on the menu, go to the workshop, fly from Lookout and land, then fly a competition day. Then do the same with MIX.',
       look: 'Which set do you want to keep? In LIME, are the places different enough from each other? Do you hear singing anywhere? Any bump where a piece starts over, or anything that hides the vario?',
