@@ -3,8 +3,8 @@
    that pilots find their way by. There is no hill to launch from: every flight starts behind the tug (towField; sim/aerotow.js).
 
    The frame: metres, x to the east, z to the south, 0,0 in the middle of the airfield. Heights are metres above the sea (the land lies at 5
-   to 93 m). Everything comes from florida-data.js: heights every 80 m, and every 4 m round the airfield; the kind of ground every 40 m
-   (KIND); the highways as lines.
+   to 93 m). florida-data.js has heights every 80 m, and every 4 m round the airfield; the kind of ground every 40 m (KIND); the highways as
+   lines. The lakes are in florida-lakes.js, each with its real outline, and are drawn by it: the colours here are only those of dry land.
 
    How the ground gets its colours (paint()): when it is first needed, one picture of the whole map is painted, a texel for each cover point,
    with smaller copies of it (each half the size). color() reads the copy that fits the cells that ask (`cell`, m, from world/terrain-tiles.js):
@@ -15,7 +15,7 @@
 
    PLACES, TURNS and TASKS are plain data that other code may read (SW.florida). To add a task: a row in TASKS with a mode key of SW.SPORT
    or SW.OPEN (modes/comp.js), then `npm run site-cards`.
-   Uses: util/util.js, world/worlds/florida-data.js, florida-field.js (the airfield: its ground, trees, ponds, buildings and runways); in build():
+   Uses: util/util.js, world/worlds/florida-data.js, florida-lakes.js, florida-field.js (the airfield: its ground, trees, ponds, buildings and runways); in build():
      world/worlds/florida-air.js; THREE.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js, sim/aerotow.js (towField). */
 (function () {
@@ -23,6 +23,7 @@
   const U = SW.util,
     { clamp, lerp, smooth, vnoise } = U,
     DATA = SW.floridaData,
+    LAKES = SW.floridaLakes,
     FT = 0.3048;
 
   /* ---------- 1. The ground ---------- */
@@ -45,10 +46,24 @@
       b = c[i + G.nx] + (c[i + G.nx + 1] - c[i + G.nx]) * (fx - ix);
     return G.unit * (a + (b - a) * (fz - iz));
   }
-  function height(x, z) {
+  function dryHeight(x, z) {
     const d = Math.min(x - FIELD.x0, FIELD.x1 - x, z - FIELD.z0, FIELD.z1 - z);
     if (d <= 0) return grid(BASE, x, z);
     return d >= EDGE ? grid(FIELD, x, z) : lerp(grid(BASE, x, z), grid(FIELD, x, z), smooth(0, EDGE, d));
+  }
+
+  // The lakes (florida-lakes.js), also past the edge: m to the nearest shore, over 0 on the water
+  const onMap = [(x, z) => mirror(x, BASE.x0, BASE.x1), (x, z) => mirror(z, BASE.z0, BASE.z1)],
+    shore = (x, z) => LAKES.shore(onMap[0](x, z), onMap[1](x, z)),
+    lakeAt = (x, z) => shore(x, z) > 0;
+  // The ground. Under a lake, and BANK m round it, it lies just below the water, so that the water's edge is the lake's own outline
+  const BANK = 16;
+  function height(x, z) {
+    const y = dryHeight(x, z),
+      s = shore(x, z);
+    if (s <= -LAKES.FAR) return y;
+    const under = LAKES.level(onMap[0](x, z), onMap[1](x, z)) - 0.4 - 1.2 * smooth(0, 50, s);
+    return lerp(y, under, smooth(-LAKES.FAR, -BANK, s));
   }
 
   /* ---------- 2. The airfield ---------- */
@@ -59,8 +74,9 @@
   /* ---------- 3. What covers it ---------- */
   const KIND = { pasture: 0, pines: 1, cypress: 2, marsh: 3, water: 4, crops: 5, parks: 6, houses: 7, town: 8, scrub: 9, sand: 10 },
     WARP = 26; // m: how far the edges of the kinds wander
-  // The kind of ground at the point nearest to (x, z)
+  // The kind of ground at the point nearest to (x, z). The data has no water: that is the lakes'
   function kindAt(x, z) {
+    if (lakeAt(x, z)) return KIND.water;
     const ix = Math.round((mirror(x, COVER.x0, COVER.x1) - COVER.x0) / COVER.step),
       iz = Math.round((mirror(z, COVER.z0, COVER.z1) - COVER.z0) / COVER.step);
     return COVER.cells[clamp(iz, 0, COVER.nz - 1) * COVER.nx + clamp(ix, 0, COVER.nx - 1)];
@@ -82,10 +98,9 @@
   }
   const table = o => Array.from({ length: 11 }, (_, k) => o[Object.keys(KIND)[k]] || 0),
     WOODS = table({ pines: 1, cypress: 1 }),
-    WATER = table({ water: 1 }),
     BUILT = table({ houses: 0.6, town: 1 }),
-    WET = table({ water: 1, marsh: 0.6 }),
-    SWAMP = table({ water: 1, marsh: 1, cypress: 1 }), // (for the chalk talk, ui/chalk-talk.js)
+    WET = table({ marsh: 0.6 }),
+    SWAMP = table({ marsh: 1, cypress: 1 }), // (for the chalk talk, ui/chalk-talk.js)
     // How well each kind of ground makes thermals. Water none; the swamp stays cool and wet; dry pasture, sand and roofs bake
     HEAT = table({
       pasture: 1,
@@ -101,7 +116,9 @@
     });
   const woods = (x, z) => {
     const f = onField(x, z);
-    return f >= 1 ? FIELD_AT.woods(x, z) : lerp(smooth(0.35, 0.65, share(WOODS, x, z)), FIELD_AT.woods(x, z), f);
+    return (
+      (f >= 1 ? FIELD_AT.woods(x, z) : lerp(smooth(0.35, 0.65, share(WOODS, x, z)), FIELD_AT.woods(x, z), f)) * smooth(-8, -28, shore(x, z))
+    );
   };
   // For the engine's sheet of treetops, which goes from nothing at 0.3 to all at 0.62
   const canopy = (x, z) => {
@@ -184,29 +201,33 @@
     };
     return out.setRGB(mix(0), mix(1), mix(2));
   }
+  const POND = U.lin(LOOK[KIND.water]);
   let own = null; // the airfield's colour there
   // cell: how far apart the points are that ask, m (nothing: close together)
   function color(x, y, z, ny, out, cell = 0) {
     if (!copies) paint();
     const at = clamp(Math.round(Math.log2(Math.max(1, cell / copies[0].step))), 0, copies.length - 1);
-    if (cell > 60) return look(x, z, at, out);
+    // Past the edge of the map no lake is drawn, only painted
+    const past = x < BASE.x0 || x > BASE.x1 || z < BASE.z0 || z > BASE.z1 ? clamp(0.5 + shore(x, z) / clamp(cell, 20, 100), 0, 1) : 0;
+    if (cell > 60) return past ? look(x, z, at, out).lerp(POND, past) : look(x, z, at, out);
     const f = onField(x, z);
     if (f < 1) look(x + warp(x, z, 1), z + warp(x, z, 2), at, out);
     if (f > 0) out.lerp(FIELD_AT.color(x, z, cell, (own = own || out.clone())), f);
+    if (past) out.lerp(POND, past);
     return out.multiplyScalar(1 + 0.07 * vnoise(x * 0.09, z * 0.09));
   }
   // For Ultra and Max: [open, built, water, how much of the look is the world's own colour]
   function land(x, z, out) {
     out[0] = 1 - woods(x, z);
     out[1] = share(BUILT, x, z);
-    out[2] = inPond(x, z) ? 1 : smooth(0.4, 0.6, share(WATER, x, z)) * (1 - onField(x, z));
+    out[2] = inPond(x, z) ? 1 : clamp(0.5 + shore(x, z) / 16, 0, 1); // (half on the shore: Max finds the line between its points)
     out[3] = 1;
     return out;
   }
-  const isWater = (x, z) => inPond(x, z) || (onField(x, z) < 0.5 && share(WATER, x, z) > 0.5);
+  const isWater = (x, z) => inPond(x, z) || lakeAt(x, z);
   // A place to land: open, dry, not built up
   const open = (x, z) =>
-    onField(x, z) > 0.5 ? FIELD_AT.open(x, z) : woods(x, z) < 0.2 && share(WET, x, z) < 0.3 && share(BUILT, x, z) < 0.4;
+    !lakeAt(x, z) && (onField(x, z) > 0.5 ? FIELD_AT.open(x, z) : woods(x, z) < 0.2 && share(WET, x, z) < 0.3 && share(BUILT, x, z) < 0.4);
   // Live oaks and palms standing by themselves in the pastures and yards, more along the edges of the woods
   function treeDensity(x, y, z) {
     if (onField(x, z) > 0.02 || isWater(x, z)) return 0; // (the field's own trees: rowTrees)
@@ -292,16 +313,18 @@
     ];
   // Highways: ribbons a little wider than they are, so that they show from cloud base. By the kind in the data: width, m, and tone
   const ROADS = [
-    { w: 9, hex: 0x8b8880 },
-    { w: 11, hex: 0x84827c },
-    { w: 14, hex: 0x8f8d88 },
-    { w: 17, hex: 0x9b9993 }
+    { w: 9, hex: 0x464541 },
+    { w: 11, hex: 0x43423f },
+    { w: 14, hex: 0x484743 },
+    { w: 17, hex: 0x4e4c49 }
   ];
+  const NEAR_ROADS = 5000; // m
   function highways(api) {
     const { THREE } = api;
     ROADS.forEach(({ w, hex }, kind) => {
       const P = [],
-        I = [];
+        starts = [], // where each road begins in P
+        sides = { far: [], near: [] }; // (the corners of the pieces; near: NEAR_ROADS m round the airfield)
       for (const [k, x0, z0, ...d] of SW.floridaRoads) {
         if (k !== kind || (SW.PHONE && k === 0)) continue;
         const line = [[x0, z0]];
@@ -310,16 +333,17 @@
             n = Math.ceil(Math.hypot(d[i], d[i + 1]) / 160); // (no piece longer than the ground's own cells, to follow it)
           for (let s = 1; s <= n; s++) line.push([x + (d[i] * s) / n, z + (d[i + 1] * s) / n]);
         }
+        starts.push(P.length);
         line.forEach(([x, z], i) => {
           const a = line[Math.max(0, i - 1)],
             b = line[Math.min(line.length - 1, i + 1)],
             L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
             nx = (-(b[1] - a[1]) / L) * (w / 2),
             nz = ((b[0] - a[0]) / L) * (w / 2),
-            y = height(x, z) + 0.15,
+            y = (lakeAt(x, z) ? LAKES.level(x, z) + 1 : height(x, z)) + 0.15, // (over water: on a bridge)
             o = P.length / 3;
           P.push(x - nx, y, z - nz, x + nx, y, z + nz);
-          if (i) I.push(o - 2, o, o - 1, o - 1, o, o + 1);
+          if (i) sides[Math.hypot(x, z) < NEAR_ROADS ? 'near' : 'far'].push(o - 2, o - 1, o, o - 1, o + 1, o); // (seen from above, or its light side is the one below)
         });
       }
       if (!P.length) return;
@@ -332,20 +356,33 @@
           3
         )
       ); // (flat land: up)
-      g.setIndex(I);
-      const m = new THREE.MeshLambertMaterial({ color: U.lin(hex), side: THREE.DoubleSide });
-      // Lifted the more the further away it is: the ground there is drawn from fewer points and can lie metres higher than the road
-      m.onBeforeCompile = sh => {
-        sh.vertexShader = sh.vertexShader.replace(
-          '#include <begin_vertex>',
-          'vec3 transformed = position; transformed.y += 0.004 * distance(cameraPosition, position);'
-        );
-      };
-      m.customProgramCacheKey = () => 'florida-road';
-      const mesh = new THREE.Mesh(g, m);
-      mesh.frustumCulled = false;
-      mesh.userData.road = w; // (for the picture of the country from the air: render/ultra/country.js)
-      api.add(mesh);
+      for (const [part, index] of Object.entries(sides)) {
+        // Max notes every square metre under a two-sided sheet, to keep its grass off it (render/ultra/max-grass.js): far too many for the whole map
+        const m = new THREE.MeshLambertMaterial({ color: U.lin(hex), side: part === 'near' ? THREE.DoubleSide : THREE.FrontSide });
+        // Drawn nearer than it is, the more the further away, along the line of sight, so it stays in its place beside the lakes: the ground there is
+        // drawn from fewer points and can lie metres higher than the road
+        m.onBeforeCompile = sh => {
+          sh.vertexShader = sh.vertexShader.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\n mvPosition.xyz *= 1.0 - 0.01 * smoothstep(60.0, 900.0, -mvPosition.z); gl_Position = projectionMatrix * mvPosition;'
+          );
+        };
+        m.customProgramCacheKey = () => 'florida-road';
+        const own = g.clone().setIndex(index),
+          mesh = new THREE.Mesh(own, m);
+        mesh.frustumCulled = false;
+        api.add(mesh);
+      }
+      // For Max's picture of the country from the air (render/ultra/country.js), which takes all points of a mesh for one road: a mesh for each, never drawn
+      const plain = new THREE.MeshLambertMaterial({ color: U.lin(hex) });
+      starts.forEach((from, i) => {
+        const line = new THREE.BufferGeometry();
+        line.setAttribute('position', new THREE.Float32BufferAttribute(P.slice(from, starts[i + 1]), 3));
+        const mesh = new THREE.Mesh(line, plain);
+        mesh.userData.road = w;
+        mesh.visible = false;
+        api.add(mesh);
+      });
     });
   }
   const OVER = 40960; // (as far as the camera sees)
@@ -408,7 +445,7 @@
     noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || FIELD_AT.mown(x, z) || FIELD_AT.camp(x, z),
     landable: open,
     openField: open,
-    swampy: (x, z) => share(SWAMP, x, z) > 0.45, // swamp and marsh, for the chalk talk (ui/chalk-talk.js)
+    swampy: (x, z) => share(SWAMP, x, z) > 0.45 || lakeAt(x, z), // swamp and marsh, for the chalk talk (ui/chalk-talk.js)
     height,
     color,
     land,
@@ -421,10 +458,26 @@
       api.setLift(P => air.lift(P));
       W.rivalThermals = air.strongOnes; // (the birds circle in them, and the glide help finds them)
       W.newFlight = air.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
+      LAKES.build(api, [W.skyGrad.hor, W.skyGrad.top]);
       highways(api);
       FIELD_AT.furnish(api);
     }
   };
   SW.worlds.paradise = W;
-  SW.florida = { PLACES, TURNS, TASKS, KIND, RUNWAYS: FIELD_AT.RUNWAYS, height, heat, kindAt, woods, isWater, open, air: () => air };
+  SW.florida = {
+    PLACES,
+    TURNS,
+    TASKS,
+    KIND,
+    RUNWAYS: FIELD_AT.RUNWAYS,
+    height,
+    heat,
+    kindAt,
+    woods,
+    isWater,
+    lakeAt,
+    shore,
+    open,
+    air: () => air
+  };
 })();

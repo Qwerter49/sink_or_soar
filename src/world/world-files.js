@@ -92,6 +92,8 @@
     'site-air.js',
     'site-parts.js',
     'florida-data.js',
+    'florida-lakes-data.js',
+    'florida-lakes.js',
     'rio-props.js',
     'florida-field-data.js',
     'florida-field.js',

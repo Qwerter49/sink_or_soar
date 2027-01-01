@@ -10,7 +10,7 @@ Measured on 2027-01-01 with DEV Build 774 and the live v1.1.1 in Chromium, sizes
 | Lookout or Henson's Gap (one shared map), first flight | 1.96 MB in 35                         | 1.96 MB in 35                                       |
 | Swiss Alps (one map for the four launches)             | 0.81 MB in 11                         | 2.99 MB in 13                                       |
 | Swiss Alps on Max                                      | not on phones                         | 9.26 MB in 16 (two photos, 6.05 MB, and the houses) |
-| Florida (DEV only)                                     | 1.15 MB in 5                          | 1.15 MB in 5                                        |
+| Florida (DEV only)                                     | 1.70 MB in 7                          | 1.70 MB in 7                                        |
 | Training hills                                         | 0.09 MB in 4                          | 0.09 MB in 4                                        |
 | Music, each track when it first plays                  | 0.64 to 0.98 MB, 2.94 MB for all four | the same                                            |
 
