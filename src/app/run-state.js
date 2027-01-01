@@ -77,6 +77,7 @@ function resetPilot() {
   S.v = 0;
   S.runD = 0;
   S.airT = 0;
+  SW.ferry.reset();
   S.schoolApproach = null;
   S.vario = 0;
   S.lift = 0;

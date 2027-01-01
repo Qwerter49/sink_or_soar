@@ -9,6 +9,7 @@
      mins    how long trying it takes (2 if left out), for the times on the first page.
      max     true: only for a step that judges the Max graphics: it loads on Max and goes to the group for those, at the end. Others load in High.
      gfx     another level for a step that needs one ('low', 'ultra'). phone: true: worth trying on the phone too.
+     quick   true: a long career step, whose flight FLY IT FOR ME skips (TEST_QUICK_FLY below).
      chose   what Claude decided without asking Jay, in a sentence, so that Jay can say no.
      builds  the builds that made or changed it, 'Builds 719, 753'. After a fix, add its build: the step is then to do again for whoever marked it.
    To add one: add it here. Nothing else needs to change.
@@ -101,6 +102,7 @@
     }
     if (stop !== undefined) s.tour[kind].stop = stop;
     if (stop) SW.tour.STARS.forEach(n => (s.tour.told.met[n] = 1));
+    s.sponsor = GLIDERS[SW.career.WINGS[s.fly].GL].maker; // (signed already: no sponsor's card after the flight)
     store.set('career', JSON.stringify(s));
     SW.fullDay.forgetCareer();
     SW.career.enter(kind);
@@ -120,6 +122,39 @@
     SW.fullDay.setHour(hour);
     world(then);
   };
+  /* FLY IT FOR ME (testdrive.js shows it on a step with quick: true): the career flight that is next is over at once. At the set-up area your glider
+     stands ready and you leave; from the ramp, the cart or the air you are put down on your feet in the landing field, round the course if there is
+     one. What follows (results, cards, standings) is the game's own. */
+  const FLOWN_S = 900; // s in the air that it counts as
+  function flown() {
+    const { x, z } = E.world.lz,
+      X = SW.xc;
+    SW.setSimSpeed(1);
+    if (xcMode() && X.task) {
+      X.started = true;
+      for (let i = X.next; i < X.points.length; i++) ffTurnpoint(!!X.points[i].isGoal);
+      X.points.forEach(p => (p.done = true));
+      X.next = X.points.length - 1;
+      X.reachedGoal = true;
+      X.goalTime = X.task.ref * 1.1;
+      elapsed = Math.max(elapsed, X.START_T + X.goalTime);
+    }
+    S.airT = FF.air = FLOWN_S;
+    S.pos.set(x, E.groundAt(x, z) + 2.7, z);
+    S.landKind = 'perfect';
+    state = 'flying';
+    land();
+    snapCamera();
+  }
+  window.TEST_QUICK_FLY = () => {
+    if (state === 'setup') {
+      if (SW.vanHome.inside()) SW.vanHome.arrive();
+      setupStages.finish();
+      setupArea.toRamp();
+      when(() => state === 'ready' || SW.aerotow.on(), flown);
+    } else flown();
+  };
+
   // The glider breaks, a moment after the start
   const breakIt = () => later(() => SW.breakup.snap(), 2500);
 
@@ -215,12 +250,13 @@
     },
     {
       id: 'tour-first',
+      quick: true,
       group: 'must',
       order: 70,
-      mins: 5,
-      builds: 'Builds 735, 766',
+      mins: 2,
+      builds: 'Builds 735, 766, 786',
       title: 'The Tour: your first comp',
-      do: 'One day at Lookout. Read the page before the day, fly the course, land, and read what one of them says after it. Then look at the results: your place, the standings, what changed and the money, with no paragraph. TURN OVER has everybody’s flights. Then EVENTS on the phone, STANDINGS.',
+      do: 'One day at Lookout. Read the page before the day, press FLY DAY 1, then FLY IT FOR ME at the top of the screen: you are round the course and down at once. Read what one of them says after it. Then look at the results: your place, the standings, what changed and the money, with no paragraph. TURN OVER has everybody’s flights. Then EVENTS on the phone, STANDINGS.',
       look: 'Are they funny? Is it clear what a season is and what you play for? Is the fee of $50 right?',
       chose:
         'The six pilots and every word they say are made up by Claude. The first comp costs $50 and lasts one day, so that anybody gets in, and you can bet 5% of your money.',
@@ -228,6 +264,7 @@
     },
     {
       id: 'tour-final',
+      quick: true,
       group: 'career',
       order: 300,
       mins: 8,
@@ -241,6 +278,7 @@
     },
     {
       id: 'tour-florida',
+      quick: true,
       group: 'career',
       order: 310,
       mins: 15,
@@ -253,6 +291,7 @@
     },
     {
       id: 'tour-alps',
+      quick: true,
       group: 'career',
       order: 295,
       mins: 12,
@@ -428,6 +467,7 @@
     },
     {
       id: 'van-day',
+      quick: true,
       group: 'career',
       order: 65,
       mins: 8,
@@ -639,6 +679,7 @@
     },
     {
       id: 'alpsDay',
+      quick: true,
       group: 'career',
       order: 280,
       mins: 7,
@@ -909,10 +950,10 @@
       order: 100,
       mins: 3,
       phone: true,
-      builds: 'Build 698',
+      builds: 'Builds 698, 786',
       title: 'Jordan and your first aerotow',
-      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Fly the tow, land, and read what Jordan says.',
-      look: 'Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
+      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Leave your glider in its bag: it goes on the cart ready. Fly the tow (2\u00d7 once past the field), land, and read what Jordan says.',
+      look: 'Is 2\u00d7 on the rope easy enough to fly? Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
       run: () => towStart(false, () => SW.careerUi.page('tow'))
     },
     {
@@ -989,6 +1030,7 @@
     },
     {
       id: 'sponsor',
+      quick: true,
       group: 'career',
       order: 230,
       mins: 7,
@@ -1080,10 +1122,10 @@
       phone: true,
       chose:
         'Dusty takes the bar 5 s after take-off and gives it back on final at about 65 ft. From flight 2 he takes you to the red house. The box pattern is first named on flight 3.',
-      builds: 'Builds 733, 736, 761',
+      builds: 'Builds 733, 736, 761, 786',
       title: 'First mountain flights: you launch and land, then the approach is yours',
-      do: 'Fly the launch yourself. Dusty flies the rest; you land. LAUNCH AGAIN goes on to flight 2: the approach from the red house is yours, along the arrows.',
-      look: 'Normal speed as soon as you are over the field? Small cards that never stop the flight and never cover what you need? Are DOWNWIND, BASE and FINAL easy to find and follow?',
+      do: 'Fly the launch yourself. Dusty flies the rest; you land. While Dusty flies, drag one finger to look around. LAUNCH AGAIN goes on to flight 2: the approach from the red house is yours, along the arrows.',
+      look: '2\u00d7 to the end of the downwind leg, then normal speed? Small cards that never stop the flight and never cover what you need? Are DOWNWIND, BASE and FINAL easy to find and follow?',
       run() {
         SW.career.dev.jump('h2');
         SW.career.readCard('h2');

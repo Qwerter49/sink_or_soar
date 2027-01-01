@@ -117,8 +117,10 @@ const setupArea = (() => {
     if (SW.careerUi.open()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
     if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
-    if (notSetUp()) return;
+    const towDay = SW.fullDay.towDay(); // (the tow needs no setting up: your glider goes on the cart ready)
+    if (!towDay && notSetUp()) return;
     fadeTo(() => {
+      if (towDay) setupStages.finish();
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
@@ -129,8 +131,9 @@ const setupArea = (() => {
   };
   // Career mode: up behind the tug with tow i of SW.career.TOWS, paid as the cart is set up
   const tow = i => {
-    if (SW.careerUi.open() || SW.career.stop(i) || notSetUp()) return;
+    if (SW.careerUi.open() || SW.career.stop(i)) return;
     fadeTo(() => {
+      setupStages.finish(); // (no setting up for a tow)
       resetPilot();
       state = 'ready';
       if (SW.aerotow.start(SW.career.TOWS[i])) SW.career.takeOff(i);
@@ -140,7 +143,6 @@ const setupArea = (() => {
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours');
-    if (notSetUp()) return;
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too

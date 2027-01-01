@@ -19,6 +19,7 @@
      over(byPlayer, tap)    it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this. tap: by a tap on the screen,
                             the button or the speed
      text()                 what the button over the sim speeds says. Tapping that button, the lit sim speed or the screen ends it
+     leaves_at()            the sim speed to ease to and leave set when the mode is done (1 without this function)
      soft                   [up, down], 1/s: how quickly the speed goes over to what it wants, slowly at both ends (3 divided by it is about the s it takes)
      yields                 true: the modes before it may start while it is on, and take over
      exact                  true: its speed need not be a whole number
@@ -73,7 +74,7 @@
     mode = null;
     ending = false;
     chip.hidden = true;
-    if (simSpeed === given) SW.setSimSpeed(1); // (else the player or a crash ahead has set another)
+    if (simSpeed === given) SW.setSimSpeed(byPlayer || !was.leaves_at ? 1 : was.leaves_at()); // (else the player or a crash ahead has set another)
     fresh = 0;
     if (was.over) was.over(byPlayer, !!tap);
   }
@@ -127,13 +128,14 @@
       const k = ending ? 0 : mode.frame(dt, now, cap);
       if (k === 'stop') return stop(true);
       ending = !k;
-      const to = clamp(k || 1, 1, cap);
+      const end = ending && mode.leaves_at ? mode.leaves_at() : 1,
+        to = clamp(k || end, 1, cap);
       if (mode.soft) {
         const w = mode.soft[to > now ? 0 : 1];
         rush += w * (w * Math.log(to / now) - 2 * rush) * dt; // (critically damped)
         now = clamp(now * Math.exp(rush * dt), 1, cap);
       } else now = to > now ? Math.min(to, now * Math.exp(UP * dt)) : Math.max(to, now * Math.exp(-DOWN * dt));
-      if (ending && now < 1.15) return stop(false);
+      if (ending && now < end + 0.15) return stop(false);
       setSpeed(now, mode.lesson ? to : cap);
       chip.textContent = mode.text ? mode.text() : '';
     } else {

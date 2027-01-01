@@ -492,8 +492,15 @@
     chip.textContent = here ? `STEP ${run().indexOf(here) + 1}/${run().length} ▾` : 'PLAYTEST';
     chip.title = here ? here.title : 'Test the changes, one at a time';
     chip.classList.toggle('tdIn', !!here);
+    // A long career step: its flight can be skipped (testdrive/entries.js)
+    const quick = here && here.quick ? button('FLY IT FOR ME', () => window.TEST_QUICK_FLY(), '') : null;
+    if (quick) {
+      quick.id = 'tdQuick';
+      document.body.append(quick);
+    }
     // (with no test open the chip is only for the main menu)
     const watch = () => {
+      if (quick) quick.hidden = !veil.hidden || !SW.career.on() || SW.careerUi.open() || !['setup', 'ready', 'flying'].includes(state);
       chip.hidden = !here && state !== 'menu';
       chip.classList.toggle('tdMenu', state === 'menu'); // (on the menu it stands at the left, clear of Sound and Settings)
       chip.classList.toggle('tdPlay', state !== 'menu');
