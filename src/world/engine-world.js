@@ -224,7 +224,10 @@
   let boxes = [],
     boxHash = new Map(),
     cableSegs = [],
-    updaters = [];
+    updaters = [],
+    viewers = [], // api.onView
+    fillers = [], // api.onFill
+    fillCredit = 0; // ms
   let trees = [],
     treeHash = new Map(),
     gates = [],
@@ -235,23 +238,45 @@
     BOX_CELL = 48,
     TREE_H = 17;
 
-  function buildGrid(G, d, fn) {
+  /* A grid of heights, worked out by fn(x, z). Only the near grid is filled when a world is built: the other two work out a point when it is first
+     asked for (until then it is NaN in G.known). */
+  function startGrid(G, d, fn) {
     Object.assign(G, { x0: d.x0, x1: d.x1, z0: d.z0, z1: d.z1, gx: d.gx, gz: d.gz, sx: (d.x1 - d.x0) / d.gx, sz: (d.z1 - d.z0) / d.gz });
-    G.h = new Float32Array((G.gx + 1) * (G.gz + 1));
-    for (let iz = 0; iz <= G.gz; iz++)
-      for (let ix = 0; ix <= G.gx; ix++) G.h[iz * (G.gx + 1) + ix] = fn(G.x0 + ix * G.sx, G.z0 + iz * G.sz);
+    Object.assign(G, { fn, rows: 0, known: new Float32Array((G.gx + 1) * (G.gz + 1)).fill(NaN) });
   }
+  const pointOf = (G, ix, iz) => G.fn(G.x0 + ix * G.sx, G.z0 + iz * G.sz);
+  // Fills one more row. Returns whether the grid is complete.
+  function fillRow(G) {
+    if (!G.known || G.rows > G.gz) return true;
+    const iz = G.rows++;
+    for (let ix = 0, i = iz * (G.gx + 1); ix <= G.gx; ix++, i++) if (G.known[i] !== G.known[i]) G.known[i] = pointOf(G, ix, iz);
+    return G.rows > G.gz;
+  }
+  // h: all the heights, for who reads the grid itself
+  for (const G of [NEAR, MID, FAR])
+    Object.defineProperty(G, 'h', {
+      get() {
+        while (!fillRow(G));
+        return G.known;
+      }
+    });
   function gridSample(G, x, z) {
     const fx = (x - G.x0) / G.sx,
       fz = (z - G.z0) / G.sz;
-    if (!G.h || !(fx >= 0 && fz >= 0 && fx < G.gx && fz < G.gz)) return NaN;
+    if (!G.known || !(fx >= 0 && fz >= 0 && fx < G.gx && fz < G.gz)) return NaN;
     const ix = fx | 0,
       iz = fz | 0,
       tx = fx - ix,
       tz = fz - iz,
       w = G.gx + 1,
       i = iz * w + ix,
-      h = G.h;
+      h = G.known;
+    const v = lerp(lerp(h[i], h[i + 1], tx), lerp(h[i + w], h[i + w + 1], tx), tz);
+    if (v === v) return v;
+    for (let k = 0; k < 4; k++) {
+      const j = i + (k & 1) + (k >> 1) * w;
+      if (h[j] !== h[j]) h[j] = pointOf(G, ix + (k & 1), iz + (k >> 1));
+    }
     return lerp(lerp(h[i], h[i + 1], tx), lerp(h[i + w], h[i + w + 1], tx), tz);
   }
   function gridH(x, z) {
@@ -284,14 +309,28 @@
     return world.standing ? Math.max(v, world.standing(x, z)) : v;
   }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
-  // How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
+  /* How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
+     Ground shades the place only where it comes near the line to the sun. The height asked for is sampleH's, but its fine detail is left out where the
+     40 m grid lies so far below that line that the detail can't reach it (world.fineOver, m: it stands nowhere higher over the grid than that). */
   function sunVis(x, y, z, from = PAINT_SUN) {
+    const over = world.fineOver === undefined ? Infinity : world.fineOver;
     let vis = 1,
       t = 5;
     for (let i = 0; i < 46; i++) {
       const py = y + from.y * t + 2;
       if (py > world.maxH) break;
-      const k = (py - sampleH(x + from.x * t, z + from.z * t)) / (t * 0.05 + 1.5);
+      const px = x + from.x * t,
+        pz = z + from.z * t,
+        room = t * 0.05 + 1.5;
+      let g = gridSample(NEAR, px, pz);
+      if (g !== g) {
+        g = gridSample(MID, px, pz);
+        if (g !== g) {
+          g = gridSample(FAR, px, pz);
+          if (g !== g) g = world.height(px, pz);
+        } else if (world.fine && g + over > py - room) g = world.fine(px, pz, g);
+      }
+      const k = (py - g) / room;
       if (k < vis) {
         vis = k;
         if (vis <= 0) return 0;
@@ -315,6 +354,60 @@
     c.b = c.b * ao * lerp(tint[2], 1, vis);
     return c;
   }
+  /* The near ground's colours, baked into its mesh. A computer works them all out when the world is built. A phone does it in squares of PATCH cells: those
+     in front of the camera before they are drawn, the others one at a time (fillMore), and a single point when somebody asks for its colour (E.nearColor). */
+  const PATCH = 16,
+    painted = { patches: [], done: null, geo: null }, // patches: those to come; done: 1 for every point that has its colour
+    _shade = new THREE.Color();
+  function paintPoint(i) {
+    if (painted.done[i]) return;
+    painted.done[i] = 1;
+    const { position: P, normal: N } = painted.geo.attributes;
+    shadeGround(P.getX(i), NEAR.known[i], P.getZ(i), N.getY(i), _shade).toArray(NEAR.cols, i * 3);
+  }
+  function startPaint(G, geo) {
+    Object.assign(painted, { patches: [], done: new Uint8Array(G.known.length), geo });
+    if (!SW.PHONE) {
+      for (let i = 0; i < G.known.length; i++) paintPoint(i);
+      return;
+    }
+    for (let iz = 0; iz < G.gz; iz += PATCH)
+      for (let ix = 0; ix < G.gx; ix += PATCH) {
+        const box = new THREE.Box3(),
+          p = new THREE.Vector3(),
+          patch = { ix, iz, toX: Math.min(ix + PATCH, G.gx), toZ: Math.min(iz + PATCH, G.gz), box };
+        for (let z = iz; z <= patch.toZ; z++)
+          for (let x = ix; x <= patch.toX; x++) box.expandByPoint(p.fromBufferAttribute(geo.attributes.position, z * (G.gx + 1) + x));
+        painted.patches.push(patch);
+      }
+  }
+  // (view: what the camera sees, a THREE.Frustum, or null for one more square). Returns whether any are left.
+  function paintMore(view) {
+    if (!painted.patches.length) return false;
+    const row = NEAR.gx + 1,
+      colours = painted.geo.attributes.color;
+    let from = Infinity,
+      to = 0;
+    const paint = ({ ix, iz, toX, toZ }) => {
+      for (let z = iz; z <= toZ; z++) for (let x = ix; x <= toX; x++) paintPoint(z * row + x);
+      from = Math.min(from, iz * row);
+      to = Math.max(to, (toZ + 1) * row);
+    };
+    if (view)
+      painted.patches = painted.patches.filter(patch => {
+        const seen = view.intersectsBox(patch.box);
+        if (seen) paint(patch);
+        return !seen;
+      });
+    else paint(painted.patches.pop());
+    if (!to) return true;
+    // (what an earlier frame marked and nobody has drawn yet goes along)
+    const { offset, count } = colours.updateRange;
+    if (count > 0) [from, to] = [Math.min(from, offset / 3), Math.max(to, (offset + count) / 3)];
+    colours.updateRange = { offset: from * 3, count: (to - from) * 3 };
+    colours.needsUpdate = true;
+    return painted.patches.length > 0;
+  }
   // The near grid's mesh, with its colours baked in (the rest of the ground: terrain-tiles.js).
   function buildTerrain(G) {
     const geo = new THREE.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0, G.gx, G.gz);
@@ -323,21 +416,13 @@
     const P = geo.attributes.position,
       UV = geo.attributes.uv;
     for (let i = 0; i < P.count; i++) {
-      P.setY(i, G.h[i]);
+      P.setY(i, G.known[i]);
       UV.setXY(i, P.getX(i) / 16, P.getZ(i) / 16);
     }
-    geo.computeVertexNormals();
-    const N = geo.attributes.normal,
-      cols = new Float32Array(P.count * 3),
-      c = new THREE.Color();
-    for (let i = 0; i < P.count; i++) {
-      shadeGround(P.getX(i), G.h[i], P.getZ(i), N.getY(i), c);
-      cols[i * 3] = c.r;
-      cols[i * 3 + 1] = c.g;
-      cols[i * 3 + 2] = c.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    G.cols = cols;
+    U.normals(geo);
+    G.cols = new Float32Array(P.count * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(G.cols, 3));
+    startPaint(G, geo);
     const mesh = new THREE.Mesh(geo, SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })));
     if (SW.gfx) SW.gfx.applyTo(mesh, 'near');
     mesh.receiveShadow = true;
@@ -938,6 +1023,47 @@
     treeHash.get(key).push(trees.length);
     trees.push(t);
   }
+  /* The plan of the woods (worlds/tree-plan-data.js, made by npm run site-cards). The scatter below tries some 250,000 spots and asks at each how dense the
+     woods are there, which is most of its work and comes out the same every time, so the plan names the spots that said yes: the numbers of the tries, as steps
+     from one to the next, each written in the 64 characters STEPS ('/' adds 63 and goes on). It counts only while the ground, the houses, the course and the
+     numbers drawn before are the ones it was made for (marks: Henson's course begins where you stand in this wind); otherwise every spot is asked, as if
+     there were no plan. SW.treePlan: { site: [{ marks, yes }] }. */
+  const STEPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let scatter = { planned: false, mark: 0, yes: [] }; // the last scatter: whether it had a plan, and what a plan for it holds
+  function readPlan(text) {
+    const yes = [];
+    let k = -1,
+      step = 0;
+    for (let i = 0; i < text.length; i++) {
+      const n = STEPS.indexOf(text[i]);
+      step += n;
+      if (n === 63) continue;
+      yes.push((k += step + 1));
+      step = 0;
+    }
+    return yes;
+  }
+  function writePlan(yes) {
+    let k = -1,
+      text = '';
+    for (const at of yes) {
+      const step = at - k - 1;
+      text += '/'.repeat(Math.floor(step / 63)) + STEPS[step % 63];
+      k = at;
+    }
+    return text;
+  }
+  // What the scatter depends on, as one number. In steps of about 1 cm: browsers differ in the last digit of a sine.
+  function scatterMark(numbers) {
+    let m = trees.length;
+    const mix = v => (m = (Math.imul(m ^ Math.round(v * 97.31), 16777619) + 1) | 0);
+    for (const h of NEAR.known) mix(h);
+    for (const b of boxes) if (!b.gate || mode === 'race') for (const v of [b.x, b.z, b.r, b.y1]) mix(v);
+    for (const s of cableSegs) mix(s.a.x + s.a.y + s.a.z);
+    if (world.corridorScale !== 0) for (const c of corridor) for (const v of [c.ax, c.az, c.bx, c.bz, c.r]) mix(v);
+    for (const v of numbers) mix(v * 1e5);
+    return m;
+  }
   function plantTrees() {
     trees = [];
     treeHash = new Map();
@@ -962,11 +1088,21 @@
         if (!cleared(q.x, q.z)) addTree(t);
         else if (world.course && world.course.clearing(q.x, q.z)) left++; // (else the scatter below would plant that many more, all over the map)
       }
-    for (let k = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
+    scatter = { planned: false, mark: 0, yes: [] };
+    for (let k = 0, next = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
         z = lerp(NEAR.z0 + 20, NEAR.z1 - 20, rand()),
-        y = gridH(x, z);
-      if (rand() > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
+        chance = rand();
+      if (!k) {
+        scatter.mark = scatterMark([left, x, z, chance]);
+        const plan = ((SW.treePlan || {})[world.key] || []).find(p => p.marks.includes(scatter.mark));
+        if (plan) Object.assign(scatter, { planned: true, yes: readPlan(plan.yes) });
+      }
+      if (scatter.planned && scatter.yes[next] !== k) continue;
+      const y = gridH(x, z);
+      if (scatter.planned) next++;
+      else if (chance > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
+      else scatter.yes.push(k);
       if (nearCourse(x, z, 0)) continue;
       probe.set(x, y + 5, z);
       if (boxClear(probe) < 8 && (!cleared(x, z) || lastKindIsHouse())) continue; // (a house stood there before the clearing, and no tree beside it)
@@ -997,7 +1133,8 @@
     const broad = t => !!world.broadleaf && t.wood === 'oak';
     instancedTiles(trees.filter(t => !broad(t)), spruce(), mat, 220, true, farGeo); // prettier-ignore
     if (world.broadleaf) instancedTiles(trees.filter(broad), hardwood(), mat, 220, true);
-    for (let k = 0; k < world.farTrees * 10 && far.length < world.farTrees; k++) {
+    // The phone build draws no far trees (the terrain's forest colour shows from afar)
+    for (let k = 0; SW.FEAT.farTrees && k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
         x = (rand() * 2 - 1) * 9000,
         z = lerp(FB.z0 * 0.6, FB.z1 * 0.6, rand());
@@ -1007,8 +1144,8 @@
       const s = (0.8 + rand() * 0.8) * (world.treeScale || 1);
       far.push({ x, y: y - 1, z, s, s2: s, rot: 0, col: treeCol(x, y, z) });
     }
-    farTreeList = SW.FEAT.farTrees ? far : [];
-    if (SW.FEAT.farTrees) instancedTiles(far, farGeo, mat, 1500, false); // the phone build draws no far trees (the terrain's forest colour shows from afar)
+    farTreeList = far;
+    if (SW.FEAT.farTrees) instancedTiles(far, farGeo, mat, 1500, false);
   }
 
   /* ---------- World lifecycle ---------- */
@@ -1072,6 +1209,8 @@
     boxes = [];
     cableSegs = [];
     updaters = [];
+    viewers = [];
+    fillers = [() => paintMore()];
     lifts = [];
     SW.cloudAir.clear();
     modeHooks.length = 0;
@@ -1079,14 +1218,15 @@
     canopyTop = null;
     if (world.rollSun) world.rollSun(); // a world with a real sun picks today's time of day before the sky, light and baked shadows are made
     setAtmosphere(world);
-    buildGrid(NEAR, world.near, world.height);
-    MID.h = null;
+    startGrid(NEAR, world.near, world.height);
+    while (!fillRow(NEAR));
+    MID.known = null;
     if (world.mid)
-      buildGrid(MID, world.mid, (x, z) => {
+      startGrid(MID, world.mid, (x, z) => {
         const v = gridSample(NEAR, x, z);
         return v === v ? v : world.height(x, z);
       });
-    buildGrid(FAR, world.far, (x, z) => {
+    startGrid(FAR, world.far, (x, z) => {
       let v = gridSample(NEAR, x, z);
       if (v === v) return v;
       v = gridSample(MID, x, z);
@@ -1094,7 +1234,7 @@
     });
     buildTerrain(NEAR);
     if (tiles) tiles.dispose();
-    // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR stay as height caches for sampleH
+    // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR are height caches for sampleH
     const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
       hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
     tiles = SW.terrainTiles({
@@ -1155,6 +1295,8 @@
     slopeAt,
     rand: () => rand(),
     onUpdate: fn => updaters.push(fn),
+    onView: fn => viewers.push(fn), // (see completeView)
+    onFill: fn => fillers.push(fn), // (see fillMore)
     addObstacle,
     setLift: fn => {
       lifts.push(fn);
@@ -1212,6 +1354,7 @@
     // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt.
     update(dt, vdt = dt) {
       if (vdt > 0) {
+        fillMore();
         if (tiles) tiles.update();
         updateTreeLod();
       }
@@ -1265,6 +1408,8 @@
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });
   Object.defineProperty(E, 'worldGroup', { get: () => worldGroup });
+  // For tools/make-site-cards.cjs and tests/tree-plan.cjs: a plan for the woods that were just planted, and whether they were planted by one.
+  E.treePlan = () => ({ planned: scatter.planned, mark: scatter.mark, yes: writePlan(scatter.yes) });
   // Colour of the nearest near-terrain vertex (linear RGB, shading included), or null outside it.
   E.nearColor = (x, z, out) => {
     const G = NEAR;
@@ -1272,7 +1417,9 @@
     const ix = Math.round((x - G.x0) / G.sx),
       iz = Math.round((z - G.z0) / G.sz);
     if (ix < 0 || iz < 0 || ix > G.gx || iz > G.gz) return null;
-    const i = (iz * (G.gx + 1) + ix) * 3;
+    const at = iz * (G.gx + 1) + ix,
+      i = at * 3;
+    paintPoint(at);
     out[0] = G.cols[i];
     out[1] = G.cols[i + 1];
     out[2] = G.cols[i + 2];
@@ -1280,14 +1427,48 @@
   };
   E.slopeAt = (x, z) => slopeAt(x, z);
 
+  /* A flight starts before all of its world is built: first comes what the camera looks at, and the rest in the next seconds, a few ms a frame (the near
+     ground's colours, the tiles of the ground and of the woods, Lookout's cliffs). So that nobody ever sees a hole, this is called with the camera in its
+     final place, right before each picture: whoever has parts left builds the ones in view at once (api.onView), and is asked for one more piece now and then
+     (api.onFill: fn() makes one, and returns whether any are left). */
+  const FILL_MS = 3; // a frame, for the rest. A piece can take longer: the next frames then pay it back.
+  function fillMore() {
+    fillCredit = Math.min(fillCredit + FILL_MS, FILL_MS);
+    while (fillCredit > 0) {
+      const t0 = performance.now();
+      // one piece of the first that has any left, then the ground's tiles
+      if (fillers.length) fillers[0]() || fillers.shift();
+      else if (!tiles || !tiles.fill()) return;
+      fillCredit -= performance.now() - t0;
+    }
+  }
+  const view = new THREE.Frustum(),
+    viewAt = new THREE.Matrix4();
+  E.completeView = () => {
+    if (!E.world) return;
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(viewAt.multiplyMatrices(camera.projectionMatrix, viewAt.copy(camera.matrixWorld).invert()));
+    paintMore(view);
+    if (tiles) tiles.complete(view);
+    for (const fn of viewers) fn(view);
+  };
+  /* A phone makes the renderer and the shaders of all that is there without a map (the glider, the pilot, the clouds) while the first map is on its way. The
+     others follow before the first picture: prewarm() in render/crash-fx.js. */
+  (SW.whileLoading = SW.whileLoading || []).push(() => {
+    if (!SW.PHONE || renderer) return;
+    startRenderer();
+    renderer.compile(scene, camera);
+  });
+
   /* ---------- For the level editor ----------
      What level-editor/ may read and change of the site that is loaded. The game itself never calls these. The editor reaches into the engine
      only through here, SW.xc.addTask (modes/xc.js), tiles.redo (terrain-tiles.js), SW.canopy (canopy.js) and reset() of a ridge lift
      (ridge-lift.js), so inside the engine anything can be renamed or rebuilt as long as these keep doing what they say.
      Test after a change here: npm run editor. */
-  /* Live, not copies. near / mid / far: the height grids (h: heights, row by row). group: everything drawn. ground: the near ground's mesh.
+  /* Live, not copies. near / mid / far: the height grids (h: heights, row by row; fillRow(grid) works out one more row of it). group: everything drawn. ground: the near ground's mesh.
      boxes, trees, cables: what you can hit; after a change to boxes call hashBoxes. treeTiles: the trees as drawn, see instancedTiles.
      Meshes with userData.sys (terrain, canopy) are redone by their own code, not moved by hand. */
+  E.fillRow = fillRow;
   E.siteParts = () => ({
     near: NEAR,
     mid: MID,

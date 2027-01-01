@@ -110,6 +110,10 @@
     grounds.clear();
     setLevel(wanted()); // (the textures are made here, behind the loading screen)
   });
+  (SW.whileLoading = SW.whileLoading || []).push(() => {
+    const next = LEVELS[wanted()];
+    return next && SW.cloudPuffs.ahead(next.fine); // (or earlier still)
+  });
 
   /* ---------- Cumulus close up ----------
      Each merged cumulus (E.puffSets) gets its small puffs worked out once, the first time it comes near: where they sit, how big they are and

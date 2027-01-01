@@ -1378,6 +1378,21 @@
       run: () => air('l2000')
     },
     {
+      id: 'fast-map',
+      group: 'world',
+      order: 86,
+      mins: 2,
+      phone: true,
+      builds: 'Build 781',
+      title: 'The mountain is ready sooner',
+      do: 'Count the seconds from GO until you stand on the ramp at Lookout. Then look all the way round at once, and launch.',
+      look: 'About half the wait of before. No gaps or black ground wherever you look, and after a few seconds the woods, cliffs and hills are as always.',
+      chose:
+        'What you see from launch is built first. The rest fills in during the first seconds of the flight; if you turn round before that, the picture may stop for a moment.',
+      saved: { world: 'lookout' },
+      run: () => flight('free')
+    },
+    {
       id: 'joined-files',
       group: 'world',
       order: 87,

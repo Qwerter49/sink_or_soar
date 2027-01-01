@@ -21,13 +21,13 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 ## Places
 | System | Files | Details |
 | --- | --- | --- |
-| Terrain engine | `world/engine-world.js`, `world/terrain-tiles.js`, `world/world-files.js`, `util/unpack.js` | |
+| Terrain engine | `world/engine-world.js`, `world/terrain-tiles.js`, `world/world-files.js`, `util/unpack.js`, `util/away.js` (workers) | docs/HOSTING-AND-STORAGE.md: how a launch is made fast |
 | Lookout | `world/worlds/lookout*.js` | docs/CLIFFS.md |
 | Henson's Gap | `world/worlds/hensons*.js` | |
 | Training hills | `world/worlds/hills*.js`, `modes/lessons.js`, `sim/hill-flight.js` | docs/TRAINING-HILLS.md, docs/TUTORIAL-PLAN.md |
 | Swiss Alps | `world/worlds/jungfrau*.js`, `tools/jungfrau/` | docs/JUNGFRAU.md, docs/JUNGFRAU-MAX.md |
 | Florida (DEV only) | `world/worlds/florida*.js`, `tools/florida/` | docs/FLORIDA.md |
-| After changing a site's texts or courses | `npm run site-cards` writes `world/worlds/site-cards.js` | |
+| After changing a site's texts or courses | `npm run site-cards` writes `world/worlds/site-cards.js` and the plan for the trees, `tree-plan-data.js` | |
 
 ## Career and competitions
 | System | Files | Details |

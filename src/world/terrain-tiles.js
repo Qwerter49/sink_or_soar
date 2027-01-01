@@ -109,8 +109,10 @@
           nor[v * 3 + 2] = -gz * nl;
           uv[v * 2] = x / 50;
           uv[v * 2 + 1] = z / 50;
-          o.color(x, y, z, nl, col, cell);
-          const vis = o.sunVis(x, y, z),
+          if (sink === 3000)
+            col.setRGB(0, 0, 0); // (nobody sees it)
+          else o.color(x, y, z, nl, col, cell);
+          const vis = sink === 3000 ? 1 : o.sunVis(x, y, z),
             conc = (H[h + 1] + H[h - 1] + H[h + WB] + H[h - WB]) / 4 - y,
             ao = 1 - clamp(conc * aoK, 0, 0.3);
           cols[v * 3] = col.r * ao * lerp(tint[0], 1, vis);
@@ -160,10 +162,32 @@
       mesh.visible = false;
       mesh.receiveShadow = L <= (T.base || 0);
       if (anyShown) group.add(mesh);
-      const tile = { L, ix, iz, mesh, yMin, yMax, used: frame, shown: anyShown };
-      cache.set(key(L, ix, iz), tile);
+      const k = key(L, ix, iz),
+        tile = Object.assign(cache.get(k) || { L, ix, iz, used: frame }, { mesh, yMin, yMax, shown: anyShown });
+      cache.set(k, tile);
+      bare.delete(tile);
       stats.built++;
       stats.ms += performance.now() - t0;
+      return tile;
+    }
+    /* A tile that is known but not built (no mesh): the start of a flight needs neither the coarse tiles that finer ones cover, nor those behind the
+       camera. Its height range comes from a few places, to tell how near it is. They are built in the next seconds (fill), or on the spot where one comes
+       into view before that. */
+    const bare = new Set(),
+      LOOKS = 4; // places to a side
+    function makeBare(L, ix, iz) {
+      const s = sizeOf(L);
+      let yMin = 1e9,
+        yMax = -1e9;
+      for (let j = 0; j <= LOOKS; j++)
+        for (let i = 0; i <= LOOKS; i++) {
+          const y = o.height(T.x0 + (ix + i / LOOKS) * s, T.z0 + (iz + j / LOOKS) * s);
+          yMin = Math.min(yMin, y);
+          yMax = Math.max(yMax, y);
+        }
+      const tile = { L, ix, iz, mesh: null, yMin, yMax, used: frame, shown: false };
+      cache.set(key(L, ix, iz), tile);
+      bare.add(tile);
       return tile;
     }
     function request(L, ix, iz) {
@@ -183,8 +207,8 @@
       return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
     const draw = [];
-    function select(t, P) {
-      t.used = frame;
+    // Is tile t too coarse for where the camera is?
+    function splits(t, P) {
       // world.tiles.base (optional): the finest level everywhere; finer levels than that only where world.tileFiner(x0, z0, size) says so
       // (Lookout: the real ground at Cloudland etc., one level finer, PC only: phones keep the base level)
       const BASE = T.base || 0,
@@ -196,32 +220,39 @@
                 ? Math.max(0, BASE - 1)
                 : BASE
               : BASE;
-      if (t.L > minL && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L)) {
+      return t.L > minL && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L);
+    }
+    // all: make the four parts known at once (the start of a flight), else ask for those that are missing and show t until they are there
+    function select(t, P, all) {
+      t.used = frame;
+      if (splits(t, P)) {
         const L = t.L - 1,
           kids = [];
         for (let q = 0; q < 4; q++) {
           const cx = t.ix * 2 + (q & 1),
             cz = t.iz * 2 + (q >> 1),
-            c = cache.get(key(L, cx, cz));
+            c = cache.get(key(L, cx, cz)) || (all && makeBare(L, cx, cz));
           if (c) kids.push(c);
           else request(L, cx, cz);
         }
         if (kids.length === 4) {
-          for (const c of kids) select(c, P);
+          for (const c of kids) select(c, P, all);
           return;
         }
       }
       draw.push(t);
     }
-    function pickTiles() {
+    // view (optional): what the camera sees, a THREE.Frustum; bare tiles in it are built
+    function pickTiles(all, view) {
       frame++;
       draw.length = 0;
       const P = camera.position;
       for (const r of roots) {
         const t = cache.get(key(r.L, r.ix, r.iz));
-        if (t) select(t, P);
+        if (t) select(t, P, all);
       }
-      for (const t of cache.values()) t.mesh.visible = false;
+      for (const t of draw) if (view && !t.mesh && inView(t, view)) build(t.L, t.ix, t.iz);
+      for (const t of cache.values()) if (t.mesh) t.mesh.visible = false;
       const near = o.material(false),
         away = o.material(true);
       // Inside a near grid no ground of a tile shows nearer than that grid's edge, even of the tile the camera is over
@@ -229,6 +260,7 @@
       for (const I of o.inner) if (I.h) clear = Math.max(clear, Math.min(P.x - I.x0, I.x1 - P.x, P.z - I.z0, I.z1 - P.z) - 15);
       let verts = 0;
       for (const t of draw) {
+        if (!t.mesh) continue; // (behind the camera, not built yet)
         t.mesh.visible = t.shown;
         const m = away !== near && Math.max(clear, dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P)) > SW.ultra.FAR_TILE ? away : near;
         if (t.mesh.material !== m) t.mesh.material = m;
@@ -236,6 +268,29 @@
       }
       stats.drawn = draw.length;
       stats.verts = verts;
+    }
+    /* Is any of this tile's ground in front of the camera? Asked before it is built, when its height range is only an estimate: SPARE m more up and down. */
+    const SPARE = 200,
+      box = new THREE.Box3();
+    function inView({ L, ix, iz, yMin, yMax }, view) {
+      const s = sizeOf(L);
+      box.min.set(T.x0 + ix * s, yMin - SPARE, T.z0 + iz * s);
+      box.max.set(box.min.x + s, yMax + SPARE, box.min.z + s);
+      return view.intersectsBox(box);
+    }
+    // The bare tile that is needed first: one that would show if you turned round, then the coarse ones that finer ones cover
+    function nextBare() {
+      for (const t of draw) if (!t.mesh) return t;
+      let first = null;
+      for (const t of bare) if (!first || t.L > first.L) first = t;
+      return first;
+    }
+    // Builds one bare tile. Returns whether there was one.
+    function fill() {
+      if (!bare.size) return false;
+      const { L, ix, iz } = nextBare();
+      build(L, ix, iz);
+      return true;
     }
     function runQueue(budgetMs) {
       if (!queue.length) return;
@@ -247,7 +302,7 @@
       while (queue.length && credit >= Math.min(avgMs, budgetMs)) {
         const q = queue.shift();
         queued.delete(q.k);
-        if (cache.has(q.k)) continue;
+        if (cache.has(q.k) && cache.get(q.k).mesh) continue;
         const t0 = performance.now();
         build(q.L, q.ix, q.iz);
         const ms = performance.now() - t0;
@@ -261,22 +316,37 @@
       if (cache.size <= (T.cache || 420)) return;
       const old = [...cache.values()].filter(t => t.used < frame - 2 && t.L < LV - 1).sort((a, b) => a.used - b.used);
       for (const t of old.slice(0, cache.size - (T.cache || 420))) {
-        group.remove(t.mesh);
-        t.mesh.geometry.dispose();
-        cache.delete(key(t.L, t.ix, t.iz));
+        drop(t);
       }
     }
-    // Load: the roots, then everything the start view needs, all at once (the loading screen covers it).
-    for (const r of roots) build(r.L, r.ix, r.iz);
-    function settle(maxMs) {
-      const t0 = performance.now();
-      for (let i = 0; i < 40 && performance.now() - t0 < maxMs; i++) {
-        pickTiles();
-        if (!queue.length) break;
-        runQueue(1e9);
+    function drop(t) {
+      if (t.mesh) {
+        group.remove(t.mesh);
+        t.mesh.geometry.dispose();
       }
-      pickTiles();
+      bare.delete(t);
+      cache.delete(key(t.L, t.ix, t.iz));
+    }
+    /* At load, and after a jump (a new flight, a reset, the analysis view): every tile that the place needs is known at once, and complete() builds those
+       in front of the camera before the picture is drawn. The rest stays bare and comes in the next seconds, a few ms a frame. */
+    for (const r of roots) makeBare(r.L, r.ix, r.iz);
+    const farFrom = P => Math.hypot(P.x - lastP.x, P.z - lastP.z) > 3000;
+    function jump() {
+      queue.length = 0;
+      queued.clear();
+      lastP.copy(camera.position);
+      pickTiles(true);
       credit = 0;
+    }
+    function complete(view) {
+      if (farFrom(camera.position)) jump();
+      if (bare.size && draw.some(t => !t.mesh && inView(t, view))) pickTiles(false, view);
+    }
+    // For tests and pictures: every tile for this place, in view or not
+    function settle() {
+      jump();
+      for (const t of draw) if (!t.mesh) build(t.L, t.ix, t.iz);
+      pickTiles();
     }
     // For the level editor: build the tiles over changed ground again, each in place. rects: [x0, z0, x1, z1] areas, m.
     function redo(rects) {
@@ -286,25 +356,21 @@
           z0 = T.z0 + t.iz * s,
           cell = s / N; // (a tile's edge normals look one cell past it)
         if (!rects.some(r => r[0] <= x0 + s + cell && r[2] >= x0 - cell && r[1] <= z0 + s + cell && r[3] >= z0 - cell)) continue;
-        group.remove(t.mesh);
-        t.mesh.geometry.dispose();
-        cache.delete(key(t.L, t.ix, t.iz));
-        build(t.L, t.ix, t.iz);
+        drop(t);
+        if (t.mesh) build(t.L, t.ix, t.iz);
+        else makeBare(t.L, t.ix, t.iz);
       }
       pickTiles();
     }
     return {
       redo,
-      settle, // build every tile the current view needs now (after a teleport: a new flight, a reset)
+      complete,
+      fill,
+      settle,
       update(budgetMs) {
         const P = camera.position,
           now = performance.now();
-        if (Math.hypot(P.x - lastP.x, P.z - lastP.z) > 3000) {
-          lastP.copy(P);
-          settle(1500);
-          lastT = now;
-          return;
-        } // a jump (new flight, reset, analysis view): build the view now
+        if (farFrom(P)) jump();
         if (now - lastT < 8) return; // (once a frame, also at 5x / 10x sim speed)
         lastT = now;
         lastP.copy(P);
@@ -314,11 +380,7 @@
       },
       stats: () => Object.assign({ cached: cache.size, queued: queue.length }, stats),
       dispose() {
-        for (const t of cache.values()) {
-          group.remove(t.mesh);
-          t.mesh.geometry.dispose();
-        }
-        cache.clear();
+        for (const t of [...cache.values()]) drop(t);
         queue.length = 0;
         queued.clear();
       }

@@ -18,8 +18,36 @@ Coming back with nothing published in between: nothing but the page itself. **Af
 the build, and GitHub Pages gives every file a new date, so a browser can't even be told "unchanged". Since Build 776 the maps, the mountain photos and the
 music are kept (next part). The menu's scripts still come again with every release.
 
-**The wait is the phone's work, not the download.** On a slowed down processor (a quarter of the test computer) and a 10 Mbit/s line, Lookout takes
-about 2 s to download and 15 to 20 s to unpack and build. The two biggest parts are the trees and what stands on the mountain.
+**The wait is the phone's work, not the download.** On a slowed down processor (a quarter of the test computer) and a 10 Mbit/s line, Lookout took
+about 2 s to download and 15 to 20 s to unpack and build. Since Build 781 that is about 9 s in all.
+
+## How a launch got twice as fast (Build 781)
+
+The first launch at Lookout, phone settings, processor slowed down to a quarter, 10 Mbit/s with 80 ms delay, drawing itself left out:
+
+| | Build 778 | Build 781 |
+| --- | --- | --- |
+| Map downloaded and unpacked | 4.0 s | 2.1 s |
+| Map built | 11.3 s | 3.4 s |
+| Loading screen gone | 16.9 s | 9.1 s |
+| The picture moves | 19.4 s | 9.4 s |
+
+From one run to the next it differs by about 0.4 s. Until the picture moves, Henson's Gap went from 14.9 to 6.8 s and the training hills from 4.6 to 3.8 s. A computer at full
+speed on the same line, Lookout on High: 9.9 to 6.9 s.
+
+What does it, and where:
+
+- **Work beside the page** (`src/util/away.js`): workers unpack the map data and work out the pictures of the rock and the clouds while the download runs. Meanwhile
+  the page makes the renderer and the first shaders (`SW.whileLoading` and `EARLY` in `src/world/world-files.js`). A browser without workers does it all on the page:
+  about 2 s longer.
+- **What the camera sees first** (`E.completeView` in `src/world/engine-world.js`, called before every picture): the ground's tiles, the near ground's colours (phones),
+  the woods and Lookout's cliffs (phones). The rest follows, a few ms a frame. What comes into view before its turn is built at once, so there is never a hole:
+  `tests/first-view.cjs`.
+- **The plan for the trees** (`src/world/worlds/tree-plan-data.js`, 18 KB): which of the 230,000 to 280,000 spots that the scatter tries get a tree. It counts only while the ground,
+  the houses and the roads are those it was made with; otherwise the spots are all tried again, 1.7 s longer, and `tests/tree-plan.cjs` fails until
+  `npm run site-cards` has run.
+- **Heights only where asked for:** the 40 m and the far grid fill in point by point (`startGrid` in `engine-world.js`).
+- **The sun's shadows** (`sunVis`) leave out the fine detail of the ground where it can't reach the line to the sun (`fineOver` in `lookout.js`, held to by `tests/cliff.cjs`).
 
 ## Files that stay on the device (Build 776)
 

@@ -684,7 +684,9 @@
     let bw = 0;
     deepest.S = null;
     for (const S of sets) {
-      const w = boxK(S[key], a, c, fade);
+      const b = S[key];
+      if (a <= b.a0 || a >= b.a1 || c <= b.c0 || c >= b.c1) continue;
+      const w = boxK(b, a, c, fade);
       if (w > bw) {
         bw = w;
         deepest.S = S;
@@ -1203,14 +1205,16 @@
         eu = new THREE.Euler();
       // One rock: a rough ball of radius rad at (x, z), its centre `sit` radii over the ground. Returns how many corners it added: paint() them
       // with the colour in cc. skipDraws(n) passes over n random draws, so that leaving a rock out does not move the ones after it.
+      const ball = new THREE.IcosahedronGeometry(1, 0).toNonIndexed().attributes.position.array;
       const rock = (x, z, rad, sit) => {
-        const g = new THREE.IcosahedronGeometry(1, 0);
         eu.set(wr() * 6, wr() * 6, wr() * 6);
         sc.set(rad * (0.8 + wr() * 0.5), rad * (0.55 + wr() * 0.4), rad * (0.8 + wr() * 0.5));
-        g.applyMatrix4(m4.compose(v3.set(x, gridH(x, z) + rad * sit, z), q.setFromEuler(eu), sc));
-        const pa = g.toNonIndexed().attributes.position.array;
-        for (let i = 0; i < pa.length; i++) BP.push(pa[i]);
-        return pa.length / 3;
+        m4.compose(v3.set(x, gridH(x, z) + rad * sit, z), q.setFromEuler(eu), sc);
+        for (let i = 0; i < ball.length; i += 3) {
+          v3.fromArray(ball, i).applyMatrix4(m4);
+          BP.push(Math.fround(v3.x), Math.fround(v3.y), Math.fround(v3.z));
+        }
+        return ball.length / 3;
       };
       const paint = n => {
         for (let i = 0; i < n; i++) BC.push(cc.r, cc.g, cc.b);
@@ -2689,6 +2693,7 @@
       const q = demGame(x, z);
       return q.w > 0 ? lerp(v, q.h, q.w) : v;
     },
+    fineOver: 45, // m: no place of it stands higher than that over the mid grid (31 m at most: tests/cliff.cjs)
     tileFiner: (x0, z0, s) => {
       if (CLIFF.over(x0, z0, s)) return true;
       if (x0 + s < DEMX[0] || x0 > DEMX[1]) return false;

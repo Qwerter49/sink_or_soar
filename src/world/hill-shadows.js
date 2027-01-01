@@ -26,7 +26,7 @@
   'use strict';
   const STEP = 1 / 6; // h
 
-  /* A height grid as sweep() needs it. G: one of the engine's (engine-world.js buildGrid: x0, z0, its cells' size sx, sz in m, gx x gz of them, and h, the
+  /* A height grid as sweep() needs it. G: one of the engine's (engine-world.js startGrid: x0, z0, its cells' size sx, sz in m, gx x gz of them, and h, the
      heights, row by row). coarser: the grid it lies in, which knows the shadows that come in over its edges. */
   function layer(G, coarser) {
     const w = G.gx + 1,

@@ -27,7 +27,7 @@ the files linked below are only there until a release brings them over.
 - Scripts share one global scope, so load order in `index.html` matters. Stay on three.js r128.
 - Follow [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). Keep layout-only changes apart from restructuring.
 - Simulator work must not change the Arcade: check `arcade/index.html` before editing a shared file.
-- After changing a site's texts or courses, run `npm run site-cards`.
+- After changing a site's texts, courses, ground, houses or roads, run `npm run site-cards`.
 
 ## Testing
 `npm test` while you work, then push to your `claude/` branch: GitHub runs every test there in about 4 minutes. Push to `dev` when

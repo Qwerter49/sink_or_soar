@@ -271,7 +271,7 @@
       let geo = new THREE.BufferGeometry();
       put(geo, P, C, UV);
       geo.setIndex(I);
-      geo.computeVertexNormals();
+      SW.util.normals(geo);
       if (sharp) {
         yield;
         const N = geo.attributes.normal.array,
@@ -332,7 +332,8 @@
       for (let u = 0, v = 0; u < cols; u++) {
         if (u % 4 === 3) yield;
         const x = Math.min(s.x0 + (i0 + u / along) * STEP, s.x1 - 0.01),
-          sec = section(x),
+          sec = section(x), // (reused by what is asked below, so its parts are taken out of it here)
+          there = sec.w,
           Z = sec.z.slice(),
           H = sec.h.slice(),
           high = facesAt(x).reduce((a, f) => Math.max(a, f[2]), 0),
@@ -352,7 +353,7 @@
                   : slope,
             sl = lerp(slope, (slope + other) / 2, Math.abs(t - 0.5) * 2),
             z0 = lerp(Z[j], Z[j + 1], t),
-            w = weight({ w: sec.w, z: Z }, z0),
+            w = weight({ w: there, z: Z }, z0),
             hr = lerp(H[j], H[j + 1], t);
           let y = w >= 1 ? hr : lerp(base(x, z0), hr, w);
           const d = w > 0.5 ? carve(x, y, Math.max(sl, 0.01), high) : 0,
@@ -461,23 +462,54 @@
       );
     const turf = SW.gfx ? SW.gfx.terrainMaterial('near') : null;
     if (turf) turf.side = side;
+    /* The strip in chunks. A computer makes all of them with the world. A phone makes the ones in front of the camera before they are drawn, and the rest
+       a few ms a frame, the nearest first. */
     const chunks = [];
+    function make(q) {
+      const g = finish(geometry(q.s, q.i0, q.n, 1, 1));
+      q.meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(g, g.soil, earth))];
+      q.meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
+      add(q.meshes[0], true, true);
+      add(q.meshes[1], false, true);
+      if (SW.gfx) {
+        SW.gfx.applyOwn(q.meshes[0], rough);
+        SW.gfx.applyOwn(q.meshes[1], turf);
+      }
+      q.meshes[0].geometry.computeBoundingSphere();
+      q.at = q.meshes[0].geometry.boundingSphere;
+    }
+    // A sphere round a chunk that isn't made yet, from every 4th of its sections (the brow swings, so with room to spare)
+    function guess({ s, i0, n }) {
+      const box = new THREE.Box3(),
+        p = new THREE.Vector3();
+      for (let i = i0; i <= i0 + n; i += 4) {
+        const sec = section(Math.min(s.x0 + i * STEP, s.x1 - 0.01));
+        for (const j of [0, ROWS - 1]) box.expandByPoint(p.set(sec.x, sec.h[j], sec.z[j]));
+      }
+      const at = box.getBoundingSphere(new THREE.Sphere());
+      at.radius += 30;
+      return at;
+    }
     for (const s of segs)
       for (let i0 = 0; i0 < s.n - 1; i0 += CHUNK) {
-        const n = Math.min(CHUNK, s.n - 1 - i0),
-          g = finish(geometry(s, i0, n, 1, 1)),
-          meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(g, g.soil, earth))],
-          b = meshes[0].geometry;
-        meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
-        add(meshes[0], true, true);
-        add(meshes[1], false, true);
-        if (SW.gfx) {
-          SW.gfx.applyOwn(meshes[0], rough);
-          SW.gfx.applyOwn(meshes[1], turf);
-        }
-        b.computeBoundingSphere();
-        chunks.push({ s, i0, n, meshes, at: b.boundingSphere, fine: null });
+        const q = { s, i0, n: Math.min(CHUNK, s.n - 1 - i0), meshes: null, at: null, fine: null };
+        if (SW.PHONE) q.at = guess(q);
+        else make(q);
+        chunks.push(q);
       }
+    let unmade = chunks.filter(q => !q.meshes);
+    api.onView(view => {
+      if (!unmade.length) return;
+      unmade.filter(q => view.intersectsSphere(q.at)).forEach(make);
+      unmade = unmade.filter(q => !q.meshes);
+    });
+    api.onFill(() => {
+      if (!unmade.length) return false;
+      const p = camera.position;
+      unmade.sort((a, b) => p.distanceTo(b.at.center) - p.distanceTo(a.at.center));
+      make(unmade.pop());
+      return true;
+    });
     // The fine version of the chunks near the camera: one is made at a time, over some frames (BUDGET), and thrown away once it is far off
     const group = new THREE.Group();
     add(group);
@@ -503,6 +535,7 @@
         nearest = FINE.near;
       const p = camera.position;
       for (const q of chunks) {
+        if (!q.meshes) continue;
         const d = p.distanceTo(q.at.center) - q.at.radius;
         if (q.fine && d > FINE.near * 1.3) coarsen(q);
         if (!q.fine && d < nearest) {

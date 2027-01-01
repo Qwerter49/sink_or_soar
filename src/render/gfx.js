@@ -241,6 +241,7 @@ void main() {
   window.addEventListener('resize', resize);
 
   X.render = () => {
+    if (E.completeView) E.completeView(); // what is in front of the camera and not built yet (src/world/engine-world.js; the Arcade has none)
     if (SW.glory) SW.glory.frame(); // where the glider's shadow and its rings fall on the clouds (src/render/glory.js; the Arcade has none)
     if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
     if (SW.ultra && SW.ultra.on) SW.ultra.render();
