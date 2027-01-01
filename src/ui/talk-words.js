@@ -184,6 +184,21 @@ SW.talkWords = (() => {
           card.html = SW.careerRioUi.POSTCARD;
           return [first, card, last];
         },
+        moab: () => {
+          const [first, card, last] = says(
+            'dusty',
+            'Another postcard, dude. Red dust came out of it. Cody flies the desert at Moab, and heard what you fly now.',
+            '“Got a cliff here they call Antichrist. No ramp, no trees, big air. Bring a real wing, no Falcons. Cody”',
+            `$${SW.careerMoab.RULE.price}, there and back. Buy the ticket any morning: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerMoabUi.POSTCARD;
+          return [first, card, last];
+        },
+        moabDone: () =>
+          says(
+            'cody',
+            'Cliff to town! That’s the flight we all talk about out here. Stay as long as you like. The way home is under SITE.'
+          ),
         rioRun: () =>
           says(
             'bia',

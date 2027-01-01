@@ -121,6 +121,21 @@ SW.talk = (() => {
             `<g fill="#d9826a" fill-opacity=".55"><circle cx="43" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>`
         )
     },
+    cody: {
+      name: 'Cody',
+      role: 'Desert pilot, Moab',
+      pitch: 210,
+      face: () =>
+        face(
+          '#b87a52',
+          '#a8452c',
+          '',
+          filled('M20 42Q60 26 100 42Q92 48 60 44Q28 48 20 42ZM38 38Q38 16 60 18T82 38Q60 32 38 38Z', '#d9c08c') +
+            line('M38 37Q60 31 82 37', '#7a3a22', 5) +
+            line('M43 52Q49 49 55 52M65 52Q71 49 77 52', INK) +
+            line('M46 76Q60 84 74 76', INK, 4)
+        )
+    },
     bia: {
       name: 'Bia',
       role: 'Pilot from São Conrado, Rio',

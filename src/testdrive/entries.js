@@ -41,7 +41,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -468,6 +468,20 @@
             SW.fullDay.setHour(17.02);
           }
         )
+    },
+    {
+      id: 'moabTicket',
+      group: 'career',
+      order: 265,
+      mins: 5,
+      phone: true,
+      builds: 'Build 808',
+      chose:
+        'The first flight on a Litespeed or a T3 brings the invitation. On a Gecko it takes 8 flights, on a Sport 3 16, and they add up. The ticket is $150. No Falcon or Malibu flies there: if you only have one of those in one piece, you can’t go. A new pilot, Cody, meets you. Eight tasks, up to the real flight to the town of Moab, and 8 places to find.',
+      title: 'Career: the trip to Moab',
+      do: 'You own a Falcon and a Gecko and are invited. In the van tap WHERE TO FLY, hear Dusty, and buy the ticket. Watch the flight in, or SKIP. Hear Cody, set up on the cliff and fly to one of the two fields. Look at GLIDER & GEAR too: the Falcon can’t be picked there.',
+      look: 'Are 8 flights on a Gecko and 16 on a Sport 3 right? Is the flight in beautiful? Do your glider and the van stand well behind the cliff? Is it clear which field to take?',
+      run: () => career('moab', s => read(s, ...ALL_CARDS.filter(k => !['moab', 'talk_moab', 'moabDone'].includes(k))))
     },
     {
       id: 'rioTicket',

@@ -1,6 +1,6 @@
 /* The flight in, the first morning of every trip in career mode. To Switzerland (docs/ALPS-TRIP.md): the camera comes over Grindelwald, passes the
    north face of the Eiger, the Mönch and the Jungfrau with their names, crosses Interlaken between its lakes and comes down behind the ramp on
-   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
+   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek to the cliff. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
      SW.alpsArrival.open(then)   play it on the map that is loaded; then: what comes after it, also when it is skipped
    To change it: WAYS, by world: the path (when, place, what it looks at), the names, and how long it is. The last stop is always behind the ramp.
    Uses: world/engine-world.js (E), render/camera.js (camera, easeFov), render/day-light.js, render/gfx.js, app/run-state.js (state, resetRun),
@@ -45,7 +45,21 @@ SW.alpsArrival = (() => {
     [18.6, 22, 'IPANEMA', 'and Leblon, under the Two Brothers'],
     [24.9, 29.5, 'PEDRA BONITA', '1,710 ft, and the beach of São Conrado']
   ];
-  const WAYS = { rio: { path: RIO, names: RIO_NAMES, end: 29.5 } },
+  const MOAB = [
+    [0, [26500, 3350, -3200], [34800, 3350, 3000]],
+    [5, [21800, 3100, -6900], [32500, 3250, 1500]],
+    [10, [14500, 2350, -14200], [6800, 1300, -11800]],
+    [15, [7600, 1950, -9800], [3300, 1400, -6000]],
+    [20, [2600, 1850, -4700], [0, 1700, 0]],
+    [24, [900, 1900, -900], [-500, 1620, 100]]
+  ];
+  const MOAB_NAMES = [
+    [1, 5.4, 'LA SAL MOUNTAINS', 'Mount Peale, 3,877 m · 12,721 ft'],
+    [9.2, 13, 'MOAB', 'The town between the red walls'],
+    [15.6, 20, 'KANE CREEK', 'One of your two landing fields'],
+    [23.6, 28, 'ANTICHRIST', 'Anticline Overlook, 1,800 ft over the Colorado River']
+  ];
+  const WAYS = { rio: { path: RIO, names: RIO_NAMES, end: 29.5 }, moab: { path: MOAB, names: MOAB_NAMES, end: 28 } },
     HOME = { path: ALPS, names: ALPS_NAMES, end: 28 }; // (every Swiss launch)
   const page = document.createElement('div');
   page.id = 'arrival';

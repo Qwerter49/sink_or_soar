@@ -15,6 +15,7 @@ under it). Settle that before the release, or its check stays red: it is 1% over
 
 ## Waiting on DEV
 
+- **Build 808 (stays on DEV):** the career's trip to Moab (`src/modes/career-moab.js`, docs/MOAB.md, "In career mode"; `node tests/career-moab.cjs`), behind `SW_FEATURES.moab`. To try: PLAYTEST, "Career: the trip to Moab". Not tried on a real phone.
 - **Build 806 (stays on DEV):** no aerotow at Moab (`noTow` in `src/world/worlds/moab.js`), no Falcon or Malibu (`gliders`), and the HUD goes by the nearer of its two fields (`lzAt`). To try: PLAYTEST, "Moab: off the cliff at Antichrist".
 - **Build 805 (live since v1.1.2, there as the button, not the tag):** the ramp button never goes dead: it says why a career pilot can't launch and until when, and a press opens the card (`blocked` and `opensAt` in `src/modes/career.js`, `hours` in `src/ui/career-ui.js`, docs/VAN-HOME.md). A player on v1.1.1 was stuck on this. To try: PLAYTEST, "Career: why you can't launch, and when you can". Not tried on a real phone or controller.
 - **Build 804 (stays on DEV):** the Moab map, step 1 of 4, behind `SW_FEATURES.moab` (docs/MOAB.md): 1.4 MB to download. To try: PLAYTEST, "Moab: off the cliff at Antichrist". Not seen on a real phone or a real graphics card.

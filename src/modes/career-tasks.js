@@ -466,6 +466,7 @@
     });
     if (SW.careerAlps) SW.careerAlps.reset();
     if (SW.careerRio) SW.careerRio.reset();
+    if (SW.careerMoab) SW.careerMoab.reset();
     Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
   reset();
@@ -485,7 +486,8 @@
     T.towed = Math.max(y, S.launchG);
   }
   // m above sea level: the hour's, or the own one of a place you travel to
-  const cloudbase = () => (SW.careerAlps.isSite(E.world.key) || SW.careerRio.isSite(E.world.key) ? E.world.cloudBase : SW.day.now.base);
+  const cloudbase = () =>
+    [SW.careerAlps, SW.careerRio, SW.careerMoab].some(t => t.isSite(E.world.key)) ? E.world.cloudBase : SW.day.now.base;
   function step(dt) {
     if (S.airT <= 0 || (SW.aerotow && SW.aerotow.on())) return; // (nothing on the cart or the rope counts)
     if (T.hour === null && SW.day.on) T.hour = SW.day.hour; // (when you left the ramp)
@@ -520,6 +522,7 @@
     places(dt);
     SW.careerAlps.step();
     SW.careerRio.step();
+    SW.careerMoab.step();
     const to = target();
     if (to && Math.hypot(S.pos.x - to.x, S.pos.z - to.z) < BOX_NEAR && ++T.corner >= corners().length) {
       T.corner = 1; // (the last corner is the first of the next box)
@@ -596,6 +599,7 @@
       tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints + FF.monkey,
       alps: SW.careerAlps.flown(), // over the Swiss Alps: what you flew past, and whose field you stand in
       rio: SW.careerRio.flown(), // the same in Rio
+      moab: SW.careerMoab.flown(), // ...and in Moab
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
@@ -610,9 +614,17 @@
     CROSS_TASK,
     EXTRA,
     get: key =>
-      [...SW.careerAlps.all(), ...SW.careerRio.all(), ...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK, CROSS_TASK].find(
-        t => t.key === key
-      ),
+      [
+        ...SW.careerAlps.all(),
+        ...SW.careerRio.all(),
+        ...SW.careerMoab.all(),
+        ...EXTRA,
+        ...GUIDED,
+        ...SCHOOL,
+        ...OPEN,
+        HILLS_TASK,
+        CROSS_TASK
+      ].find(t => t.key === key),
     reset,
     released,
     step,

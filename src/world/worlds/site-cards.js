@@ -71,7 +71,8 @@ SW.worldFileSizes = {
   "src/world/worlds/moab-data.js": 1856402,
   "src/world/worlds/moab-launch.js": 3689,
   "src/world/worlds/moab-ground.js": 9574,
-  "src/world/worlds/moab.js": 12239
+  "src/world/worlds/moab.js": 12239,
+  "src/world/worlds/moab-career.js": 3118
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -140,6 +141,7 @@ SW.fileMarks = {
   "src/world/worlds/moab-launch.js": "srh3p6a5di",
   "src/world/worlds/moab-ground.js": "1zn18xppkjm",
   "src/world/worlds/moab.js": "1j0coamnmh9",
+  "src/world/worlds/moab-career.js": "1vst6sp7tb2",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",

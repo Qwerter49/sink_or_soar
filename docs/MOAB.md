@@ -3,7 +3,7 @@
 The owner (2027-01-01): "Do you have enough data to do one for moab/arches? Where antichrist launch is?", then, to "Build the Moab map with Antichrist at Anticline
 Overlook?": "Yes, that is the launch". The research: https://claude.ai/artifact/7y7s4bwJyGtprWdqL7pdys.
 
-World key `moab`, behind `SW_FEATURES.moab` (docs/DEV-ONLY.md), free flight only. The plan has four steps; **only step 1 is approved**:
+World key `moab`, behind `SW_FEATURES.moab` (docs/DEV-ONLY.md): free flight, and a trip in career mode. The plan has four steps; **only step 1 is approved**:
 
 1. **Done, first on DEV in Build 804:** the ground, the launch, a landing field and the air.
 2. The look: cliffs close up, bushes, the river as water, Delicate Arch.
@@ -67,8 +67,23 @@ Any open ground with a slope under 0.14 can be landed on; the river, the ponds a
 An afternoon in May: wind from the north-west up the cliff, 6 mph in the valley and 11 at the edge in Medium, sun in the west, cloud base 3,600 m. The real site's weather was not found in any source; the
 yearly mean at the airport is west-south-west, and spring is the windy season. Thermals: `THERMALS` in `moab.js`, 1.25 times as strong as in the Alps.
 
+## In career mode
+
+Since Build 808, behind the map's own switch. The owner (2027-01-01): "you dont have the option to visit until you have at least a sport 3 but this is more a topless sight. Give the option earlier
+for gecko pilots than sport 3 pilots". It is a trip like the one to Rio (docs/RIO.md): the rules in `src/modes/career-moab.js`, the pages in `src/ui/career-moab-ui.js`, set-up area, van and places in
+`src/world/worlds/moab-career.js`, the flight in in `src/scenes/alps-arrival.js`. `career.js` has the three trips in `TRIPS`.
+
+1. **The invitation** takes 16 points (`RULE`): a flight on a Litespeed or a T3 is worth 16, on a Gecko 2, on a Sport 3 1. So at once, after 8 or after 16 flights, in any mix. A Falcon's or a
+   Malibu's count nothing. In older saves the flights on a Sport 3 and a Gecko can't be told apart: each counts 1. Dusty brings Cody's postcard.
+2. **The ticket:** $150, there and back. Without a Sport 3, Gecko, Litespeed or T3 in one piece there is none.
+3. **The stay:** as long as you like. A Falcon or Malibu can't be picked, and the ramp stays shut for who is left with one.
+4. **Eight tasks** ($20 to $80, 15 to 60 recognition): the last is the flight to the town of Moab, which "Round the mesa" opens. Eight places to find. No course, no events.
+
+All numbers are Claude's; the owner may change any. Cards: `moab` (Dusty), `talk_moab` (Cody, chalk talk), two points on the first flight (`GUIDE`), `moabDone` (Cody, after the flight to town).
+
 ## Checks
 
+- `node tests/career-moab.cjs`: the trip in career mode, from the invitation to the flight home.
 - `node tests/moab.cjs`: heights, launch, fields, river, air, and flights to both fields by `tests/playtest/pilot-moab.js` on three gliders.
 - `node tests/playtest/moab.cjs <folder> [view ...] [--level max] [--phone]`: pictures from `VIEWS`, and of a flight.
 

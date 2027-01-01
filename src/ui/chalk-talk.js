@@ -15,7 +15,7 @@
      ['text', [x, z], words]           ['name', [x, z], words]  the name of a place, small
    close: the last page, { text, wind, along }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch; along = [dx, dz] the
      way of the final, where it is not straight into the wind.
-   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES).
+   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES, SW.moab.PLACES).
    A site without an entry gets a short talk of launch and landing field.
    Uses: ui/chalk-map.js, ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
 'use strict';
@@ -113,6 +113,34 @@ SW.chalk = (() => {
         wind: [-0.87, -0.5],
         along: [0.95, -0.3]
       }
+    },
+    moab: {
+      who: 'cody',
+      points: [
+        [
+          'Hey, I’m Cody. No ramp here. Run hard over the rock and right off the edge. Northwest wind comes straight up it.',
+          ['launch'],
+          ['wind']
+        ],
+        [
+          'Circle out in front of the cliff and climb. The more height you take, the more country you get.',
+          ['thermal', [-560, -170], 'CLIMB HERE', true]
+        ],
+        [
+          'Got height? Go round the end of the mesa to Kane Creek. Low? Straight ahead is a flat bench by the river. The river itself is no field.',
+          [
+            'path',
+            [
+              [-560, -170],
+              [-60, -500],
+              [1262, -3070]
+            ]
+          ],
+          ['field'],
+          ['text', [-2480, -260], 'RIVER FIELD']
+        ]
+      ],
+      close: { text: 'This is Kane Creek. Land into the wind, and watch for brush. Don’t chase the edge of the field.' }
     },
     niederhorn: {
       who: 'lena',
@@ -602,7 +630,14 @@ SW.chalk = (() => {
   /* Names of peaks, villages and lakes on the Jungfrau and Rio maps, the most important first, where they lie clear of the marks, of each other and
      of the board's edge */
   function names(world, F, marks, said) {
-    const places = world.feature === 'jungfrau' && SW.jungfrau ? SW.jungfrau.PLACES : world.key === 'rio' ? SW.rio.PLACES : [],
+    const places =
+        world.feature === 'jungfrau' && SW.jungfrau
+          ? SW.jungfrau.PLACES
+          : world.key === 'rio'
+            ? SW.rio.PLACES
+            : world.key === 'moab'
+              ? SW.moab.PLACES
+              : [],
       taken = marks.flatMap(m => m.points).map(p => F.at(...p)),
       out = [];
     for (const { name, x, z } of [...places].sort((a, b) => a.rank - b.rank)) {

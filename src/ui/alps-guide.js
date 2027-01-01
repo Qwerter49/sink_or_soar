@@ -1,10 +1,10 @@
-/* Your first flight off each Swiss launch, and in Rio, in career mode: the points of the chalk talk there as task points in the air. The next one stands as a
+/* Your first flight off each Swiss launch, in Rio and at Moab, in career mode: the points of the chalk talk there as task points in the air. The next one stands as a
    see-through post with its name (a climb also has a ring at the height to reach), the HUD's pointer leads to it, and one line at the top says
    what to do there. None of it holds the flight. Behind SW_FEATURES.alpsGuide.
      SW.alpsGuide.step()     once a picture (app/main-loop.js)
      SW.alpsGuide.target()   { x, z, r } of the next point, or null (ui/hud.js)
      SW.alpsGuide.now()      the next point, or null (for tests)
-   The points and when they are over: modes/career-alps.js and career-rio.js GUIDE. A point is also over when you reach a later one, and a climb when you have
+   The points and when they are over: modes/career-alps.js, career-rio.js and career-moab.js GUIDE. A point is also over when you reach a later one, and a climb when you have
    sunk LOST m under the launch, so a weak day traps nobody.
    Uses: modes/career.js (guide), app/run-state.js, app/shared.js, sim/flight-state.js, util/util.js, THREE (three.js r128,
      loaded from index.html). Used by: app/main-loop.js, ui/hud.js. Test: tests/alps-guide.cjs. */
@@ -16,6 +16,7 @@ SW.alpsGuide = (() => {
     NEXT = 0xffb300,
     DONE = 0x38d27a,
     LIVE = ['ready', 'launch', 'flying'];
+  const field = () => (E.world.lzAt ? E.world.lzAt(S.pos.x, S.pos.z) : E.world.lz); // (the nearer one, on a map with two)
   let run = null; // { site, points, at: the next one, marks: a group in the scene for each }
   let line = null; // the line of words at the top
 
@@ -45,7 +46,7 @@ SW.alpsGuide = (() => {
   // The post of point p, number n: its foot on the ground, a ring at the height to climb to
   function mark(p, n) {
     const land = p.kind === 'land',
-      { x, z } = land ? E.world.lz : p,
+      { x, z } = land ? field() : p,
       r = land ? E.world.fieldR || FIELD : p.r,
       ground = E.groundAt(x, z),
       alt = p.kind === 'climb' ? E.world.launchAlt + p.up : null,
@@ -91,7 +92,7 @@ SW.alpsGuide = (() => {
       f = C.on() && C.current(),
       points = f && !f.event && !onTask() && SW.FEAT.alpsGuide && C.guide(E.world.key);
     if (!points) return;
-    run = { site: E.world.key, points, at: 0, marks: points.map((p, i) => mark(p, i + 1)) };
+    run = { site: E.world.key, points, at: 0, marks: points.map((p, i) => mark(p, i + 1)), home: field() };
   }
 
   const near = p => Math.hypot(S.pos.x - p.x, S.pos.z - p.z) < p.r;
@@ -101,7 +102,7 @@ SW.alpsGuide = (() => {
     // (a later point reached: the ones before it are behind you; the field: all of them)
     for (let i = points.length - 1; i > run.at; i--) {
       const p = points[i];
-      if (p.kind === 'land' ? Math.hypot(S.pos.x - E.world.lz.x, S.pos.z - E.world.lz.z) < 4 * FIELD : near(p)) return void (run.at = i);
+      if (p.kind === 'land' ? Math.hypot(S.pos.x - field().x, S.pos.z - field().z) < 4 * FIELD : near(p)) return void (run.at = i);
     }
     if (points[run.at].kind !== 'land' && made(points[run.at])) {
       run.at++;
@@ -129,13 +130,21 @@ SW.alpsGuide = (() => {
     if (!run && LIVE.includes(state) && E.world && SW.career.on() && SW.career.abroad()) begin();
     if (run && state === 'ready') run.at = 0;
     if (run && state === 'flying') advance();
+    if (run && E.world.lzAt) follow();
     if (run || shown) draw();
+  }
+
+  // On a map with two fields the field's post stands on the nearer one, where the pointer leads (the last point is the field)
+  function follow() {
+    const to = field(),
+      { home, marks } = run;
+    marks[marks.length - 1].position.set(to.x - home.x, E.groundAt(to.x, to.z) - E.groundAt(home.x, home.z), to.z - home.z);
   }
 
   function target() {
     if (!run) return null;
     const p = run.points[run.at];
-    return p.kind === 'land' ? { x: E.world.lz.x, z: E.world.lz.z, r: 0 } : p;
+    return p.kind === 'land' ? { x: field().x, z: field().z, r: 0 } : p;
   }
 
   return { step, target, now: () => (run ? run.points[run.at] : null) };
