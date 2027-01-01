@@ -2,36 +2,29 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 814, 2027-01-01)
+## What has to happen before it ships (looked at on Build 819, 2027-01-01)
 
-**On hold for the new maps.** The owner, 2027-01-01 18:04 UTC: "id like to hold off until we can ship the new maps and have them in career mode". So the
-next release is v1.2.0 with Rio and Moab, both in career; a release without them would only be a patch version. Where they stand:
+**v1.2.0 waits for Rio and Moab, both in career mode.** The owner, 2027-01-01: "id like to hold off until we can ship the new maps and have them in
+career mode" (18:04 UTC) and "yes we can release without the dolomites" (19:01 UTC). The Dolomites switch stays off on `main`. The switches `rio` and `moab`
+go into the `SW_FEATURES` line of `main`; the release script does that since Build 819.
 
-- Rio: passed on the owner's phone on Build 809, the map, the Christ Run and the career trip. The reshaped statue and the
-  skies (Build 810) need a look.
-- Moab: the map passed on Build 809, with its launch direction, landing fields and free flying over Arches. The career trip did not (below).
-- Dolomites: step 1 of 4 on `dev` (Build 811), for the owner to fly. Not part of v1.2.0 (the owner, 2027-01-01 19:01 UTC: "yes we can release
-  without the dolomites"): its switch stays off on `main`.
+**Passed by the owner on the phone:** both maps and the Christ Run, the trip to Rio (Build 809); no more stalls after the launch, the snap push-out, the
+aerotow, the warning of wind before the ramp (Build 816).
 
-When a map goes live, its switch goes into the `SW_FEATURES` line of `main` and out of the release script's held-back list.
+**Still to be fixed and tried again:**
 
-**Marked not good on Build 809, to be fixed and tried again** (the group "Must pass before a release"):
+- The trip to Moab: perfect but for the map views shown at a new place, whose textures load slowly and oddly. They show at every site.
+- Rio's new skies and statue: they look great, but an aerotow start was offered there. Since Build 818 it is only at Lookout and Paradise Airsports.
+- Wilson Arch at Moab is new (Build 817) and not flown by the owner yet.
+- Tour comps in the peak hours only, and a sure house thermal over the two foothills on the thermal day (career weather 4): nearly done. What is live is no
+  worse, so the release doesn't wait for these two.
 
-- The glider still stalls after the launch: career weather 3 (ridge lift) and 5 (a bumpier day). Fixed in Build 813, to try again.
-- The snap push-out is too snappy at too small inputs: only at trim speed, a brief rise of the nose without a climb, then quickly to the fastest descent.
-  Made anew in Build 813, to try again.
-- Aerotow: towing should be 80% pitch and 20% roll; the line is cut off before the camera in first person; the RELEASE button doesn't say that it
-  lets go of the tow.
-- The trip to Moab: that it is too windy shows only on the ramp, and on an upright phone the set-up button there is covered. Fixed in Build 815, to try again.
+**Not tried by the owner:** the Tour's Final with the next season, and Golden Hour. Both are live already.
 
-Also not good, in parts that are live already, so they don't hold the release back: a sure house thermal over the two foothills on the thermal day (career
-weather 4), and the Tour's comps to be flown in the peak hours only. The Alps summit start (DEV only) should be over the Jungfrau.
+**After that:** nothing new, the release branch, its full check, a launch and landing on a phone, and the owner's word.
 
-**After that:** nothing new after the maps, the release branch, its full check, a launch and landing on a phone, and the owner's word.
-
-A trial of Build 807 with the switches of `main`, no test list and no Scenic Route files went through every test on GitHub: all passed but one.
-`cloud-lift` at Henson's measures the steepest change of lift over the middle of a cloud as 0.121 m/s per m, and its limit is 0.12 (`dev` itself is
-under it). Settle that before the release, or its check stays red: it is 1% over, in one cloud of a random day, so look at the limit first.
+The `cloud-lift` test that was red in the trial of Build 807 is settled (Build 819): the limit was wrong, not the lift. In 7 of 60 random skies the edge of a
+thermal lies over the middle of its cloud, steep (up to 0.14 m/s per m) but smooth. The test now looks for jumps with a step of 0.1 m.
 
 ## Waiting on DEV
 
