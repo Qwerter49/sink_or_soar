@@ -269,7 +269,7 @@
       id: 'flightMusic',
       mins: 3,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 833',
       chose:
         'Mix is now what everybody starts with, also players who played before; a Classic picked from now on stays. Flight music is on unless you switch it off, and covers the launch run until you are down. Golden Hour keeps its own music.',
       title: 'Mix from the start, and flight music on or off',
