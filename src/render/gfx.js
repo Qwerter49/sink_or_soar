@@ -164,6 +164,14 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     swaps.push({ mesh, lo: mesh.material, hi, own: true });
     if (X.quality === 'high' && !ultraGround()) mesh.material = hi;
   };
+  // Called when a world is thrown away (group: the world's), so that its meshes, and the whole map behind them, leave the memory.
+  X.forget = group => {
+    for (let i = swaps.length - 1; i >= 0; i--) {
+      let o = swaps[i].mesh;
+      while (o && o !== group) o = o.parent;
+      if (o) swaps.splice(i, 1);
+    }
+  };
   const ultraGround = () => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial() : null);
   function swapAll() {
     for (let i = swaps.length - 1; i >= 0; i--) {

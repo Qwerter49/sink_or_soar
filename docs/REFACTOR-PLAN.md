@@ -29,6 +29,8 @@ world. Every change of site adds 15 to 45 MB that never comes back. Phones close
 - **Change:** when `disposeGroup` in `src/world/engine-world.js` throws a world away, drop that world's meshes from `swaps`.
 - **Tried:** after eight maps, 166 MB in place of 296 on the phone profile and 248 in place of 378 on PC, and it stops growing on the phone.
 - **Risk:** low. Check High, Ultra and Low after a change of site. **Size:** small. Sonnet, medium.
+- **Built: DEV Build 777.** After eight maps 136 MB on the phone profile and 217 on PC. The world is also emptied when it is thrown away (`g.clear()`), because a site's
+  file, `SW.lookoutLift` and others still name a cloud or a door of their last map, and each of those held all of it. `tests/old-maps.cjs` watches it.
 
 ### 2. Send the scripts joined and without comments
 Comments and layout are about a third of what is sent, and 262 requests cost more than their bytes.

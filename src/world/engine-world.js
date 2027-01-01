@@ -1013,6 +1013,7 @@
 
   /* ---------- World lifecycle ---------- */
   function disposeGroup(g) {
+    if (SW.gfx) SW.gfx.forget(g);
     g.traverse(o => {
       if (o.geometry && o.geometry !== bodyGeo && o.geometry !== roofGeo && o.geometry !== poleGeo && o.geometry !== panelGeo)
         o.geometry.dispose();
@@ -1023,6 +1024,7 @@
       }
     });
     scene.remove(g);
+    g.clear(); // (a cloud or a door that something still holds then keeps only itself in memory, not the whole map)
   }
   function setAtmosphere(w) {
     const haze = lin(w.haze);

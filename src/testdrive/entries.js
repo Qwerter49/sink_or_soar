@@ -1338,6 +1338,24 @@
       run: () => {}
     },
     {
+      id: 'old-maps',
+      group: 'world',
+      order: 85,
+      mins: 2,
+      phone: true,
+      builds: 'Build 777',
+      title: 'One map after another',
+      do: "Lookout, Henson's Gap and Lookout again load by themselves, which takes a little. Then you are in the air.",
+      look: 'Ground, cliff, trees, houses and clouds look as always, and on a phone the page does not reload by itself. Each map now leaves the memory when the next one loads.',
+      run: () => {
+        const next = (site, then) => {
+          worldKey = SW.menuWorld = site;
+          world(then);
+        };
+        next('lookout', () => next('hensons', () => next('lookout', () => air('l2000'))));
+      }
+    },
+    {
       id: 'no-room',
       group: 'world',
       order: 90,

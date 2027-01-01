@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 777:** the map before leaves the memory when another is loaded (`src/render/gfx.js`, `src/world/engine-world.js`). Scripts and maps after eight maps on the phone settings: 136 MB, was 297. To try: PLAYTEST has a step, three maps in a row on the phone. Measured in a desktop browser with phone settings, not on a real phone.
 - **Build 776:** maps, photos and music are kept through an update (`src/util/kept-files.js`), a broken download is tried again, the mountain is built faster (the built world is byte for byte the same), and a full browser no longer loses a career without a word (`src/services/save-room.js`). To try: fly Lookout on the phone, and again after the next DEV build: step 1 of the loading screen is over at once. PLAYTEST has a step for the card of a full browser. Take `site-cards.js` along, made on the release's own tree with `npm run site-cards`. Not tried on a real phone. Background: [HOSTING-AND-STORAGE.md](HOSTING-AND-STORAGE.md).
 - **Build 775:** code that nothing used is gone (unused names, and Scenic Route's stand-in shapes from before its effects were built). Nothing to try: no change for players.
 
