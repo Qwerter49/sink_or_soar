@@ -5,8 +5,8 @@ What to run, when, and what GitHub does by itself.
 ## The short version
 
 1. While you work: `npm test -- roll stalls` runs the tests you name. `npm test` alone picks them from what you changed.
-2. When it is done: push to your own branch (`claude/...`). GitHub runs the full set there in under 5 minutes. Don't run the full set
-   on your own machine: with four cores it takes three to four times as long, and its output is not worth reading.
+2. When it is done: push to your own branch (`claude/...`). GitHub runs the full set there in about 4 minutes. Don't run the full set
+   on your own machine: with four cores it takes seven times as long.
 3. Green: push to `dev`. That is how the owner gets the build to play, not how it gets tested.
 4. A release goes to a branch `release/v1.2.0` first. Push to `main` only when that branch is green.
 
@@ -47,10 +47,11 @@ Load the game with `tests/harness.cjs` (no page) or `tests/page.cjs` (menus and 
 `Math.random`, but a test that takes the date or the weather as it comes will fail some day for nothing (`Date.now = () => ...` holds the
 sky, and a launch has to wait for a good wind).
 
-`tests/sets.json` holds the exceptions: `browser`, `quick`, `slow` (left out, each with the reason), `rules`, and `seconds`, how long each
-takes on GitHub. The seconds only share the work out evenly: correct them when one share takes much longer than the others.
+`tests/sets.json` holds the exceptions: `browser`, `quick`, `slow` (left out, each with the reason), `rules`, and `seconds`, the processor
+time of each on GitHub (the "s of work" in its log). The seconds only share the work out evenly: correct them when one share takes much
+longer than the others.
 
-Run `npm run test:map` about once a month or after large changes. It takes a quarter of an hour.
+Run `npm run test:map` about once a month or after large changes: half an hour with four cores. For a new test alone: `npm run test:map -- <name>`.
 
 ## What GitHub does
 
@@ -77,7 +78,7 @@ pictures of a build, and [SMOKE-TEST.md](SMOKE-TEST.md) is the list for a person
 
 | | Before | Now |
 | --- | --- | --- |
-| Full check on GitHub | 21 minutes in the middle, 29 at worst, one test after another | 4 min 22 s, all at once |
+| Full check on GitHub | 21 minutes in the middle, 29 at worst, one test after another | 3 min 20 s (from 3 to 7 min on a slow day for GitHub's machines), nine machines at once |
 | Test files in it | 68 of 94 | all but the two under "Left out" |
 | After a first failure | nothing behind it ran | the rest runs |
 | Output of a green run | 172,000 characters | about one line for each test |

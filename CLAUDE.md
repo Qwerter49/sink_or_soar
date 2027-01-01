@@ -26,7 +26,7 @@ before searching the repo.
 - After changing a site's texts or courses, run `npm run site-cards`.
 
 ## Testing
-`npm test` while you work, then push to your `claude/` branch: GitHub runs every test there in under 5 minutes. Push to `dev` when
+`npm test` while you work, then push to your `claude/` branch: GitHub runs every test there in about 4 minutes. Push to `dev` when
 it is green. Details: [docs/TESTING.md](docs/TESTING.md). Change the golden flights only after a deliberate change of feel.
 
 ## Keep context small

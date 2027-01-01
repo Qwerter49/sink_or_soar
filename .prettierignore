@@ -3,3 +3,5 @@
 *-detail.js
 *hidem*
 *region-data*
+# Written by npm run test:map
+tests/map.json

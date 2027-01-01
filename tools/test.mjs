@@ -6,7 +6,7 @@
      npm run test:browser            the tests that need a real browser (Playwright)
    More: --since=<commit> compares with another commit; --list shows what would run; --jobs=<n> how many at a time; --shard=2/6 the second of
    six shares of the work, as .github/workflows/check.yml asks for; --log=<folder> where the full output goes.
-   npm run test:map works out again which test runs which file (tests/map.json, about 10 minutes): every month or so, and after large changes.
+   npm run test:map works out again which test runs which file (tests/map.json, half an hour): every month or so, and after large changes.
    Every tests/*.cjs is a test and runs on GitHub by itself: nothing has to be listed. tests/sets.json holds the exceptions and the times. */
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ function forChange() {
     let wanted = own && (tests[own] || existsSync(join(ROOT, 'tests', own + '.cjs'))) ? [own] : rule ? rule[1] : map[file] || ['all'];
     if (wanted.includes('all')) wanted = everyPush;
     console.log(`${file}: ${wanted.length} tests`);
-    for (const name of wanted) picked.add(name);
+    for (const name of wanted) if (own || !(name in SETS.slow)) picked.add(name);
   }
   const minutes = Math.round([...picked].reduce((sum, name) => sum + seconds(name), 0) / 60);
   if (minutes <= 15 || has('list')) return [...picked];
@@ -64,7 +64,7 @@ function forChange() {
     `\nThis change reaches ${picked.size} tests, some ${minutes} minutes of work. Only the quick set runs here: push to your own branch`
   );
   console.log(
-    `(claude/...) and GitHub runs everything in about 5 minutes. To run them here all the same: npm test -- <names>, or npm run test:all\n`
+    `(claude/...) and GitHub runs everything in about 4 minutes. To run them here all the same: npm test -- <names>, or npm run test:all\n`
   );
   return SETS.quick;
 }
@@ -127,10 +127,17 @@ const runOne = name =>
   new Promise(done => {
     const start = Date.now(),
       traces = has('map') && join(logs, 'coverage', name.replace('/', '-')),
-      child = spawn(process.execPath, [...tests[name], ...extra], {
-        cwd: ROOT,
-        env: traces ? { ...process.env, NODE_V8_COVERAGE: traces } : process.env
-      });
+      command = [process.execPath, ...tests[name], ...extra],
+      // On GitHub bash also counts the processor time, with that of the processes a test starts: the seconds in sets.json.
+      child = spawn(
+        ...(process.env.GITHUB_ACTIONS
+          ? ['bash', ['-c', 'TIMEFORMAT="WORK %U"; time "$@"', 'bash', ...command]]
+          : [command[0], command.slice(1)]),
+        {
+          cwd: ROOT,
+          env: traces ? { ...process.env, NODE_V8_COVERAGE: traces } : process.env
+        }
+      );
     let text = '';
     const limit = setTimeout(() => {
       text += '\nStopped: no end after 15 minutes';
@@ -143,7 +150,8 @@ const runOne = name =>
       if (traces) ran[name] = functionsRun(traces);
       took[name] = Math.round((Date.now() - start) / 1000);
       writeFileSync(join(logs, name.replace('/', '-') + '.txt'), text);
-      console.log(`${code ? 'FAIL' : 'ok  '} ${name} (${took[name]} s)`);
+      const work = text.match(/^WORK ([\d.]+)$/m)?.[1];
+      console.log(`${code ? 'FAIL' : 'ok  '} ${name} (${took[name]} s${work ? `, ${Math.round(work)} s of work` : ''})`);
       if (code) {
         failed.push(name);
         if (process.env.GITHUB_ACTIONS) console.log(`::group::everything ${name} said\n${text}\n::endgroup::`);
@@ -174,13 +182,20 @@ if (has('map')) {
   ])
     execFileSync(process.execPath, ['-e', code], { cwd: ROOT, env: { ...process.env, NODE_V8_COVERAGE: dir }, stdio: 'ignore' });
   const loading = functionsRun(dir),
+    path = join(ROOT, 'tests/map.json'),
     map = {};
+  // With names, the other tests keep what the map says of them.
+  if (names.length && existsSync(path))
+    for (const [file, by] of Object.entries(JSON.parse(readFileSync(path, 'utf8')))) {
+      const rest = by.filter(name => !(name in ran));
+      if (rest.length) map[file] = rest;
+    }
   for (const name of Object.keys(ran).sort())
     for (const file of new Set([...ran[name]].filter(f => !loading.has(f)).map(f => f.split(':')[0]))) (map[file] ||= []).push(name);
   const lines = Object.keys(map)
     .sort()
-    .map(file => `  ${JSON.stringify(file)}: ${JSON.stringify(map[file])}`);
-  writeFileSync(join(ROOT, 'tests/map.json'), `{\n${lines.join(',\n')}\n}\n`);
+    .map(file => `  ${JSON.stringify(file)}: ${JSON.stringify(map[file].sort())}`);
+  writeFileSync(path, `{\n${lines.join(',\n')}\n}\n`);
 }
 writeFileSync(join(logs, 'seconds.json'), JSON.stringify(took, null, 1));
 console.log(
