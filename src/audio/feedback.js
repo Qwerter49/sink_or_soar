@@ -9,7 +9,7 @@ SW.feedback = (() => {
     for (const key of Object.keys(labels)) if (Number.isFinite(saved[key])) mix[key] = clamp(saved[key], 0, 100);
     if ([0, 1, 2].includes(saved.kit)) mix.kit = saved.kit;
     mix.muted = saved.muted === true;
-    if (saved.set === 1) mix.set = 1;
+    if ([1, 2].includes(saved.set)) mix.set = saved.set;
   } catch {
     /* keep defaults for a damaged save */
   }
@@ -209,7 +209,7 @@ SW.feedback = (() => {
     save();
     play('open');
   });
-  // The second music set (DEV only): which one plays, and who it is by
+  // The music sets (DEV only): which one plays, and who the new ones are by
   $('mixSet').hidden = !window.SW_FEATURES?.music2;
   $('mixSet').addEventListener('click', e => {
     if (e.target.dataset.set === undefined) return;
