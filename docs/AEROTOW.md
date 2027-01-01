@@ -1,5 +1,7 @@
 # Aerotow from the field
 
+**Speed (Build 790).** Once the glider is out of the field (30 m beyond its ends from the middle, and 30 m up; about 45 s into the tow at Lookout) the sim speed goes to 2x by itself. It drops to 1x while there is a warning, comes back after 3 s in place, and is 1x at the release. A speed the player picks stays. Numbers: `OUT` in `src/sim/aerotow.js`. A career tow needs no glider set-up: the glider goes on the cart ready.
+
 **Released over the Alps' highest summit (DEV, Build 782).** DEV screen, ALPS SUMMIT: free flight and freestyle start at the release, 800 ft over the Finsteraarhorn (4,274 m), heading for the Jungfraujoch, at towing speed, the tug turning away. No tow up. Numbers: `DROP` in `src/sim/aerotow.js`.
 
 A plan and a guide for the aerotow that starts on a cart in Lookout's landing field. The owner's brief (2026-12-30): a higher detail Dragonfly; the launch in the

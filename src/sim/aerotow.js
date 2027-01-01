@@ -10,6 +10,8 @@
              sinks, pushed out it climbs; the air pushes it about too. The rope pulls it back toward the middle, but past LOCK_FROM m to a side the
              rope rolls the wing further away (a lockout). Weight held against that in time still gets the
              glider back (SAVE). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
+             Once out of the field the sim speed goes to OUT.speed by itself. It drops to 1x while there is a warning (drifting, too high, too low),
+             comes back once you have held your place for OUT.calm s, and is 1x again at the release. A speed that you pick stays (pace()).
      'free'  released: the flight model has the glider again (src/sim/flight.js), from where and how it was. The tug turns away left and goes down.
 
    The tug: rolls to V_TOW through the air, climbs CLIMB m/s without a pause, straight down the field to TURN_AGL, then a wide circle to the left around
@@ -92,6 +94,7 @@
     HOLD_UP = 0.06, // 1/s: the rope's pull back to the tug's height
     CAM_UP = -0.4, // m: the chase camera's height on tow, from where it is in free flight. Lower shows better where you are behind the tug; too low and the wing hides it
     FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
+    OUT = { speed: 2, past: 30, over: 30, calm: 3 }, // out of the field: past m beyond its ends from its middle, and over m up
     GUST = { roll: 0.09, lift: 0.7, s: 2.5 }; // the air: rad/s of roll and m/s up and down that come and go over about s seconds
 
   const A = {
@@ -119,7 +122,7 @@
     plane = null,
     cart = null,
     rope = null,
-    field = null; // { n, s (the two ends), mid, toHill: where the circle's middle lies }
+    field = null; // { n, s (the two ends), mid, half (m from mid to an end), toHill: where the circle's middle lies }
   const _w = {},
     _p = new V3(),
     _q = new V3(),
@@ -174,7 +177,7 @@
       mid = new V3((n.x + s.x) / 2, 0, (n.z + s.z) / 2),
       to = new V3(st.x - mid.x, 0, st.z - mid.z),
       far = to.length();
-    field = { n, s, mid, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
+    field = { n, s, mid, half: Math.hypot(s.x - n.x, s.z - n.z) / 2, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
   }
   /* The same for a site with runways of its own (world.towField.strips: each [one end, the other], { x, z }): the runway, and the way along it,
      that points best into the wind W, and a circle that the tug goes straight into from the end of its climb-out. The first in calm air. */
@@ -188,7 +191,7 @@
       }
     const { a, b, h } = best,
       mid = new V3((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
-    field = { mid, hill: new V3(b.x + h.x * 250 + h.z * CIRCLE_R, 0, b.z + h.z * 250 - h.x * CIRCLE_R) }; // (to the left of the way it flies)
+    field = { mid, half: Math.hypot(b.x - a.x, b.z - a.z) / 2, hill: new V3(b.x + h.x * 250 + h.z * CIRCLE_R, 0, b.z + h.z * 250 - h.x * CIRCLE_R) }; // (to the left of the way it flies)
     return best;
   }
   // end: where the tug pilot lets go, { ft, from: 'launch' } or { ft, from: 'field' }; nothing: TOP over the field
@@ -227,7 +230,9 @@
       sinceWave: 99,
       top: false,
       end: end || null,
-      dropped: false
+      dropped: false,
+      pace: 0, // the sim speed the tow has set: 0 none yet, -1 the player has picked one
+      calmT: 0
     });
     // the cart 30 m out from the pavilion, the tug a rope's length further
     CART.pos.set(from.x + h.x * 30, 0, from.z + h.z * 30);
@@ -426,9 +431,11 @@
     if (out >= 1) return release('LOCKOUT · THE TUG PILOT RELEASED YOU', true);
     if (high >= 1) return release('TOO HIGH · THE TUG PILOT RELEASED YOU', true);
     if (low >= 1 && S.pos.y > floor + 0.5) return release('TOO LOW · THE TUG PILOT RELEASED YOU', true);
+    const drifting = out > WARN_K || (held < 0.5 && side + DRIFT.ahead * A.vx * Math.sign(A.x) > DRIFT.out);
+    pace(dt, drifting || high > WARN_K || (low > WARN_K && S.pos.y > floor + 0.5));
     warn(
       dt,
-      out > WARN_K || (held < 0.5 && side + DRIFT.ahead * A.vx * Math.sign(A.x) > DRIFT.out)
+      drifting
         ? `DRIFTING ${A.x > 0 ? 'RIGHT · ROLL LEFT' : 'LEFT · ROLL RIGHT'}`
         : high > WARN_K
           ? 'TOO HIGH · PULL IN'
@@ -437,6 +444,22 @@
             : ''
     );
     signals(dt);
+  }
+  // The sim speed on the rope, dt s on: OUT.speed out of the field, 1x while there is trouble
+  function pace(dt, trouble) {
+    if (A.pace < 0) return;
+    if (!A.pace) {
+      const out = Math.hypot(S.pos.x - field.mid.x, S.pos.z - field.mid.z) > field.half + OUT.past && S.pos.y - T.lz > OUT.over;
+      if (out && !trouble) SW.setSimSpeed((A.pace = OUT.speed));
+      return;
+    }
+    if (simSpeed !== A.pace) {
+      A.pace = -1;
+      return;
+    }
+    A.calmT = trouble ? 0 : A.calmT + dt;
+    const want = trouble ? 1 : A.calmT > OUT.calm ? OUT.speed : A.pace;
+    if (want !== A.pace) SW.setSimSpeed((A.pace = want));
   }
   // The tug pilot's arm: a wave in lift, and at the top the wave and the release
   function signals(dt) {
@@ -473,6 +496,8 @@
   // Off the rope: the flight model takes over the glider as it flies now
   function release(text, early) {
     A.phase = 'free';
+    if (A.pace === OUT.speed && simSpeed === OUT.speed) SW.setSimSpeed(1);
+    A.pace = 0;
     A.why = text;
     A.waveT = 0;
     T.after = 0;

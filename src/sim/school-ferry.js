@@ -2,7 +2,8 @@
    gets into the harness; TAKES seconds after take-off the instructor has the bar, and hands it back further on. Where, by the flight:
      shown  the first one, upright on the Alpha: after downwind and base, on final. The pilot lands
      roof   every other: at the red farmhouse beside the landing field, so the approach is the pilot's own
-   It is fast on the way out and at normal speed from the edge of the landing field on.
+   It is fast on the way out, at 2x from the edge of the landing field to the end of the downwind leg (also when the pilot flies that leg), and at
+   normal speed from the turn to base on.
    What Dusty says on the way: ui/flight-talk.js. The arrows on the ground: ui/approach-marks.js. Tests: tests/easy-soaring/ferry.cjs,
    tests/flight-talk.cjs. */
 (() => {
@@ -10,7 +11,10 @@
   const FT = 0.3048,
     ARRIVE = 400 * FT, // m above the field: the height you are handed over at, by the farmhouse
     TAKES = 5, // s after take-off that the pilot still has the bar
-    SLOW_AT = [260, 130], // m from the farmhouse or the start of downwind: 20x beyond the first, 5x beyond the second, then 1x
+    SLOW_AT = [260, 130], // m from the farmhouse or the start of downwind: 20x beyond the first, 5x beyond the second, then DOWNWIND...
+    DOWNWIND = 2, // ...x until the downwind leg ends
+    // Your own downwind leg ends at the turn (less than this much of your way is still downwind), this far past the field's middle, or this low
+    TURNED = { along: 0.4, u: -150, agl: 150 * FT },
     // The pattern that is flown for you: [m along the way you land, from the middle of the field; m to the farmhouse's side of it; ft up]
     PATTERN = [[60, 90, 300], [-170, 90, 200], [-170, 0, 140], [-90, 0, 70]], // prettier-ignore
     on = () => SW.autopilot.is(ferry);
@@ -92,7 +96,25 @@
     else if (over >= 0) a.passed = true;
     if (a.passed) return 0;
     const d = pos.distanceTo(a.points[a.leg].at);
-    return a.leg > 1 || d < SLOW_AT[1] ? 1 : d < SLOW_AT[0] ? 5 : 20;
+    return a.leg > 2 ? 1 : a.leg > 1 || d < SLOW_AT[1] ? DOWNWIND : d < SLOW_AT[0] ? 5 : 20;
+  }
+
+  // Your own downwind leg, after he hands you the bar by the farmhouse: still at DOWNWIND x, until the leg ends. A speed you pick stays.
+  function rest() {
+    const a = S.schoolApproach;
+    if (!a || !a.fast) return;
+    if (simSpeed !== DOWNWIND) {
+      a.fast = false;
+      return;
+    }
+    axes();
+    const way = _f.x * a.down.x + _f.z * a.down.z,
+      flew = way > TURNED.along;
+    a.downwind = a.downwind || flew;
+    if ((a.downwind && !flew) || field(S.pos.x, S.pos.z).u < TURNED.u || S.agl < TURNED.agl) {
+      a.fast = false;
+      SW.setSimSpeed(1);
+    }
   }
 
   const aim = new THREE.Vector2();
@@ -141,18 +163,26 @@
     exact: true,
     holdsBar: true,
     soft: [3, 5],
+    // the speed he leaves you at (sim/autopilot.js): your own downwind leg goes on at DOWNWIND x
+    leaves_at: () => (S.schoolApproach?.kind === 'roof' && S.schoolApproach.passed ? DOWNWIND : 1),
+    rest,
     start,
     frame,
     steer,
     over(interrupted) {
       if (interrupted) return;
       S.schoolApproach.released = true;
+      S.schoolApproach.fast = simSpeed === DOWNWIND;
       centreBar();
       showFlash('YOU HAVE THE GLIDER');
     }
   };
   SW.ferry = {
     on,
+    // A new run: the 2x of a downwind leg that was never finished is not left on
+    reset() {
+      if (S.schoolApproach?.fast && simSpeed === DOWNWIND) SW.setSimSpeed(1);
+    },
     approach,
     descent,
     field,

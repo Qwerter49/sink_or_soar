@@ -50,7 +50,7 @@ function flight(set, wx = 0) {
   startLaunch();
   while (state === 'launch') flyStep(DT, 0);
   readInput = readOwn;
-  let released = null, leg = 0, secs = 0, bar = 0, fastest = 0, tail = 0, marked = 0;
+  let released = null, leg = 0, secs = 0, bar = 0, fastest = 0, slowest = 99, final = 0, tail = 0, marked = 0;
   const legs = [];
   for (; secs < 600 && state === 'flying'; secs += DT) {
     if (!f.upright && S.upright && secs > 1 && !SW.ferry.released()) goProne();
@@ -58,6 +58,10 @@ function flight(set, wx = 0) {
     // Over the landing field: from the start of downwind to the final's end, and the width of the pattern
     const here = SW.ferry.field(S.pos.x, S.pos.z);
     if (Math.abs(here.v) < 100 && Math.abs(here.u) < 200) fastest = Math.max(fastest, SW.autopilot.pace());
+    // the downwind leg runs at 2x, base and final at 1x
+    const on = SW.approachMarks.leg();
+    if (on === 0 && S.agl > 60) slowest = Math.min(slowest, SW.autopilot.pace());
+    if (on === 2) final = Math.max(final, SW.autopilot.pace());
     const mark = SW.approachMarks.leg();
     if (mark >= 0 && legs[legs.length - 1] !== mark) legs.push(mark);
     if (S.agl < 15) { const w = wind.mean(S.pos.y, {}); tail = w.x * S.vdir.x + w.z * S.vdir.z; }
@@ -85,7 +89,7 @@ function flight(set, wx = 0) {
   SW.approachMarks.frame();
   readInput = readOwn;
   const end = SW.ferry.field(S.pos.x, S.pos.z);
-  return { wing: GL.key, upright: f.upright, state, cards: said, released, end, secs: Math.round(secs), paused, bar, fastest, legs, tail, marked, left: SW.approachMarks.leg(), tour: SW.career.look().seen };
+  return { wing: GL.key, upright: f.upright, state, cards: said, released, end, secs: Math.round(secs), paused, bar, fastest, slowest, final, legs, tail, marked, left: SW.approachMarks.leg(), tour: SW.career.look().seen };
 }
 // A new career on its first mountain morning, and on from there
 const start = () => { SW.career.dev.jump('h2'); SW.career.readCard('h2'); SW.career.readCard('mountain'); SW.talkWords.startTour(); };
@@ -123,12 +127,16 @@ for (const [name, set, kind, cards] of flights) {
     `${name}: the cards ${cards || '(none)'}, and none stops the flight (${r.cards.map(c => c.id)})`
   );
   check(r.bar >= 5 && r.bar < 8, `${name}: the launch is the pilot's own (Dusty has the bar after ${r.bar.toFixed(1)} s)`);
-  check(r.fastest < 1.2, `${name}: normal speed all the way over the landing field (${r.fastest.toFixed(1)}x at most)`);
+  check(
+    r.fastest < 2.2 && r.final < 1.2,
+    `${name}: no faster than 2x over the landing field, and 1x on final (${r.fastest.toFixed(1)}x, ${r.final.toFixed(1)}x on final)`
+  );
   check(
     r.legs.join() === '0,1,2' && r.marked === 1 && r.left === -1,
     `${name}: downwind, base and final are marked, and gone after landing (${r.legs}, ${r.marked}, ${r.left})`
   );
   check(r.state === 'landed', `${name}: down in one piece (${r.state}, ${r.secs} s, ${Math.round(r.end.u)}/${Math.round(r.end.v)} m)`);
+  check(Math.abs(r.slowest - 2) < 0.2, `${name}: 2x to the end of the downwind leg, whoever flies it (${r.slowest.toFixed(1)}x at least)`);
   if (kind === 'roof')
     check(
       rel.agl > 250 && Math.abs(rel.v - 259) < 80,

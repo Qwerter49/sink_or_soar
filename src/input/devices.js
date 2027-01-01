@@ -116,6 +116,11 @@ $('c').addEventListener('pointerdown', e => {
   }
   if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
+  // While the instructor has the bar (sim/school-ferry.js), one finger looks around.
+  if (SW.ferry?.on() && !isMouse && flyByTouch) {
+    startLook(e, true);
+    return;
+  }
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
     const h = hands[e.clientX < (window.innerWidth || 1) / 2 ? 'L' : 'R'];
@@ -139,6 +144,12 @@ $('c').addEventListener('pointerdown', e => {
   } else if (e.pointerId !== touch.id) startLook(e);
 });
 window.addEventListener('pointermove', e => {
+  // (a finger that was on the bar when the instructor took it looks around from where it is)
+  if (e.pointerId === touch.id && camLook.id === null && SW.ferry?.on()) {
+    touch.id = null;
+    touch.active = false;
+    startLook(e);
+  }
   if (e.pointerId === hands.L.id) hands.L.y = e.clientY;
   else if (e.pointerId === hands.R.id) hands.R.y = e.clientY;
   if (e.pointerId === touch.id) {

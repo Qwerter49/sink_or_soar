@@ -6,6 +6,8 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 790: on your first mountain flights the leg over the landing field now runs at 2x to the end of downwind, then normal speed for base and final. On a phone, drag one finger to look around while Dusty flies. A career aerotow no longer asks you to set your glider up first, and the tow goes to 2x by itself once you are out of the field, back to normal speed if you drift off your place.
+- Build 790 (DEV only): FLY IT FOR ME on the long Tour and career steps of the playtest list puts you straight down at the end of the flight.
 - Build 789: a career day at the set-up area is cleaner. The box at the top is gone: the time sits in small text, top left, the wind is a tag on the windsock and your van has a tag you can tap to go in. The other pilots now talk in a small bubble over their heads, not on a full-screen card. SKIP SET-UP no longer lies over the card's CLOSE button.
 - Build 788: the cliff at Henson's Gap looks like a cliff. A mile and a half of it now stands where the real one does, measured by laser from the air: layered sandstone, up to 150 ft high and tallest under the ramp, with trees along its edge and woods right up to its foot. The grey band and the bare green strip are gone. The ridge lift is the same.
 - Build 787: on a phone, the names on the things in your van are smaller. They are as big to tap as before.

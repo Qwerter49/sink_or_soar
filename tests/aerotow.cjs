@@ -17,11 +17,12 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
     store.set('windLevel', String(windLevel)); A.why = ''; beginCountdown();
     const out = { started: A.phase, from: E.world.places.gazebos.map(g => Math.hypot(S.pos.x - g.x, S.pos.z - g.z)), cartAgl: S.pos.y - E.groundAt(S.pos.x, S.pos.z),
       side: 0, high: 0, low: 0, tugLow: 1e9, rollM: 0, popV: 0, waves: 0, climb: [], lean: 0, turnS: 0 };
-    const start = S.pos.clone(); let waving = false, t = 0;
+    const start = S.pos.clone(); let waving = false, t = 0; out.fast = 1;
     launchTap();
     for (; t < most && state === 'flying' && SW.aerotow.on(); t += 1 / 60) {
       pilot(A); flyStep(1 / 60, 0);
       if (A.phase === 'tow') {
+        out.fast = Math.max(out.fast, simSpeed);
         if (!out.popV) { out.popV = S.v; out.rollM = S.pos.distanceTo(start); }
         out.side = Math.max(out.side, Math.abs(A.x)); out.high = Math.max(out.high, A.y); out.low = Math.min(out.low, A.y);
         if (T.air && T.pos.y - T.lz > 100) { out.tugLow = Math.min(out.tugLow, T.pos.y - E.groundAt(T.pos.x, T.pos.z)); out.climb.push(T.vy); }
@@ -33,7 +34,7 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
         waving = A.waveT > 0;
       }
     }
-    return Object.assign(out, { t, state, phase: A.phase, cause: crashCause, over: S.pos.y - T.lz, agl: S.pos.y - E.groundAt(S.pos.x, S.pos.z), v: S.v,
+    return Object.assign(out, { speed: simSpeed, t, state, phase: A.phase, cause: crashCause, over: S.pos.y - T.lz, agl: S.pos.y - E.groundAt(S.pos.x, S.pos.z), v: S.v,
       bank: A.bank, flash: A.why || '', turned: Math.abs(Math.atan2(T.h.x, T.h.z)) });
   };
   var steady = a => { input.roll = clamp(-a.bank * 3 - a.x * 0.08, -1, 1); input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); };`);
@@ -67,6 +68,7 @@ check(
   good.phase === 'free' && Math.abs(good.over - 762) < 25 && /2,500/.test(good.flash),
   `${good.over.toFixed(0)} m, "${good.flash}"`
 );
+check('out of the field the tow goes to 2x by itself, and it is 1x again at the release', good.fast === 2 && good.speed === 1, `${good.fast}x, then ${good.speed}x`);
 check('the glider flies on by itself after that', good.state === 'flying' && good.v > 9, good.v.toFixed(1));
 
 const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); }, 1, 330)`);

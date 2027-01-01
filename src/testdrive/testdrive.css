@@ -254,3 +254,23 @@
     -webkit-line-clamp: 2;
   }
 }
+/* FLY IT FOR ME, on a long career step: in the middle, under the instruments */
+#tdQuick {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 100px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 8999;
+  min-height: 36px;
+  padding: 4px 14px;
+  font: 700 18px/1 var(--f-hand);
+  color: var(--j-ink);
+  background: #f6efdc;
+  border: 2px solid var(--j-ink);
+  border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  cursor: pointer;
+}
+#tdQuick[hidden] {
+  display: none;
+}
