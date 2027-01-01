@@ -1818,12 +1818,13 @@
     rollFoothills();
     /* The house thermals of a new career's first thermal day (modes/career-weather.js): one over each of the two little hills between launch
        and the field, HILLS[0] to the right and HILL_S to the left. They don't cycle, so a new pilot always finds them, from 11 AM into the
-       evening. Only on that day: every other flight has the air it had. Their clouds draw numbers of their own. */
+       evening. Only on that day: every other flight has the air it had. Their clouds are made the first time they are wanted (a new object draws
+       from Math.random for its id), with numbers of their own. */
     const HOUSE_S = 2.4, // m/s in the core: a climb of about 200 ft a minute on a Falcon
       schoolPuffs = U.makeRand(1311),
       school = [HILLS[0], HILL_S].map(q => {
         const f = { x: q.x, z: q.z, g0: gridH(q.x, q.z), R: 120, S: HOUSE_S, a: 0.3, done: 0.5, on: true, life: 1, top: 1, bot: 0 };
-        return { f, c: cloudGroup(8, 240, 160, 260, 90, 220, 0.58, schoolPuffs) };
+        return { f, c: null };
       });
     // 0 when it is not that day or that hour, 1 when they work
     const schoolWorks = () => {
@@ -2098,7 +2099,10 @@
       show(footVis, () => true);
       show(routeVis, inReach);
       const schooled = schoolWorks();
-      for (const { f, c } of school) air.showColumnCloud(c, f, schooled, Vc, 2.8, 380, COL_K[level()]);
+      for (const h of school) {
+        if (schooled > 0 && !h.c) h.c = cloudGroup(8, 240, 160, 260, 90, 220, 0.58, schoolPuffs);
+        if (h.c) air.showColumnCloud(h.c, h.f, schooled, Vc, 2.8, 380, COL_K[level()]);
+      }
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
