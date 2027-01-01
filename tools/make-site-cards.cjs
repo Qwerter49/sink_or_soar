@@ -15,7 +15,21 @@ function makeCards(H) {
   const metres = v => Math.round(v * 10) / 10;
   const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
   const cards = {};
-  for (const key of ['lookout', 'hensons', 'hills', 'paradise', 'niederhorn', 'murren', 'schilthorn', 'mannlichen', 'rio', 'moab', 'rodella', 'cortina']) {
+  for (const key of [
+    'lookout',
+    'hensons',
+    'hills',
+    'paradise',
+    'niederhorn',
+    'murren',
+    'schilthorn',
+    'mannlichen',
+    'rio',
+    'moab',
+    'wilson',
+    'rodella',
+    'cortina'
+  ]) {
     const w = H.run(`SW.worlds.${key}`);
     if (!w) continue; // (a site behind a switch that is off on this page)
     const { name, sub, tag, blurb, credit, only, feature, towOnly, noTow, gliders, cloudBase } = w,

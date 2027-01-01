@@ -95,6 +95,9 @@
   if ((SW.FEAT || {}).rio) FILES_OF.rio = RIO; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Moab (worlds/moab.js): a map of its own, with the air, thermals, rock faces and place names of the Jungfrau map's modules and the people of Rio's
   const MOAB = ['site-air.js', 'site-parts.js', 'moab-data.js', 'rio-props.js', 'moab-launch.js', 'moab-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-rock.js', 'jungfrau-labels.js', 'moab.js', 'moab-career.js'].map(f => FOLDER + f); // prettier-ignore
+  // ...and Wilson Arch (worlds/wilson.js), on the same ground with finer ground of its own
+  const WILSON = [...MOAB.slice(0, -2), ...['wilson-data.js', 'wilson-arch.js', 'wilson.js'].map(f => FOLDER + f)];
+  if ((SW.FEAT || {}).moab) FILES_OF.wilson = WILSON;
   if ((SW.FEAT || {}).moab) FILES_OF.moab = MOAB; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // The Dolomites (worlds/dolomites.js): one map for its two sites, with modules of the Jungfrau and the Rio map. A phone does without the fine ground of the big walls
   const DOLOMITES = ['site-air.js', 'site-parts.js', 'dolomites-data.js', ...(SW.PHONE ? [] : ['dolomites-fine-data.js']), 'rio-props.js', 'dolomites-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-rock.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'dolomites.js'].map(f => FOLDER + f); // prettier-ignore

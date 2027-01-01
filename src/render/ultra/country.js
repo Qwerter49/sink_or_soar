@@ -725,6 +725,7 @@ ${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
     const F = E.world.far;
     U.uKnown.value.set(F.x0, F.z0, F.x1, F.z1);
     U.uTrue.value = E.world.trueColours ? 1 : 0;
+    X.maxGround.redRock.value = E.world.redRock ? 1 : 0;
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;

@@ -46,7 +46,7 @@
         uWoodsK: woodsK,
         uReach: X.forest.reach
       });
-      if (X.max) Object.assign(sh.uniforms, X.maxGround.uniforms(), { uTrue: X.maxGround.trueColours });
+      if (X.max) Object.assign(sh.uniforms, X.maxGround.uniforms(), { uTrue: X.maxGround.trueColours, uRed: X.maxGround.redRock });
       sh.vertexShader =
         'varying vec3 vGPos; varying vec3 vGNor;\n' +
         sh.vertexShader.replace(
@@ -57,7 +57,7 @@
         'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy; uniform float uWoodsK; uniform float uReach;\n' +
         X.NATURAL_GLSL +
         X.CANOPY_GLSL +
-        (X.max ? X.maxGround.MEADOW_GLSL + 'uniform float uTrue;\n' : '') +
+        (X.max ? X.maxGround.MEADOW_GLSL + 'uniform float uTrue; uniform float uRed;\n' : '') +
         `
 // Stone from three sides: x height, yzw the way its slope leans
 vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
@@ -102,7 +102,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
-  ${X.max ? 'vec3 own = base, lay = swTilt; swMeadow(vGPos, gn, vColor, swNatural(vColor, green, dry) * (0.82 + 0.36 * mid), max(green, swStraw(vColor)), woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt); float keep = uTrue * (1.0 - max(green, swStraw(vColor))) * smoothstep(0.5, 0.68, gn.y); base = mix(base, own, keep); swTilt = mix(swTilt, lay, keep); // (sand stays sand: no weeds, no dead leaves)' : ''}
+  ${X.max ? 'vec3 own = base, lay = swTilt; swMeadow(vGPos, gn, vColor, swNatural(vColor, green, dry) * (0.82 + 0.36 * mid), max(green, swStraw(vColor)), woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt); float bare = uTrue * (1.0 - max(green, swStraw(vColor))), keep = bare * smoothstep(0.5, 0.68, gn.y); base = mix(base, vColor * (0.4 + 0.6 * clamp(dot(base, vec3(0.333)) / 0.12, 0.0, 2.2)), uRed * bare * smoothstep(0.68, 0.5, gn.y)); base = mix(base, own, keep); swTilt = mix(swTilt, lay, keep); // (sand stays sand: no weeds, no dead leaves; uRed: and a wall of red rock its own colour, with the beds of the stone and no lichen)' : ''}
   diffuseColor.rgb = base; }`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');

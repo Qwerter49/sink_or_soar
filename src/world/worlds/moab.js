@@ -153,20 +153,8 @@
     az = (SUN.az * Math.PI) / 180,
     up = (SUN.elev * Math.PI) / 180,
     START = L.at(-9.6, 0);
-  /* The drawn ground. At its border the fine ground takes the shape of the streamed ground's cells, or the sky would show between the two
-     on the cliff. Everywhere else it is the survey's (G.height). */
-  function height(x, z) {
-    const y = G.height(x, z),
-      d = R - Math.max(Math.abs(x - NEAR.x), Math.abs(z - NEAR.z)); // m inside the border
-    if (d < 0 || d >= 16) return y;
-    const fx = (x - G.WIDE.x0) / CELL,
-      fz = (z - G.WIDE.z0) / CELL,
-      ix = Math.floor(fx),
-      iz = Math.floor(fz),
-      at = (i, j) => G.height(G.WIDE.x0 + (ix + i) * CELL, G.WIDE.z0 + (iz + j) * CELL),
-      row = j => (fx > ix ? lerp(at(0, j), at(1, j), fx - ix) : at(0, j));
-    return lerp(fz > iz ? lerp(row(0), row(1), fz - iz) : row(0), y, smooth(0, 16, d));
-  }
+  // 2 m. under: how far the streamed ground hides below it (world/terrain-tiles.js)
+  const near = { x0: NEAR.x - R, x1: NEAR.x + R, z0: NEAR.z - R, z1: NEAR.z + R, gx: R, gz: R, under: 70 };
   const W = {
     key: 'moab',
     name: 'Antichrist',
@@ -183,7 +171,7 @@
     cloudBase: CLOUD_BASE,
     bearing: 0, // the compass bearing of -z: the map lies north up
     seed: 33,
-    near: { x0: NEAR.x - R, x1: NEAR.x + R, z0: NEAR.z - R, z1: NEAR.z + R, gx: R, gz: R, under: 70 }, // 2 m. under: how far the streamed ground hides below it (world/terrain-tiles.js)
+    near,
     far: { x0: G.BASE.x0, x1: G.BASE.x1, z0: G.BASE.z0, z1: G.BASE.z1, gx: 256, gz: 256 },
     tiles: {
       x0: G.WIDE.x0,
@@ -220,9 +208,10 @@
     landable: open,
     openField: open,
     turbAt: P => (air ? air.turb(P) : 0),
-    height,
+    height: G.drawn(near, CELL),
     color: G.color,
     land: G.land,
+    redRock: true, // (...and its walls are red close up too, not grey with lichen)
     trueColours: true, // (Max paints the country in color()'s own colours, not as American farmland: render/ultra/country-photo.js)
     treeDensity: () => 0,
     canopy: G.canopy,

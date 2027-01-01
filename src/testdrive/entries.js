@@ -319,6 +319,21 @@
       run: () => weatherDay('bumpy', 16)
     },
     {
+      id: 'wilson-arch',
+      group: 'world',
+      order: 3,
+      mins: 4,
+      phone: true,
+      builds: 'Build 817',
+      chose:
+        'That it was Wilson Arch is my conclusion: no page I could read names it. The launch is a guess too: the one level ledge in line with the opening. The two fields are picked on the map. The roof of the arch is a smooth curve between real laser points. The houses nearby are left out.',
+      title: 'Wilson Arch: through the opening',
+      do: 'Run off the ledge, aim at the arch and pull in to come down to the height of its opening. Fly through, bend left over the highway and land on the far target, or straight on by the road. Then try to hit the rock.',
+      look: 'Does it look like Wilson Arch? Is the launch where the real one was? Is the opening hard enough, or too hard? Did the rock stop you where you saw rock?',
+      saved: { world: 'wilson', mode: 'free', windLevel: '1', glider: 'rx' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites',
       group: 'world',
       order: 4,

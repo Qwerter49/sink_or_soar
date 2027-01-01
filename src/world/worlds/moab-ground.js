@@ -8,7 +8,8 @@
    the level beds of the canyon country from strata().
 
    SW.moabGround: { height, slope, flat, color, shares, land, kind, isWater, woods, canopy, KIND, BASE, WIDE, MAX_H }.
-   Uses: util/util.js, world/worlds/moab-data.js, world/worlds/moab-launch.js. Used by: world/worlds/moab.js. */
+   add(data, nest, pictures, ground): more grids, from the file of a place that lies apart (wilson-data.js). drawn(near, cell): the ground as the engine draws it.
+   Uses: util/util.js, world/worlds/moab-data.js, world/worlds/moab-launch.js. Used by: world/worlds/moab.js, world/worlds/wilson.js. */
 (function () {
   'use strict';
   const U = SW.util,
@@ -16,7 +17,8 @@
     DATA = SW.moabData,
     LAUNCH = SW.moabLaunch,
     KIND = { bare: 0, scrub: 1, trees: 2, water: 3 }; // as in tools/moab/make-data.py
-  for (const G of Object.values(DATA)) Object.assign(G, { x1: G.x0 + (G.nx - 1) * G.step, z1: G.z0 + (G.nz - 1) * G.step });
+  const ends = data => Object.values(data).forEach(G => G.cells && Object.assign(G, { x1: G.x0 + (G.nx - 1) * G.step, z1: G.z0 + (G.nz - 1) * G.step })); // prettier-ignore
+  ends(DATA);
 
   /* ---------- 1. Reading the grids ---------- */
   // How far inside grid G a place lies, m (under 0: outside)
@@ -64,7 +66,9 @@
     }
     return y;
   }
-  const height = (x, z) => LAUNCH.ground(x, z, solid);
+  let more = null; // the run of another launch on this map, as LAUNCH.ground (add())
+  const own = (x, z) => LAUNCH.ground(x, z, solid),
+    height = (x, z) => (more ? more(x, z, own) : own(x, z));
   function slope(x, z, d) {
     const gx = height(x + d, z) - height(x - d, z),
       gz = height(x, z + d) - height(x, z - d);
@@ -106,6 +110,8 @@
   /* ---------- 3. Its colours ---------- */
   // The pictures, finest first: two of 5 m side by side, then wider ones
   const PICTURES = ['mesa', 'field', 'fine', 'base', 'wide'].map(n => ({ L: DATA[n + 'Light'], R: DATA[n + 'Red'], B: DATA[n + 'Blue'], edge: n === 'mesa' || n === 'field' ? 80 : 300 })); // prettier-ignore
+  const ALL = [...PICTURES], // (and those of add())
+    LAST = PICTURES[4];
   const GAIN = 0.66, // how light the ground is beside what the satellite measured
     RICH = 1.15, // how strong its tints are beside the measured ones: the game's sky light washes them out
     one = [0, 0, 0];
@@ -133,11 +139,11 @@
     C = C || { red: U.lin(0x8c4a34), pale: U.lin(0xb07a58), varnish: U.lin(0x45281f), now: new THREE.Color(), next: new THREE.Color() };
     // The finest picture whose points do not lie closer than those that ask, and the next one where it ends
     let done = false;
-    for (const P of PICTURES) {
-      if (P.L.step * 2.5 < cell && P !== PICTURES[4]) continue;
+    for (const P of ALL) {
+      if (P.L.step * 2.5 < cell && P !== LAST) continue;
       const d = inside(P.L, x, z);
-      if (d <= 0 && P !== PICTURES[4]) continue;
-      const k = P === PICTURES[4] ? 1 : smooth(0, P.edge, d);
+      if (d <= 0 && P !== LAST) continue;
+      const k = P === LAST ? 1 : smooth(0, P.edge, d);
       if (!done) {
         out.fromArray(look(P, x, z));
         if (k >= 1) break;
@@ -187,8 +193,32 @@
     out[3] = 1;
     return out;
   }
+  // names of data's heights, as in NEST, and of its colours, finest first: [[name, edge (m)], ...]. ground(x, z, bed): the run of its launch
+  function add(data, nest, pictures, ground) {
+    more = ground;
+    ends(data);
+    for (const [name, edge] of nest) NEST.push({ G: data[name], edge, name });
+    ALL.unshift(...pictures.map(([name, edge]) => ({ L: data[name + 'Light'], R: data[name + 'Red'], B: data[name + 'Blue'], edge })));
+  }
+  /* The ground as it is drawn round a launch. At its border the fine ground (near: the world's near grid) takes the shape of the streamed ground's cells, or the sky
+     would show between the two on a cliff. Everywhere else it is the survey's. */
+  const drawn = (near, cell) => (x, z) => {
+    const y = height(x, z),
+      d = Math.min(x - near.x0, near.x1 - x, z - near.z0, near.z1 - z); // m inside the border
+    if (d < 0 || d >= 16) return y;
+    const { x0, z0 } = DATA.wide,
+      fx = (x - x0) / cell,
+      fz = (z - z0) / cell,
+      ix = Math.floor(fx),
+      iz = Math.floor(fz),
+      at = (i, j) => height(x0 + (ix + i) * cell, z0 + (iz + j) * cell),
+      row = j => (fx > ix ? lerp(at(0, j), at(1, j), fx - ix) : at(0, j));
+    return lerp(fz > iz ? lerp(row(0), row(1), fz - iz) : row(0), y, smooth(0, 16, d));
+  };
   const MAX_H = 3950; // m: nothing on the map is higher (Mount Peale, 3,877)
   SW.moabGround = {
+    add,
+    drawn,
     height,
     slope,
     flat,
