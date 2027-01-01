@@ -229,10 +229,11 @@
       order: 4,
       mins: 8,
       max: true,
-      builds: 'Builds 684, 716, 720, 741, 742, 745',
+      builds: 'Builds 684, 716, 720, 741, 742, 745, 828',
+      chose: 'FRAME RATE starts at 60 on Max. What you picked there yourself stays.',
       title: 'Max: switching, sharp ground, far woods, clear air',
-      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round.',
-      look: 'The flight goes on after picking Max. Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
+      do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
+      look: 'The flight stands still for a second or two after picking Max, then goes on. The far ground sharpens in the first second of a flight: is that in your way? Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
       run: ramp
     },
     {
@@ -252,14 +253,14 @@
     },
     {
       id: 'newMusic',
-      mins: 8,
+      mins: 10,
       phone: true,
-      builds: 'Builds 822, 825',
+      builds: 'Builds 822, 825, 827',
       chose:
-        'The garage track also plays at the set-up area and in the great day intro, in place of the only piece I found singing in. Others: menu, flying, competitions and after a landing. The flying song starts from its quiet opening at each launch. Competitions and races get their own faster piece. A crash stays silent, as before. The classic music stays the one you start with.',
-      title: 'New music by Static Music',
-      do: 'Tap SOUND on the menu and pick NEW MUSIC. Stay on the menu for a minute, go to the workshop, fly from Lookout for at least three minutes and land. Then fly a competition day. Switch back to CLASSIC MUSIC at the end if you like it better.',
-      look: 'Does each piece fit its place? Do you hear a bump where a loop starts over (menu after 35 s, flying after 1 min 45 s)? Can you still hear the vario and the wind well? Is any piece too loud or too quiet next to the classic set?',
+        'LIME is all cut from your lime.mp3, with the garage loop you liked left as it was. MIX is parts of your five songs without singing; its set-up piece is now the quiet end of another song. The flying pieces start from their opening at each launch, competitions and races get a faster one, and a crash stays silent. Classic is still the one you start with.',
+      title: 'Two new music sets by Static Music',
+      do: 'Tap SOUND on the menu and pick LIME. Stay on the menu, go to the workshop, fly from Lookout and land, then fly a competition day. Then do the same with MIX.',
+      look: 'Which set do you want to keep? In LIME, are the places different enough from each other? Do you hear singing anywhere? Any bump where a piece starts over, or anything that hides the vario?',
       run: () => {}
     }
   ];
