@@ -88,6 +88,9 @@ The game runs in the browser, with no bundler and no build step: the files in th
 | Ground height of the Jungfrau map, from 2 m lidar | swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-data.js`, `jungfrau-fine-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU.md) |
 | Air photos, buildings and rivers of the Jungfrau map (Max only) | SWISSIMAGE, swissBUILDINGS3D 2.0, swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-photo-*.webp`, `jungfrau-houses-data.js`, `jungfrau-rivers-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU-MAX.md) |
 | Land cover of the Jungfrau map | ESA WorldCover 2021 | CC BY 4.0 | `jungfrau-cover-data.js`; made by `tools/jungfrau/cover.mjs` |
+| Rio: ground height, 30 m | Copernicus DEM GLO-30 (© DLR e.V., © Airbus Defence and Space GmbH, European Union, ESA) | Free with the notice in `open-data/LICENSE-DATA.md` | `rio-data.js`; made by `tools/rio/` (docs/RIO.md) |
+| Rio: land cover; light and dark of the ground | ESA WorldCover 2021; Copernicus Sentinel-2 data 2023 to 2025 | CC BY 4.0; free with the source named | `rio-data.js` |
+| Rio: shore, lakes, beaches, woods, rock, places | Overture Maps (includes OpenStreetMap) | ODbL 1.0 | `rio-data.js`, `rio-beach.js`, `rio-launch.js`, `rio.js` |
 
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).
 
@@ -220,7 +223,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `dev` is the DEV build that is tested before release, at https://sinkorsoar.com/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, the version in `src/app/version.js` (a string without the v, `'1.1.0'`) and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` also sets `thermalFallout`, `florida`, `raceCourse` and `scenic` in `SW_FEATURES` (docs/DEV-ONLY.md), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` also sets `thermalFallout`, `florida`, `rio`, `raceCourse` and `scenic` in `SW_FEATURES` (docs/DEV-ONLY.md), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 

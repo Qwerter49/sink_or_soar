@@ -21,12 +21,14 @@
     ["^tools/scores/", ["scores"]],
     ["^tools/careers/", ["career-link"]],
     ["^tools/jungfrau/", ["jungfrau"]],
+    ["^tools/rio/", ["rio"]],
     ["^tools/", []],
     ["^tests/golden/controls\\.json", ["controls"]],
     ["^tests/golden/arcade\\.json", ["arcade"]],
     ["^arcade/", ["arcade", "steering"]],
     ["^src/world/worlds/florida", ["florida", "florida-climb"]],
     ["^src/world/worlds/jungfrau", ["jungfrau", "jungfrau-tasks", "career-alps", "alps-guide"]],
+    ["^src/world/worlds/rio", ["rio"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
   "seconds": {
@@ -112,6 +114,7 @@
     "pilot-pose": 32,
     "pull-in": 87,
     "race-course": 50,
+    "rio": 10,
     "rival-circles": 153,
     "roll": 35,
     "sales": 18,

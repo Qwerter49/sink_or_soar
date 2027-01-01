@@ -55,7 +55,17 @@ const gShadow = (() => {
     m.renderOrder = 2;
     return m;
   };
-  return { mS, mB, p: new THREE.Vector3(), d: new THREE.Vector3(), forParked, dark: 0 };
+  return {
+    mS,
+    mB,
+    p: new THREE.Vector3(),
+    d: new THREE.Vector3(),
+    lean: new THREE.Quaternion(),
+    slope: new THREE.Vector3(),
+    up: new THREE.Vector3(0, 1, 0),
+    forParked,
+    dark: 0
+  };
 })();
 const SHADOW_DARK = 0.62, // of a glider on the ground
   SHADOW_LONG = 5.2; // m from nose to tail, for a rig as built
@@ -74,6 +84,13 @@ function shadowUnder(from) {
   p.y = E.groundAt(p.x, p.z) + 0.08;
   return p;
 }
+// How the ground at p leans, over the width of a wing: the shadow lies on a slope, where level it would sink into it on one side
+function leanOfGround(p) {
+  const { lean, slope, up } = gShadow,
+    R = 4; // m
+  slope.set(E.groundAt(p.x - R, p.z) - E.groundAt(p.x + R, p.z), 2 * R, E.groundAt(p.x, p.z - R) - E.groundAt(p.x, p.z + R)).normalize();
+  return slope.y > 0.8 ? lean.setFromUnitVectors(up, slope) : lean.identity(); // (by a wall or over an edge: level, as it was)
+}
 function updateGroundShadow() {
   const on = !['menu', 'loading'].includes(state) && !(SW.setupStages && SW.setupStages.hides()) && !(SW.gfx && SW.gfx.quality === 'off');
   const { mS, mB } = gShadow,
@@ -88,12 +105,14 @@ function updateGroundShadow() {
   axes();
   const yaw = Math.atan2(-_f.x, -_f.z),
     bank = Math.atan2(-_r.y, _u.y),
-    grow = 1 + h / 35; // blurrier and bigger the higher you are
+    grow = 1 + h / 35, // blurrier and bigger the higher you are
+    lean = leanOfGround(p);
   const sx = SPAN * 2 * Math.max(0.25, Math.abs(Math.cos(bank))) * grow,
     sz = SHADOW_LONG * rig.scale.z * grow;
   for (const m of [mS, mB]) {
     m.position.copy(p);
     m.rotation.set(0, yaw, 0);
+    m.quaternion.premultiply(lean);
     m.scale.set(sx, 1, sz);
   }
   mS.material.opacity = a * sharpK;

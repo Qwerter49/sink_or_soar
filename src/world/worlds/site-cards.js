@@ -56,7 +56,13 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-career.js": 5956,
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
-  "src/world/worlds/florida.js": 22677
+  "src/world/worlds/florida.js": 22677,
+  "src/world/worlds/rio-data.js": 1747308,
+  "src/world/worlds/rio-launch.js": 7426,
+  "src/world/worlds/rio-ground.js": 14189,
+  "src/world/worlds/rio-beach.js": 8460,
+  "src/world/worlds/rio-sea.js": 8172,
+  "src/world/worlds/rio.js": 9241
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -110,6 +116,12 @@ SW.fileMarks = {
   "src/world/worlds/florida-data.js": "1gz6wh1dyz2",
   "src/world/worlds/florida-air.js": "1dkyt179pbc",
   "src/world/worlds/florida.js": "ga8gwh70pg",
+  "src/world/worlds/rio-data.js": "dzdegqroid",
+  "src/world/worlds/rio-launch.js": "2c1omba2e4u",
+  "src/world/worlds/rio-ground.js": "1ou8uyssou8",
+  "src/world/worlds/rio-beach.js": "28s5kijkyzk",
+  "src/world/worlds/rio-sea.js": "szbvr3ajxz",
+  "src/world/worlds/rio.js": "234tf265z7g",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -278,6 +290,21 @@ Object.assign(SW.worlds, {
       "xs2": {"name":"Männlichen: Grindelwald valley","short":"Grindelwald valley","cls":"sport","sub":"Grindelwald, Pfingstegg, 11 km","solo":true,"rev":1,"ref":1500,"tps":[{"x":6165,"z":-3838,"r":400,"name":"GRINDELWALD"},{"x":7276,"z":-2735,"r":400,"name":"PFINGSTEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
       "xco": {"name":"Männlichen: Schilthorn and back","short":"Schilthorn and back","cls":"open","sub":"The Schilthorn, Kleine Scheidegg, 27 km","solo":true,"rev":1,"ref":3300,"tps":[{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
       "xcp": {"name":"Männlichen: Eiger and Wetterhorn","short":"Eiger and Wetterhorn","cls":"open","sub":"Eiger, the Grosse Scheidegg under the Wetterhorn, 24 km","solo":true,"rev":2,"ref":3900,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":10730,"z":-7388,"r":600,"name":"GROSSE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}}
+    }
+  },
+  rio: {
+    "key": "rio",
+    "name": "Pedra Bonita",
+    "sub": "Rio de Janeiro · 1,660 ft · beach landing",
+    "tag": "SÃO CONRADO · RIO DE JANEIRO, BRAZIL",
+    "blurb": "Rio’s own hang gliding ramp: a wooden runway on the edge of the Tijuca forest, 1,660 ft over the sea, with the granite head of Pedra da Gávea to your right and the beach of São Conrado at your feet. The wind comes in off the Atlantic and up the slope. Soar the rock, look east along the coast to Corcovado, Ipanema and the Sugarloaf, and land on the sand at the west end of the beach, beside the surf.",
+    "credit": "Ground: Copernicus DEM © DLR, Airbus · Cover: ESA WorldCover 2021, Copernicus Sentinel data · Shore: © OpenStreetMap, Overture Maps",
+    "only": ["free"],
+    "feature": "rio",
+    "cloudBase": 1250,
+    "start": {"x":-5.1,"z":-8.1},
+    "xcTasks": {
+
     }
   }
 });

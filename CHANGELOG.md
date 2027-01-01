@@ -4,8 +4,10 @@ The version or build in play is shown on the main menu. The live game has versio
 
 ## Next release (on `dev`, not released yet)
 
-v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
+v1.1.1 holds DEV Build 774. Still on DEV only: Florida, Rio, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 791 (DEV only): a new place to fly, Rio de Janeiro. You run off the wooden ramp at Pedra Bonita, 1,660 ft over the sea, glide past the huge rock of Pedra da Gávea and land on the beach of São Conrado. Sugarloaf, Corcovado, the lagoon and Copacabana stand where they really are. The city and the statue of Christ come in the next steps.
+- Build 791: your glider's shadow lies flat on sloping ground. Before, half of it could sink into the slope just before you landed.
 - Build 790: on your first mountain flights the leg over the landing field now runs at 2x to the end of downwind, then normal speed for base and final. On a phone, drag one finger to look around while Dusty flies. A career aerotow no longer asks you to set your glider up first, and the tow goes to 2x by itself once you are out of the field, back to normal speed if you drift off your place.
 - Build 790 (DEV only): FLY IT FOR ME on the long Tour and career steps of the playtest list puts you straight down at the end of the flight.
 - Build 789: a career day at the set-up area is cleaner. The box at the top is gone: the time sits in small text, top left, the wind is a tag on the windsock and your van has a tag you can tap to go in. The other pilots now talk in a small bubble over their heads, not on a full-screen card. SKIP SET-UP no longer lies over the card's CLOSE button.

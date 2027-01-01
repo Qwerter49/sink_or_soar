@@ -71,6 +71,7 @@
     tForm: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 1, 1) },
     uKnown: { value: new THREE.Vector4() },
+    uTrue: { value: 0 },
     tGround: { value: null },
     tHard: { value: null },
     tPine: { value: null },
@@ -723,6 +724,7 @@ ${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
     U.uMap.value.copy(r.map);
     const F = E.world.far;
     U.uKnown.value.set(F.x0, F.z0, F.x1, F.z1);
+    U.uTrue.value = E.world.trueColours ? 1 : 0;
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;

@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: v1.1.1 (
 
 ## Waiting on DEV
 
+- **Build 791 (stays on DEV):** the Rio map, step 1 of 4, behind `SW_FEATURES.rio` (docs/RIO.md). To try: PLAYTEST, "Rio: from the ramp to the beach". Not seen on a real phone or a real graphics card.
+- **Build 791:** the glider's shadow leans with the ground (`leanOfGround` in `src/render/ground-shadow.js`). To try: land on any sloping field and look at the shadow.
 - **Build 790:** 2x on the downwind leg of the guided flights (`DOWNWIND`, `TURNED` in `src/sim/school-ferry.js`) and on the aerotow out of the field (`OUT` in `src/sim/aerotow.js`), a one-finger look while the instructor flies, no glider set-up for a tow. To try: PLAYTEST, "First mountain flights" and "Jordan and your first aerotow", on the phone. Not tried on a real phone. FLY IT FOR ME is part of `src/testdrive/`, which stays off `main`.
 - **Build 788:** the real cliff at Henson's Gap (docs/CLIFFS.md, "Henson's Gap"; `npm run hensons`). Take along `open-data/hensons-cliff-data.js` and run `npm run site-cards`. To try: PLAYTEST, "Henson's Gap: the cliff", on the phone. About a fifth to a third more triangles close to the cliff than before; not measured on a real phone.
 - **Build 787:** smaller name tags in the van on phones (`.vanTag` in `src/ui/styles.css`), upright and sideways; the button under each stays as big. To try: PLAYTEST, "Live in the van". Seen in a desktop browser with phone sizes, not on a real phone.
@@ -26,7 +28,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, raceCourse, scenic), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, rio, raceCourse, scenic), no test menu and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
