@@ -211,20 +211,6 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
-      id: 'tour-final',
-      quick: true,
-      group: 'career',
-      order: 300,
-      mins: 8,
-      builds: 'Builds 735, 739',
-      title: 'The Tour: the seven-day Final, and the next season',
-      do: 'Two comps are behind you, on a Litespeed. The page before the day has your rival and DROP OUT. Fly a day or two, then drop out to see the season end, and press NEXT SEASON.',
-      look: 'Does a rivalry come across? Do they say too much or too little? Is it fun to be behind, and to be ahead?',
-      chose:
-        'A sport season is now 3 comps and 6 days, an open one 3 comps and 11 days. The rivals fly for real, and all get a little better after each season you win. Three days lie between comps.',
-      run: () => tour('tourFinal', undefined, 'open')
-    },
-    {
       id: 'tour-alps',
       quick: true,
       group: 'career',
@@ -244,17 +230,6 @@
           },
           () => SW.careerUi.page('events')
         )
-    },
-    {
-      id: 'golden',
-      group: 'world',
-      order: 20,
-      mins: 10,
-      builds: 'Build 725',
-      title: 'Golden Hour',
-      do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is on the home page’s GOLDEN HOUR tab. What you win here is not kept.',
-      look: 'Is a run fun, is it clear what to do, and do you want another go?',
-      run: () => later(() => SW.golden.open())
     },
     {
       id: 'alps-max',
@@ -333,21 +308,6 @@
       do: 'Launch from Col Rodella, climb in the thermal in front of the launch, turn round and fly along the Sassolungo and the Cinque Dita, far off first and then close by. Then pick Duca d’Aosta in the menu and fly south-west to the Cinque Torri, 2.5 miles away.',
       look: 'Do the towers look like real Dolomite rock, from far away and close up? Are the cracks too strong or too weak, is the rock too orange or too gray? Does it still run smoothly, on your phone too?',
       saved: { world: 'rodella', mode: 'free', windLevel: '2' },
-      run: () => world(beginCountdown)
-    },
-    {
-      id: 'rio-sky',
-      group: 'must',
-      order: 65,
-      mins: 8,
-      phone: true,
-      builds: 'Builds 810, 818',
-      chose:
-        'The skies are looks only: wind and lift are the same under each, and flying through the cloud does not turn the screen white. The sunset and sunrise are the game’s own hours, not Rio’s real ones. I put the cloud’s top at 1,300 ft. The statue is reshaped from your photos; its face is still simple from close.',
-      title: 'Rio: sunset and a sea of cloud',
-      do: 'In the menu pick Rio and free flight, and under SKY pick Sea of cloud. Look round from the deck, launch, fly over the cloud and come down through it to the beach. Then pick Sunset and the strongest wind, and fly east to the statue, 5 miles away, with 10x.',
-      look: 'Is the sea of cloud beautiful from the ramp, and does it hold up when you fly low over it and through it? Is the sunset one you would film? Does the statue look like the real one now? Does it still run smoothly on your phone? Is the aerotow gone from the menu here, also after you pick it at Lookout?',
-      saved: { world: 'rio', mode: 'free', 'sky.rio': 'clouds' },
       run: () => world(beginCountdown)
     },
     {

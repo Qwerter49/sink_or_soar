@@ -2,24 +2,24 @@
 
 Draft for the next production release, made from `dev`. Production now: v1.1.2 (`main`). What it brought is in CHANGELOG.md.
 
-## What has to happen before it ships (looked at on Build 819, 2027-01-01)
+## What has to happen before it ships (looked at on Build 822, 2027-01-01)
 
 **v1.2.0 waits for Rio and Moab, both in career mode.** The owner, 2027-01-01: "id like to hold off until we can ship the new maps and have them in
 career mode" (18:04 UTC) and "yes we can release without the dolomites" (19:01 UTC). The Dolomites switch stays off on `main`. The switches `rio` and `moab`
 go into the `SW_FEATURES` line of `main`; the release script does that since Build 819.
 
 **Passed by the owner on the phone:** both maps and the Christ Run, the trip to Rio (Build 809); no more stalls after the launch, the snap push-out, the
-aerotow, the warning of wind before the ramp (Build 816).
+aerotow, the warning of wind before the ramp (Build 816); Rio's skies and statue (Build 820, "okay for release"; SOS-277 makes them less flat afterwards).
 
-**Still to be fixed and tried again:**
+**Still to be fixed and tried again** (the owner on Build 820):
 
-- The trip to Moab: perfect but for the map views shown at a new place, whose textures load slowly and oddly. They show at every site.
-- Rio's new skies and statue: they look great, but an aerotow start was offered there. Since Build 818 it is only at Lookout and Paradise Airsports.
-- Wilson Arch at Moab is new (Build 817) and not flown by the owner yet.
-- Tour comps in the peak hours only, and a sure house thermal over the two foothills on the thermal day (career weather 4): nearly done. What is live is no
-  worse, so the release doesn't wait for these two.
+- Wilson Arch: the cliff wall comes up halfway through the arch, and the launch shows a second, ghosted cliff side.
+- The trip to Moab: the flight in should end on the Anticline cliff, showing its side, not go over the top to the valley.
 
-**Not tried by the owner:** the Tour's Final with the next season, and Golden Hour. Both are live already.
+The Tour's peak hours and the house thermal on the thermal day are on `dev` (Build 822), for the owner to fly. What is live is no worse, so the release doesn't wait for them.
+
+**Put aside by the owner, not flown:** Golden Hour ("we won't test it for awhile") and the Tour's Final with the next season. Both are live already. Don't put
+them back on the PLAYTEST list until the owner asks.
 
 **After that:** nothing new, the release branch, its full check, a launch and landing on a phone, and the owner's word.
 
