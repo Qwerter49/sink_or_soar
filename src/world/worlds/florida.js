@@ -328,16 +328,17 @@
     ];
   // Highways: ribbons a little wider than they are, so that they show from cloud base. By the kind in the data: width, m, and tone
   const ROADS = [
-    { w: 9, hex: 0x8b8880 },
-    { w: 11, hex: 0x84827c },
-    { w: 14, hex: 0x8f8d88 },
-    { w: 17, hex: 0x9b9993 }
+    { w: 9, hex: 0x464541 },
+    { w: 11, hex: 0x43423f },
+    { w: 14, hex: 0x484743 },
+    { w: 17, hex: 0x4e4c49 }
   ];
+  const NEAR_ROADS = 5000; // m
   function highways(api) {
     const { THREE } = api;
     ROADS.forEach(({ w, hex }, kind) => {
       const P = [],
-        I = [];
+        sides = { far: [], near: [] }; // (the corners of the pieces; near: NEAR_ROADS m round the airfield)
       for (const [k, x0, z0, ...d] of SW.floridaRoads) {
         if (k !== kind || (SW.PHONE && k === 0)) continue;
         const line = [[x0, z0]];
@@ -355,7 +356,7 @@
             y = (lakeAt(x, z) ? LAKES.level(x, z) + 1 : height(x, z)) + 0.15, // (over water: on a bridge)
             o = P.length / 3;
           P.push(x - nx, y, z - nz, x + nx, y, z + nz);
-          if (i) I.push(o - 2, o - 1, o, o - 1, o + 1, o); // (seen from above, or its light side is the one below)
+          if (i) sides[Math.hypot(x, z) < NEAR_ROADS ? 'near' : 'far'].push(o - 2, o - 1, o, o - 1, o + 1, o); // (seen from above, or its light side is the one below)
         });
       }
       if (!P.length) return;
@@ -368,21 +369,24 @@
           3
         )
       ); // (flat land: up)
-      g.setIndex(I);
-      const m = new THREE.MeshLambertMaterial({ color: U.lin(hex), side: THREE.DoubleSide });
-      // Drawn nearer than it is, the more the further away, along the line of sight, so it stays in its place beside the lakes: the ground there is
-      // drawn from fewer points and can lie metres higher than the road
-      m.onBeforeCompile = sh => {
-        sh.vertexShader = sh.vertexShader.replace(
-          '#include <project_vertex>',
-          '#include <project_vertex>\n mvPosition.xyz *= 1.0 - 0.01 * smoothstep(60.0, 900.0, -mvPosition.z); gl_Position = projectionMatrix * mvPosition;'
-        );
-      };
-      m.customProgramCacheKey = () => 'florida-road';
-      const mesh = new THREE.Mesh(g, m);
-      mesh.frustumCulled = false;
-      mesh.userData.road = w; // (for the picture of the country from the air: render/ultra/country.js)
-      api.add(mesh);
+      for (const [part, index] of Object.entries(sides)) {
+        // Max notes every square metre under a two-sided sheet, to keep its grass off it (render/ultra/max-grass.js): far too many for the whole map
+        const m = new THREE.MeshLambertMaterial({ color: U.lin(hex), side: part === 'near' ? THREE.DoubleSide : THREE.FrontSide });
+        // Drawn nearer than it is, the more the further away, along the line of sight, so it stays in its place beside the lakes: the ground there is
+        // drawn from fewer points and can lie metres higher than the road
+        m.onBeforeCompile = sh => {
+          sh.vertexShader = sh.vertexShader.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\n mvPosition.xyz *= 1.0 - 0.01 * smoothstep(60.0, 900.0, -mvPosition.z); gl_Position = projectionMatrix * mvPosition;'
+          );
+        };
+        m.customProgramCacheKey = () => 'florida-road';
+        const own = g.clone().setIndex(index),
+          mesh = new THREE.Mesh(own, m);
+        mesh.frustumCulled = false;
+        if (part === 'far') mesh.userData.road = w; // (for the picture of the country from the air, which reads the points of both: render/ultra/country.js)
+        api.add(mesh);
+      }
     });
   }
   // The airfield: hangars and the clubhouse west of 18/36, a windsock where the runways cross
