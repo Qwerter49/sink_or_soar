@@ -348,7 +348,7 @@ function open({
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
     net.files.push(url);
-    if (!/^src\/audio\/music\/(menu|walk|shop|air)\.mp3$/.test(url)) {
+    if (!/^src\/audio\/music\/((second|lime)\/)?(menu|walk|shop|air|race|landing)\.mp3$/.test(url)) {
       net.nonMusic.files.push(url);
       net.nonMusic.bytes += data.length;
     }

@@ -219,13 +219,13 @@ const PARTS = {
     check('the glider flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
     check('launch card clears after takeoff', !P.shows('#launchCard'));
     check('with sound', P.sound.state === 'running');
-    check('flight music requested', P.net.files.includes('src/audio/music/air.mp3'));
+    check('flight music requested', P.net.files.includes('src/audio/music/second/air.mp3'));
     await quitToMenu(P);
     check('MENU: the still picture again', onStillMenu(P));
     check('nothing runs behind it', await nothingRuns(P));
     check(
       'menu music requested with sound running',
-      P.sound.state === 'running' && P.net.files.includes('src/audio/music/menu.mp3'),
+      P.sound.state === 'running' && P.net.files.includes('src/audio/music/second/menu.mp3'),
       P.sound.state
     );
 
