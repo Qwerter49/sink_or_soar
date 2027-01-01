@@ -2,11 +2,28 @@
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
-https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what the map must do; so far only the weather is written down.
+https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what the map must do; so far it has the data and the weather.
 
-**Frame:** metres, x east, z south, 0,0 at the south-west launch of Col Rodella (46.49615 N, 11.75606 E). The square: x -12500 to 31500, z -20500 to 23500.
+**Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
 **Steps:** 1 ground, launches, landing fields. 2 rock towers, scree, light. 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
+
+## The data
+
+`tools/dolomites/fetch.py` downloads the heights into `tmp/dolomites` (not in git, about 15 minutes). Tried on 2027-01-01, works. What is still to write: make-data.py, colours and cover.
+
+| Grid | Step | Covers | From | Terms |
+|---|---|---|---|---|
+| `all` | 10 m | the whole square | TINITALY 1.1 (INGV) | CC BY 4.0, with the citation its download page asks for |
+| `towers` | 5 m | Rosengarten, Sassolungo, the north of the Sella; empty outside South Tyrol | laser survey of the Province of Bolzano, 2.5 m | CC0 |
+| `launch` | 2 m | Col Rodella to the fields at Campitello, 3 x 3.8 km, no gaps | laser survey of the Province of Trento, 0.5 m, 2014 and 2018 | CC BY 4.0 |
+
+- **Good enough:** `all` has nine summits right within 10 m (Marmolada 3,343 of 3,343, Sassolungo 3,172 of 3,181), where the radar ground was 44 m too low at the median.
+- **Trento's survey** has files for the Marmolada and the Sella's south side too, but every file is 500 m wide: ask for a few, nine at a time.
+- **Cortina:** Veneto has a laser ground of 5 m (IODL 2.0) whose index covers Tofana, Cortina, Civetta and Pelmo, but its page links no files. `all` has to do for the launch at Duca d'Aosta, unless the
+  region's office sends them.
+- **The launches, on this ground:** DHV's south-east launch stands at 2,365 m and falls 0.62 per metre to the south-east; its south-west one (46.49494, 11.75014) at 2,387 m, 0.59 to the south-south-east. The
+  point DHV calls S-W, our 0,0, is at 2,310 m, not 2,371: too low on the slope to be a launch. **Launch from x -454, z 134.** The fields at Campitello are at 1,423 and 1,414 m; Duca d'Aosta 2,037, Campo di Sotto 1,128.
 
 ## The weather
 
@@ -41,20 +58,20 @@ Canazei in September: highs of 12 to 16 °C, lows about 3 (climate-data.org, wea
 
 ### Where the slopes lift
 
-Worked out with the sums of `jungfrau-air.js` on the mockup's ground (20 m, from radar, towers too low), so the places are right and the numbers will grow a little with real ground. Most rise
+Worked out with the sums of `jungfrau-air.js` on the real ground (`all`, below). Most rise
 within 1.8 km of each summit, and the way that slope faces:
 
 | | 11:00, sun only | 15:00, sun only | 15:00, what the valley wind adds |
 |---|---|---|---|
-| Sassolungo | 1.6 SE | 1.8 SW | 2.7 on the SW side, sink behind it to the NE |
-| Sella, Sass Pordoi | 1.4 to 1.6 SE | 1.6 W | 2.1 W |
-| Marmolada, south wall | 2.0 S | 2.1 S | 3.1 S; its north side (the glacier) sinks |
-| Rosengarten | 1.6 SE | 1.6 SW | 2.1 SW |
-| Tofana di Rozes | 1.8 SE | 1.6 S | 2.1 SE with the Boite wind |
-| Civetta | 1.6 SE | 1.7 W | 2.2 W; its east side sinks |
-| Pelmo | 1.7 SE | 1.9 SW | 2.8 SW with a south-west wind |
+| Sassolungo | 1.6 SE | 1.7 SW | 2.5 on the SW side, sink behind it to the NE |
+| Sella, Sass Pordoi | 1.4 to 1.6 SE | 1.7 W | 2.2 W |
+| Marmolada, south wall | 2.1 S | 2.1 S | 3.2 S; its north side (the glacier) sinks |
+| Rosengarten | 1.6 SE | 1.6 W | 2.0 SW |
+| Tofana di Rozes | 2.1 SE | 1.7 S | 2.4 SE with the Boite wind |
+| Civetta | 1.7 SE | 1.8 SW | 2.4 SW; its east side sinks |
+| Pelmo | 1.7 SE | 2.1 SW | 3.1 SW with a south-west wind |
 | In front of the Rodella launch | 0.9 | 0.7 | 0.4 |
-| Rodella's west flank | 0.8 | 1.1 SW | 1.1 |
+| Rodella's west flank | 0.8 | 1.1 SW | 1.0 |
 | Duca d'Aosta | 0.7 E | 0.3 | none |
 
 So neither launch holds a glider up on the slope alone: the way up is the house thermal, as in real life, or Rodella's west flank. The evening lift at the Sassolungo fits too: at 17:00 its south-west
@@ -82,6 +99,6 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
 
 ### To check when it is built
 
-Sources and sums above against the real ground; the test pilot gets from each launch to cloud base on Medium; a Falcon flies out to the Campitello field and can land there on High.
+The test pilot gets from each launch to cloud base on Medium; a Falcon flies out to the Campitello field and can land there on High.
 
 Not found in any source: measured valley winds at Cortina, how cloud base rises through the day, climb rates on the Cortina side.
