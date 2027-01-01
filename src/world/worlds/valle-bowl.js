@@ -8,6 +8,7 @@
      paint(x, z, c) the turf, the trodden earth, the road and the landing field, laid over the ground's colour c
      hasHouses(x, z) does valle-houses.js cover this place?
      trees(rand, mid, half)  single trees for the engine, within `half` m of `mid` (world.edgeTrees)
+     village, houses, car, palapa, toLine   also for valle-shore.js: see each
      build(api, { height, field })   everything that stands there; field: { x, z } of the Piano
    To change the launch: ROOM, TURF and ROAD, and the lists in launch(). u: metres down the run from the 0,0 of the map, v: metres to the right of its line.
    Uses: util/util.js, world/worlds/valle-houses.js, valle-ground.js, THREE; in build(): rio-props.js, site-parts.js. Used by: world/worlds/valle.js. */
@@ -44,34 +45,38 @@
     }
     return d;
   }
-  // The houses, and a grid of 10 m that says where they stand, so that the woods keep off them
-  const list = [],
-    B = HOUSES.box,
-    CELL = 10,
-    nx = Math.ceil((B.x1 - B.x0) / CELL) + 1,
-    nz = Math.ceil((B.z1 - B.z0) / CELL) + 1,
-    yard = new Uint8Array(nx * nz);
-  for (let i = 0; i < HOUSES.list.length; i += 5) {
-    const [x, z, w, d, turn] = HOUSES.list.slice(i, i + 5);
-    list.push({ x, z, w: w / 10, d: d / 10, rot: (turn * Math.PI) / 180 });
-    const ix = Math.round((x - B.x0) / CELL),
-      iz = Math.round((z - B.z0) / CELL);
-    for (let b = -2; b <= 2; b++)
-      for (let a = -2; a <= 2; a++)
-        if (Math.abs(a) + Math.abs(b) < 4 && ix + a >= 0 && iz + b >= 0 && ix + a < nx && iz + b < nz) yard[(iz + b) * nx + ix + a] = 1;
+  /* A list of valle-houses.js ({ box, list }, `each` numbers a house) as { homes, has(x, z), near(x, z) }: does it cover a place, and 1 at a house .. 0 away from all of them, from a
+     grid of 10 m, so that the woods keep off them. */
+  const CELL = 10;
+  function village({ box: B, list }, each) {
+    const homes = [],
+      nx = Math.ceil((B.x1 - B.x0) / CELL) + 1,
+      nz = Math.ceil((B.z1 - B.z0) / CELL) + 1,
+      yard = new Uint8Array(nx * nz),
+      has = (x, z) => x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1;
+    for (let i = 0; i < list.length; i += each) {
+      const [x, z, w, d, turn, storeys] = list.slice(i, i + each);
+      homes.push({ x, z, w: w / 10, d: d / 10, rot: (turn * Math.PI) / 180, storeys });
+      const ix = Math.round((x - B.x0) / CELL),
+        iz = Math.round((z - B.z0) / CELL);
+      for (let b = -2; b <= 2; b++)
+        for (let a = -2; a <= 2; a++)
+          if (Math.abs(a) + Math.abs(b) < 4 && ix + a >= 0 && iz + b >= 0 && ix + a < nx && iz + b < nz) yard[(iz + b) * nx + ix + a] = 1;
+    }
+    function near(x, z) {
+      if (!has(x, z)) return 0;
+      const fx = (x - B.x0) / CELL,
+        fz = (z - B.z0) / CELL,
+        i = fx | 0,
+        j = fz | 0,
+        s = fx - i,
+        t = fz - j,
+        k = j * nx + i;
+      return (yard[k] * (1 - s) + yard[k + 1] * s) * (1 - t) + (yard[k + nx] * (1 - s) + yard[k + nx + 1] * s) * t;
+    }
+    return { homes, has, near };
   }
-  const hasHouses = (x, z) => x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1;
-  function atHouse(x, z) {
-    if (!hasHouses(x, z)) return 0;
-    const fx = (x - B.x0) / CELL,
-      fz = (z - B.z0) / CELL,
-      i = fx | 0,
-      j = fz | 0,
-      s = fx - i,
-      t = fz - j,
-      k = j * nx + i;
-    return (yard[k] * (1 - s) + yard[k + 1] * s) * (1 - t) + (yard[k + nx] * (1 - s) + yard[k + nx + 1] * s) * t;
-  }
+  const { homes: list, has: hasHouses, near: atHouse } = village(HOUSES, 5);
   const isNear = (x, z) => x > -200 && x < 260 && z > -300 && z < 200;
   function clear(x, z) {
     if (!isNear(x, z)) return 1 - smooth(0.2, 0.7, atHouse(x, z));
@@ -202,12 +207,13 @@
   }
 
   /* ---------- 3. Houses ---------- */
-  // The real outlines as plain houses: two in three under red tiles, the others under grey sheet iron. The one or two that stand on the landing field's rings are left out.
-  function houses(api, height, field) {
+  const TILES = [0x7d4433, 0x8a4e38, 0x6e4032]; // old clay tiles, sun-bleached to nearly black with moss
+  // The real outlines as plain houses, `red` of them (0..1) under red tiles, the others under grey sheet iron. keep(h): should this one stand?
+  function houses(api, height, homes, red, keep) {
     const tiled = [],
       iron = [];
-    for (const h of list) {
-      if (Math.hypot(h.x - field.x, h.z - field.z) < 95) continue;
+    for (const h of homes) {
+      if (!keep(h)) continue;
       const c = Math.cos(h.rot),
         s = Math.sin(h.rot);
       let low = 1e9,
@@ -225,13 +231,46 @@
       }
       if (high - low > 6) continue;
       const r = hash(h.x, h.z);
-      (r < 0.66 ? tiled : iron).push({ ...h, y: low, h: (h.w * h.d > 70 && hash(h.z, h.x) < 0.4 ? 5.4 : 2.8) + high - low, wood: false });
+      const storeys = h.storeys || (h.w * h.d > 70 && hash(h.z, h.x) < 0.4 ? 2 : 1);
+      (r < red ? tiled : iron).push({ ...h, y: low, h: 0.2 + 2.6 * storeys + high - low, wood: false });
     }
-    api.chalets(tiled, 0x9c5238);
+    TILES.forEach((hex, k) =>
+      api.chalets(
+        tiled.filter(h => Math.floor(hash(h.z, h.x + 7) * TILES.length) === k),
+        hex
+      )
+    );
     api.chalets(iron, 0x9a9c98);
   }
 
   /* ---------- 4. The launch and the landing field ---------- */
+  // (S: a pile of rio-props.js, set to where the thing stands)
+  // A pickup or, closed, a taxi van, about 5 m long; it looks to +z
+  function car(S, hex, closed) {
+    S.box([0, 0.75, 0], [1.85, 0.7, 5], hex);
+    S.box([0, 1.4, closed ? -0.35 : 0.35], [1.7, 0.65, closed ? 3.9 : 1.9], 0x2a3138);
+    S.box([0, 1.76, closed ? -0.35 : 0.35], [1.7, 0.08, closed ? 3.9 : 1.9], hex);
+    for (const a of [-0.9, 0.9]) for (const b of [-1.55, 1.55]) S.tube([a - 0.12, 0.36, b], [a + 0.12, 0.36, b], 0.36, 0.36, 0x17181a, 8);
+  }
+  // A palapa: a round roof of palm leaves on posts, r m wide each way
+  function palapa(S, r) {
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.3;
+      S.tube(
+        [0.82 * r * Math.cos(a), 0, 0.82 * r * Math.sin(a)],
+        [0.82 * r * Math.cos(a), 2.5, 0.82 * r * Math.sin(a)],
+        0.08,
+        0.07,
+        0x6e553b,
+        5,
+        false
+      );
+    }
+    S.tube([0, 2.2, 0], [0, 2.9, 0], r, r * 0.66, 0x9a8150, 12, false);
+    S.tube([0, 2.9, 0], [0, 4.3, 0], r * 0.68, 0.1, 0xad9460, 12, false);
+    S.box([0, 0.72, 0], [1.9, 0.07, 0.9], 0x7b5f42);
+    for (const z of [-0.85, 0.85]) S.box([0, 0.42, z], [1.9, 0.06, 0.32], 0x7b5f42);
+  }
   function build(api, { height, field }) {
     const P = SW.rioProps,
       S = P.pile(),
@@ -244,32 +283,6 @@
         put(x, z, turn, 0.94 + 0.12 * rand());
         P.person(S, poses[(rand() * poses.length) | 0], P.anyone(rand, 'town'));
       };
-    // A pickup or, closed, a taxi van, about 5 m long; it looks to +z
-    function car(hex, closed) {
-      S.box([0, 0.75, 0], [1.85, 0.7, 5], hex);
-      S.box([0, 1.4, closed ? -0.35 : 0.35], [1.7, 0.65, closed ? 3.9 : 1.9], 0x2a3138);
-      S.box([0, 1.76, closed ? -0.35 : 0.35], [1.7, 0.08, closed ? 3.9 : 1.9], hex);
-      for (const a of [-0.9, 0.9]) for (const b of [-1.55, 1.55]) S.tube([a - 0.12, 0.36, b], [a + 0.12, 0.36, b], 0.36, 0.36, 0x17181a, 8);
-    }
-    // A palapa: a round roof of palm leaves on posts, r m wide each way
-    function palapa(r) {
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047 + 0.3;
-        S.tube(
-          [0.82 * r * Math.cos(a), 0, 0.82 * r * Math.sin(a)],
-          [0.82 * r * Math.cos(a), 2.5, 0.82 * r * Math.sin(a)],
-          0.08,
-          0.07,
-          0x6e553b,
-          5,
-          false
-        );
-      }
-      S.tube([0, 2.2, 0], [0, 2.9, 0], r, r * 0.66, 0x9a8150, 12, false);
-      S.tube([0, 2.9, 0], [0, 4.3, 0], r * 0.68, 0.1, 0xad9460, 12, false);
-      S.box([0, 0.72, 0], [1.9, 0.07, 0.9], 0x7b5f42);
-      for (const z of [-0.85, 0.85]) S.box([0, 0.42, z], [1.9, 0.06, 0.32], 0x7b5f42);
-    }
     const on = (u, v, turn) => {
       const [x, z] = at(u, v);
       put(x, z, down + turn);
@@ -308,9 +321,9 @@
       // prettier-ignore
       someone(...at(u, v), down + turn);
     on(-26, -33, 0.4);
-    palapa(3.4);
+    palapa(S, 3.4);
     on(-33, -41, 0.2);
-    palapa(2.9);
+    palapa(S, 2.9);
     someone(...at(-24, -31), down, ['hips', 'stand']);
     for (const [u, v, turn, hex, closed] of [
       [-60, -6, 1.5, 0xe9e7e1, true],
@@ -320,7 +333,7 @@
     ]) {
       // prettier-ignore
       on(u, v, turn);
-      car(hex, closed);
+      car(S, hex, closed);
     }
     // The weather station on its mast, left of the turf: a box, a wind wheel's arms and a solar panel
     on(3, -25, 0);
@@ -338,7 +351,7 @@
     stand(0, 0, -2.2);
     P.kiosk(S, 0xc8452f);
     stand(12, -7, 0);
-    palapa(3);
+    palapa(S, 3);
     stand(-9, 11, 0);
     P.shade(S, 0xd8372f, 0xf4f1e8, 1.6);
     for (const [x, z, turn, hex, closed] of [
@@ -348,7 +361,7 @@
     ]) {
       // prettier-ignore
       stand(x, z, turn);
-      car(hex, closed);
+      car(S, hex, closed);
     }
     for (const [x, z, turn] of [[-5, -3, -2.4], [-6.3, -2, -1.2], [-3, -7, -2], [9, -9, -2], [-8, 8, -2.3]]) someone(fx + x, fz + z, turn); // prettier-ignore
     stand(-22, -4, 2.7);
@@ -357,8 +370,8 @@
     P.bag(S, P.SAILS[1]);
     api.add(S.mesh(), true, true);
 
-    houses(api, height, field);
+    houses(api, height, list, 0.66, h => Math.hypot(h.x - field.x, h.z - field.z) > 95); // (one or two stand on the landing field's rings)
     bushes(api, height);
   }
-  SW.valleBowl = { clear, paint, hasHouses, trees, build, at };
+  SW.valleBowl = { clear, paint, hasHouses, trees, build, at, village, houses, car, palapa, toLine };
 })();

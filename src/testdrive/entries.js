@@ -272,13 +272,28 @@
       order: 4,
       mins: 8,
       phone: true,
-      builds: 'Builds 836, 840, 842',
+      builds: 'Builds 836, 840, 842, 844',
       chose:
-        'It is late February at 1:30 pm, the week of the real race, with cloud base at 11,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented. The lake is still only a color: the lake shore is the next step.',
+        'It is late February at 1:30 pm, the week of the real race, with cloud base at 11,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented.',
       title: 'Valle de Bravo: El Peñón to the Piano',
-      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right and along its face, then land at the Piano, on the straw-colored field with the target. With 20 more minutes: climb high, fly north over the woods and land on the small field at the lake.',
-      look: 'Does the run off the slope feel right? Do the rock and the cliffs beside it look like rock, close up and from the launch? Do dry fields, dark woods and the green lake look like Mexico at the end of winter? Is the lake field too small to hit? Does it run smoothly on your phone?',
+      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right and along its face, then land at the Piano, on the straw-colored field with the target.',
+      look: 'Does the run off the slope feel right? Do the rock and the cliffs beside it look like rock, close up and from the launch? Do dry fields and dark woods look like Mexico at the end of winter? Does it run smoothly on your phone?',
       saved: { world: 'penon', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'valle-torre',
+      group: 'world',
+      order: 4,
+      mins: 7,
+      phone: true,
+      builds: 'Build 844',
+      chose:
+        'The field is as small as the real one: 130 ft wide and 300 ft long, 13 ft over the water. Pilots really come in over the bay from the south, with the wind from their left. Over the water there you can go upright and flare, but touching it is a crash. La Torre flies in the late afternoon, as the real one does. The church, the boats and the look of each house are invented.',
+      title: 'Valle de Bravo: La Torre to the lake field',
+      do: 'Launch from La Torre in Light wind, fly out over the town and the bay, and circle down over the water south of the small straw-colored field. Turn north at about 150 ft, go upright over the water and land on the target. Then look round: the piers, the boats, and the Wills Wing school’s sign by the lake, 500 yards north of the field.',
+      look: 'Is the field fair to hit, or still too hard? Does the water look like a lake from high up and close by? Does Santa María look like a Mexican town on a shore? Is the short launch in order? Does it run smoothly on your phone?',
+      saved: { world: 'torre', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
     },
     {

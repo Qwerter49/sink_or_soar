@@ -128,7 +128,7 @@ function crash() {
 }
 // A gentle touchdown on flattish ground is a landing, not a crash.
 function canLand() {
-  if (crashCause !== 'ground' || !landArea()) return false; // (no landing on the ridge: src/sim/landing.js)
+  if (crashCause !== 'ground' || !landArea() || overFinal()) return false; // (no landing on the ridge or in the lake: src/sim/landing.js)
   if (S.dart) return landingOk(); // a lawn dart: never a landing (sets the cause and the injury)
   axes();
   const bank = Math.abs(Math.atan2(-_r.y, _u.y)),
