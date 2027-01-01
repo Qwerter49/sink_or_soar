@@ -571,6 +571,21 @@
       run: () => career('daily', s => delete s.seen.gift)
     },
     {
+      id: 'rio',
+      group: 'world',
+      order: 5,
+      mins: 6,
+      phone: true,
+      builds: 'Build 791',
+      chose:
+        'The ramp is 11 m long and falls 19 degrees: I found its real place, height and direction, but not its size. The city is only painted so far, and the statue is not there yet.',
+      title: 'Rio: from the ramp to the beach',
+      do: 'Launch from Pedra Bonita, look at the big rock on your right, and land on the sand of São Conrado. Go upright below 50 ft. The sea is no landing field. In a second flight, pick a stronger wind and try to soar along the rock.',
+      look: 'Does it feel like Rio? Is the ramp fun to run off? Is the beach easy to reach and wide enough? Does it run smoothly on your phone?',
+      saved: { world: 'rio', mode: 'free' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'florida',
       group: 'world',
       order: 40,

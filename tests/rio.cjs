@@ -1,0 +1,89 @@
+/* The Rio map (docs/RIO.md) in Node, on the computer's build and on the phone's: the site builds, the real places are where they belong and as high as
+   they are, the sea is sea and the beach is a beach, the ramp falls away in front and no woods stand on it, the slope under the rock carries, and a
+   glider flown from the ramp lands on the beach.
+   Run: node tests/rio.cjs            both builds, each in a process of its own (the game's scripts load once into a process)
+        node tests/rio.cjs --phone    the phone's build only; --computer the computer's
+   Ends with code 1 when a check fails. About 10 s.
+   Uses: tests/harness.cjs, tests/playtest/pilot-rio.js. */
+'use strict';
+const { spawn } = require('child_process');
+
+if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
+  const run = build => new Promise(done => spawn(process.execPath, [__filename, build], { stdio: 'inherit' }).on('exit', done));
+  Promise.all(['--computer', '--phone'].map(run)).then(codes => process.exit(codes.some(c => c) ? 1 : 0));
+} else {
+  const phone = process.argv.includes('--phone');
+  global.SW_FEATURES = { rio: true }; // (the map is behind a DEV switch: docs/DEV-ONLY.md)
+  if (phone) global.SW_PROFILE = 'phone';
+  const H = require('./harness.cjs')(undefined, 1, true),
+    PILOT = require('./playtest/pilot-rio.js');
+  let bad = H.errors.length;
+  H.errors.forEach(e => console.error('LOAD ERROR', e));
+  const check = (ok, what) => {
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${phone ? 'phone' : 'computer'}: ${what}`);
+    if (!ok) bad++;
+  };
+  const get = code => JSON.parse(H.run(`JSON.stringify(${code})`));
+  check(
+    H.run(`readInput = () => {}; store.set('mode', 'free'); mode = 'free'; worldKey = 'rio'; E.loadWorld('rio'); E.world.key`) === 'rio',
+    'the world builds'
+  );
+
+  // The mountains: as high as the maps say
+  for (const p of get(`SW.rio.PLACES.filter(p => p.kind === 'peak').map(p => ({ ...p, h: E.world.height(p.x, p.z) }))`))
+    check(Math.abs(p.h - p.y) < 8, `${p.name} is ${p.h.toFixed(0)} m high (really ${p.y})`);
+  const top = get(
+    `(() => { const C = SW.rio.CHRIST; return [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].map(([x, z]) => E.world.height(C.x + x, C.z + z)); })()`
+  );
+  check(Math.max(...top) - Math.min(...top) < 0.1, 'the platform for the statue on Corcovado is level');
+
+  // The sea and the beach
+  const shore =
+    get(`(() => { const W = E.world, L = SW.rio.LZ; return { sea: W.landable(L.x, L.z + 200), lagoon: W.landable(7097, -1741), lz: W.height(L.x, L.z),
+    open: [[0, 0], [-60, 15], [60, -12], [150, -35]].every(([x, z]) => W.landable(L.x + x, L.z + z)) }; })()`);
+  check(!shore.sea && !shore.lagoon, 'nobody lands on the sea or on the lagoon');
+  check(shore.open && shore.lz > 1 && shore.lz < 6, `the landing spot is open sand, ${shore.lz.toFixed(1)} m over the sea`);
+
+  // The launch: planks to run down, then a slope that falls away, without woods
+  const run =
+    get(`(() => { const W = E.world, s = W.start, at = u => { const x = s.x + s.dx * u, z = s.z + s.dz * u; return Math.max(W.height(x, z), W.surface(x, z)); };
+    let flat = 1e9, steep = 0, trees = 0;
+    for (let u = 0; u + 2 <= s.runLen; u += 2) { const f = (at(u) - at(u + 2)) / 2; flat = Math.min(flat, f); steep = Math.max(steep, f); }
+    for (let u = -20; u <= 120; u += 10) trees = Math.max(trees, W.canopy(s.x + s.dx * u, s.z + s.dz * u));
+    return { top: at(0), flat, steep, trees, ahead: at(0) - at(s.runLen + 40), far: at(0) - at(s.runLen + 150) }; })()`);
+  check(
+    run.flat > 0.1 && run.steep < 0.6 && run.trees < 0.3 && run.ahead > 20 && run.far > 60,
+    `the run from ${run.top.toFixed(0)} m falls ${run.flat.toFixed(2)} to ${run.steep.toFixed(2)}, then ${run.ahead.toFixed(0)} m at 40 m and ${run.far.toFixed(0)} m at 150 m ahead; woods ${run.trees.toFixed(2)}`
+  );
+
+  // From the ramp to the beach. The phone's build flies one of them: the ground is the same
+  for (const [glider, wind] of phone
+    ? [['falcon', 1]]
+    : [
+        ['falcon', 0],
+        ['falcon', 1],
+        ['falcon', 3],
+        ['sport', 2],
+        ['rx', 1]
+      ]) {
+    // prettier-ignore
+    H.run(`applyGlider('${glider}'); store.set('windLevel', '${wind}')`);
+    const r = PILOT.fly(
+      code => H.run(code),
+      () => {}
+    );
+    check(r.ok && r.lowest > 8, `${glider}, wind ${wind}: ${r.text}`);
+  }
+
+  // The air: in a medium wind the east side of Pedra da Gávea and Pedra Bonita carries, and no air over the way to the beach sinks hard
+  const air =
+    get(`(() => { store.set('windLevel', '2'); resetRun(); const lift = SW.rio.air().lift, V = new THREE.Vector3(); let up = 0, n = 0, worst = 0;
+    for (let z = -100; z <= 1000; z += 100) { up += lift(V.set(z > 600 ? 50 : -50, 600, z)); n++; }
+    for (let k = 0; k <= 1; k += 0.05) worst = Math.min(worst, lift(V.set(706 * k, 520 - 400 * k, 1487 * k)));
+    return { up: up / n, worst }; })()`);
+  check(
+    air.up > 0.9 && air.up < 3 && air.worst > -0.5,
+    `wind 2: the slope lifts ${air.up.toFixed(1)} m/s, the worst air on the glide is ${air.worst.toFixed(1)}`
+  );
+  process.exit(bad ? 1 : 0);
+}
