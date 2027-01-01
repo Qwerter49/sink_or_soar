@@ -6,7 +6,12 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
-- Build 786: a career day at the set-up area is cleaner. The box at the top is gone: the time sits in small text, top left, the wind is a tag on the windsock and your van has a tag you can tap to go in. The other pilots now talk in a small bubble over their heads, not on a full-screen card. SKIP SET-UP no longer lies over the card's CLOSE button.
+- Build 788: a career day at the set-up area is cleaner. The box at the top is gone: the time sits in small text, top left, the wind is a tag on the windsock and your van has a tag you can tap to go in. The other pilots now talk in a small bubble over their heads, not on a full-screen card. SKIP SET-UP no longer lies over the card's CLOSE button.
+- Build 787: on a phone, the names on the things in your van are smaller. They are as big to tap as before.
+- Build 786: the van stands about 10 ft nearer the office. Dusty leans his head in at its door to wake you, and the choices are TO THE HILLS, I’M AN H2 and I’M SOARING RATED.
+- Build 786: other pilots no longer step onto the road on their way to the launch line.
+- Build 786: a pilot with a rating flies the whole flight, without being asked who flies to the field. The card for your free Falcon no longer says you can sell it.
+- Build 786: on a phone, the card with your controls sits in the middle of the screen instead of stretched over all of it.
 - Build 785: pushing out a little no longer tips the glider into a dive. Up to about three quarters of the bar's way out it only slows down, goes soft and levels its wings, however long you hold it, and letting go brings it gently back to normal speed. To stall it you push nearly all the way out and hold it there for a few seconds. Flares, launches, wingovers and loops work as before.
 - Build 784: the ramp at Lookout no longer shows faint gray stripes when the sun is lower, and your glider's shadow lies cleanly on it.
 - Build 783: a short hitch that could come back every second on phones should be gone. The instrument on the bar drew its picture again every second, even from the chase cam, where it is far too small to read. From the helmet cam it still follows, and when you look at it, it is as sharp as before.

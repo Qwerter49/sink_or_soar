@@ -1,6 +1,6 @@
 /* The line for the ramp: where the other pilots wait with their gliders on their shoulders, and how they walk there.
 
-   The line begins at the top of the ramp and goes on as the way that leads to its end (at Lookout along the road). A place on it is s, m along it from the
+   The line begins at the top of the ramp and goes on as the way that leads to its end (at Lookout along the road's shoulder). A place on it is s, m along it from the
    ramp. Whoever stands in it moves up as those in front go. A pilot who comes from the set-up area walks round the other gliders (the `way` of their place)
    to where that meets the line's way, waits there for a gap, and follows the one in front: from there on nobody can pass anybody, so nobody walks through
    anybody. Who is first is who is nearest the ramp, not who set out first. Drawing and timing are elsewhere: the cross-country and what a pilot does on the ramp

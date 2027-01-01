@@ -1054,9 +1054,13 @@ html.jBig #setupCareer {
 }
 
 /* The controls card (ui/controls-card.js): four moves around a picture of what you hold */
-#ctrlCard .card {
+/* (as high as its words, in the middle: the book's rule for the other pages would stretch it over the whole screen) */
+#ctrlCard .card,
+html.jBook #ctrlCard > .card {
   max-width: 520px;
   height: fit-content;
+  max-height: 100%;
+  overflow: auto;
   padding: 14px 22px 16px;
   gap: 7px;
 }
