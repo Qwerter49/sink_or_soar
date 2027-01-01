@@ -44,6 +44,12 @@ SW.whatsNew = (() => {
         title: 'Aerotow',
         text: 'Get towed into the sky behind a tug plane.',
         icon: '<path d="M3 8h9M7 4v10M12 6v4M13 9l6 7M14 20l5-4 3 3z"/>'
+      },
+      {
+        feat: 'music2',
+        title: 'New music',
+        text: 'By Static Music. Classic is under Sound.',
+        icon: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
       }
     ]
   };

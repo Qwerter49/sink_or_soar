@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.2 holds DEV Build 774 and the fix of Build 805. Still on DEV only: Florida, Rio, Moab, the Dolomites, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 834: the WHAT'S NEW card has a sixth line, for the new music.
 - Build 833: new music by Static Music, called Mix, now plays unless you pick Classic under SOUND. There you can also turn the music off while you fly.
 - Build 831: the WHAT'S NEW card has the five biggest things of versions 1.1.0 and 1.2.0 together: Rio, Moab and the Swiss Alps, a career on the road, the Tour, Golden Hour and aerotow. The credits under More name where the maps of Rio and Moab come from.
 - Build 830 (DEV only): the MIX music set no longer has any piece with voices in it. New pieces for the set-up area and competitions.
