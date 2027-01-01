@@ -1938,9 +1938,11 @@ body.watching #hud #btnWatch {
 .setupTag.van {
   pointer-events: auto;
 }
-.setupTag:disabled {
-  color: #55504a;
-  border-left-color: #55504a;
+/* (you may not launch now: a tap says why, and when) */
+.setupTag.shut {
+  background: #8f2d1f;
+  border-left-color: #1a1714;
+  color: #fff;
 }
 /* (career mode: what is left of the buttons there stands in the middle) */
 #setup.lean #setupBtns {

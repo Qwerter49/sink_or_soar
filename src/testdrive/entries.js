@@ -794,6 +794,36 @@
         )
     },
     {
+      id: 'why-no-launch',
+      group: 'must',
+      order: 4,
+      mins: 2,
+      phone: true,
+      builds: 'Build 805',
+      chose:
+        'The button stays pressable whenever something keeps you down. The card can skip the clock to the hour the wind allows, with the usual 5 energy an hour for resting.',
+      title: 'Career: why you can\u2019t launch, and when you can',
+      do: 'It is 5:01 PM on flight 5, with 10 mph of wind. Read the red tag at the ramp and tap it. Then press REST UNTIL.',
+      look: 'Is it clear at once that it is too windy for you, and until when? After the rest the tag is normal again and takes you to the ramp.',
+      run: () =>
+        career(
+          'daily',
+          s => {
+            read(s, ...ALL_CARDS);
+            s.flights = 4;
+          },
+          () => {
+            // (11.8 mph in the afternoon, whatever the day drawn)
+            setWind(2);
+            wind.dayCross = wind.dayOff = 0;
+            SW.day.weather = null;
+            SW.fullDay.setHour(15);
+            SW.day.blow *= (11.8 * 0.44704) / SW.dayWind.atLaunch({}).speed;
+            SW.fullDay.setHour(17.02);
+          }
+        )
+    },
+    {
       id: 'rioTicket',
       group: 'must',
       order: 5,

@@ -353,7 +353,7 @@ const PARTS = {
     await A.ramp();
     check(
       '...and a press brings the card on launch hours',
-      P.run('SW.careerUi.open()') && P.text('#ccTag') === 'LAUNCH HOURS' && /WORK/.test(P.text('#ccBtns')),
+      P.run('SW.careerUi.open()') && P.text('#ccTag') === 'WHEN YOU CAN LAUNCH' && /WORK/.test(P.text('#ccBtns')),
       P.text('#ccTitle')
     );
     const tired = P.run(`{ const s = SW.career.progress(); s.energy = 100; store.set('career', JSON.stringify(s)); s.day }`);
@@ -371,7 +371,37 @@ const PARTS = {
     stop(9, 7);
     await P.wait(1);
     await A.ramp();
-    check('TO THE RAMP is off then', A.now().state === 'setup' && P.run(`$('btnToRamp').disabled`), P.text('#careerNow'));
+    check(
+      'too much wind: TO THE RAMP says so, and a press brings a card with your wind and how much it blows',
+      A.now().state === 'setup' &&
+        /^TOO WINDY TODAY/.test(P.text('#btnToRamp')) &&
+        P.run('SW.careerUi.open()') &&
+        /wind is 7 mph.*flight 5 you may launch in up to 6 mph/.test(P.text('#ccBody')),
+      [P.text('#btnToRamp'), P.text('#ccBody')]
+    );
+    P.run('SW.careerUi.close()');
+    // A windy day as it goes by, 11.8 mph in the afternoon: 5 PM comes with 10 mph, and only later it is calm enough for flight 5
+    P.run(`SW.dayWind.atLaunch = globalThis._al; setWind(2); wind.dayCross = wind.dayOff = 0; SW.day.weather = null; SW.day.fromBehind = 4 * 0.44704;
+      SW.day.blow = 1; SW.day.start(15); SW.day.blow = (11.8 * 0.44704) / SW.dayWind.atLaunch({}).speed; SW.day.start(13)`);
+    await P.wait(1);
+    const late = P.run('SW.career.opensAt()');
+    check('at 1 PM the ramp does not promise 5 PM, but the hour the wind allows', late > 19 && late < 20 && P.text('#btnToRamp').includes(`NO LAUNCH UNTIL ${P.run(`SW.day.text(${late})`)}`), [late, P.text('#btnToRamp')]); // prettier-ignore
+    check('...and looking ahead leaves the clock alone', P.run('SW.day.hour') < 13.1, P.run('SW.day.hour'));
+    P.run('SW.day.start(17.02)');
+    await P.wait(1);
+    check('at 5:01 PM it is too windy until then', /^TOO WINDY UNTIL 7:/.test(P.text('#btnToRamp')), P.text('#btnToRamp'));
+    await A.ramp();
+    check('...and a press offers to rest until then', /REST UNTIL 7:/.test(P.text('#ccBtns')), P.text('#ccBtns'));
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(1);
+    check('...after which you may launch', P.run('SW.career.stop()') === '' && P.text('#btnToRamp').startsWith('TO THE RAMP'), [P.run('SW.day.hour'), P.run('SW.career.stop()')]); // prettier-ignore
+    P.run('SW.day.start(8)');
+    await P.wait(1);
+    check(
+      'at 8 AM the wind is from behind until about 9',
+      /^WIND FROM BEHIND UNTIL (8|9):/.test(P.text('#btnToRamp')),
+      P.text('#btnToRamp')
+    );
     stop(9, 3);
     await A.ramp();
     check('the third Falcon flight has a landing task', P.run("SW.career.guided() && SW.career.tasks()[0].key === 'guidedField'"));
@@ -635,7 +665,14 @@ const PARTS = {
     set(5, 50);
     P.run(`SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 2, from: 180 })`);
     await day();
-    check('on a mountain day AEROTOW stands beside the ramp', shown('btnTow') && /TO THE RAMP/.test(P.text('#btnToRamp')));
+    check(
+      'on a mountain day AEROTOW stands beside the ramp, which says that the wind is from behind',
+      shown('btnTow') && /^WIND FROM BEHIND/.test(P.text('#btnToRamp')),
+      P.text('#btnToRamp')
+    );
+    await A.ramp();
+    check('...and its card that the tug still flies', /tug can still take you up/.test(P.text('#ccBody')), P.text('#ccBody'));
+    P.run('SW.careerUi.close()');
     P.run(`$('btnTow').click()`);
     await P.wait(1);
     check(
@@ -1449,7 +1486,7 @@ const PARTS = {
     set({ energy: 9 });
     P.run('SW.careerUi.close(); SW.day.start(9)');
     await P.wait(0.5);
-    check('with 9 you may not launch', /Too tired/.test(P.run('SW.career.stop()')) && P.run(`$('btnToRamp').disabled`), P.run('SW.career.stop()')); // prettier-ignore
+    check('with 9 you may not launch', /Too tired/.test(P.run('SW.career.stop()')) && /^TOO TIRED/.test(P.text('#btnToRamp')), P.run('SW.career.stop()')); // prettier-ignore
     set({ energy: 10 });
     check('...with 10 you may', P.run('SW.career.stop()') === '', P.run('SW.career.stop()'));
 

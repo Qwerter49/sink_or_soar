@@ -115,8 +115,7 @@ const setupArea = (() => {
   const toRamp = () => {
     if (SW.vanHome.inside()) return SW.vanHome.leave();
     if (SW.careerUi.open()) return;
-    if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
-    if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
+    if (SW.career.stop()) return SW.careerUi.page('hours'); // (career mode: not now, not in this air or not with this gear: why, and when)
     const towDay = SW.fullDay.towDay(); // (the tow needs no setting up: your glider goes on the cart ready)
     if (!towDay && notSetUp()) return;
     fadeTo(() => {
@@ -145,7 +144,7 @@ const setupArea = (() => {
   // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
-    if (SW.career.timeShut()) return SW.careerUi.page('hours');
+    if (SW.career.timeShut() || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
@@ -596,8 +595,8 @@ const setupArea = (() => {
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, rampHint);
     const why = SW.careerUi.setupLine(), // (career mode: its own line and buttons)
-      stopped = !!why,
-      shut = SW.career.timeShut();
+      shut = SW.career.timeShut(),
+      no = why && SW.career.blocked(); // (the ramp then says why, and a press when you can)
     write(
       $('setupLine'),
       lean
@@ -609,13 +608,12 @@ const setupArea = (() => {
     towBtn.hidden = !towing || towDay;
     towBtn.disabled = !shut && !!SW.career.stop(0);
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
-    rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
-    rampBtn.classList.toggle('shut', !!shut);
+    rampBtn.classList.toggle('shut', !!no);
     const words =
       performance.now() < toldUntil
         ? 'Set up your glider first'
-        : shut
-          ? `No launch until ${SW.day.text(SW.career.MIDDAY[1])}`
+        : no
+          ? SW.careerUi.launchWords(no, SW.career.opensAt())
           : towDay
             ? `Aerotow from the field${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
             : 'To the ramp';
@@ -623,7 +621,7 @@ const setupArea = (() => {
       rampBtn.firstElementChild,
       words.replace(/^[^\u00b7]*/, head => head.toUpperCase())
     ); // (the price stays small)
-    SW.setupTags.frame(lean, airWords, laterWords, { words, off: rampBtn.disabled });
+    SW.setupTags.frame(lean, airWords, laterWords, { words, shut: !!no });
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);

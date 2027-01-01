@@ -2,7 +2,7 @@
    The windsock says the wind now and what is forecast for 2 PM; the ramp and your van each say what a press does. The windsock's tag shows while
    the sock is in the picture; the ramp's and the van's, which you press, wait at the side of the picture they are on when you look away.
      SW.setupTags.frame(on, now, later, go)  once a picture. on: show them; now(), later(): the words for the wind (ui/setup-area.js);
-                                             go: { words, off }, what the ramp's tag says and whether it can be pressed
+                                             go: { words, shut }, what the ramp's tag says and whether you may not launch: a press then says why
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: render/streamer.js (the sock), ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
      THREE (three.js r128, loaded from index.html). Used by: ui/setup-area.js. */
@@ -69,8 +69,9 @@ SW.setupTags = (() => {
     else sock.hidden = true;
     const { start } = E.world;
     at.set(start.x, E.groundAt(start.x, start.z) + RAMP_UP, start.z);
-    ramp.disabled = go.off;
-    const box = put(ramp, go.words, go.off ? '' : how('A', 'Space or click', 'Tap to go'), true);
+    ramp.classList.toggle('shut', go.shut);
+    const why = how('A: why', 'Space or click: why', 'Tap to see why'),
+      box = put(ramp, go.words, go.shut ? why : how('A', 'Space or click', 'Tap to go'), true);
     const v = SW.vanHome.on() && E.world.setup.van;
     if (v) {
       at.set(v.x, v.y + v.high, v.z);
