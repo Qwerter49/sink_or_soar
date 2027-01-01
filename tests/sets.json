@@ -36,6 +36,7 @@
     ["^src/world/worlds/moab", ["moab", "career-moab", "wilson"]],
     ["^src/world/worlds/wilson", ["wilson"]],
     ["^src/world/worlds/rio", ["rio", "rio-task", "career-rio"]],
+    ["^src/world/worlds/valle", ["valle", "valle-tasks"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
   "seconds": {
@@ -71,6 +72,7 @@
     "dev-site": 1,
     "dolomites": 45,
     "valle": 30,
+    "valle-tasks": 80,
     "dev-switches": 142,
     "discovery": 12,
     "easy-soaring/aim-falcon": 22,

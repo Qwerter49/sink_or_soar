@@ -1,6 +1,6 @@
 /* Pictures of the Valle de Bravo map (docs/VALLE.md) in a hidden browser (browser.cjs): the launch, the rock, both landing fields and the country
    round them from fixed places, then a flight from El Peñón to a landing at the Piano (fly).
-   Run: node tests/playtest/valle.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone]
+   Run: node tests/playtest/valle.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone] [--sky evening]
    Without a view: all of VIEWS, then the flight. A view is a place to stand and a place to look at, in the map's metres (x east, y up, z south); to add
    one, add a line to VIEWS. Prints every error of the page, and FAILED when the flight does not end in a landing. Then look at every picture.
    Uses: browser.cjs, pilot-dolomites.js. */
@@ -41,6 +41,8 @@ function view(v, width, height) {
   E.loadWorld(E.world.key); // (the woods are made in full only at a world's start, round the camera)
   E.camera.position.copy(eye.position);
   E.camera.updateMatrixWorld(true);
+  SW.dayLight.newMorning(); // (the picked sky's hour)
+  SW.dayLight.frame();
   for (let i = 0; i < 4; i++) E.update(0.5, 0);
   E.tiles.settle(1e9);
   const picture = P.shot({
@@ -76,6 +78,7 @@ async function main() {
     },
     level = option('level', 'high'),
     phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1),
+    sky = option('sky', 'day'),
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
   if (!out) throw new Error('Say where the pictures go: node valle.cjs <picture folder> [view ...]');
@@ -87,7 +90,7 @@ async function main() {
     const page = await browser.load({
       seed: 1,
       gfx: phone ? 'phone' : 'full', // (the page's address decides the profile)
-      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'penon', windLevel: 1, mode: 'free' }
+      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'penon', windLevel: 1, mode: 'free', 'sky.penon': sky }
     });
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);

@@ -11,6 +11,8 @@
      from = degrees clockwise from the launch heading that the wind blows FROM (0 = dead headwind, 90 = from the right).
      wind.mean(y) = the same without the cycles (the steady wind thermals drift with). wind.t = wind clock in seconds.
      windHere(P, out) = the wind at a place: the same, plus the night wind that runs down the slopes on the morning of a Full day.
+     A world whose valleys have winds of their own gives localWind(P, out, steady): it changes out.x, out.z and out.speed, the wind at P's height, to the wind at P
+     (worlds/valle-air.js). windHere asks it, and so does wind.meanAt(P, out), the steady wind at a place without the night wind.
      In a Full day the wind pick is the average from 2 to 4 PM, and every other hour has its own share of it (src/sim/day-wind.js).
      windAt(y, out, false, ahead) = the wind that will blow `ahead` seconds from now (launchWindIn, src/sim/launch.js).
      A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height.
@@ -132,9 +134,15 @@ function windAt(y, out, steady, ahead = 0) {
 }
 wind.at = windAt;
 wind.mean = (y, out) => windAt(y, out, true);
+wind.meanAt = (P, out) => {
+  out = windAt(P.y, out, true);
+  if (E.world && E.world.localWind) E.world.localWind(P, out, true);
+  return out;
+};
 // The wind at a place P: what windAt says for its height, and near a slope the night wind of a Full day's morning on top.
 function windHere(P, out, steady) {
   out = windAt(P.y, out, steady);
+  if (E.world && E.world.localWind) E.world.localWind(P, out, steady);
   return SW.day.now.night ? SW.dayWind.addNight(out, P.x, P.y, P.z, wind.t) : out;
 }
 /* The wind a glider would feel at a point near the ground (a windsock): the gusty wind at that height plus the same

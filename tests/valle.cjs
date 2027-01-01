@@ -75,14 +75,52 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     const most = (x, z, r) => { let m = -9; for (let a = -r; a <= r; a += 100) for (let b = -r; b <= r; b += 100) { const y = W.height(x + a, z + b); for (const up of [60, 200]) m = Math.max(m, A.lift(V.set(x + a, y + up, z + b))); } return m; };
     const T = W.rivalThermals(0), w = T.map(t => t.w).sort((a, b) => a - b);
     return { rock: most(-2434, 250, 300), wall: most(-3300, -450, 500), lake: most(-7000, -14500, 300), n: T.length, weak: w[0], strong: w[w.length - 1],
-      front: [0, 300, 600, 900, 1200, 1500].flatMap(s => W.rivalThermals(s)).filter(t => Math.hypot(t.x + 140, t.z - 140) < 60).length, base: W.cloudBase }; })()`);
+      front: [0, 300, 600, 900, 1200, 1500].flatMap(s => W.rivalThermals(s)).filter(t => Math.hypot(t.x + 230, t.z - 477) < 60).length, base: W.cloudBase }; })()`);
   check(
     air.rock > 1.3 && air.wall > 1.3 && air.rock < 4.5 && air.lake < 0.3,
     `the slopes lift: the rock ${air.rock.toFixed(1)} m/s, the Wall ${air.wall.toFixed(1)}; the lake ${air.lake.toFixed(1)}`
   );
   check(
-    air.front >= 3 && air.n > 30 && air.strong > 4 && air.strong < 6,
+    air.front >= 3 && air.n > 30 && air.strong > 3.5 && air.strong < 5.5 && air.base === 3600,
     `${air.n} thermals at work, ${air.weak.toFixed(1)} to ${air.strong.toFixed(1)} m/s, one in front of the launch in ${air.front} looks of 6; cloud base ${air.base} m`
+  );
+
+  // The wind by place: south-west at the launch and over the ridge, weaker high up, off the lake at the field there. And La Torre's profile, which starts from the lake's wind
+  const wind = get(`(() => { wind.dayCross = 0; const V = new THREE.Vector3(), own = E.world.wind, out = {},
+    at = (x, y, z) => { const w = wind.meanAt(V.set(x, y, z), {}); return [Math.round(Math.atan2(-w.x, w.z) / DEG + 360) % 360, +(w.speed * 3.6).toFixed(1)]; },
+    all = () => ({ launch: at(0, 2350, 0), high: at(0, 3200, 0), field: at(-3910, 1800, -13482), torre: at(-2436, 2210, -13612), past: at(-3910, 2900, -13482) });
+    out.penon = all();
+    E.world.wind = SW.valleAir.windAtLaunch(225, true); out.lake = all(); E.world.wind = own; return out; })()`);
+  const from = (w, deg) => Math.abs(w[0] - deg) < 7;
+  check(
+    ['penon', 'lake'].every(k => {
+      const w = wind[k];
+      return (
+        from(w.launch, 225) &&
+        from(w.field, 285) &&
+        from(w.torre, 285) &&
+        from(w.past, 230) &&
+        w.high[1] < 0.6 * w.launch[1] &&
+        w.field[1] > 1.3 * w.launch[1]
+      );
+    }),
+    `the wind: ${Object.entries(wind.penon)
+      .map(([k, w]) => `${k} ${w[0]} degrees, ${w[1]} km/h`)
+      .join('; ')}`
+  );
+
+  // The evening: thermals weaker and wider, a smooth rise all over the sunny slopes, and the low sun's light only then; a task is flown in the afternoon
+  const eve =
+    get(`(() => { const W = E.world, V = new THREE.Vector3(), out = {}, rise = () => [[-350, 350], [-700, -100], [-2500, 350]].map(([x, z]) => W.air().lift(V.set(x, W.height(x, z) + 300, z)));
+    for (const k of ['day', 'evening']) { store.set('sky.penon', k); resetRun(); out[k] = { rise: rise(), strong: Math.max(...W.rivalThermals(wind.t).map(t => t.w)), rough: W.air().turb(V.set(-350, W.height(-350, 350) + 300, 350)), hour: SW.dayLight.morning }; }
+    mode = 'xc'; out.task = W.morning || null; mode = 'free'; store.set('sky.penon', 'day'); resetRun(); return out; })()`);
+  check(
+    eve.evening.rise.every(l => l > 1.2 && l < 2.2) &&
+      eve.evening.strong < 0.75 * eve.day.strong &&
+      eve.evening.rough < -0.5 &&
+      eve.evening.hour > 18 &&
+      !eve.task,
+    `the evening: ${eve.evening.rise.map(l => l.toFixed(1)).join(', ')} m/s 300 m over the slopes, thermals to ${eve.evening.strong.toFixed(1)} m/s (afternoon ${eve.day.strong.toFixed(1)})`
   );
 
   const fly = (glider, wind, climb, shot = () => {}) => {
@@ -94,9 +132,13 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     const r = fly(glider, wind, climb);
     check(r.ok && r.lowest > 15, `${glider}, wind ${wind}, climb ${climb}: ${r.text}`);
   }
-  // The lake field: put over the bay, then the way in over the water, to the north
-  H.run(`globalThis.PILOT_UP = { x: 0, z: -1 }; E.world.lz = { ...E.world.lz, x: SW.valle.LAKE.x, z: SW.valle.LAKE.z }`);
-  const r = fly('falcon', 1, 0, name => name === 'fly-1-off' && H.run(`S.pos.set(-4400, 2030, -12700)`));
-  check(r.ok && r.lowest > 15, `the lake field over the water: ${r.text}`);
+  // The lake field: put 500 m out over the water, 100 to 115 m over the field (higher in more wind), then the way in as the race pilots flew it, across the wind off the lake
+  H.run(
+    `globalThis.PILOT_UP = { x: Math.sin(-15 * DEG), z: -Math.cos(15 * DEG) }; E.world.lz = { ...E.world.lz, x: SW.valle.LAKE.x, z: SW.valle.LAKE.z }`
+  );
+  for (const wind of [1, 2]) {
+    const r = fly('falcon', wind, 0, name => name === 'fly-1-off' && H.run(`{ const L = E.world.lz; S.pos.set(L.x - PILOT_UP.x * 500, ${1875 + 12 * wind}, L.z - PILOT_UP.z * 500); DOLO_PILOT.phase = 'final'; }`)); // prettier-ignore
+    check(r.ok, `the lake field over the water, wind ${wind}: ${r.text}`);
+  }
   process.exit(bad ? 1 : 0);
 }

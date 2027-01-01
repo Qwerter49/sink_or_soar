@@ -46,8 +46,8 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-data.js": 671380,
   "src/world/worlds/jungfrau-cover-data.js": 289330,
   "src/world/worlds/jungfrau-fine-data.js": 2856360,
-  "src/world/worlds/jungfrau-air.js": 9080,
-  "src/world/worlds/jungfrau-thermals.js": 13997,
+  "src/world/worlds/jungfrau-air.js": 9305,
+  "src/world/worlds/jungfrau-thermals.js": 14750,
   "src/world/worlds/jungfrau-rock.js": 20631,
   "src/world/worlds/jungfrau-villages.js": 4454,
   "src/world/worlds/jungfrau-labels.js": 10387,
@@ -92,7 +92,9 @@ SW.worldFileSizes = {
   "src/world/worlds/valle-ground.js": 11648,
   "src/world/worlds/valle-houses.js": 11361,
   "src/world/worlds/valle-bowl.js": 16033,
-  "src/world/worlds/valle.js": 14219
+  "src/world/worlds/valle-air.js": 10765,
+  "src/world/worlds/valle-tasks.js": 5616,
+  "src/world/worlds/valle.js": 13091
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -135,8 +137,8 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-data.js": "29iusbo6nnv",
   "src/world/worlds/jungfrau-cover-data.js": "18aqtnbjq0q",
   "src/world/worlds/jungfrau-fine-data.js": "1ovmx0zhvv3",
-  "src/world/worlds/jungfrau-air.js": "11xvkmrbkow",
-  "src/world/worlds/jungfrau-thermals.js": "1xbgmr1ogya",
+  "src/world/worlds/jungfrau-air.js": "k8tssisjgg",
+  "src/world/worlds/jungfrau-thermals.js": "wpeme3o76k",
   "src/world/worlds/jungfrau-rock.js": "c1qodewl89",
   "src/world/worlds/jungfrau-villages.js": "v0dxe82exo",
   "src/world/worlds/jungfrau-labels.js": "ti9l70dles",
@@ -181,7 +183,9 @@ SW.fileMarks = {
   "src/world/worlds/valle-ground.js": "ocbhnxybuj",
   "src/world/worlds/valle-houses.js": "2372z405b2p",
   "src/world/worlds/valle-bowl.js": "s261gzu557",
-  "src/world/worlds/valle.js": "1ct6cbxk1vm",
+  "src/world/worlds/valle-air.js": "1maqrvjwngm",
+  "src/world/worlds/valle-tasks.js": "dyys2ma0b7",
+  "src/world/worlds/valle.js": "1f3r7wmbpe7",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -454,12 +458,21 @@ Object.assign(SW.worlds, {
     "tag": "VALLE DE BRAVO · MEXICO",
     "blurb": "Mexico’s best known launch, a wide grass slope facing south-west on the edge of a high plateau. The rock it is named for, the Devil’s Rock, stands a mile and a half to your right. Climb in the house thermal in front of the launch, then follow the sunny edge west. The Piano, the big open field on the plateau below, is an easy glide. With height to spare turn north instead: over the pine woods, past the round volcano of Cerro Gordo and down to the small field on the shore of the lake, nine miles away.",
     "credit": "Ground: INEGI, Modelo Digital de Elevación and Continuo de Elevaciones Mexicano; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2026 · Land cover: ESA WorldCover 2021 · The rock’s outline and the houses below it: © OpenStreetMap contributors",
-    "only": ["free"],
+    "only": ["free","xc","xs2","xs3","xs4","xs5","xco","xcp","xcs","xcr","xct"],
     "feature": "valle",
-    "cloudBase": 3900,
+    "cloudBase": 3600,
     "start": {"x":14.1,"z":-14.1},
     "xcTasks": {
-
+      "xc": {"name":"Valle de Bravo: Down to the Piano","short":"Down to the Piano","cls":"sport","sub":"The rock, goal at the Piano, 4 km","solo":true,"ref":700,"tps":[{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"}],"goal":{"x":-1462,"z":2084,"r":400,"name":"PIANO GOAL"}},
+      "xs2": {"name":"Valle de Bravo: To the lake","short":"To the lake","cls":"sport","sub":"Sacamecate, San Agustín, goal at the lake, 15 km","solo":true,"ref":3000,"tps":[{"x":1383,"z":-4492,"r":600,"name":"SACAMECATE"},{"x":-434,"z":-5957,"r":1000,"name":"SAN AGUSTÍN"}],"goal":{"x":-3910,"z":-13482,"r":400,"name":"LAKE GOAL"}},
+      "xs3": {"name":"Valle de Bravo: Round the mesa","short":"Round the mesa","cls":"sport","sub":"Maguey, the Espinazo, goal at the Piano, 19 km","solo":true,"ref":3000,"tps":[{"x":-8098,"z":-3073,"r":400,"name":"MAGUEY"},{"x":-6907,"z":1755,"r":400,"name":"ESPINAZO"}],"goal":{"x":-1462,"z":2084,"r":400,"name":"PIANO GOAL"}},
+      "xs4": {"name":"Valle de Bravo: Classic task 6, sport","short":"Classic task 6, sport","cls":"sport","sub":"South of launch, toward Divisadero, launch, San Pedro, the rock, goal at the Piano, 49 km · El Peñón Classic 2024","solo":true,"ref":4165,"tps":[{"x":202,"z":2760,"r":1000,"name":"SOUTH"},{"x":-11304,"z":-4661,"r":1000,"name":"DIVISADERO"},{"x":1,"z":0,"r":1000,"name":"LAUNCH"},{"x":-10272,"z":1472,"r":400,"name":"SAN PEDRO"},{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"}],"goal":{"x":-1462,"z":2084,"r":400,"name":"PIANO GOAL"}},
+      "xs5": {"name":"Valle de Bravo: Classic task 1, sport","short":"Classic task 1, sport","cls":"sport","sub":"Toward La Pila, the rock, toward Divisadero, launch, goal at the lake, 56 km · El Peñón Classic 2024","solo":true,"ref":5700,"tps":[{"x":-10620,"z":2511,"r":1000,"name":"LA PILA"},{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"},{"x":-11256,"z":-4804,"r":1000,"name":"DIVISADERO"},{"x":1,"z":0,"r":400,"name":"LAUNCH"}],"goal":{"x":-3910,"z":-13482,"r":400,"name":"LAKE GOAL"}},
+      "xco": {"name":"Valle de Bravo: Classic task 6","short":"Classic task 6","cls":"open","sub":"South of launch, toward Divisadero, launch, San Pedro, the plain, the rock, goal at the Piano, 58 km · El Peñón Classic 2024","solo":true,"ref":4115,"tps":[{"x":415,"z":3775,"r":1000,"name":"SOUTH"},{"x":-13135,"z":-5476,"r":1000,"name":"DIVISADERO"},{"x":1,"z":0,"r":1000,"name":"LAUNCH"},{"x":-10272,"z":1472,"r":400,"name":"SAN PEDRO"},{"x":-9289,"z":3878,"r":400,"name":"DIE 180"},{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"}],"goal":{"x":-1462,"z":2084,"r":400,"name":"PIANO GOAL"}},
+      "xcp": {"name":"Valle de Bravo: Classic task 3","short":"Classic task 3","cls":"open","sub":"Toward La Pila, launch, the Espinazo, Saucos, Peñitas, goal at the lake, 65 km · El Peñón Classic 2024","solo":true,"ref":4147,"tps":[{"x":-9609,"z":2422,"r":1000,"name":"LA PILA"},{"x":1,"z":0,"r":400,"name":"LAUNCH"},{"x":-6000,"z":1333,"r":1000,"name":"ESPINAZO"},{"x":9603,"z":-11238,"r":1000,"name":"SAUCOS"},{"x":2701,"z":-5463,"r":1000,"name":"PEÑITAS"}],"goal":{"x":-3910,"z":-13482,"r":400,"name":"LAKE GOAL"}},
+      "xcs": {"name":"Valle de Bravo: Classic task 2","short":"Classic task 2","cls":"open","sub":"Divisadero, the rock, south of the Piano, Maguey, La Pila, goal at the Piano, 70 km · El Peñón Classic 2024","solo":true,"ref":6875,"tps":[{"x":-15755,"z":-6939,"r":1000,"name":"DIVISADERO"},{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"},{"x":-697,"z":4463,"r":1000,"name":"SOUTH"},{"x":-8098,"z":-3073,"r":1000,"name":"MAGUEY"},{"x":-14560,"z":3334,"r":1000,"name":"LA PILA"}],"goal":{"x":-1462,"z":2084,"r":400,"name":"PIANO GOAL"}},
+      "xcr": {"name":"Valle de Bravo: Classic task 4","short":"Classic task 4","cls":"open","sub":"The plain, the Piano, Maguey, Monarcas, B7, San Agustín, goal at the lake, 76 km · El Peñón Classic 2024","solo":true,"ref":6924,"tps":[{"x":-9289,"z":3878,"r":1000,"name":"DIE 180"},{"x":-1462,"z":2084,"r":1000,"name":"EL PIANO"},{"x":-8098,"z":-3073,"r":400,"name":"MAGUEY"},{"x":13318,"z":-11632,"r":1000,"name":"MONARCAS"},{"x":12212,"z":-6300,"r":1000,"name":"B7"},{"x":-434,"z":-5957,"r":1000,"name":"SAN AGUSTÍN"}],"goal":{"x":-3910,"z":-13482,"r":400,"name":"LAKE GOAL"}},
+      "xct": {"name":"Valle de Bravo: Classic task 1","short":"Classic task 1","cls":"open","sub":"Toward La Pila, the rock, Divisadero, launch, the Espinazo, launch, goal at the lake, 83 km · El Peñón Classic 2024","solo":true,"ref":7044,"tps":[{"x":-10620,"z":2511,"r":1000,"name":"LA PILA"},{"x":-2181,"z":109,"r":400,"name":"EL PEÑÓN"},{"x":-16671,"z":-7387,"r":1000,"name":"DIVISADERO"},{"x":1,"z":0,"r":1000,"name":"LAUNCH"},{"x":-6907,"z":1755,"r":400,"name":"ESPINAZO"},{"x":1,"z":0,"r":400,"name":"LAUNCH"}],"goal":{"x":-3910,"z":-13482,"r":400,"name":"LAKE GOAL"}}
     }
   }
 });
