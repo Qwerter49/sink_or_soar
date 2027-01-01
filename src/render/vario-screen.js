@@ -33,16 +33,20 @@ SW.varioScreen = (() => {
     texture.swShared = true; // (Ultra: one picture for every craft, never thrown away with one of them)
     return texture;
   }
-  // Draw it again. face: 'classic' or 'thermal'.
-  function draw(face) {
+  // Draw it again. face: 'classic' or 'thermal'; part: how large the picture is, 1 for all of SCREEN.
+  function draw(face, part = 1) {
     get();
     if (!g) return;
+    if (canvas.width !== SCREEN.w * part) {
+      canvas.width = SCREEN.w * part;
+      canvas.height = SCREEN.h * part;
+    }
     if (E.renderer && !E.renderer.capabilities.isWebGL2 && texture.generateMipmaps) {
       // (WebGL 1 shrinks a picture of this size to one it can make smaller copies of: do without them)
       texture.generateMipmaps = false;
       texture.minFilter = THREE.LinearFilter;
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(part, 0, 0, part, 0, 0);
     (face === 'classic' ? classicFace : thermalFace)();
     texture.needsUpdate = true;
   }

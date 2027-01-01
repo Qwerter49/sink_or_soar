@@ -16,7 +16,7 @@ Pass: average 30 or more throughout; 1% low 20 or more.
 
 | Date | Build | Device | Browser | Graphics | Avg (worst) | 1% low (worst) | Pass |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
+| 2027-01-01 | before 781 | Android phone, model not noted | not noted | PHONE (AUTO) | 97, standing on the ramp | 27 | the ramp only, not a whole run |
 
 Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ultra goes to High when a flight's first 6 s run under 24 fps, or its third 6 s under 42; High goes to Low when 6 s run under 28. Record the graphics the meter run ended on, and set everything in GRAPHICS SETTINGS back to the level first.
 

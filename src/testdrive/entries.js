@@ -1408,6 +1408,20 @@
       run: () => ramp()
     },
     {
+      id: 'vario-hitch',
+      group: 'flying',
+      order: 211,
+      mins: 2,
+      phone: true,
+      builds: 'Build 783',
+      title: 'No hitch every second',
+      do: 'Switch the FPS meter on (DEV). Stand on the ramp at Lookout for 15 seconds, then take a screenshot.',
+      look: 'The meter sits above TAP TO RUN. 1% LOW is well over the 27 of before. In the helmet cam the instrument on the bar still follows, and is sharp when you look at it.',
+      chose: 'From the chase cam the instrument keeps its last picture: it is too small there to read.',
+      saved: { world: 'lookout' },
+      run: () => flight('free')
+    },
+    {
       id: 'joined-files',
       group: 'world',
       order: 87,

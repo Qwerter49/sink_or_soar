@@ -61,6 +61,10 @@ Almost half of a phone's triangles (590,000 of 1.28 million in the air) are draw
 - **Gain:** roughly a third fewer triangles, an estimate. An earlier trial on the old cliff gave 35% ([PHONE-REPORT-485.md](PHONE-REPORT-485.md)).
 - **Risk:** shadows that pop in, seams in the ground. Compare pictures. Lift and collision use the height map and don't change.
 - **Needs Jay's phone:** the FPS meter on the ramp, before and after. **Size:** medium. Opus, medium.
+- **Not now, 2027-01-01.** The owner's phone on Lookout's ramp (PHONE, AUTO; the build before 781): 97 fps, 1% low 27, worst 20. At 97 fps triangles are not what holds this phone
+  back, and the target is 30. Take it up again if an older phone averages under 40.
+- **The low numbers** are about five slow frames in the meter's five seconds. In the cloud test one frame a second stood out: the instrument on the bar drew and sent its 480 x 800
+  picture every second, 9 px tall on the screen. **Build 783** stops that. Whether it was all of it, a second reading on the phone says.
 
 ### 5. Stop writing what is already on the screen
 The flight display writes to the page 39 times a frame, and 32 of those write the same words or state again. The browser lays the page out again each time.
@@ -95,5 +99,5 @@ mode a little, so play one run.
 
 ## Still unknown, needs a person
 
-- Frame rate, heat and battery on a real phone: the table in PERFORMANCE.md is still empty. One reading before item 4 is worth more than any number here.
+- Frame rate, heat and battery on a real phone: the table in PERFORMANCE.md is still empty. One reading so far, under item 4.
 - Graphics card time on PC. Left alone, because the owner's card has been cutting out.

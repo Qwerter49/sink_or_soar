@@ -68,7 +68,7 @@ The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes
 ## How it works
 
 - `src/sim/flight-computer.js` (`SW.computer`) listens to the flight: a sample a second, the averages, when you circle, the thermal you are in, where its core is, the task. It changes nothing in the flying.
-- `src/render/vario-screen.js` (`SW.varioScreen`) draws the two faces on a canvas, which is the instrument's glass on every graphics level. The ground on the map is drawn a few rows a frame, so it never holds up a frame.
+- `src/render/vario-screen.js` (`SW.varioScreen`) draws the two faces on a canvas, which is the instrument's glass on every graphics level. The ground on the map is drawn a few rows a frame, so it never holds up a frame. The picture is drawn again 12 times a second while you look at it, 6 in the helmet cam (3 on phones, at half the size), and not at all while the glass is a speck, as from the chase cam (`HZ` and `SPECK` in vario.js).
 - `src/render/vario.js` (`SW.vario`) has the two instruments' shapes, the side, the settings, and the look at them. On Max the case is built in `src/render/ultra/craft-frame.js`.
 - `src/render/vg-rope.js` (`SW.vgRope`) is a chain of 18 points with the weight and the drag of a thin rope.
 

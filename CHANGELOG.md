@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 783: a short hitch that could come back every second on phones should be gone. The instrument on the bar drew its picture again every second, even from the chase cam, where it is far too small to read. From the helmet cam it still follows, and when you look at it, it is as sharp as before.
 - Build 782 (DEV only): a switch on the DEV screen, ALPS SUMMIT, starts your free flight 800 ft over the Finsteraarhorn, the highest mountain of the Alps map, as if the tug had just let you go.
 - Build 781: a mountain is ready in about half the time. On a slowed-down test phone, launching at Lookout for the first time went from 17 to 9 seconds, and at Henson's Gap from 13 to 7. What you look at from launch is built first, and the rest fills in during the next few seconds without leaving a gap if you turn round. The finished mountains look and fly the same.
 - Build 780: the game opens faster, above all on a phone. It now arrives in about 25 larger files instead of 250 small ones.

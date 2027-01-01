@@ -71,7 +71,12 @@ for (const kind of ['classic', 'thermal'])
     for (let t = 1; t <= 10; t++) {
       const [a, b] = [steps[t - 1], steps[t]];
       check(`${name}: looking with the trigger at ${t} tenths`, b.looking, t / 10 - 0.01, t / 10 + 0.01);
-      check(`${name}: how much nearer to the middle tenth ${t} brings the glass, of all the way`, (a.off - b.off) / steps[0].off, 0.01, 0.2);
+      check(
+        `${name}: how much nearer to the middle tenth ${t} brings the glass, of all the way`,
+        (a.off - b.off) / steps[0].off,
+        0.01,
+        0.2
+      );
       check(`${name}: how much bigger it makes it, of all the zoom`, Math.log(b.tall / a.tall) / Math.log(all), 0.02, 0.2);
     }
     H.run('show(120)');
@@ -106,7 +111,12 @@ for (const [way, by, axis, sign] of [
 }
 H.run('SW.vario.move()');
 check('tilted up by 20 deg, the glass looks up more', H.run(`SW.vario.move('tilt', 20); pod()`).faces.y - home.faces.y, 0.1, 0.4);
-check('turned to its right, it looks more ahead', H.run(`SW.vario.move(); SW.vario.move('turn', 20); pod()`).faces.z - home.faces.z, -0.4, -0.1);
+check(
+  'turned to its right, it looks more ahead',
+  H.run(`SW.vario.move(); SW.vario.move('turn', 20); pod()`).faces.z - home.faces.z,
+  -0.4,
+  -0.1
+);
 check('back again', H.run('SW.vario.move(); pod()').at.distanceTo(home.at), 0, 1e-9);
 /* Switched off: nothing on the bar, and the trigger and the key have nothing to look at, also when it goes off in the middle of a look. */
 squeeze(1, 0);
@@ -121,6 +131,21 @@ check('on again: corners drawn of it', Math.min(...shapesOf()), 6, 1e6);
 check('...and the trigger works', H.run('SW.vario.looking'), 0.98, 1);
 squeeze(0, 0);
 H.run('show(60)');
+/* How often its picture is drawn again in 5 s: never while the glass is a speck (the chase cam), now and then when the camera comes close, more often in the
+   helmet cam; and on a phone at half the size until you look. */
+const drawn = (cam, back, phone = false) =>
+  H.run(`(() => { SW.vario.frame(1 / 60); // (the first picture is always drawn)
+    const S0 = SW.varioScreen, was = [S0.draw, camMode, SW.PHONE], L = []; S0.draw = (kind, part) => L.push(part); camMode = '${cam}'; SW.PHONE = ${phone};
+    const P = SW.vario.place(), q = new V3(0, 0, ${back}).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld);
+    if ('${cam}' !== 'helmet') { camera.position.copy(q); camera.fov = 58; }
+    for (let i = 0; i < 300; i++) SW.vario.frame(1 / 60);
+    [S0.draw, camMode, SW.PHONE] = was; return { n: L.length, part: L[0] }; })()`);
+check('pictures in 5 s, from 13 m behind', drawn('chase', 13).n, 0, 0);
+check('...from 2 m', drawn('chase', 2).n, 4, 6);
+check('...in the helmet cam', drawn('helmet', 1).n, 28, 31);
+const onPhone = drawn('helmet', 1, true);
+check('...in the helmet cam on a phone', onPhone.n, 14, 16);
+check('...at this part of the size', onPhone.part, 0.5, 0.5);
 /* A controller that reports its triggers as axes, set up by hand (SETTINGS > CONTROLLER > Set up buttons): caught at a third of the way, they still
    have to count all the way. */
 const axis = v => H.run(`padView({ id: 'axes', mapping: '', axes: [0, 0, 0, 0, ${v}], buttons: [] }).buttons[6].value`),

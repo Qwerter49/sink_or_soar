@@ -993,6 +993,15 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
     bottom: calc(102px + env(safe-area-inset-bottom, 0px));
   }
 }
+/* On the ramp: above the TAP TO RUN card (#launchCard, in flight-hud.css) */
+body:has(#count.launching.ready:not([hidden])) #fpsMeter {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  body:has(#count.launching.ready:not([hidden])) #fpsMeter {
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
 #fpsMeter b {
   font-size: 17px;
   margin-right: 4px;
