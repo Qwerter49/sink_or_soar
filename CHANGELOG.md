@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.1.1 holds DEV Build 774. Still on DEV only: Florida, Rio, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 797: at the set-up area on a career day, TO THE RAMP and TO THE VAN are no longer buttons. They are tags you tap, standing at the ramp and on your van, and they wait at the side of the screen when you look away. Your van stands 20 ft farther toward the office. While another pilot talks, a tap anywhere on the picture goes on, and walking off a few steps ends the talk.
 - Build 796 (DEV only): Rio has its great flight, the Christ Run. Climb in front of the ramp, follow the hills to Rocinha, cross Leblon, turn in front of the statue and glide home to the beach: 18 km from point to point. Rio's thermals climb better for it. Pick it on the menu after the site, and use 10x.
 - Build 795 (DEV only): Rio has its city. 30,000 buildings stand where the real ones do, from the villas and towers of São Conrado over the brick houses of Rocinha to the blocks of Leblon, Ipanema and Copacabana, with streets, gardens and palms along the beaches. They are solid, so keep clear. Phones show the 10,000 that matter most.
 - Build 794 (DEV only): Rio's mountains have their real shape, from the city's own laser survey. Pedra da Gávea has its flat head and its cliffs, Corcovado its walls, and the ramp stands on its real knoll, 1,710 ft over the sea instead of 1,660. The town now stands on a sea wall above the sand.

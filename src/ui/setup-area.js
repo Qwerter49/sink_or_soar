@@ -579,7 +579,9 @@ const setupArea = (() => {
       lean = SW.career.on();
     box.classList.toggle('lean', lean);
     $('btnWeather').hidden = endBtn.hidden = home;
-    vanBtn.hidden = !home;
+    // (career mode: the ramp and the van are tags in the scene, ui/setup-tags.js)
+    rampBtn.hidden = lean;
+    vanBtn.hidden = !home || lean;
     write(vanBtn.lastElementChild, pad.on ? 'B' : coarseUI() ? '' : 'V');
     const h = SW.day.hour,
       d = SW.fullDay.info(),
@@ -599,7 +601,6 @@ const setupArea = (() => {
         ? leanWords(comp, d, n, home && why)
         : `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
     );
-    SW.setupTags.frame(lean, airWords, laterWords);
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;
@@ -607,16 +608,16 @@ const setupArea = (() => {
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
     rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
     rampBtn.classList.toggle('shut', !!shut);
-    write(
-      rampBtn.firstElementChild,
+    const words =
       performance.now() < toldUntil
-        ? 'SET UP YOUR GLIDER FIRST'
+        ? 'Set up your glider first'
         : shut
-          ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
+          ? `No launch until ${SW.day.text(SW.career.MIDDAY[1])}`
           : towDay
-            ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
-            : 'TO THE RAMP'
-    );
+            ? `Aerotow from the field${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
+            : 'To the ramp';
+    write(rampBtn.firstElementChild, words.toUpperCase());
+    SW.setupTags.frame(lean, airWords, laterWords, { words, off: rampBtn.disabled });
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);

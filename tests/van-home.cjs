@@ -107,9 +107,10 @@ function check(what, ok, got) {
       `[0, 1, 2, 3].some(q => setupWalk.free(setupWalk.at.x + 0.5 * Math.cos(q * 1.57), setupWalk.at.z + 0.5 * Math.sin(q * 1.57), setupWalk.at))`
     )
   );
+  check('weather, rest and the end of the day are not out here', P.run(`$('btnWeather').hidden && $('btnDayEnd').hidden`));
   check(
-    'weather, rest and the end of the day are not out here',
-    P.run(`$('btnWeather').hidden && $('btnDayEnd').hidden && !$('btnToVan').hidden`)
+    'the ramp and the van are tags in the scene, not buttons',
+    P.run(`$('btnToRamp').hidden && $('btnToVan').hidden && ['ramp', 'van'].every(k => !document.querySelector('.setupTag.' + k).hidden)`)
   );
   at = hour();
   await P.wait(10);
@@ -120,9 +121,9 @@ function check(what, ok, got) {
   await P.wait(1);
   P.run(`window.dispatchEvent({ type: 'pointerup', preventDefault() {}, stopPropagation() {} })`);
   check('...and held, it runs fast', hour() - at > 0.3, hour() - at);
-  P.run(`$('btnToVan').click()`);
+  P.run(`document.querySelector('.setupTag.van').click()`);
   await P.wait(1);
-  check('TO THE VAN takes you back in', inside());
+  check('the van’s tag takes you back in', inside());
 
   const { day } = s();
   await use('bed');

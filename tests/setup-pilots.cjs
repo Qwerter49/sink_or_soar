@@ -71,6 +71,24 @@ const PARTS = {
       free
     );
     await listen(spots()[0].name);
+    // A tap on the picture goes on with the talk, and walking off ends it
+    const { name, x, z } = spots()[0],
+      hidden = () => P.run(`$('pilotBubble').hidden`),
+      stand = far => P.run(`Object.assign(setupWalk.at, { x: ${x + far}, z: ${z} })`);
+    stand(2);
+    P.run(`SW.setupPilots.talk('${name}')`);
+    const first = words();
+    P.run(`gliderBoxes.tap(5, 5)`); // (the sky, in a corner)
+    check('a tap off the bubble goes on', !hidden() && words() !== first, [first, words()]);
+    P.run(`gliderBoxes.tap(5, 5)`);
+    check('...and after the last line closes it', hidden());
+    P.run(`SW.setupPilots.talk('${name}')`);
+    stand(4);
+    await P.wait(1);
+    check('two steps away they are still talking', !hidden());
+    stand(6);
+    await P.wait(1);
+    check('walking off closes it', hidden());
     P.run(`SW.day.start(19.5)`);
     await P.wait(2);
     check(

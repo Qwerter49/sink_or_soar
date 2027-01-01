@@ -1,5 +1,5 @@
 /* Other pilots at the set-up area (src/ui/setup-area.js): on some days a few of them stand about, beans like Dusty (scenes/dusty.js), each with looks
-   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk, in a small bubble over their head (a press for the next line; walking off ends it): first whatever is on their mind, then the wind, where the
+   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk, in a small bubble over their head (a press on them, the bubble or anywhere on the picture for the next line; walking off ends it): first whatever is on their mind, then the wind, where the
    lift is and when they mean to fly, each in their own way (ui/setup-pilot-words.js). Which line is said is read from the day under way, so it is worth asking.
 
    Who is there: by the day's weather report, so it is the same however often you leave the day and come back (count, chosen). No random numbers
@@ -15,6 +15,7 @@
      spots()            who stands there now: [{ name, x, y, z }] (y: the ground), empty when you are not at the set-up area
      title(name)        their name and glider, for the button
      talk(name)         say it; again: the next line
+     next()             the next line, or the end of the talk
      talking()          the name of who is speaking, or ''
      blocks(x, z, from) is (x, z) too close to one of them to walk to, from `from`?
    To change: how often anybody is there in COUNT, their looks in PILOTS, what they say in ui/setup-pilot-words.js, where they stand in the world's
@@ -29,7 +30,8 @@ SW.setupPilots = (() => {
     NEAR = 7, // m: come this close and they turn to you
     BODY = 0.75, // m: how close you can walk up
     WALK = 1.1, // m/s round their glider
-    AWAY = 12, // m: walk this far off and they stop talking
+    AWAY = 5, // m: walk farther off than this, and they stop talking...
+    LEAVE = 2.5, // ...or, where the talk began farther off, this much farther than that
     HEAD = 2, // m: the top of a pilot, for the bubble
     MPH = 0.44704;
 
@@ -258,7 +260,7 @@ SW.setupPilots = (() => {
     const p = present().find(p => p.name === name);
     if (!p) return;
     speaking = name;
-    within = Math.max(AWAY, away(standing.find(s => s.name === name)) + 4);
+    within = Math.max(AWAY, away(standing.find(s => s.name === name)) + LEAVE);
     lines = [chat(name, p), dayTalk(name, p)];
     bubble.hidden = false;
     say(0);
@@ -386,5 +388,5 @@ SW.setupPilots = (() => {
       const d = Math.hypot(x - s.x, z - s.z);
       return d < BODY && d < Math.hypot(from.x - s.x, from.z - s.z); // (away is always free)
     });
-  return { frame, spots: () => (state === 'setup' ? standing : []), title, talk, talking: () => speaking, blocks, present };
+  return { frame, spots: () => (state === 'setup' ? standing : []), title, talk, next, talking: () => speaking, blocks, present };
 })();
