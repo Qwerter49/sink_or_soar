@@ -65,6 +65,9 @@ The flight display writes to the page 39 times a frame, and 32 of those write th
   `innerHeight` kept instead of asked for in every frame.
 - **Tried:** style and layout 1.08 to 0.78 ms a frame. The rope alone makes 44% of a phone's short-lived memory: 774 to 435 KB a frame.
 - **Risk:** low. **Size:** small. Sonnet, medium.
+- **Built: DEV Build 778.** In the air on the phone profile: 39 writes a frame are now 19, style and layout 1.0 to 0.78 ms, short-lived memory 827 to 445 KB. The same
+  texts on the screen in five modes (1,500 frames each), the same rope to the last digit. `tests/hud-writes.cjs` watches it. What still writes the same again is a few
+  `hidden`s in other files, which cost next to nothing.
 
 ## Then
 

@@ -113,26 +113,55 @@ function updatePip() {
     ? dist1(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)))
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
 }
+/* The browser works out the page's layout again after every write, also when the words are the ones already there. So nothing here writes what shows.
+     hudLine(node)             a text of the display. Set its textContent as often as you like: updateHUD puts the last one on the page, if it is another.
+     hudPut(node, key, value)  sets a property (hidden, className) or, with node.style, a style, if it is not that already. */
+const hudLines = [];
+function hudLine(node) {
+  const one = {
+    next: null, // what it is to say, null: no change asked for
+    get textContent() {
+      return this.next === null ? node.textContent : this.next;
+    },
+    set textContent(words) {
+      this.next = String(words ?? '');
+    },
+    show() {
+      if (this.next !== null && node.textContent !== this.next) node.textContent = this.next;
+      this.next = null;
+    }
+  };
+  hudLines.push(one);
+  return one;
+}
+const hudPut = (node, key, value) => {
+  if (node[key] !== value) node[key] = value;
+};
 const el = {
-  score: $('score'),
-  time: $('timeL'),
-  spd: $('spd'),
-  agl: $('agl'),
-  alt: $('alt'),
-  gate: $('gateC'),
+  score: hudLine($('score')),
+  time: hudLine($('timeL')),
+  spd: hudLine($('spd')),
+  agl: hudLine($('agl')),
+  alt: hudLine($('alt')),
+  gate: hudLine($('gateC')),
   stall: $('stall'),
   combo: $('combo'),
-  comboLab: $('comboLab'),
-  comboPts: $('comboPts'),
+  comboLab: hudLine($('comboLab')),
+  comboPts: hudLine($('comboPts')),
   comboFill: $('comboFill'),
   comboBar: $('comboBar'),
   danger: $('danger'),
-  scoreTag: $('pScore').querySelector('.tag')
+  scoreTag: hudLine($('pScore').querySelector('.tag'))
 };
-const elV = { val: $('vVal'), fill: $('vFill'), lift: $('vLift') };
-const elW = { arrow: $('wArrow'), lab: $('wLab'), val: $('wVal'), gs: $('gsVal') };
+const elV = { val: hudLine($('vVal')), fill: $('vFill'), lift: $('vLift') };
+const elW = { arrow: $('wArrow'), lab: hudLine($('wLab')), val: hudLine($('wVal')), gs: hudLine($('gsVal')) };
+const hudGauge = x => `${Math.round(x * 5) / 5}%`; // (a fifth of a percent of these small bars: less than a pixel)
 let pulse = 0;
 function updateHUD(dt) {
+  fillHUD(dt);
+  for (const one of hudLines) one.show();
+}
+function fillHUD(dt) {
   const hills = worldKey === 'hills'; // no points there: how far from the launch instead
   el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : 'SCORE';
   el.score.textContent = fmtN(score.banked);
@@ -146,11 +175,11 @@ function updateHUD(dt) {
       pv = clamp(vz / 5, -1, 1) * 50,
       sg = vz < 0 ? '-' : '+';
     elV.val.textContent = sg + (imperial ? Math.round(Math.abs(vz) * 19.685) * 10 : Math.abs(vz).toFixed(1));
-    elV.fill.style.top = (pv >= 0 ? 50 - pv : 50) + '%';
-    elV.fill.style.height = Math.abs(pv) + '%';
-    elV.fill.className = vz >= 0 ? 'up' : 'dn';
-    elV.lift.hidden = S.lift < 0.05;
-    elV.lift.style.top = 50 - clamp(S.lift / 5, 0, 1) * 50 + '%';
+    hudPut(elV.fill.style, 'top', hudGauge(pv >= 0 ? 50 - pv : 50));
+    hudPut(elV.fill.style, 'height', hudGauge(Math.abs(pv)));
+    hudPut(elV.fill, 'className', vz >= 0 ? 'up' : 'dn');
+    hudPut(elV.lift, 'hidden', S.lift < 0.05);
+    hudPut(elV.lift.style, 'top', hudGauge(50 - clamp(S.lift / 5, 0, 1) * 50));
   }
   {
     // wind: arrow shows where the air is going relative to your heading (down = headwind), plus ground speed
@@ -160,8 +189,9 @@ function updateHUD(dt) {
     const along = wind.x * ax + wind.z * az,
       right = -wind.x * az + wind.z * ax,
       calm = wind.speed < 0.2;
-    elW.arrow.setAttribute('transform', `rotate(${Math.round((Math.atan2(right, along) * 180) / Math.PI)})`);
-    elW.arrow.style.opacity = calm ? 0.25 : 1;
+    const turned = `rotate(${Math.round((Math.atan2(right, along) * 180) / Math.PI)})`;
+    if (elW.arrow.getAttribute('transform') !== turned) elW.arrow.setAttribute('transform', turned);
+    hudPut(elW.arrow.style, 'opacity', calm ? '0.25' : '1');
     const wd = E.world && E.world.wind,
       bear = wd && typeof wd.compass === 'number' ? (((wd.compass + wind.from) % 360) + 360) % 360 : null; // compass bearing the wind comes from
     const nm =
@@ -185,7 +215,7 @@ function updateHUD(dt) {
   }
   updateGlideBox();
   const summary = ffOn() || xcMode();
-  if (el.comboBar.hidden !== summary) el.comboBar.hidden = summary;
+  hudPut(el.comboBar, 'hidden', summary);
   if (xcMode()) {
     xcHud();
     return;
@@ -209,8 +239,8 @@ function updateHUD(dt) {
     el.score.textContent = fmtN(hills ? lenF(Math.hypot(S.pos.x - E.world.start.x, S.pos.z - E.world.start.z)) : ffTotal());
     el.comboLab.textContent = `${ffSummary()} · OUT ${dist1(FF.far)}`;
     el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : '';
-    el.comboFill.style.width = '0%';
-    el.combo.classList.remove('hot');
+    hudPut(el.comboFill.style, 'width', '0%');
+    el.combo.classList.toggle('hot', false); // (unlike remove, it writes nothing if it was not there)
     if (SW.wingman.on()) wingmanHud();
     else if (SW.career.on()) careerHud();
   } else if (freestyle()) {
@@ -224,7 +254,7 @@ function updateHUD(dt) {
     el.comboPts.textContent = '';
   }
   if (!ffOn()) {
-    el.comboFill.style.width = `${c * 100}%`;
+    hudPut(el.comboFill.style, 'width', hudGauge(c * 100));
     el.combo.classList.toggle('hot', flying && S.prox < HOT && clearOfLaunch() >= 1);
   }
   pulse += dt * 5;
@@ -254,7 +284,7 @@ function updateHUD(dt) {
      both measured over the last 15 s like a flight computer (an instant value jumps around with every bump). Needed L/D = distance to the edge of
      the next turnpoint's cylinder / height above the ground there; on other flights the target is the landing field. Green when your
      current glide makes it, amber when it is close (within 15%), red when it doesn't. */
-const elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
+const elLD = { now: hudLine($('ldNow')), req: hudLine($('ldReq')), to: hudLine($('ldTo')), box: $('ldReq') };
 const ldTxt = x => (x >= 99 ? '99+' : x.toFixed(x < 10 ? 1 : 0));
 function glideTarget() {
   if (onTask()) {
@@ -277,7 +307,8 @@ function updateGlideBox() {
   }
   elLD.to.textContent = t ? `TO ${t.name}` : 'TO TP';
   elLD.req.textContent = req === null ? '--' : req === 0 ? 'IN' : isFinite(req) ? ldTxt(req) : '∞';
-  elLD.req.className = req === null || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
+  const fits = req === null || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
+  hudPut(elLD.box, 'className', fits);
 }
 
 // The Wingman Weekend: this flight's points so far, and on a task the next turnpoint, with the day on the line below.
@@ -329,8 +360,8 @@ function xcHud() {
   // the bottom bar shows the flight so far, as in free flight; the vario on the left is the only vario
   el.comboLab.textContent = `${ffSummary()} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
   el.comboPts.textContent = '';
-  el.comboFill.style.width = '0%';
-  el.combo.classList.remove('hot');
+  hudPut(el.comboFill.style, 'width', '0%');
+  el.combo.classList.toggle('hot', false);
   updateStallAndDanger();
   updatePip();
 }
@@ -339,10 +370,10 @@ const ffSummary = () => `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.rou
 // The STALL warning (a full stall only) and the red screen edge near terrain (never on the ramp or just off it).
 function updateStallAndDanger() {
   const flying = state === 'flying';
-  el.stall.hidden = !(S.stalled && flying && !quietWarn());
+  hudPut(el.stall, 'hidden', !(S.stalled && flying && !quietWarn()));
   // (at the training hills a whole flight is near the ground, which is where it should be: only trees and buildings count)
   const near = flying && !(staysUpright() && S.proxKind === 'ground');
-  el.danger.style.opacity = near ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
+  hudPut(el.danger.style, 'opacity', String(near ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0));
 }
 
 /* ---------- Sun glare ---------- */

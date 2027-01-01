@@ -1356,6 +1356,18 @@
       }
     },
     {
+      id: 'hud-writes',
+      group: 'flying',
+      order: 210,
+      mins: 1,
+      phone: true,
+      builds: 'Build 778',
+      title: 'The boxes and the VG rope look the same',
+      do: 'Turn, climb and sink a little, pull the VG, and look at the boxes and at the rope that trails from the bar.',
+      look: 'Speed, height, score, vario and wind follow as always, and the rope swings as before. They now take less work in every frame.',
+      run: () => air('l2000')
+    },
+    {
       id: 'no-room',
       group: 'world',
       order: 90,
