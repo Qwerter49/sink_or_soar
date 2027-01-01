@@ -26,7 +26,8 @@ before searching the repo.
 - After changing a site's texts or courses, run `npm run site-cards`.
 
 ## Testing
-See [docs/TESTING.md](docs/TESTING.md). Change the golden flights only after a deliberate change of feel.
+`npm test` while you work, then push to your `claude/` branch: GitHub runs every test there in under 5 minutes. Push to `dev` when
+it is green. Details: [docs/TESTING.md](docs/TESTING.md). Change the golden flights only after a deliberate change of feel.
 
 ## Keep context small
 - Never read these whole: `src/world/worlds/*-data.js`, `*-detail.js`, `lookout-hidem*.js`, `tests/golden/*.json`, and the
