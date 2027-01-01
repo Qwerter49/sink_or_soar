@@ -92,5 +92,33 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # sinkorsoar.com: the same files again, from Cloudflare itself, free and without a daily limit (tools/domain/README.md). The key may only change
+      # Workers; without it this step does nothing. If it fails, nothing new is published at either address.
+      - name: Put the files on sinkorsoar.com
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::No CLOUDFLARE_API_TOKEN: only GitHub Pages is published"; exit 0; fi
+          # Which copies send players on from the old address (src/app/move.js).
+          echo '{"dev":true,"main":true}' > _site/move.json
+          {
+            printf '/move.json\n  Access-Control-Allow-Origin: https://qwerter49.github.io\n  Cache-Control: no-store\n'
+            # Scripts carry their build in the address, so a browser may use its copy at once and ask whether it is the latest afterwards.
+            for copy in / /dev/ /no-arcade/; do
+              printf '%ssrc/*\n  Cache-Control: public, max-age=14400, stale-while-revalidate=2592000\n' "$copy"
+            done
+          } > _site/_headers
+          cat > wrangler.json <<'END'
+          {
+            "name": "sinkorsoar-files",
+            "account_id": "156516a3f48bf57a144e1f98e1f08bb5",
+            "compatibility_date": "2026-12-17",
+            "workers_dev": false,
+            "preview_urls": false,
+            "assets": { "directory": "_site" }
+          }
+          END
+          npx --yes wrangler@4.177.0 deploy
       - id: deploy
         uses: actions/deploy-pages@v4
