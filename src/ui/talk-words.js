@@ -5,6 +5,7 @@
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
      SW.talkWords.today(skipTo)     Dusty at the set-up area: a weather day of a new career, the first ridge soarable day, a glass-off
      SW.talkWords.morning(skipTo), radio(skipTo), outside(pick)   in the van: as you wake up, before the report, as you step out. One page each, mostly
+     SW.talkWords.suki(what, off)   Suki after a landing of flights 7 to 9: her bet ('hello'), and when you won it ('beaten')
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
@@ -107,6 +108,22 @@ SW.talkWords = (() => {
       },
       box: { text: 'Too high for downwind? Circle the field in a box first: windsock, houses, road, creek. Then follow the arrows.' }
     }[id];
+  }
+  // Suki, who started a little before you: a bet on your next landing, and when you won it. off: ft from the target you landed
+  function suki(what, off) {
+    const { SUKI_FT } = SW.careerTasks;
+    return what === 'hello'
+      ? says(
+          'suki',
+          'Hi! I’m Suki. I’m new too! I saw you land, and it looked SO good. I write all of mine in my notebook.',
+          `Today I got ${SUKI_FT} ft from the target. My best ever! Bet you can’t land closer. If you do, I owe you $10. I’ll be watching!`
+        )
+      : what === 'beaten'
+        ? says(
+            'suki',
+            `${off} ft! That’s closer than me! Here’s your $10. I’m writing it all down. And I’m going to practice, so watch out!`
+          )
+        : [];
   }
   // After one of the first mountain flights, if the landing went wrong (on your feet, the results say it all)
   const DOWN_WORDS = {
@@ -315,7 +332,7 @@ SW.talkWords = (() => {
           ),
         dayRest: () =>
           dusty(
-            `Flying and work take energy. Breakfast, a nap or a night gives it back. Done for the day? Turn in here. That ends it, and a day you flew on pays $${C.DAILY.odd}.`
+            `Flying and work take energy. Breakfast, a nap or a night gives it back. The day’s clock only runs outside. Done? Turn in here, and a day you flew on pays $${C.DAILY.odd}.`
           ),
         weekend: () =>
           says(
@@ -366,7 +383,7 @@ SW.talkWords = (() => {
     if (C.ratedNew())
       return dusty(
         l
-          ? `Hear this first every morning. For now you launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. Shut out? Hold SPEED UP THE DAY outside, work, or nap.`
+          ? `Hear this every morning. Calm early, thermals around midday, smooth by evening. For now you launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph. Shut out? SPEED UP THE DAY, or nap.`
           : `Hear this first every morning. Calm early, thermals around midday, smooth again in the evening. Any hour is fine with your gear. Not good yet? Hold SPEED UP THE DAY outside, or nap.`
       );
     return dusty(
@@ -623,9 +640,7 @@ SW.talkWords = (() => {
     if (SW.career.event() === 'wing') return roxy();
     if (once('van'))
       return dusty(
-        SW.career.ratedNew()
-          ? 'Nice van, dude. You live in here now. A day runs from sunrise to dark, and you fly as often as you like. The clock only runs outside. Tap around: where there’s a red dot, I’ve got a tip for you.'
-          : 'Nice van, dude. Sort your day out in here: tap anything you want to use. A red dot has news for you. Then step outside and fly.'
+        'Nice van, dude. This is home now. Have a look around! A red dot means there’s something new at that thing, so tap it. Then go out and fly, as often as you like till dark.'
       );
     return today(skipTo).slice(0, 1);
   }
@@ -653,6 +668,7 @@ SW.talkWords = (() => {
     startTour,
     flight,
     afterFlight,
+    suki,
     hill,
     card,
     tasks,

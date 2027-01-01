@@ -275,11 +275,13 @@ SW.vanHome = (() => {
     using = key === 'door' ? null : key;
     // A site you have not flown: its guru draws it on the chalk board before you go out (ui/chalk-talk.js)
     const site = key === 'door' && C.talkDue();
-    if (site) return SW.chalk.show(site, () => (C.readTalk(site), go()));
+    if (site && site !== 'lookout') return SW.chalk.show(site, () => (C.readTalk(site), go()));
     // What somebody has to say about it comes first, one thing each time you use it
     if (due) return SW.careerUi.tell(due, go);
     const words = say ? say() : [];
     if (words.length) SW.talk.show(words, go);
+    // (Lookout's own board can wait for a time out of the door when nobody has anything else to say)
+    else if (site) SW.chalk.show(site, () => (C.readTalk(site), go()));
     else go();
   }
   const ray = new THREE.Raycaster();

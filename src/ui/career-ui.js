@@ -232,6 +232,8 @@ SW.careerUi = (() => {
         C.towDone();
         SW.talk.queue(SW.talkWords.afterTow(SW.aerotow.state.why, C.look().tows)); // (Jordan, after the first few)
       }
+      // (Suki: only when nobody else has something to say; her hello then waits for the next landing)
+      if (word && SW.talk.aside(SW.talkWords.suki(word.suki, word.off)) && word.suki === 'hello') C.readCard('suki');
       if (C.event() === 'wing' && SW.wingman.on()) {
         const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
         SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));

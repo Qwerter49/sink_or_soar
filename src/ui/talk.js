@@ -88,6 +88,21 @@ SW.talk = (() => {
             `<g fill="#8a4f34"><circle cx="43" cy="63" r="1.5"/><circle cx="48" cy="66" r="1.5"/><circle cx="77" cy="63" r="1.5"/><circle cx="72" cy="66" r="1.5"/></g>`
         )
     },
+    suki: {
+      name: 'Suki',
+      role: 'New pilot, like you',
+      pitch: 370,
+      face: () =>
+        face(
+          '#e8b88c',
+          '#5aa85a',
+          filled('M33 46Q28 70 36 82L46 78V54ZM87 46Q92 70 84 82L74 78V54Z', '#1c1418'),
+          filled('M31 44Q30 14 60 14T89 44Q60 33 31 44Z', '#f2c230') +
+            line('M33 46Q38 72 54 86M87 46Q82 72 66 86', INK, 2) +
+            line('M43 44Q49 40 55 43M65 43Q71 40 77 44', INK, 2.5) +
+            '<g fill="#d98a6a" fill-opacity=".6"><circle cx="43" cy="65" r="4"/><circle cx="77" cy="65" r="4"/></g>'
+        )
+    },
     joe: {
       name: 'Joe',
       role: 'Leader of the aerobatics crew',
@@ -269,7 +284,9 @@ SW.talk = (() => {
     },
     // ...only when nobody else is waiting to say something
     aside(pages) {
-      if (!waiting.length) this.queue(pages);
+      if (waiting.length) return false;
+      this.queue(pages);
+      return true;
     },
     flush,
     clear: () => (waiting = [])

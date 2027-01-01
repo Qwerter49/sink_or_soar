@@ -57,42 +57,46 @@
     task('guidedRings', 'By the rings', 5, 15, 'Land on your feet within 75 ft of the target.', f => feet(f) && near(f, 75))
   ];
   /* Side jobs: all of them count on every mountain flight, beside the flight's task, and pay once. Money only: no recognition, so they bring nothing
-     else forward. solo: not while the instructor flies you over. f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
+     else forward. solo: not while the instructor flies you over. met: not before that card was read. f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
   const extra = (key, name, pay, text, test, more) => task(key, name, 0, pay, text, test, { extra: true, ...more });
-  const EXTRA = [
-    extra('xFeet3', 'Three in a row', 10, 'Land on your feet in the field three flights running.', f => f.streak >= 3),
-    extra('xFeet10', 'Ten in a row', 30, 'Land on your feet in the field ten flights running.', f => f.streak >= 10),
-    extra('xEarly', 'Early bird', 5, 'Launch before 8 AM and land in the field.', f => field(f) && f.hour !== null && f.hour < 8),
-    extra('xEvening', 'Evening glider', 5, 'Launch after 5 PM and land in the field.', f => field(f) && f.hour !== null && f.hour >= 17),
-    extra('xLog10', 'Ten in the logbook', 10, 'Make ten mountain flights, and land the tenth safely.', f => down(f) && f.logged >= 10),
-    extra('xHour1', 'An hour in the log', 15, 'One hour in the air, all your flights together.', f => down(f) && f.logAir >= 60 * MIN),
-    extra(
-      'xHour5',
-      'Five hours in the log',
-      40,
-      'Five hours in the air, all your flights together.',
-      f => down(f) && f.logAir >= 300 * MIN
-    ),
-    extra('xMin2', 'Stay up two minutes', 5, 'Two minutes in the air, then land safely.', f => down(f) && f.air >= 2 * MIN, {
-      solo: true
-    }),
-    extra('xTurn', 'First full circle', 5, 'One 360, either way, then land safely.', f => down(f) && f.left + f.right >= 1, {
-      solo: true
-    }),
-    extra('xTurns5', 'Five circles', 10, 'Five 360s in one flight, then land safely.', f => down(f) && f.left + f.right >= 5, {
-      solo: true
-    }),
-    extra(
-      'xMile',
-      'A mile out and back',
-      15,
-      'Get a mile from launch, then come back and land in the field.',
-      f => field(f) && f.far >= 1609,
-      {
+  const SUKI_FT = 120, // how close to the target Suki landed
+    EXTRA = [
+      extra('xSuki', 'Closer than Suki', 10, `Suki landed ${SUKI_FT} ft from the target. Land closer.`, f => field(f) && near(f, SUKI_FT), {
+        met: 'suki'
+      }),
+      extra('xFeet3', 'Three in a row', 10, 'Land on your feet in the field three flights running.', f => f.streak >= 3),
+      extra('xFeet10', 'Ten in a row', 30, 'Land on your feet in the field ten flights running.', f => f.streak >= 10),
+      extra('xEarly', 'Early bird', 5, 'Launch before 8 AM and land in the field.', f => field(f) && f.hour !== null && f.hour < 8),
+      extra('xEvening', 'Evening glider', 5, 'Launch after 5 PM and land in the field.', f => field(f) && f.hour !== null && f.hour >= 17),
+      extra('xLog10', 'Ten in the logbook', 10, 'Make ten mountain flights, and land the tenth safely.', f => down(f) && f.logged >= 10),
+      extra('xHour1', 'An hour in the log', 15, 'One hour in the air, all your flights together.', f => down(f) && f.logAir >= 60 * MIN),
+      extra(
+        'xHour5',
+        'Five hours in the log',
+        40,
+        'Five hours in the air, all your flights together.',
+        f => down(f) && f.logAir >= 300 * MIN
+      ),
+      extra('xMin2', 'Stay up two minutes', 5, 'Two minutes in the air, then land safely.', f => down(f) && f.air >= 2 * MIN, {
         solo: true
-      }
-    )
-  ];
+      }),
+      extra('xTurn', 'First full circle', 5, 'One 360, either way, then land safely.', f => down(f) && f.left + f.right >= 1, {
+        solo: true
+      }),
+      extra('xTurns5', 'Five circles', 10, 'Five 360s in one flight, then land safely.', f => down(f) && f.left + f.right >= 5, {
+        solo: true
+      }),
+      extra(
+        'xMile',
+        'A mile out and back',
+        15,
+        'Get a mile from launch, then come back and land in the field.',
+        f => field(f) && f.far >= 1609,
+        {
+          solo: true
+        }
+      )
+    ];
   // The first crosswind day of a new career asks for nothing but a launch and a landing (modes/career-weather.js)
   const CROSS_TASK = task(
     'crossFirst',
@@ -613,6 +617,7 @@
     HILLS_TASK,
     CROSS_TASK,
     EXTRA,
+    SUKI_FT,
     get: key =>
       [
         ...SW.careerAlps.all(),

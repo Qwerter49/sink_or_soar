@@ -17,7 +17,7 @@ pass like the others.
 
 - The group "Must pass before a release" of the PLAYTEST list, 12 steps, about 40 minutes, on a real phone. Most of them answer something the owner
   marked not good.
-- The career dialogs still being changed (after Build 803) are on `dev`, or the release is cut before them.
+- The career dialogs changed after Build 803 are on `dev` since Build 809: try them.
 - Then: nothing new after the maps, the release branch, its full check, a phone launch and landing, and the owner's word.
 
 A trial of Build 807 with the switches of `main`, no test list and no Scenic Route files went through every test on GitHub: all passed but one.
@@ -26,6 +26,7 @@ under it). Settle that before the release, or its check stays red: it is 1% over
 
 ## Waiting on DEV
 
+- **Build 809:** the red dots explained, van tips and Lookout's board for new pilots (`newHere` in `src/modes/career.js`), Joe at 14 flights, the vario tip at 18, the Sport 3 card three days after a rated start (docs/CAREER-TIMELINE.md). A career that has met Joe keeps his tasks. To try: PLAYTEST, "New pilot: the first days in the van" and "Suki bets on your landing", "I’m an H2" and "I’m soaring rated", on the phone. Suki's bet after flight 7 (`sukiSays` in `src/modes/career.js`, `xSuki` in `src/modes/career-tasks.js`) is for the flights with nothing new. Not tried on a real phone.
 - **Build 808 (stays on DEV):** the career's trip to Moab (`src/modes/career-moab.js`, docs/MOAB.md, "In career mode"; `node tests/career-moab.cjs`), behind `SW_FEATURES.moab`. To try: PLAYTEST, "Career: the trip to Moab". Not tried on a real phone.
 - **Build 806 (stays on DEV):** no aerotow at Moab (`noTow` in `src/world/worlds/moab.js`), no Falcon or Malibu (`gliders`), and the HUD goes by the nearer of its two fields (`lzAt`). To try: PLAYTEST, "Moab: off the cliff at Antichrist".
 - **Build 805 (live since v1.1.2, there as the button, not the tag):** the ramp button never goes dead: it says why a career pilot can't launch and until when, and a press opens the card (`blocked` and `opensAt` in `src/modes/career.js`, `hours` in `src/ui/career-ui.js`, docs/VAN-HOME.md). A player on v1.1.1 was stuck on this. To try: PLAYTEST, "Career: why you can't launch, and when you can". Not tried on a real phone or controller.

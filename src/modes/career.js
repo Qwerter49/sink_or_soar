@@ -79,9 +79,10 @@
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
     TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
-    VARIO_AT = 15, // ...before he says to get a vario
+    SUKI_AT = 7, // ...before Suki comes over after a landing in the field, up to TEN_AT, and bets on the next one (flights 7 and 8 have nothing else new)
+    VARIO_AT = 18, // ...before he says to get a vario
     FREE_AT = 20, // ...before the open tasks begin, and any hour
-    AERO_AT = 12, // ...before Joe comes over and his first wingovers are on the list (FIRST_AERO)
+    AERO_AT = 14, // ...before Joe comes over and his first wingovers are on the list (FIRST_AERO)
     CREW_AT = 22, // ...before the rest of the aero tasks, and the aerobatics crew flies with you
     WEEKEND_AT = 30, // ...before the first Wingman Weekend
     WEEKEND_EVERY = { closed: 4, open: 10 }, // days from the last day of one to day 1 of the next: until the competitions take you, and after
@@ -541,6 +542,8 @@
   /* ---------- What to fly next ---------- */
   // With TEN_AT flights behind you, the school tasks that are about flying out and finding lift come first
   const FROM_TEN = ['look', 'lift', 'circle', 'six', 'climb150'];
+  // Is the aerobatics crew's first task open? (a career that met Joe earlier, before Build 809, keeps it)
+  const metJoe = s => s.flights >= AERO_AT || !!s.seen.aero;
   // What limits you now. A weather day of a new career allows more (modes/career-weather.js)
   function limitsOf(s) {
     const l = LIMITS.find(q => s.flights < q.flights) || null,
@@ -560,7 +563,10 @@
   // May you tell the instructor to leave the bar alone (or to take it again)? From your fifth mountain flight
   const soloChoice = s => daily(s) && s.flights >= SOLO_AT && s.flights < GUIDE_FLIGHTS && !barDay();
   // The side jobs that count on the next flight
-  const extrasOf = s => (STEPS[s.step].lessons ? [] : SW.careerTasks.EXTRA.filter(t => !s.done[t.key] && !(t.solo && guidedNext(s))));
+  const extrasOf = s =>
+    STEPS[s.step].lessons
+      ? []
+      : SW.careerTasks.EXTRA.filter(t => !s.done[t.key] && !(t.solo && guidedNext(s)) && (!t.met || s.seen[t.met]));
   // Tasks that the next flight can do
   function tasksOf(s) {
     const T = SW.careerTasks,
@@ -582,7 +588,7 @@
         rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
       if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
       // (once you know the aerobatics crew, their first wingovers count on top of the school task, one at a time)
-      const aero = s.flights < AERO_AT ? [] : T.OPEN.filter(t => FIRST_AERO.includes(t.key) && !s.done[t.key] && told(s, t)).slice(0, 1);
+      const aero = !metJoe(s) ? [] : T.OPEN.filter(t => FIRST_AERO.includes(t.key) && !s.done[t.key] && told(s, t)).slice(0, 1);
       return [...left.slice(0, 1), ...aero];
     }
     return openTasks(s);
@@ -598,7 +604,7 @@
             (!t.site || t.site === siteOf(s)) &&
             (!t.after || s.done[t.after]) &&
             (!t.rx || ownsRx(s)) &&
-            (t.kind !== 'aero' || s.flights >= CREW_AT || (s.flights >= AERO_AT && FIRST_AERO.includes(t.key)))
+            (t.kind !== 'aero' || s.flights >= CREW_AT || (metJoe(s) && FIRST_AERO.includes(t.key)))
         );
   // The course among them that is flown: the one you picked, else the first
   function courseOf(s) {
@@ -724,7 +730,7 @@
       s.solo = s.seen.solo = 1;
       store.set('lessons', String(built().length)); // (the hills' own page ticks them all)
       if (soaring === true) rateSoaring(s);
-      s.headStart = { flights: s.flights, air: s.air }; // (not flown by you: linking two devices leaves it out, src/services/career-link.js)
+      s.headStart = { flights: s.flights, air: s.air, day: s.day }; // (not flown by you: linking two devices leaves it out, src/services/career-link.js)
     });
   }
   // The soaring rated pilot's log, gear and glider, on a save that is past the school
@@ -778,6 +784,13 @@
   }
   // How well the thermal assistant circles, 1 to 4; 0 without its vario
   const thermalLevel = s => (s.kit.nav ? SW.thermalSkill.ofHours(s.navAir / 3600) : 0);
+  // Suki, a new pilot too: 'hello' with her bet, 'beaten' by the flight that just ended, 'not yet', or ''
+  const feetOff = f => Math.round(f.spot / 0.3048); // ft from the target
+  function sukiSays(s, f, extras) {
+    if (!f.landed || f.spot === null || !current.daily || s.event || landedOut()) return '';
+    if (extras.some(t => t.key === 'xSuki')) return s.done.xSuki ? 'beaten' : 'not yet';
+    return !s.seen.suki && !abroad(s) && s.flights >= SUKI_AT && s.flights < TEN_AT ? 'hello' : '';
+  }
   function judgeFlight(s, step, state, landKind) {
     const f = SW.careerTasks.sum(state, landKind),
       tier = state === 'crashed' ? S.crashTier || 0 : 0,
@@ -838,6 +851,8 @@
       notes.push(`${t.name}: done, $${t.pay}.`);
     }
     if (f.air > 0 && abroad(s) && Alps.cupOn(s)) notes.push(Alps.cupFlight(s, f));
+    const suki = sukiSays(s, f, extras);
+    if (suki === 'not yet') notes.push(`Not closer than Suki yet: you ${feetOff(f)} ft, she ${SW.careerTasks.SUKI_FT} ft.`);
     let signed = '';
     // Your sponsor: not on a school flight, nor one the instructor flew part of
     if (f.air > 0 && f.landed && !ferried && (current.daily || current.event)) {
@@ -901,7 +916,7 @@
     write(s);
     const seen = SW.discovery.words();
     if (seen) notes.push(seen);
-    return { passed: done.length > 0, note: notes.join(' '), first, signed };
+    return { passed: done.length > 0, note: notes.join(' '), first, signed, suki, off: feetOff(f) };
   }
   /* ---------- Discovery (src/modes/discovery.js) ---------- */
   const PHOTO_PAY = 5; // $ for the first photo of a place
@@ -1598,7 +1613,7 @@
     }
     if (s.flights < LIMITS[0].flights) return `${n(LIMITS[0].flights)} to launch until ${SW.day.text(LIMITS[1].to)}`;
     if (s.flights < LIMITS[1].flights) return `${n(LIMITS[1].flights)} to launch until ${SW.day.text(LIMITS[2].to)}`;
-    if (s.flights < AERO_AT) return `${n(AERO_AT)} to meet the aerobatics crew`;
+    if (!metJoe(s)) return `${n(AERO_AT)} to meet the aerobatics crew`;
     if (s.flights < FREE_AT) return `${n(FREE_AT)} to launch in any wind, and at midday with your own gear`;
     const lacks = [
       [s.fly === 'school' || !owns(s, s.fly), 'your own glider'],
@@ -1786,10 +1801,13 @@
 
   /* ---------- Cards: what is due to be read before the next flight. All of them in order, and who says what: docs/CAREER-TIMELINE.md ---------- */
   // A pilot with a rating who has just come to the mountain (skipSchool): what the school would have told is told in the van, a card at each thing
-  const RATED_NEW = 5, // flights for which that goes on
+  // (and a new pilot hears the same about tasks and the bed: newHere)
+  const VAN_NEW = 5, // flights for which that goes on
+    SPORT_WAITS = 3, // days after which a rated start hears that the Sport 3 and the Gecko are for sale
     JOE_WAITS = 2; // ...and after which Joe comes over, if the log was long enough for him from the start
   const begun = s => (s.headStart || { flights: 0 }).flights,
-    ratedNew = s => daily(s) && !!s.seen.rated && !!s.headStart && !!(window.SW_FEATURES || {}).vanHome && s.flights < begun(s) + RATED_NEW;
+    newHere = s => daily(s) && !!SW.FEAT.vanHome && s.flights < (begun(s) || SOLO_AT) + VAN_NEW,
+    ratedNew = s => newHere(s) && !!s.seen.rated && !!s.headStart;
   const CARDS = [
     ['welcome', () => true],
     ['h1', s => s.step > 0 || s.lesson >= SMALL_HILL.length],
@@ -1797,8 +1815,8 @@
     ['mountain', s => s.step > 0],
     ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
-    ['dayTasks', ratedNew], // (Dusty on tasks...
-    ['dayRest', ratedNew], // ...and on energy and the end of a day)
+    ['dayTasks', newHere], // (Dusty on tasks...
+    ['dayRest', newHere], // ...and on energy and the end of a day)
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
@@ -1806,7 +1824,7 @@
     ['monkey', s => daily(s) && !!s.done.wo3],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
-    ['sport3', s => daily(s) && flown(s, SPORT_CLASS) && !senior(s)], // (the Sport 3 and the Gecko are for sale)
+    ['sport3', s => daily(s) && flown(s, SPORT_CLASS) && !senior(s) && s.day >= ((s.headStart || {}).day || 0) + SPORT_WAITS], // (the Sport 3 and the Gecko are for sale)
     ['rio', s => daily(s) && Rio.invited(s)], // (Dusty brings Bia's postcard)
     ['moab', s => daily(s) && Moab.invited(s)], // (...and Cody's)
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
@@ -1840,11 +1858,11 @@
   }
   const card = () => cards()[0] || null;
   /* The chalk talk that is due: the site you are at, the first time you are there (ui/chalk-talk.js). Lookout's is Dusty's to give in the
-     air (ui/flight-talk.js), so its board comes by itself only for a pilot with a rating, who skipped those flights */
+     air (ui/flight-talk.js), and his board comes once, in your first days in the van (ui/van-home.js) */
   const talkDue = () => {
     const s = look(),
       site = siteOf(s);
-    return (site !== 'lookout' || (ratedNew(s) && SW.chalk.has(site))) && !s.seen[`talk_${site}`] ? site : null;
+    return (site !== 'lookout' || (newHere(s) && SW.chalk.has(site))) && !s.seen[`talk_${site}`] ? site : null;
   };
 
   /* ---------- Your own menu picks, while a career flight is on ---------- */
@@ -1885,10 +1903,11 @@
     ['falcon', 'The Falcon at Lookout', { step: 3, day: 3, flights: 2 }],
     ['daily', 'Daily flying, flight 5', { step: 4, day: 4, flights: 4 }],
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
+    ['suki', 'Flight 7, then Suki', { step: 4, day: 6, flights: 6 }],
     ['ten', 'Flight 11, ten behind you', { step: 4, day: 9, flights: 10, money: 50 }],
-    ['aero', 'Flight 13, the aero crew', { step: 4, day: 11, flights: 12, xc: 60 }],
+    ['aero', 'Flight 15, the aero crew', { step: 4, day: 12, flights: 14, xc: 60 }],
     ['monkey', 'The monkey bar', { step: 4, day: 12, flights: 14, xc: 60, done: { wo1: 1, wo3: 1 } }],
-    ['vario', 'Flight 16, the vario', { step: 4, day: 12, flights: 15, money: 50 }],
+    ['vario', 'Flight 19, the vario', { step: 4, day: 14, flights: 18, money: 50 }],
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['sport', 'Sport 3 and Gecko', { step: 4, day: 18, flights: SPORT_CLASS.flights, air: SPORT_CLASS.air * 3600, xc: 110 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
@@ -1932,6 +1951,7 @@
     falcon: 'daily',
     daily: 'daily',
     six: 'ten',
+    suki: 'ten',
     ten: 'ten',
     vario: 'vario',
     free: 'free',

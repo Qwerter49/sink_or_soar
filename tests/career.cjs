@@ -278,14 +278,21 @@ const PARTS = {
     check('...past the beginner limits', s.flights === 25 && s.air === 3 * 3600 && !P.run('SW.career.guided()'), s);
     check(
       '...only cards that wait at their thing in the van',
-      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'dayTasks', 'dayRest', 'tow', 'sport3'].includes(k)),
+      P.run('SW.career.cards()').every(k => ['mountain', 'daily', 'dayTasks', 'dayRest', 'tow'].includes(k)),
       P.run('SW.career.cards()')
     );
+    check('...without the van no tips that would pile up', !P.run('SW.career.cards()').some(k => /^day(Tasks|Rest)$/.test(k)));
+    P.run('SW.FEAT.vanHome = true');
     const after = (n, more = {}) =>
       P.run(`{ const s = SW.career.progress(); s.flights = 25 + ${n}; Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); }
         SW.career.cards()`);
     check('...Joe comes over after two flights, not before', !after(1).includes('aero') && after(2).includes('aero'), after(2));
     check('...the tips of the first days go after five flights', after(4).includes('dayRest') && !after(5).includes('dayRest'), after(5));
+    check(
+      '...the Sport 3 is talked of after three days',
+      !after(0, { day: 6 }).includes('sport3') && after(0, { day: 7 }).includes('sport3'),
+      after(0)
+    );
     check('...and an old rated save without a head start gets none', !after(0, { headStart: null }).includes('dayRest'), after(0));
   },
 
@@ -328,6 +335,43 @@ const PARTS = {
     check('an older career with a glider gets none', !P.run(`SW.career.progress().wings.usedFalcon`));
     save({ gift: 0, wings: { school: { h: 0, broken: 0 } }, fly: 'school' });
     check('an older career without one gets it', P.run(`SW.career.progress().fly`) === 'usedFalcon');
+  },
+
+  // Suki comes over after the landing of flight 7 and bets on the next one
+  async suki() {
+    const P = open({}),
+      A = act(P),
+      land = async ft => {
+        P.run(`{ const X = E.world.lz.x + ${ft} * 0.3048, Z = E.world.lz.z; S.pos.set(X, E.groundAt(X, Z) + 2.7, Z); S.v = 10; S.vel.set(0, -1, -4);
+          S.landKind = 'firm'; S.injured = false; S.upright = true; S.airT = 60; FF.air = 60; FF.spotD = ${ft} * 0.3048; state = 'flying'; crashCause = ''; land() }`);
+        await P.wait(6);
+        const said = P.run('SW.careerUi.open()') ? P.text('#ccBody') : '';
+        for (let i = 0; i < 6 && P.run('SW.careerUi.open()'); i++) {
+          P.run(`$('ccBtns').lastElementChild.click()`);
+          await P.wait(4);
+        }
+        return said;
+      },
+      offers = () => P.run(`SW.career.extras().some(t => t.key === 'xSuki')`);
+    await A.jump('suki');
+    check('before flight 7 nobody bets', !offers());
+    const hello = await land(200);
+    check('flight 7: Suki says hello', A.save().flights === 7 && /Suki/.test(hello) && offers(), [A.save().flights, hello]);
+    await A.fly('#btnAgain');
+    const no = await land(160);
+    check('not closer: one line on the results, no card', !no && /you 160 ft, she 120 ft/.test(P.text('#resSub')), [no, P.text('#resSub')]);
+    await A.fly('#btnAgain');
+    const { money } = A.save(),
+      won = await land(80);
+    check('closer: she says so and pays once', /80 ft!/.test(won) && A.save().money >= money + 10 && !offers(), [
+      won,
+      A.save().money - money
+    ]);
+    await A.fly('#btnAgain');
+    check('...and that was it', !(await land(60)));
+    await A.jump('ten');
+    await land(60);
+    check('after ten flights she no longer comes', !A.save().seen.suki && !offers());
   },
 
   // Daily flying: when you may launch, tasks, a crash and the shop, work
@@ -1616,8 +1660,9 @@ const PARTS = {
     );
     const ten = await A.jump('ten');
     check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
-    check('...the flight after: thermals', card(12) === 'thermals', card(12));
-    check('...at fifteen: the vario', card(15, { thermals: 1, aero: 1 }) === 'vario', card(15));
+    check('...at twelve: thermals', card(12) === 'thermals', card(12));
+    check('...at fourteen, not before: Joe', card(13, { thermals: 1 }) === null && card(14) === 'aero', [card(13), card(14)]);
+    check('...one thing at a time: Joe two flights later, the vario at eighteen', card(18, { thermals: 1, aero: 1 }) === 'vario', card(18));
     check('...and nothing of it after twenty', card(20, { free: 1 }) === null, card(20));
     card(10);
     check('the task is to look around', P.run(`SW.career.tasks()[0].key`) === 'look', P.run(`SW.career.tasks()[0].key`));

@@ -644,10 +644,10 @@
       order: 110,
       mins: 2,
       chose: 'A pilot with a rating flies the whole flight. TASKS still has FLY ME OVER for one who wants Dusty to do it.',
-      builds: 'Builds 689, 690, 786, 803',
+      builds: 'Builds 689, 690, 786, 803, 809',
       title: 'I’m an H2: skip to the mountain',
       do: 'GO jumps to Dusty’s question at the end of the night. Press I’M AN H2, then fly from the mountain.',
-      look: 'Dusty explains the day and the van, one card at each thing with a red dot, with your launch hours at the radio. You wake on day 4 with the Falcon. Nobody asks whether you want the bar: you fly the whole flight yourself.',
+      look: 'Dusty explains the day and the van, one card at each thing with a red dot, with how the day’s air changes and your launch hours at the radio. You wake on day 4 with the Falcon. Nobody asks whether you want the bar: you fly the whole flight yourself.',
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {
@@ -656,13 +656,40 @@
       order: 120,
       mins: 3,
       chose:
-        'The tips stay for five flights, then they are gone. Joe comes after two flights, Jordan waits at AEROTOW. The log starts at 25 flights and 3 hours. Medium condition is 40 hours on the sail, half its efficiency. No warm clothes and no thermal assistant.',
-      builds: 'Builds 769, 772, 803',
+        'The tips stay for five flights, then they are gone. Joe comes after two flights, Jordan waits at AEROTOW. The Sport 3 card comes on the fourth day. The log starts at 25 flights and 3 hours. Medium condition is 40 hours on the sail, half its efficiency. No warm clothes and no thermal assistant.',
+      builds: 'Builds 769, 772, 803, 809',
       title: 'I’m soaring rated: Dusty explains the day and the van',
       do: 'GO jumps to Dusty’s question at the end of the night. Press I’M SOARING RATED. Read the one card as you wake, then tap what has a red dot: WEATHER, TASKS, SLEEP. Go out of the door, set up and go to the ramp.',
       look: 'Do you know now how a day works? One short card at a time, and each only once? Is his chalk board at the door welcome, or too much? On the ramp your controls show once.',
       saved: { ctrlSeen: '' },
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
+    },
+    {
+      id: 'new-van-days',
+      group: 'career',
+      order: 5,
+      mins: 4,
+      phone: true,
+      chose: 'Joe comes after 14 flights and the vario tip after 18, so that flights 10 to 20 bring one talk every other flight.',
+      builds: 'Build 809',
+      title: 'New pilot: the first days in the van',
+      do: 'Career, flight 5. Read Dusty’s card as you wake. Tap what has a red dot: WEATHER, TASKS, SLEEP. Go out for his chalk board, and fly. Later, at the door, he asks who flies you to the field.',
+      look: 'Is it clear what a red dot is? Is each tip short enough? Does the board come at a good moment?',
+      run: () => career('daily')
+    },
+    {
+      id: 'suki-bet',
+      group: 'career',
+      order: 6,
+      mins: 4,
+      phone: true,
+      chose:
+        'She comes once, after a landing in the field on flight 7, 8 or 9, when nobody else has something to say. Her bet stays open until you win it.',
+      builds: 'Build 809',
+      title: 'Suki bets on your landing',
+      do: 'Career, flight 7. Fly and land in the field. Suki comes over. Fly again and land closer to the target than her 120 ft.',
+      look: 'Is she a nice change in flights 7 and 8? Is 120 ft a fair bet for a new pilot?',
+      run: () => career('suki')
     },
     {
       id: 'monkey-stalls',

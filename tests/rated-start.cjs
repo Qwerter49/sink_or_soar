@@ -1,4 +1,4 @@
-/* A career that starts with a rating (I'M AN H2, I'M SOARING RATED): Dusty explains the day and the van one card at a time, each at its thing; Lookout's
+/* A career that starts with a rating (I'M AN H2, I'M SOARING RATED), or a new pilot's first days in the van (flight 5): Dusty explains the day and the van one card at a time, each at its thing; Lookout's
    chalk board comes at the door, the controls on the first launch; and nothing of it comes twice. The plan: docs/CAREER-TIMELINE.md.
    Run: node tests/rated-start.cjs
    Uses: page.cjs, three (npm install). */
@@ -11,7 +11,9 @@ function check(what, ok, got) {
   console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
 }
 
-async function start(name, soaring) {
+async function start(name) {
+  const isNew = name === 'new pilot',
+    soaring = name === 'soaring rated';
   const P = open({ van: true, phone: false, saved: { world: 'lookout', dayWeather: 'steady', windLevel: 2, ctrlSeen: '' } }),
     talking = () => P.run(`SW.careerUi.open() && !!$('ccBody').querySelector('.talk')`);
   // What is said now, page by page
@@ -28,12 +30,13 @@ async function start(name, soaring) {
     return said;
   }
   const use = async key => (P.run(`SW.vanHome.use('${key}')`), await P.wait(0.5), read());
-  P.run(`SW.pilot.name = () => 'Tester'; SW.career.dev.jump('start'); SW.career.readCard('greatDay'); SW.career.skipSchool(${soaring});
-    SW.fullDay.forgetCareer(); SW.careerUi.fly();`);
+  P.run(`SW.pilot.name = () => 'Tester'; SW.career.dev.jump('${isNew ? 'daily' : 'start'}')`);
+  if (!isNew) P.run(`SW.career.readCard('greatDay'); SW.career.skipSchool(${soaring})`);
+  P.run('SW.fullDay.forgetCareer(); SW.careerUi.fly()');
   await P.wait(60, "state === 'setup'");
   await P.wait(3);
   const woke = await read();
-  check(`${name}: one card as you wake up, on how a day runs`, woke.length === 1 && /sunrise to dark/.test(woke[0]), woke);
+  check(`${name}: one card as you wake up, on the red dots`, woke.length === 1 && /look around! A red dot/.test(woke[0]), woke);
   await P.wait(1);
   const dots = P.run(`[...document.querySelectorAll('.vanTag.dot')].map(b => b.dataset.spot)`);
   check(
@@ -42,7 +45,11 @@ async function start(name, soaring) {
     dots
   );
   for (const [key, words] of Object.entries({
-    radio: soaring ? /Any hour is fine/ : /launch before 11:00 AM/,
+    radio: soaring
+      ? /thermals around midday.*Any hour is fine/
+      : isNew
+        ? /launch before 11:00 AM/
+        : /thermals around midday.*launch before 11:00 AM/,
     book: /something to fly for/,
     bed: /take energy/
   })) {
@@ -58,6 +65,14 @@ async function start(name, soaring) {
     /whole mountain on one board/.test(board[0]) && !P.run('SW.career.talkDue()'),
     board
   );
+  if (isNew) {
+    P.run('SW.vanHome.enter()');
+    await P.wait(2);
+    await read();
+    const again = await use('door');
+    check('...and the board only once', !again.length, again);
+    return check('no errors', !P.errors.length, P.errors);
+  }
   P.run(`SW.controlsCard.force = true; SW.career.stop = () => ''; setupStages.finish(); setupArea.toRamp()`);
   await P.wait(30, "state === 'ready'");
   await P.wait(1);
@@ -67,12 +82,12 @@ async function start(name, soaring) {
   check('no errors', !P.errors.length, P.errors);
 }
 
-// (a page each: the game's scripts share one global scope, so the two starts run side by side in processes of their own)
+// (a page each: the game's scripts share one global scope, so the starts run side by side in processes of their own)
 const which = process.argv[2];
-if (which) start(which, which !== 'H2').then(() => process.exit(failed ? 1 : 0));
+if (which) start(which).then(() => process.exit(failed ? 1 : 0));
 else {
   let bad = 0;
-  for (const name of ['H2', 'soaring rated'])
+  for (const name of ['H2', 'soaring rated', 'new pilot'])
     require('child_process')
       .spawn(process.execPath, [__filename, name], { stdio: 'inherit' })
       .on('exit', code => {
