@@ -292,7 +292,9 @@ async function landBranch() {
   const name = plain ? 'This' : `Build ${n}`;
   if (has('dry')) return console.log(`\nDry run: this would be ${plain ? 'a commit without a number' : name}. Nothing was pushed.`);
   // Your branch goes on from dev as it is now, without a forced push: a commit that follows both, with dev's files.
-  const next = git('commit-tree', `${commit}^{tree}`, '-p', head, '-p', commit, '-m', `${name} is on dev`);
+  // (commit-tree does not sign by itself, as git commit does where that is set)
+  const signs = spawnSync('git', ['config', '--type=bool', 'commit.gpgsign'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() === 'true';
+  const next = git('commit-tree', ...(signs ? ['-S'] : []), `${commit}^{tree}`, '-p', head, '-p', commit, '-m', `${name} is on dev`);
   git('merge', '-q', '--ff-only', next);
   console.log(
     `\n${name} is on dev (${commit.slice(0, 7)}), on the DEV page in under a minute. Tell the owner, and then: npm run land -- --after\n` +
