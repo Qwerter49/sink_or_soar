@@ -49,6 +49,11 @@ The landing spot is `SW.rio.LZ`: 706, 1487 on the sand in front of the free flig
 east along the beach. Sand is landable everywhere, and so are open fields; the sea is not: who comes down there crashes. Palms, sunshades, the
 promenade, the avenue and the club house are simple stand-ins with real lines and guessed sizes. Nothing stands within 120 m of the landing spot.
 
+## On Max
+
+Max paints the country as American farmland, and bare ground with weeds and dead leaves. `world.trueColours` in `rio.js` turns that off, so that sand, granite
+and roofs keep the colours of `color()` (`render/ultra/country-photo.js` from afar, `render/ultra/ground.js` close by).
+
 ## The sea
 
 One flat sheet with the waves, the mirror of the sky and the surf worked out for each pixel (`rio-sea.js`). The surf goes by the distance to the real

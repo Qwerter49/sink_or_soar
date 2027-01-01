@@ -71,7 +71,7 @@
     tForm: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 1, 1) },
     uKnown: { value: new THREE.Vector4() },
-    uTrue: { value: 0 },
+    uTrue: X.maxGround.trueColours,
     tGround: { value: null },
     tHard: { value: null },
     tPine: { value: null },

@@ -18,7 +18,8 @@
     ROAD = { w: 13, off: 16, hex: 0x55555a }, // the avenue behind it
     PALMS = { every: 15, off: [8.6, 24] }, // m: one each side of the avenue
     SHADES = SW.PHONE ? 70 : 190, // sunshades on the sand
-    BRIGHT = [0xe2483d, 0xf2b632, 0x2c8fc9, 0xf4f1e8, 0x2fa36b, 0xe8743b, 0xf4f1e8];
+    // (no green among them: Max takes green shapes for bushes)
+    BRIGHT = [0xe2483d, 0xf2b632, 0x2c8fc9, 0xf4f1e8, 0xd94f8a, 0xe8743b, 0xf4f1e8];
 
   // Points every `step` m along EDGE, `off` m behind the sand: { x, z, nx, nz } with n across the line, out to the sea
   function behind(off, step) {
@@ -132,12 +133,22 @@
     palms.frustumCulled = false;
     add(palms, true, true);
     // Sunshades on the sand, in loose groups, none near the landing spot
-    const shade = new THREE.ConeGeometry(1.25, 0.55, 8, 1, true).translate(0, 2.1, 0),
-      shades = new THREE.InstancedMesh(shade, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), SHADES),
-      poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5).translate(0, 1.1, 0), mat(0xe8e6e0), SHADES),
+    // (one mesh with the colours in its points: Max paints every sunshade white when each has its colour from setColorAt)
+    const top = new THREE.ConeGeometry(1.25, 0.55, 8, 1, true).translate(0, 2.1, 0).toNonIndexed(),
+      pole = new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5, 1, true).translate(0, 1.1, 0).toNonIndexed(),
+      P = [],
+      C = [],
+      v = new THREE.Vector3(),
       c = new THREE.Color();
-    let n = 0;
-    for (let k = 0; k < 6000 && n < SHADES; k++) {
+    const put = (g, hex) => {
+      c.copy(lin(hex));
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(one.matrix);
+        P.push(v.x, v.y, v.z);
+        C.push(c.r, c.g, c.b);
+      }
+    };
+    for (let k = 0, n = 0; k < 6000 && n < SHADES; k++) {
       const x = 480 + 2000 * rand(),
         z = 1180 + 420 * rand(),
         s = sand(x, z),
@@ -147,15 +158,15 @@
       one.rotation.set(0.12 * rand(), 6.283 * rand(), 0);
       one.scale.setScalar(1);
       one.updateMatrix();
-      shades.setMatrixAt(n, one.matrix);
-      poles.setMatrixAt(n, one.matrix);
-      shades.setColorAt(n++, c.copy(lin(BRIGHT[(rand() * BRIGHT.length) | 0])));
+      put(top, BRIGHT[(rand() * BRIGHT.length) | 0]);
+      put(pole, 0xe8e6e0);
+      n++;
     }
-    shades.count = poles.count = n;
-    for (const m of [shades, poles]) {
-      m.frustumCulled = false;
-      add(m, true, true);
-    }
+    const shades = new THREE.BufferGeometry();
+    shades.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    shades.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    shades.computeVertexNormals();
+    add(new THREE.Mesh(shades, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), true, true);
     // The club: a low white house with a blue roof and an open front toward the field
     const K = kit(),
       y = gridH(CLUB.x, CLUB.z);

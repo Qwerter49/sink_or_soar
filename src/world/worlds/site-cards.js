@@ -60,7 +60,7 @@ SW.worldFileSizes = {
   "src/world/worlds/rio-data.js": 1747308,
   "src/world/worlds/rio-launch.js": 7426,
   "src/world/worlds/rio-ground.js": 14189,
-  "src/world/worlds/rio-beach.js": 8460,
+  "src/world/worlds/rio-beach.js": 8996,
   "src/world/worlds/rio-sea.js": 8172,
   "src/world/worlds/rio.js": 9241
 };
@@ -119,7 +119,7 @@ SW.fileMarks = {
   "src/world/worlds/rio-data.js": "dzdegqroid",
   "src/world/worlds/rio-launch.js": "2c1omba2e4u",
   "src/world/worlds/rio-ground.js": "1ou8uyssou8",
-  "src/world/worlds/rio-beach.js": "28s5kijkyzk",
+  "src/world/worlds/rio-beach.js": "19lra0sbia3",
   "src/world/worlds/rio-sea.js": "szbvr3ajxz",
   "src/world/worlds/rio.js": "234tf265z7g",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
