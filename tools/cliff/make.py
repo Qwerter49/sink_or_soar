@@ -1,14 +1,14 @@
-"""Makes src/world/worlds/open-data/lookout-cliff-data.js: the real cliffline of Lookout Mountain's west brow, from USGS lidar.
+"""Makes src/world/worlds/open-data/<site>-cliff-data.js: the real cliffline of Lookout Mountain's west brow or of Henson's Gap, from USGS lidar.
 
-    python3 tools/cliff/make.py <folder for downloads>
-    node tools/pack-map-data.cjs src/world/worlds/open-data/lookout-cliff-data.js
+    python3 tools/cliff/make.py <folder for downloads, one for each site> [lookout or hensons]
+    node tools/pack-map-data.cjs src/world/worlds/open-data/<site>-cliff-data.js
     npm run site-cards
 
 Needs numpy, scipy, rasterio, pyproj and the network (public USGS data on Amazon S3, no account; some 100 MB, kept in the folder for the next run).
 Steps:
   brow()      the game's old line of the brow, one value every 100 m, only to know where to look
-  ground()    the 1 m bare-earth lidar ground in a band 800 m wide along that line, 29 km of it, turned into Lookout's frame:
-              a = metres along compass 30 from the launch brow, c = metres along compass 120 (into the mountain)
+  ground()    the 1 m bare-earth lidar ground in a band 800 m wide along that line (Lookout: 29 km of it), turned into the site's frame:
+              a = metres along the ridge from the launch brow, c = metres into the mountain (Lookout: compass 30 and 120, Henson's: 50 and 140)
   rock_line() the main band of rock: every steep run over 4 m high is a candidate in its cross-section, and the best chain of them along the ridge
               wins, high ones first, without needless jumps
   sections()  a cross-section every 8 m, 220 m wide round that line, thinned to 24 points that crowd where it is steep.
@@ -24,19 +24,28 @@ from rasterio.windows import from_bounds
 from scipy.ndimage import gaussian_filter1d, map_coordinates, median_filter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-OUT = os.path.join(ROOT, "src/world/worlds/open-data/lookout-cliff-data.js")
-LAT0, LON0 = 34.89604, -85.44618  # the launch brow
-A0, A1 = -12000, 17000  # m along the ridge
+SITE = sys.argv[2] if len(sys.argv) > 2 else "lookout"
+OUT = os.path.join(ROOT, f"src/world/worlds/open-data/{SITE}-cliff-data.js")
+# the launch brow (lat, lon), the compass of the ridge, m along it to look at, the stretches to keep and the lidar surveys
+LAT0, LON0, COMPASS, (A0, A1), STRETCHES, SURVEYS = {
+    # (without the launch mile and the canyon's mouth)
+    "lookout": (34.89604, -85.44618, 30, (-12000, 17000), [(-12000, -6500), (-5880, -1640), (1640, 14990), (15250, 15900)], ("TN_HamiltonCounty_B25", "GA_Statewide_2018_B18_DRRA")),
+    # (past these ends the rock gives out, or turns away up the gap)
+    "hensons": (35.349393, -85.331656, 50, (-2000, 2000), [(-1480, 1290)], ("TN_WestTN_2019_B19", "TN_HamiltonCounty_B25")),
+}[SITE]
 OFF = np.arange(-500, 300) + 0.5  # m from the game's old brow
-STRETCHES = [(-12000, -6500), (-5880, -1640), (1640, 14990), (15250, 15900)]  # without the launch mile and the canyon's mouth
 STEP, ROWS, WINDOW = 8, 24, (-120, 100)
 DEM = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{0}/TIFF/USGS_1M_16_x{1}y{2}_{0}.tif"
-SURVEYS = ("TN_HamiltonCounty_B25", "GA_Statewide_2018_B18_DRRA")
 
 smooth = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
 def brow():
+    if SITE == "hensons":  # BROWT in hensons.js, before it is moved
+        text = open(os.path.join(ROOT, "src/world/worlds/hensons.js")).read()
+        text = text[text.index("const BROWT") :]
+        p = np.array([[float(v) for v in q.split(",")] for q in text[text.index("`") + 1 :].split("`")[0].split()])
+        return lambda a: np.interp(a, p[:, 0], p[:, 1])
     js = """const fs=require('fs'),vm=require('vm'),w={document:{},SW:{},atob,console};w.window=w;vm.createContext(w);
     for(const f of ['util/util.js','util/unpack.js','world/worlds/lookout-data.js'])vm.runInContext(fs.readFileSync('src/'+f,'utf8'),w);
     const B=w.SW.lookoutData.brow;console.log(JSON.stringify({a0:B.a0,step:B.step,L:[...B.L]}))"""
@@ -49,7 +58,7 @@ utm = Transformer.from_crs(3857, 26916, always_xy=True)
 
 
 def to_utm(a, c):
-    th, R = math.radians(30), 6378137.0
+    th, R = math.radians(COMPASS), 6378137.0
     east, north = a * math.sin(th) + c * math.cos(th), a * math.cos(th) - c * math.sin(th)
     lat, lon = LAT0 + north / 111132.0, LON0 + east / (111320 * math.cos(math.radians(LAT0)))
     return utm.transform(np.radians(lon) * R, np.log(np.tan(np.pi / 4 + np.radians(lat) / 2)) * R)
@@ -160,6 +169,7 @@ if __name__ == "__main__":
     data = {"step": STEP, "rows": ROWS, "q0": WINDOW[0]}
     data.update({f"s{i}": s for i, s in enumerate(sections(a, h, line, rock_line(a, h, line)))})
     old = open(OUT).read()
-    head = old[: old.index("SW.lookoutCliffData")]  # the header stays
+    name = f"SW.{SITE}CliffData"
+    head = old[: old.index(name)]  # the header stays
     with open(OUT, "w") as f:
-        f.write(head + "SW.lookoutCliffData = SW.unpack(" + json.dumps(data, separators=(",", ":")) + ");\n")
+        f.write(head + name + " = SW.unpack(" + json.dumps(data, separators=(",", ":")) + ");\n")

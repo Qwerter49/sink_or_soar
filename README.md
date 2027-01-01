@@ -78,6 +78,7 @@ The game runs in the browser, with no bundler and no build step: the files in th
 | Ground height, 10 to 150 m | AWS Terrain Tiles (USGS 3DEP and SRTM in the US) | Public domain (USGS) | `lookout-data.js`, `lookout-hidem*.js`, `hensons-data.js`, `region-data.js` |
 | Ground height and tree heights, 1 m lidar | USGS 3D Elevation Program | Public domain | `open-data/*-detail.js`, `hensons-lz-data.js` |
 | Lookout's cliffs, 1 m lidar | USGS 3D Elevation Program (GA Statewide 2018, TN Hamilton County 2025) | Public domain | `open-data/lookout-cliff-data.js` (made by `tools/cliff/`; [docs/CLIFFS.md](docs/CLIFFS.md)) |
+| Henson's cliff, 1 m lidar | USGS 3D Elevation Program (TN West 2019) | Public domain | `open-data/hensons-cliff-data.js` (made by `tools/cliff/`) |
 | Tree heights outside the lidar | Meta and WRI global canopy height v2 | CC BY 4.0 | some `open-data/*-detail.js` (see `open-data/LICENSE-DATA.md`) |
 | Land cover (forest, open, built, water) | ESA WorldCover 2021 | CC BY 4.0 | the `lc` grids in the data files |
 | Florida: ground height, 1 m lidar and 10 m | USGS 3D Elevation Program | Public domain | `florida-data.js` (made by `tools/florida/`) |

@@ -728,7 +728,16 @@
     return demAt(_frD[0], _frD[1]);
   };
   // The real cliffs from 1 mile out on both sides of launch (lookout-cliff.js), laid over the ground above
-  const CLIFF = SW.lookoutCliff.make({ rimZ, browC, base: baseHeight, color: (...a) => color(...a), woods: (x, z) => canopyCover(x, z) });
+  const CLIFF = SW.lookoutCliff.make({
+    world: 'lookout',
+    data: SW.lookoutCliffData,
+    // (the hand-made brow lies 34 m farther back than the real one, as launch does: the strip comes back to it near launch)
+    shift: x => rimZ(x) - browC(x) + 34 * smooth(2700, 1700, Math.abs(x)),
+    starts: [1700, 1800], // a wooded gap in the brow
+    base: baseHeight,
+    color: (...a) => color(...a),
+    woods: (x, z) => canopyCover(x, z)
+  });
   function realToGame(a, c) {
     let lo = -16000,
       hi = 9000;

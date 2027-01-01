@@ -743,6 +743,23 @@
       run: () => tour('tour', 3, 'sport', 'talk_paradise')
     },
     {
+      id: 'hensonsCliff',
+      group: 'world',
+      order: 84,
+      mins: 3,
+      phone: true,
+      chose:
+        'The ridge lift is as strong as before, although the rock now stands where it really does. Trees along the rim and on the talus are made up; the real cliff there is wooded too.',
+      builds: 'Build 788',
+      title: 'Henson’s Gap: the cliff',
+      do: 'Launch in FREE FLIGHT and turn right along the ridge, past the clearing with the house. Then come back past the ramp and go the other way.',
+      look: 'A wall of sandstone in beds under the trees, over a mile and a half of it, highest right under the ramp, and woods up to it from above and below. Do you see at a glance what it is? Does the phone stay smooth close to it?',
+      run: () => {
+        worldKey = SW.menuWorld = 'hensons';
+        ramp();
+      }
+    },
+    {
       id: 'hensonsSite',
       group: 'career',
       order: 182,

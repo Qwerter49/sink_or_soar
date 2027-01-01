@@ -97,8 +97,9 @@
   }
   const canopyHAt = HDS.length
     ? (x, z, def) => {
-        const h = hdChm(x, z);
-        return hdW <= 0 || h < 4 ? def : lerp(def, Math.min(h, 34), hdW);
+        const h = hdChm(x, z),
+          low = 0.5 + 0.5 * smooth(8, 60, CLIFF.below(x, z)); // (stunted at the foot of the rock, so that it shows over them)
+        return low * (hdW <= 0 || h < 4 ? def : lerp(def, Math.min(h, 34), hdW));
       }
     : null; // (canopy.js)
 
@@ -224,7 +225,42 @@
   const roadDist = (x, z) => U.nearestOf(RH.near(x, z), x, z).d; // metres to the nearest road, right up to 40 m (1e9 far from any)
 
   /* ---- Ground ---- */
-  function height(x, z) {
+  // The real cliff from lidar (lookout-cliff.js), laid over the ground below. Round launch the top keeps its own ground: the set-up area, Burnside, the
+  // paraglider slope.
+  // The ramp stands clear of the ground: nothing beside it is higher than its boards, and its top end lies on the grass (h: the ground without it)
+  const rampRoom = (x, z, h) => {
+    if (z <= -20 || z >= 40 || Math.abs(x) >= 24) return h;
+    const t = rampAt(x, z),
+      near = smooth(22, 9, Math.abs(x)) * smooth(RAMP.zB + 8, RAMP.zB, t);
+    return near > 0 ? lerp(h, Math.min(h, rampY(t) - 0.35 - 0.12 * Math.max(0, RAMP.zE + 6 - t)), near) : h;
+  };
+  const topEnd = { z: 0, fade: 0 };
+  const CLIFF = SW.lookoutCliff.make({
+    world: 'hensons',
+    data: SW.hensonsCliffData,
+    shift: () => SZ,
+    moveX: SX,
+    base: baseHeight,
+    color: (...a) => color(...a),
+    woods: (x, z) => canopyCover(x, z),
+    ownTop: (x, rim) => {
+      const ax = Math.abs(x);
+      if (ax > 190) return null;
+      // (at the ramp from its top on, beside it from behind the rim on; past 130 m out the strip's own end comes first)
+      topEnd.z = lerp(34, rim + 28, smooth(18, 34, ax)) + 120 * smooth(130, 190, ax);
+      topEnd.fade = lerp(12, 20, smooth(18, 34, ax));
+      return topEnd;
+    },
+    cap: rampRoom,
+    lawn: true
+  });
+  // m from its foot and rim: where the sheet of treetops ends (one cell of it, 8 m, must come down on the top and not hang over the edge), and the rock
+  const OPEN = { high: [7, 12], foot: [26, 10], rim: [22, 10], brow: true },
+    ROCK = { high: [5, 8], foot: [5, 1], rim: [4, 1] };
+  const height = (x, z) => CLIFF.low(x, z, baseHeight(x, z)),
+    standing = CLIFF.top, // the ground as it is stood on where the drawn grid runs under the cliff
+    footing = (x, z) => Math.max(height(x, z), standing(x, z));
+  function baseHeight(x, z) {
     let h = realH(x, z);
     if (HDS.length) h = hdDem(x, z, h); // (the lidar ground where a set covers it)
     const r = rimZ(x) - z;
@@ -234,10 +270,8 @@
       smooth(4000, 2500, Math.hypot(x, z + 1000)) *
       (1 - 0.8 * hdDW); // (the lidar already holds most of it) // rock- and gully-scale detail the 15 m scan can't hold
     if (z > -20 && z < 40 && Math.abs(x) < 24) {
-      // The ramp stands clear of the ground: nothing beside it is higher than its boards, and its top end lies on the grass
-      const t = rampAt(x, z),
-        near = smooth(22, 9, Math.abs(x)) * smooth(RAMP.zB + 8, RAMP.zB, t);
-      if (near > 0) h = lerp(h, Math.min(h, rampY(t) - 0.35 - 0.12 * Math.max(0, RAMP.zE + 6 - t)), near);
+      const t = rampAt(x, z);
+      h = rampRoom(x, z, h);
       h = lerp(h, rampY(t) - 0.15, rampW(x, z) * smooth(RAMP.zB - 6, RAMP.zB, t));
     }
     const rd = roadDist(x, z);
@@ -265,18 +299,18 @@
       });
     }
     const n = vnoise(x * 0.02, z * 0.02) * 0.5 + 0.5,
-      r = rimZ(x) - z,
       cv = coverAt(x, z, _cv);
     PARTS.forestFloor(C, x, z, out);
     const farm = smooth(0.35, 0.75, cv[1] + cv[2] * 0.4);
     out.lerp(PARTS.cropColor(C, x, z), farm * 0.85 * (0.85 + 0.15 * n));
     out.lerp(C.built, smooth(0.3, 0.8, cv[2]) * (0.55 + 0.35 * U.hash(Math.floor(x / 30), Math.floor(z / 30))));
     out.lerp(C.water, smooth(0.35, 0.7, cv[3]));
-    // the sandstone cap rock: bare rock where the brow breaks over steeply, talus and scrub below it
+    // steep banks, and talus and scrub by the sandstone cliff (which has its own colours: lookout-cliff.js)
     const steep = smooth(0.82, 0.6, ny),
-      lip = U.bump(r, -6, 40, 12) * smooth(-2600, -1900, x) * smooth(1700, 1300, x);
-    out.lerp(vnoise(x * 0.1, z * 0.1) > 0 ? C.rock : C.rock2, Math.min(1, steep * (0.35 + 0.65 * lip)) * 0.85);
-    out.lerp(C.talus, U.bump(r, 40, 110, 30) * steep * 0.4).lerp(C.scrub, U.bump(r, 20, 160, 40) * 0.25 * (1 - n));
+      rf = CLIFF.below(x, z); // m out from the foot of the rock
+    out.lerp(vnoise(x * 0.1, z * 0.1) > 0 ? C.rock : C.rock2, steep * 0.3);
+    out.lerp(C.talus, U.bump(rf, -6, 10, 14) * (0.35 + 0.5 * n)).lerp(C.scrub, 0.75 * CLIFF.bare(x, z) * (0.45 + 0.55 * n));
+    out.lerp(C.dark, 0.5 * CLIFF.bare(x, z, OPEN)); // under the trees along it
     if (z > -40 && z < 130 && Math.abs(x) < 140) {
       // by launch: short grass and fallen leaves under the trees, gravel, the worn ground of Burnside
       const lawn = BUILT.lawn(x, z),
@@ -296,19 +330,14 @@
     }
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
   }
-  // What lies at (x, z), as in lookout.js: [open fields, built up, water, own]; own: the LZ, the set-up area and the bare lip by launch
+  // What lies at (x, z), as in lookout.js: [open fields, built up, water, own]; own: the LZ, the set-up area and the rock
   const _cvL = [0, 0, 0, 0];
   function land(x, z, out) {
     const cv = coverAt(x, z, _cvL);
     out[0] = cv[1];
     out[1] = cv[2];
     out[2] = cv[3];
-    out[3] = Math.max(
-      smooth(16, 6, lzSD(x, z)),
-      BUILT.lawn(x, z),
-      BUILT.bare(x, z),
-      U.bump(rimZ(x) - z, -8, 42, 14) * smooth(1800, 1600, Math.abs(x))
-    );
+    out[3] = Math.max(smooth(16, 6, lzSD(x, z)), BUILT.lawn(x, z), BUILT.bare(x, z), CLIFF.bare(x, z));
     return out;
   }
   const clearing = BUILT.clear; // no wild trees, houses or real buildings here
@@ -321,8 +350,7 @@
       const sd = lzSD(x, z);
       if (sd < 30) return 0.6 * smooth(4, 9, sd) * smooth(30, 20, sd) * smooth(-0.3, 0.2, vnoise(x * 0.03 + 5, z * 0.03));
     } // tree lines round the rest of it, with gaps
-    const r = rimZ(x) - z;
-    if (r > -6 && r < 14 && Math.abs(x) < 1700) return 0.1; // the bare lip
+    if (CLIFF.bare(x, z, OPEN) > 0.3) return 0; // by the cliff: edgeTrees
     const cv = coverAt(x, z, _cv2),
       cc = canopyCover(x, z),
       solid = 1 - smooth(0.5, 0.85, cc);
@@ -335,20 +363,40 @@
   // stunted trees just under the lip so the ramp stays clear
   const treeScaleAt = (x, y, z) => lerp(0.55, 1, smooth(10, 90, rimZ(x) - z) + smooth(-10, -60, rimZ(x) - z));
   function canopyCover(x, z) {
-    const r = rimZ(x) - z;
-    if (Math.abs(x) < 1800 && r > -14 && r < 30) return 0; // the lip and its rock stay single trees
+    const open = CLIFF.bare(x, z, OPEN); // rock: the woods come down to the ground toward it
+    if (open > 0.7) return 0;
+    if (x > 8 && x < 58 && z > 0 && z < 62) return 0; // between the ramp and Burnside there is room for single trees only
     if (lzSD(x, z) < 6 || treeRow(x, z) > 0.2 || clearing(x, z)) return 0;
     if (roadDist(x, z) < 12) return 0;
-    return PARTS.woodsCover(coverAt(x, z, _cv2)[0], x, z);
+    return PARTS.woodsCover(coverAt(x, z, _cv2)[0], x, z) * (1 - open);
   }
-  function surface(x, z) {
+  const deckTop = (x, z) => {
     const t = rampAt(x, z);
     return t > RAMP.zE - 1 && t < RAMP.zB + 6 && rampW(x, z) > 0.5 ? rampY(t) - 0.1 : -1e9;
-  } // the pilot stands exactly on the deck
+  }; // the pilot stands exactly on the deck
+  const surface = (x, z) => Math.max(deckTop(x, z), standing(x, z));
   // The top of the drawn deck (boards 0.06 m thick centred 0.03 m over rampY, see hensons-launch.js), m, or -1e9 off it: where the drawn feet stand
   // (src/render/glider-model.js drawnGround). The physics stands 0.1 m under rampY (surface above).
-  const standTop = (x, z) => (surface(x, z) > -1e8 ? rampY(rampAt(x, z)) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
+  const standTop = (x, z) => (deckTop(x, z) > -1e8 ? rampY(rampAt(x, z)) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
   const LINE = points('0,-40 80,-600 200,-1080 275,-1575 308,-1925');
+  /* The woods come right up to the cliff, above and below it: trees along its rim and on the talus at its foot, in front of the cut edge of the sheet
+     of treetops. Smaller at the foot, so that the rock shows over them. */
+  function edgeTrees(rand) {
+    const out = [];
+    const plant = (x, z, size) => {
+      if (clearing(x, z) || roadDist(x, z) < 9 || CLIFF.bare(x, z, ROCK) > 0.2) return;
+      out.push({ x, z, size, wood: rand() < 0.75 ? 'oak' : undefined });
+    };
+    for (let x = -1420; x < 1345; x += 4) {
+      const face = CLIFF.mainFace(x);
+      if (!face || Math.abs(x) < 24) continue;
+      const [foot, rim, high] = face,
+        small = clamp(high / 30, 0.35, 0.75);
+      for (const k of [0, 1]) plant(x + 4 * rand(), rim + 3 + 7 * k + 7 * rand(), 0.6 + 0.45 * rand());
+      for (const k of [0, 1, 2]) plant(x + 4 * rand(), foot - 3 - 7 * k - 7 * rand(), small * (0.7 + 0.5 * rand() + 0.15 * k));
+    }
+    return out;
+  }
   function gates() {
     const path = U.makePath(LINE, 4),
       out = [],
@@ -371,35 +419,9 @@
     const { THREE, add, gridH, rand } = api,
       H = api.sampleH,
       parts = PARTS.builder(api),
-      { mat, decal, houseList, dropHouses, rockBand, road, draped, pathPoints, targetRings, mowStripes, stripeOverlay } = parts;
+      { mat, decal, houseList, dropHouses, road, draped, pathPoints, targetRings, mowStripes, stripeOverlay } = parts;
     BUILT.build(api, parts);
-    // Sandstone cap rock along the working face: a broken band of weathered grey-brown rock just under the lip, none at the ramp.
-    const brow = [];
-    for (let x = -2400; x <= 1400; x += 6) {
-      const sl = (rimZ(x + 3) - rimZ(x - 3)) / 6,
-        l = Math.hypot(1, sl);
-      brow.push({
-        x,
-        z: rimZ(x),
-        nx: sl / l,
-        nz: -1 / l,
-        gap: (x > -78 && x < 126) || vnoise(x * 0.006 + 2, 3.3) < -0.35
-      });
-    }
-    rockBand(brow, {
-      colors: [0x857a63, 0x625c50],
-      back: 6,
-      front: 35,
-      lift: 0.5,
-      minDrop: 14,
-      minTop: 0,
-      height: 16,
-      share: 0.45,
-      out: 1,
-      lean: 3,
-      rough: 1.5,
-      noise: () => [1, 2]
-    });
+    CLIFF.build(api);
     // Roads
     const onGround = hex => mat(hex, { side: THREE.DoubleSide, ...decal(-3) });
     for (const [path, w, hex] of [
@@ -463,6 +485,7 @@
           all.push({ x, y: gridH(x, z), z, w, d, h: hh, rot: -rot, wood: (Math.abs(x * 7 + z * 3) | 0) % 5 === 0, real: true });
         }
     }
+    dropHouses(all, h => CLIFF.tooSteep(h.x, h.z, Math.hypot(h.w, h.d) / 2));
     api.chalets(all, 0x4a4a4e);
     {
       // Mown stripes across the LZ: bands of a known size to judge height on the flare
@@ -729,7 +752,7 @@
       big: air.bigHeightCap(LZY, RIM - LZY, 230)
     };
     const RL = (RLk = SW.ridgeLift.make({
-      height: (x, z) => SW.worlds.hensons.height(x, z),
+      height: (x, z) => (CLIFF.on(x, z) ? baseHeight(x, z) : SW.worlds.hensons.height(x, z)), // (the lift stays as it was tuned on the ground without the cliff)
       xCompass: X_COMPASS,
       sun: () => SUN,
       cover: canopyCover,
@@ -1022,18 +1045,21 @@
       };
     })(),
     noGrass: (x, z) => onStrip(x, z) > 0.5 || BUILT.lawn(x, z) > 0.4 || (Math.abs(x) < RAMP.wF + 6 && z > RAMP.zE - 8 && z < RAMP.zB + 4),
-    liftCap: (P, L) => AIR.liftCap(L, P.y - height(P.x, P.z), rimZ(P.x) - P.z),
+    liftCap: (P, L) => AIR.liftCap(L, P.y - footing(P.x, P.z), rimZ(P.x) - P.z),
     /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 70 || openField(x, z),
     openField,
     height,
+    footing,
+    standing,
     surface,
     standTop,
     color,
     land,
     treeDensity,
     treeScaleAt,
+    edgeTrees,
     rowTrees: () => BUILT.trees,
     broadleaf: true,
     gates,
