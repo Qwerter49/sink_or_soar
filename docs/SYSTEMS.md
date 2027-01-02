@@ -48,6 +48,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Dolomites trip, with two launches (DEV only) | `modes/career-dolomites.js`, `ui/career-dolomites-ui.js`, `world/worlds/dolomites-career.js` | docs/DOLOMITES.md, "In career mode" |
 | The Tour (seasons, rivals) | `modes/tour.js`, `ui/tour-ui.js`, `ui/rival-words.js` | docs/TOUR.md |
 | Van, set-up area, walking, boxes | `ui/van-home.js`, `ui/setup-*.js`, `ui/glider-boxes.js`, `render/setup-*.js` | docs/VAN-HOME.md |
+| What is for sale at Lookout | `ui/setup-shop.js`, the gear's models `render/shop-gear.js`, tags `ui/setup-tags.js` | docs/ASSETS.md, "Pictures in the shop" |
 | Every career dialog in its order | `modes/career.js` (`CARDS`) | docs/CAREER-TIMELINE.md |
 | Talking characters, first flights | `ui/talk.js`, `ui/talk-words.js`, `ui/flight-talk.js`, `sim/school-ferry.js`, `ui/chalk-*.js` | |
 | Competitions and full-day flight types | `modes/comp.js`, `modes/full-day.js`, `modes/wingman.js`, `modes/xc.js` | docs/DAILY-FLYING.md |

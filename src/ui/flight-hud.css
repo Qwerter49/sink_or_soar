@@ -1962,6 +1962,21 @@ body.watching #hud #btnWatch {
 .setupTag.place {
   font-size: 15px;
 }
+/* (what is for sale: yellow like the price tags there, and it pulses until you have been there once) */
+.setupTag.sale {
+  background: #ffd23e;
+  border-left-color: #2b2620;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setupTag.sale.fresh {
+    animation: saleTag 1.3s ease-in-out infinite alternate;
+  }
+}
+@keyframes saleTag {
+  to {
+    box-shadow: 0 0 0 6px rgba(255, 210, 62, 0.55);
+  }
+}
 /* (you may not launch now: a tap says why, and when) */
 .setupTag.shut {
   background: #8f2d1f;

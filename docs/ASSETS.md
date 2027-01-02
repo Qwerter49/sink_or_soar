@@ -84,4 +84,4 @@ What each glider can wear is one list: `PARTS` in `src/config/glider-setup.js`. 
 
 ## Pictures in the shop
 
-The career SHOP (`src/modes/career.js`, `src/ui/career-ui.js`) shows words only: no item has a picture (SOS-251). What is sold at the office is shown in the world (`src/ui/setup-shop.js`, Build 702): used gliders as posters with a photo of the glider set up, and gear, parts and spares under the porch as simple shapes (`SHAPES` there), not the models above.
+The career SHOP (`src/modes/career.js`, `src/ui/career-ui.js`) shows words only: no item has a picture (SOS-251). What is sold at the office is shown in the world (`src/ui/setup-shop.js`, Build 702): used gliders as posters with a photo of the glider set up, and gear, parts and spares under the porch, modelled in `src/render/shop-gear.js` (Build @@@), not the models above: `PIECES` says what each is made of and where it lies, `PAINT` what is painted on it, in one picture that all share. The card of a piece shows a photo of it. Pictures: `tests/playtest/gear.cjs`.

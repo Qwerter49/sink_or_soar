@@ -528,11 +528,11 @@
   }
   // The colours a craft wears: yours, those of a glider of yours that stands there (render/parked-gliders.js), or a rival's
   const schemeOf = C => (C.own ? ownScheme : C.root.userData.scheme || SCHEMES[C.scheme]);
-  function pose(C, dt) {
+  function pose(C, dt, plain) {
     fitBar(C);
     fitWing(C);
     // Max: the detailed craft for your own and for others close by
-    const fine = X.max && X.craftMax.near(C);
+    const fine = !plain && X.max && X.craftMax.near(C);
     if (fine && !C.look) X.craftMax.dress(C, C.of);
     if (C.look) X.craftMax.show(C, fine);
     if (fine) {
@@ -581,6 +581,12 @@
       a.up.visible = a.lo.visible = a.fist.visible = a.arm.visible;
     }
   }
+
+  // A parked glider that was dressed anew in this frame, for a photo of it right away (ui/setup-shop.js): as Ultra draws it, without Max's details
+  X.poseParked = root => {
+    const C = crafts.find(c => c.root === root);
+    if (C) SW.parked.asIts(root, () => pose(C, 0, true));
+  };
 
   X.parts.push({
     set(on) {

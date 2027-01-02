@@ -1,7 +1,8 @@
 /* Career mode's sales at the set-up area (src/ui/setup-area.js).
    Used gliders are on posters on the office wall, over the bench: each shows the glider set up, seen from the front, and its price. A press takes the
    poster off the wall and shows both its sides: the front, and on the back a picture from behind, the condition and what is on it, with BUY.
-   Gear, parts and spares lie under the office porch. A press lights the piece up and says what it is, what it does and what it costs; a second press
+   Gear, parts and spares lie under the office porch, each with its price tag: yellow when you can buy it, green when it is yours. What you aim at
+   lights up. A press lights the piece up and says what it is, what it does and what it costs; a second press
    on it, or BUY, buys it.
    What is for sale, its price and why you can't buy it come from modes/career.js (ads, goods, buyAd, buy). Presses and the button at the bottom of
    the screen are those of the storage boxes (ui/glider-boxes.js), which asks pointed() and offer() here.
@@ -11,17 +12,17 @@
      offer(what, id)  what a press on it does: { words, name, go }
      pinBack()        closes an open poster; true if there was one
      close()          closes a poster or a piece of gear; true if something was open
-   To change: WALL is where the posters hang, SHAPES what each piece of gear looks like and where it lies (x along the brow, h over the floor under the
-   porch, d back from the brow, all m), PHOTO where the gliders are photographed. The looks of the card: "Career mode's sales" in styles.css. The wall
+     count()          for the tags that lead here (ui/setup-tags.js): { ads, goods, can: [how many of each you could buy now] }
+   To change: WALL is where the posters hang, PHOTO where the gliders are photographed. What the gear looks like and where it
+   lies is in render/shop-gear.js. The looks of the card: "Career mode's sales" in styles.css. The wall
    and the floor are setup.sales in world/worlds/lookout-launch.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: modes/career.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-area.js, ui/glider-boxes.js, render/parked-gliders.js, render/glider-model.js,
+   Uses: modes/career.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-area.js, ui/glider-boxes.js, render/parked-gliders.js, render/shop-gear.js, render/glider-model.js,
      config/gliders.js, world/engine-world.js, app/run-state.js, app/shared.js, THREE (three.js r128, loaded from index.html).
    Used by: ui/setup-area.js, ui/glider-boxes.js. */
 'use strict';
 SW.setupShop = (() => {
   const card = $('saleCard');
-  const SHADE = 0x161616; // the gear's own glow, to be made out in the porch's shade
   const WALL = { x: [-49.25, -47.93, -46.61, -45.29], h: [2.78, 1.45], size: [1.05, 1.28], tilt: [0.03, -0.025, 0.02, -0.035] },
     // Where a glider for sale stands for its photo (on the grass by the porch: how it rests there is how it rests in the picture), and the two views of it:
     // [m ahead of its nose, m over its hang point, m over it that the picture looks at]
@@ -31,7 +32,11 @@ SW.setupShop = (() => {
 
   let group = null, // everything, in the scene
     posters = [], // { ad, mesh, stamp, photos: { front, back } }
-    pieces = [], // { id, mesh, centre, radius }
+    pieces = [], // { id, mesh, picks: [{ centre, radius }] }: picks: the balls along it that a press hits
+    shelf = null, // the gear's own group: the floor under the porch at the brow is its 0, 0, 0
+    tags = null, // the price tags: render/shop-gear.js
+    aim = { what: '', id: '', at: -1 }, // what the button at the bottom is about, and in which picture (count) it was
+    count = 0,
     seen = null, // the save that the posters and the signs were last read from
     open = null, // { what: 'ad' | 'good', id, at: where you stood }
     stock = { ads: [], goods: [] };
@@ -39,99 +44,22 @@ SW.setupShop = (() => {
   const shown = () => SW.career.on() && SW.day.on && atSetup && E.world && E.world.setup && !!E.world.setup.sales;
   const money = n => `$${fmtN(n)}`;
 
-  /* ---------- What the gear looks like ----------
-     Each piece is one mesh of boxes, balls and rods with their colors on the corners: [shape, sizes, color, x, h, d, turns]. */
-  const box = (w, h, d, c, x, y, z, r) => [new THREE.BoxGeometry(w, h, d), c, x, y, z, r],
-    ball = (rad, c, x, y, z, s) => [new THREE.SphereGeometry(rad, 16, 12).scale(...(s || [1, 1, 1])), c, x, y, z],
-    rod = (rad, len, c, x, y, z, r, top = rad) => [new THREE.CylinderGeometry(top, rad, len, 10), c, x, y, z, r];
-  const ALONG = [Math.PI / 2, 0, 0]; // a rod that runs back from the road
-  const pod = (x, body, stripe, top) => () => [
-    ...[-0.18, 0.18].map(s => rod(0.012, 0.55, 0x222222, x + s, 2.28, 8.2, [0, 0, s > 0 ? -0.3 : 0.3])),
-    ball(0.33, body, x, 1.6, 8.2, [0.78, 1.8, 0.62]),
-    rod(0.05, 0.55, body, x, 0.9, 8.2, null, 0.18),
-    box(0.07, 0.85, 0.02, stripe, x, 1.55, 8.41),
-    ...(top ? [ball(0.19, top, x, 2.02, 8.22, [1.1, 0.7, 1])] : [])
-  ];
-  const tube = (d, x = -42.4) => rod(0.028, 1.9, 0xb8bcc0, x, 0.96, d, [0, 0, 0.08]);
-  const barFrame = d => [
-    rod(0.022, 1.6, 0xb8bcc0, -42.45, 0.8, d - 0.3, [0.36, 0, 0]),
-    rod(0.022, 1.6, 0xb8bcc0, -42.45, 0.8, d + 0.3, [-0.36, 0, 0]),
-    rod(0.022, 1.2, 0x2a2d31, -42.45, 0.08, d, ALONG)
-  ];
-  const SHAPES = {
-    pod: pod(-41.6, 0x202226, 0x3aa0c8),
-    libero: pod(-40.85, 0x141517, 0xd9581c),
-    tenax: pod(-40.05, 0x17181b, 0xd33a2c, 0xb22c22),
-    jacket: () => [
-      box(0.56, 0.72, 0.2, 0x2f6b4f, -38.95, 1.95, 8.2),
-      ...[-1, 1].map(s => box(0.16, 0.66, 0.17, 0x2f6b4f, -38.95 + s * 0.37, 1.93, 8.2, [0, 0, s * 0.16])),
-      box(0.04, 0.7, 0.02, 0x17181b, -38.95, 1.95, 8.31)
-    ],
-    pants: () => [
-      box(0.46, 0.2, 0.16, 0x454a55, -38, 2.2, 8.2),
-      ...[-1, 1].map(s => box(0.2, 0.95, 0.15, 0x4a505c, -38 + s * 0.13, 1.63, 8.2, [0, 0, s * 0.04]))
-    ],
-    helmet: () => [
-      ball(0.19, 0xd8d8d4, -40.65, 1.05, 10.2, [1, 1, 1.12]),
-      box(0.24, 0.08, 0.02, 0x20262e, -40.65, 1.08, 10.41),
-      box(0.2, 0.09, 0.06, 0xc8c8c4, -40.65, 0.94, 10.37)
-    ],
-    gloves: () => [
-      box(0.14, 0.07, 0.24, 0x2a2a2e, -40.1, 0.9, 10.28, [0, 0.25, 0]),
-      box(0.14, 0.07, 0.24, 0x2a2a2e, -39.88, 0.9, 10.28, [0, -0.2, 0])
-    ],
-    vario: () => [box(0.22, 0.3, 0.09, 0xf0c030, -39.42, 1.02, 10.15), box(0.16, 0.12, 0.01, 0x9bb894, -39.42, 1.07, 10.2)],
-    nav: () => [box(0.24, 0.32, 0.09, 0x2a2e36, -39, 1.02, 10.15), box(0.18, 0.16, 0.01, 0x9bb894, -39, 1.06, 10.2)],
-    chute: () => [
-      box(0.5, 0.22, 0.42, 0xc9402f, -38.35, 0.98, 10.2),
-      box(0.1, 0.23, 0.43, 0x222222, -38.35, 0.985, 10.2),
-      box(0.16, 0.05, 0.04, 0xf0c030, -38.35, 1, 10.43)
-    ],
-    speed: () => [
-      rod(0.04, 0.6, 0x3a3f46, -42.42, 1.95, 6.7, ALONG),
-      rod(0.04, 0.45, 0x3a3f46, -42.3, 1.95, 7.2, ALONG),
-      rod(0.04, 0.6, 0x3a3f46, -42.42, 1.95, 7.7, ALONG)
-    ],
-    down: () => [tube(8.75), tube(9.05)],
-    king: () => [rod(0.04, 1.1, 0x2a2d31, -42.4, 0.56, 9.55, [0, 0, 0.1])],
-    'spare-tube': () => [tube(5.1), tube(5.3)],
-    'spare-frame': () => barFrame(6.2)
-  };
-  const TABLE = () => [
-    box(3.4, 0.08, 0.85, 0x9c7a55, -39.35, 0.82, 10.2),
-    ...[-1.6, 1.6].flatMap(x => [-0.33, 0.33].map(d => box(0.08, 0.8, 0.08, 0x6e5236, -39.35 + x, 0.4, 10.2 + d))),
-    rod(0.035, 4.6, 0x8d949a, -39.9, 2.55, 8.2, [0, 0, Math.PI / 2])
-  ];
-  // One mesh of the parts of a piece, on the floor under the porch
-  function meshOf(parts) {
-    const { rim, y } = E.world.setup.sales.porch,
-      all = { position: [], normal: [], color: [] },
-      m = new THREE.Matrix4(),
-      turn = new THREE.Euler();
-    for (const [geo, hex, x, h, d, r] of parts) {
-      const g = geo.toNonIndexed(),
-        col = SW.util.lin(hex);
-      g.applyMatrix4(m.makeRotationFromEuler(turn.set(...(r || [0, 0, 0]))).setPosition(x, y + h, rim + d));
-      all.position.push(...g.attributes.position.array);
-      all.normal.push(...g.attributes.normal.array);
-      for (let i = 0; i < g.attributes.position.count; i++) all.color.push(col.r, col.g, col.b);
-    }
-    const g = new THREE.BufferGeometry();
-    for (const [name, list] of Object.entries(all)) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
-    g.computeBoundingSphere();
-    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: SHADE }));
-  }
-
   /* ---------- Building it (once, when you first stand there) ---------- */
   function build() {
     group = new THREE.Group();
-    group.add(meshOf(TABLE()));
-    pieces = Object.entries(SHAPES).map(([id, parts]) => {
-      const mesh = meshOf(parts()),
-        { center, radius } = mesh.geometry.boundingSphere;
-      group.add(mesh);
-      return { id, mesh, centre: center.clone(), radius: Math.min(radius, 0.55) };
+    const { rim, y } = E.world.setup.sales.porch,
+      gear = SW.shopGear;
+    shelf = new THREE.Group();
+    shelf.position.set(0, y, rim);
+    tags = gear.tags();
+    shelf.add(gear.table(), tags.mesh, gear.sign());
+    pieces = Object.entries(gear.pieces()).map(([id, mesh]) => {
+      shelf.add(mesh);
+      return { id, mesh };
     });
+    group.add(shelf);
+    group.updateMatrixWorld(true);
+    for (const p of pieces) p.picks = picksOf(p.mesh);
     const { wall } = E.world.setup.sales;
     for (let n = 0; n < WALL.x.length * WALL.h.length; n++) {
       const cv = document.createElement('canvas');
@@ -150,6 +78,20 @@ SW.setupShop = (() => {
       posters.push({ ad: null, cv, mesh });
     }
     E.scene.add(group);
+  }
+
+  // Balls along the longest side of a piece, to press on
+  function picksOf(mesh) {
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox,
+      size = max.clone().sub(min),
+      [long, mid] = ['x', 'y', 'z'].sort((a, b) => size[b] - size[a]),
+      n = Math.ceil(size[long] / Math.max(size[mid], 0.25));
+    return [...Array(n)].map((_, i) => {
+      const centre = min.clone().lerp(max, 0.5);
+      centre[long] = min[long] + ((i + 0.5) / n) * size[long];
+      return { centre: mesh.localToWorld(centre), radius: Math.max(0.13, 0.6 * size[mid]) };
+    });
   }
 
   /* ---------- The photos ----------
@@ -198,10 +140,14 @@ SW.setupShop = (() => {
       SW.parked.place(COPY, pos, q, { across: 1, tall: 1 });
       mesh.position.y -= E.gridH(at.x, at.z);
       pos.copy(mesh.position);
+      if (SW.ultra && SW.ultra.on) SW.ultra.poseParked(mesh); // (its sail has the colors of this one)
       scene.add(mesh);
+      scene.fog = E.scene.fog; // (Ultra's sail and frame need the haze's numbers in their shaders: without them they were not drawn at all)
       studio.set.position.set(at.x, 0, at.z);
       const ahead = new V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(),
-        renderer = E.renderer;
+        renderer = E.renderer,
+        bright = renderer.toneMappingExposure;
+      renderer.toneMappingExposure = E.world.exposure || 1; // (as by day: it goes by the hour)
       target.texture.encoding = renderer.outputEncoding;
       for (const side of ['front', 'back']) {
         const [far, up, look] = PHOTO[side];
@@ -213,9 +159,73 @@ SW.setupShop = (() => {
         shots[side] = toCanvas(renderer, target, w, h);
       }
       renderer.setRenderTarget(null);
+      renderer.toneMappingExposure = bright;
       home.add(mesh);
     });
     return shots;
+  }
+  // The card's picture of a piece of gear: before plain paper, large and in good light. Taken the first time you look at it
+  const shots = {}; // id -> its picture's address
+  let booth = null;
+  function gearPhoto(piece) {
+    if (shots[piece.id] !== undefined) return shots[piece.id];
+    shots[piece.id] = '';
+    const renderer = E.renderer,
+      size = 1024, // (drawn large, and smoothed when it is made small)
+      small = 560;
+    if (!booth) {
+      const scene = new THREE.Scene(),
+        lamp = (x, y, z, k) => {
+          const l = new THREE.DirectionalLight(0xffffff, k);
+          l.position.set(x, y, z);
+          scene.add(l, l.target);
+          return l;
+        };
+      scene.background = new THREE.Color(0xe9e0c8); // (a plain background is drawn as it is, unlike what stands before it)
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xb8ad94, 0.6));
+      booth = { scene, lamps: [lamp(-3, 4, 4, 0.75), lamp(5, 1.5, 1.5, 0.3)], eye: new THREE.PerspectiveCamera(24, 1, 0.1, 50), target: new THREE.WebGLRenderTarget(size, size) }; // prettier-ignore
+    }
+    const { scene, eye, target } = booth,
+      { mesh } = piece,
+      p = mesh.position,
+      worn = mesh.material,
+      home = p.clone();
+    try {
+      const min = mesh.geometry.boundingBox.min.clone(),
+        max = mesh.geometry.boundingBox.max.clone();
+      if (max.y > 2.3) max.y = 2.24; // (what hangs: without the hook and the straps over it)
+      const mid = min.clone().lerp(max, 0.5),
+        wide = max.clone().sub(min),
+        rod = wide.y < 0.3 * wide.x, // (a tube lies across the corners)
+        far = ((rod ? 0.42 : 0.53) * Math.max(wide.y, Math.hypot(wide.x, wide.z * 0.5))) / Math.tan(12 * DEG) + wide.z / 2;
+      p.set(0, 0, 0);
+      scene.add(mesh);
+      // (a material of its own for the picture: three.js would light the one in use as it is lit outside)
+      mesh.material = worn.clone();
+      mesh.material.emissive.setScalar(0);
+      mesh.material.toneMapped = false; // (that goes by the hour of the day)
+      eye.position.set(mid.x - far * 0.12, mid.y + far * 0.2, mid.z + far * 0.97);
+      eye.lookAt(mid);
+      if (rod) eye.rotateZ(-0.7);
+      target.texture.encoding = THREE.sRGBEncoding;
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      renderer.render(scene, eye);
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = small;
+      const c = cv.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(toCanvas(renderer, target, size, size), 0, 0, small, small);
+      shots[piece.id] = cv.toDataURL('image/jpeg', 0.88);
+    } catch (e) {
+      console.warn('No photo of the gear:', e); // (the card stays without one)
+    }
+    renderer.setRenderTarget(null);
+    shelf.add(mesh);
+    p.copy(home);
+    if (mesh.material !== worn) mesh.material.dispose();
+    mesh.material = worn;
+    return shots[piece.id];
   }
   // The picture just drawn, the right way up
   function toCanvas(renderer, target, w, h) {
@@ -314,6 +324,7 @@ SW.setupShop = (() => {
       p.mesh.visible = !!p.ad && !(open && open.what === 'ad' && open.id === p.ad.id);
       if (p.ad) paint(p);
     });
+    tags.write(stock.goods);
     for (const id of Object.keys(taken)) if (!stock.ads.some(a => a.id === id)) delete taken[id];
   }
 
@@ -353,10 +364,11 @@ SW.setupShop = (() => {
     );
   }
   function goodHtml(g) {
-    const eff = SW.career.efficiency(),
+    const shot = gearPhoto(pieces.find(p => p.id === g.id)),
+      eff = SW.career.efficiency(),
       tenax = g.id === 'tenax' && SW.career.look().kit.pod ? 1 : g.gain; // (it takes the pod's place)
     return (
-      `<div class="salePaper"><h3>${escHtml(g.name)}</h3><p class="salePrice">${g.price ? money(g.price) : 'FREE'}</p><p>${escHtml(g.sub)}</p>` +
+      `<div class="salePaper">${shot ? `<img alt="" src="${shot}">` : ''}<h3>${escHtml(g.name)}</h3><p class="salePrice">${g.price ? money(g.price) : 'FREE'}</p><p>${escHtml(g.sub)}</p>` +
       (g.gain ? row('Efficiency', `${eff} \u2192 ${eff + tenax} of ${SW.career.EFF_MOST}`, 'yes') : '') +
       row('You have', money(SW.career.look().money)) +
       `<div class="saleBtns">${g.own ? '<p class="saleOwn">YOURS</p>' : buyButton(g.can, g.price, g.why) + planButton(g)}<button data-sale="close">CLOSE</button></div></div>`
@@ -376,12 +388,19 @@ SW.setupShop = (() => {
     const k = Math.min(1, (window.innerWidth - 16) / (card.offsetWidth || 1), (window.innerHeight - 76) / (card.offsetHeight || 1));
     card.style.setProperty('--fit', k);
   }
-  function light(piece, on) {
-    piece.mesh.material.emissive.setHex(on ? 0x5a4600 : SHADE);
+  // What you aim at lights up, and more so what is open. (offer() is asked every picture what a press would do: that is what you aim at)
+  function lights() {
+    const at = (what, id) => aim.what === what && aim.id === id && count - aim.at < 3;
+    for (const { id, mesh } of pieces) SW.shopGear.light(mesh, open && open.id === id ? 1 : at('good', id) ? 0.55 : 0);
+    for (const { ad, mesh } of posters) {
+      const on = !!ad && at('ad', ad.id);
+      mesh.material.emissive.setHex(on ? 0x8a8468 : 0x333333);
+      mesh.scale.setScalar(on ? 1.05 : 1);
+      mesh.position.z = E.world.setup.sales.wall.z + (on ? 0.06 : 0.03); // (over the ones beside it)
+    }
   }
   function shut() {
     if (!open) return false;
-    for (const p of pieces) light(p, false);
     for (const p of posters) p.mesh.visible = !!p.ad;
     open = null;
     card.hidden = true;
@@ -390,12 +409,7 @@ SW.setupShop = (() => {
   function show(what, id) {
     shut();
     open = { what, id, at: { x: setupWalk.at.x, z: setupWalk.at.z } };
-    if (what === 'good')
-      light(
-        pieces.find(p => p.id === id),
-        true
-      );
-    else {
+    if (what === 'ad') {
       const p = posters.find(p => p.ad && p.ad.id === id);
       if (p && !taken[id]) nextPhoto();
       if (p) p.mesh.visible = false; // (it is off the wall, in your hands)
@@ -437,19 +451,21 @@ SW.setupShop = (() => {
       ray.at(t, _hit).sub(mesh.position);
       if (Math.abs(_hit.x) < WALL.size[0] / 2 && Math.abs(_hit.y) < WALL.size[1] / 2) [best, near] = [{ what: 'ad', i: ad.id }, t];
     }
-    for (const p of pieces) {
-      const miss = ray.distanceToPoint(p.centre),
-        t = _p.subVectors(p.centre, ray.origin).dot(ray.direction);
-      // (the pieces lie close together: the one that the ray passes nearest to, for its size)
-      if (t > 0 && t < reach && miss < p.radius && miss / p.radius < off) {
-        off = miss / p.radius;
-        [best, near] = [{ what: 'good', i: p.id }, t];
+    for (const p of pieces)
+      for (const { centre, radius } of p.picks) {
+        const miss = ray.distanceToPoint(centre),
+          t = _p.subVectors(centre, ray.origin).dot(ray.direction);
+        // (the pieces lie close together: the one that the ray passes nearest to, for its size)
+        if (t > 0 && t < reach && miss < radius && miss / radius < off) {
+          off = miss / radius;
+          [best, near] = [{ what: 'good', i: p.id }, t];
+        }
       }
-    }
     return best && { ...best, far: near };
   }
   function offer(what, id) {
     const item = what === 'ad' ? adOf(id) : goodOf(id);
+    aim = { what, id, at: count };
     if (!item) return { words: 'SOLD', name: '' };
     const { name, price, can } = item;
     if (item.sold) return { words: 'BOUGHT', name };
@@ -472,7 +488,18 @@ SW.setupShop = (() => {
     if (state !== 'setup') return void shut();
     if (open && Math.hypot(setupWalk.at.x - open.at.x, setupWalk.at.z - open.at.z) > AWAY) shut();
     nextPhoto();
+    count++;
+    lights();
   }
   addEventListener('resize', () => open && fit());
-  return { frame, pointed, offer, pinBack: () => !!open && open.what === 'ad' && shut(), close: shut };
+  // What is there, for the tags that lead here. Read while you are at the set-up area
+  const tally = () => {
+    const many = list => list.filter(i => i.can && !i.own && !i.sold).length;
+    return {
+      ads: stock.ads.filter(a => !a.sold).length,
+      goods: stock.goods.filter(g => !g.own).length,
+      can: [many(stock.ads), many(stock.goods)]
+    };
+  };
+  return { frame, pointed, offer, count: tally, pinBack: () => !!open && open.what === 'ad' && shut(), close: shut };
 })();
