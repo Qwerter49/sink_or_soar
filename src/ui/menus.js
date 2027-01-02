@@ -1004,6 +1004,7 @@ function flightParts(on) {
   $('resBoard').textContent = '';
 }
 function showResult(kind, lost) {
+  if (SW.igc.on()) return SW.igc.showEnd(); // a real flight from a file: no points (src/modes/igc-play.js)
   if (WATCH.on) {
     WATCH.pending = [kind, lost];
     return;

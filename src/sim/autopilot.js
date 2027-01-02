@@ -53,6 +53,7 @@
   // Simply flying, past the launch: nothing else is asked of the pilot.
   const free = m =>
     state === 'flying' &&
+    !SW.igc.on() && // (a real flight plays by itself)
     !SW.race.here() && // (a race is flown by hand, at one speed)
     !SW.dream.on() &&
     SW.breakup.on() === !!m.falling &&

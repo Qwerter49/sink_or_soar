@@ -296,6 +296,7 @@ function tryFullscreen() {
   }
 }
 function beginCountdown() {
+  if (SW.igc.on() && !SW.igc.starting()) return SW.igc.again(); // (src/modes/igc-play.js)
   if (isComp() && SW.comp.over()) {
     SW.comp.reset();
     E.setMode(mode);
@@ -360,6 +361,7 @@ function toMenu() {
   state = 'menu';
   SW.careerUi.leave();
   leaveLesson(); // (src/ui/menus.js)
+  SW.igc.leave(); // (src/modes/igc-play.js)
   resetRun();
   refreshMenu(); // (a lesson passed just now shows its tick)
 }

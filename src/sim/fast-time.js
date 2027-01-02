@@ -53,7 +53,7 @@
     room: 6 // m: a path that comes this close to something counts as a crash
   };
 
-  const on = () => simSpeed >= FROM && state === 'flying';
+  const on = () => simSpeed >= FROM && state === 'flying' && !SW.igc.on();
   const at = pair => lerp(pair[0], pair[1], clamp((simSpeed - 10) / 10, 0, 1));
   const bend = (v, axis) => {
     if (!on()) return v;

@@ -226,6 +226,7 @@ function fillHUD(dt) {
     xcHud();
     return;
   }
+  if (SW.igc.on()) return SW.igc.hud(el); // a real flight from a file (src/modes/igc-play.js)
   const list = gates();
   el.gate.textContent = freestyle()
     ? 'FREESTYLE'

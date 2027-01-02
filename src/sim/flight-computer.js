@@ -223,7 +223,7 @@ SW.computer = (() => {
     return { alt: S.pos.y, atl: S.pos.y - (S.launchG || 0), agl: Math.max(0, S.agl || 0) };
   }
   function windNow() {
-    return wind.meanAt(S.pos, steady);
+    return SW.igc.on() ? SW.igc.wind(steady) : wind.meanAt(S.pos, steady);
   }
   /* The next point to fly to: { name, dist (m to the edge of its cylinder), x, z, arrive (m above the ground there at your trim speed in this
      wind), more (m still to fly to goal after it), start (s until the race starts, or 0) }, or null. On a free flight it is the landing field. */

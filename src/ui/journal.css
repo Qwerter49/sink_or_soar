@@ -19,12 +19,14 @@
 /* ---------- Career mode's card ---------- */
 #careerCard,
 #ctrlCard,
+#igcCard,
 #whatsNew {
   justify-content: center;
   background: rgba(14, 18, 20, 0.5);
 }
 #careerCard .card,
 #ctrlCard .card,
+#igcCard .card,
 #whatsNew .card {
   position: relative;
   width: 100%;
@@ -210,7 +212,7 @@ html.jBook #whatsNew > .card.card {
 }
 
 /* ---------- What is on the pages ---------- */
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .eyebrow {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .eyebrow {
   background: none;
   padding: 0;
   color: var(--rust);
@@ -218,7 +220,7 @@ html.jBook #whatsNew > .card.card {
   font-size: 13px;
   letter-spacing: 0.08em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) h2 {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) h2 {
   font: 700 clamp(34px, 5vw, 58px) / 0.95 var(--f-hand);
   color: var(--j-ink);
   text-wrap: balance;
@@ -236,7 +238,7 @@ html.jBook #whatsNew > .card.card {
   font-size: 13px;
   letter-spacing: 0.1em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .lede,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .lede,
 #careerCard .ccList {
   color: var(--j-ink);
   font-weight: 400;
@@ -248,7 +250,7 @@ html.jBook #whatsNew > .card.card {
   color: var(--rust);
   font-weight: 400;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .fine {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .fine {
   color: var(--j-soft);
   font-size: 13px;
   line-height: 1.45;
@@ -286,7 +288,7 @@ html.jBook #whatsNew > .card.card {
   color: var(--rust);
   font: 700 19px var(--f-hand);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .btn {
   font-family: var(--f-hand);
   font-weight: 700;
   font-size: 27px;
@@ -299,10 +301,10 @@ html.jBook #whatsNew > .card.card {
   border-radius: var(--j-round);
   box-shadow: none;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:is(:hover, .padFocus) {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .btn:is(:hover, .padFocus) {
   background: rgba(147, 56, 28, 0.12);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn.ghost {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .btn.ghost {
   border: 2px solid var(--j-ink);
   border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
   font-size: 23px;
@@ -317,8 +319,8 @@ html.jBook #whatsNew > .card.card {
   font-size: 15px;
   padding: 4px 8px;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:focus-visible,
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .padFocus,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .btn:focus-visible,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .padFocus,
 #ccTabs button:focus-visible {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
@@ -340,14 +342,14 @@ html.jBook #whatsNew > .card.card {
 #careerCard .ccStep {
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats div {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .stats div {
   background: rgba(110, 95, 64, 0.13);
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats dt {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .stats dt {
   color: var(--j-soft);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .stats dd {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .stats dd {
   color: var(--j-ink);
   font-family: var(--f-hand);
 }
@@ -469,14 +471,14 @@ html.jBook #whatsNew > .card.card {
 }
 
 /* ---------- The other menus: the main menu, pause, results, how to fly and the settings ---------- */
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) {
   justify-content: center;
   background: rgba(14, 18, 20, 0.45);
 }
 #menu {
   background: rgba(14, 18, 20, 0.2);
 }
-:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card,
+:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .card,
 #menuCard {
   position: relative;
   margin-inline: auto;
@@ -497,10 +499,10 @@ html.jBook #whatsNew > .card.card {
   max-width: 720px;
   width: 100%;
 }
-:is(#howto, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card {
+:is(#howto, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .card {
   max-width: 820px;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) :is(.pick > span, .steerLabel) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) :is(.pick > span, .steerLabel) {
   color: var(--rust);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -533,40 +535,40 @@ html #gfxSet .gfxRows .pick {
 html #gfxSet .gfxRows .pick > span {
   letter-spacing: 0;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .opt {
   color: var(--j-ink);
   background: rgba(255, 255, 255, 0.3);
   border: 2px solid rgba(43, 40, 31, 0.45);
   border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
   outline: none;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew)
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard)
   :is(.opt[aria-checked='true'], .opt[aria-pressed='true']) {
   background: rgba(147, 56, 28, 0.14);
   border: 3px solid var(--rust);
   border-radius: var(--j-round);
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-t {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .opt-t {
   font: 700 21px/1.05 var(--f-hand);
   letter-spacing: 0.02em;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-s {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .opt-s {
   letter-spacing: 0;
   font-family: var(--f-type);
   font-weight: 400;
   opacity: 0.85;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew)
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard)
   :is(button, a, input, select):focus-visible,
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .padFocus {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .padFocus {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
 }
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) :is(.toggle, .mut) {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) :is(.toggle, .mut) {
   color: var(--j-ink);
 }
 .paper,
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .toggle input {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .toggle input {
   accent-color: var(--rust);
 }
 #menu :is(.field, select),
@@ -682,7 +684,7 @@ html.jBig #loading .loadBox {
 
 /* (on a phone the results' and pause buttons stay at the foot while the rest scrolls) */
 @media (max-height: 440px), (max-width: 480px) and (orientation: portrait) {
-  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card > .row:last-child {
+  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .card > .row:last-child {
     background: var(--paper);
   }
 }
@@ -778,7 +780,7 @@ html.jBig #loading .loadBox {
     font-size: 18px;
     padding: 6px 10px;
   }
-  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .card,
+  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .card,
   #menuCard {
     padding: 8px 14px 10px;
     border-radius: 10px;
@@ -786,11 +788,11 @@ html.jBig #loading .loadBox {
   #menuCard {
     max-height: calc(100dvh - 26px);
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .btn {
     font-size: 20px;
     padding: 5px 14px;
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-t {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .opt-t {
     font-size: 18px;
   }
   #ccTabs {
@@ -850,10 +852,10 @@ html.jBig #loading .loadBox {
   :is(#pauseMenu, #result) .lede {
     font-size: 17px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .fine {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .fine {
     font-size: 15px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .opt-s {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .opt-s {
     font-size: 13px;
   }
   #howtoBody ul {
@@ -882,10 +884,10 @@ html:not(.jBook) div.jLeaf:not(#ccBody, #howtoBody, .mpage) {
 .jTurn .btn:disabled {
   opacity: 0.3;
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) {
   overflow: hidden;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) > .card {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -893,14 +895,14 @@ html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #c
   margin: auto;
   overflow: visible;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > #menuCard {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) > #menuCard {
   max-width: min(1040px, 100%);
 }
 html.jBook #pauseMenu > .card {
   max-height: 100%;
   overflow: visible;
 }
-html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
+html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) > .card {
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
@@ -988,19 +990,19 @@ html.jBook .jLeaf > .jPad {
     align-self: center;
   }
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .jTurn .btn {
   font-size: 18px;
   padding: 4px 10px;
 }
 /* (an upright phone: the row fits inside the card; wider than it, its first button stuck out off the left of the screen) */
 @media (orientation: portrait) and (max-width: 480px) {
-  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn {
+  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .jTurn {
     gap: 6px;
     font-size: 11px;
     white-space: normal;
     text-align: center;
   }
-  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
+  html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .jTurn .btn {
     flex: none;
     white-space: nowrap;
     font-size: 15px;
@@ -1015,7 +1017,7 @@ html.jBook #result .restable {
 }
 
 /* ---------- Desktop screens: the book is scaled up to fill the window ---------- */
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) > .card {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) > .card {
   zoom: var(--j-z);
 }
 html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard) > .card {
@@ -1026,7 +1028,7 @@ html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #cl
 html.jBig .jLeaf .pick > :first-child {
   min-width: 8.6em;
 }
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .jTurn .btn {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew, #igcCard) .jTurn .btn {
   font-size: 19px;
   padding: 4px 12px;
 }

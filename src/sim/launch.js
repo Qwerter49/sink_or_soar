@@ -260,6 +260,7 @@ function goProne() {
 }
 /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
 function launchTap() {
+  if (SW.igc.tapped()) return; // a real flight from a file: pause, play (src/modes/igc-play.js)
   if (SW.scenic && SW.scenic.tapped()) return; // Scenic Route: a tap circles up under a cloud, or goes on to the next screen (src/scenic/rules.js)
   if (SW.breakup.tapped()) return; // broken in the air: it throws the parachute (src/sim/breakup.js)
   if (SW.controlsCard.open()) return SW.controlsCard.close(); // Space on the controls card means GOT IT (src/ui/controls-card.js)
@@ -306,9 +307,10 @@ function updateLaunchUI() {
   const tap = pad.on ? tapWord() : coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+    prone = !SW.igc.on() && !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
   const broke = SW.breakup.cue(tap) || (SW.launchTrouble.cue() && [SW.launchTrouble.cue()]); // the launch going wrong (src/sim/launch-trouble.js), or (broken in the air: src/sim/breakup.js)
-  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() && !SW.breakup.on() ? landingCue(tap) : null; // (a lesson has its own cues)
+  const fin =
+    !ready && !run && !prone && state === 'flying' && !SW.igc.on() && !SW.lessons.on() && !SW.breakup.on() ? landingCue(tap) : null; // (a lesson has its own cues)
   count.classList.toggle('broke', !!broke);
   count.hidden = !(ready || run || prone || fin || broke);
   if (count.hidden) return;

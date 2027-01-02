@@ -118,7 +118,7 @@ $('c').addEventListener('pointerdown', e => {
   if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
   // While the instructor has the bar (sim/school-ferry.js), one finger looks around.
-  if (SW.ferry?.on() && !isMouse && flyByTouch) {
+  if ((SW.ferry?.on() || SW.igc?.on()) && !isMouse && flyByTouch) {
     startLook(e, true);
     return;
   }
@@ -736,6 +736,7 @@ const PAD_BACK = [
   'btnGfxBack',
   'btnBoardClose',
   'btnClipsBack',
+  'igcBack',
   'btnResume',
   'btnStepBack',
   'btnVanOut'

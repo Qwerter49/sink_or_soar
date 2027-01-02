@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="src/ui/card-rack.css">
 <link rel="stylesheet" href="src/ui/flight-hud.css">
 <link rel="stylesheet" href="src/ui/clips.css">
+<link rel="stylesheet" href="src/ui/igc.css">
 <link rel="stylesheet" href="src/golden/golden.css">
 <link rel="stylesheet" href="src/scenic/scenic.css">
 <canvas id="c"></canvas>
@@ -177,6 +178,7 @@
       </div>
       <footer class="rackFoot">
         <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg><span>HOW TO FLY</span></button>
+        <button id="btnIgc" hidden><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18c4 0 3-7 7-7s3 4 6 3 3-5 5-9M17 5h4v4"/></svg><span>IGC replay</span></button>
         <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg><span>MY BESTS</span></button>
         <button id="btnClips"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>MY CLIPS</span></button>
         <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
@@ -589,8 +591,8 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* On dev and not on main: thermalFallout (the rougher fall out of a thermal), florida, rio, moab, dolomites, speedRaces, valle, pointmtn, raceCourse, scenic. The rest is on both (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, summitDrop: true, florida: true, rio: true, moab: true, dolomites: true, speedRaces: true, valle: true, pointmtn: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true, music2: true, musicLime: true, musicNew: true });</script>
+<script>/* On dev and not on main: thermalFallout (the rougher fall out of a thermal), florida, rio, moab, dolomites, speedRaces, valle, pointmtn, igc (watch a real flight), raceCourse, scenic. The rest is on both (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, summitDrop: true, florida: true, rio: true, moab: true, dolomites: true, speedRaces: true, valle: true, pointmtn: true, igc: true, raceCourse: true, careerLink: true, hensonsCareer: true, alpsCareer: true, setupStages: true, setupFirst: true, alpsGuide: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true, tour: true, chalkTalk: true, music2: true, musicLime: true, musicNew: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/kept-files.js"></script>
 <script src="src/services/save-room.js"></script>
@@ -646,6 +648,8 @@ window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(n
 SW_ULTRA(['core', 'textures', 'alps-mist', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air', 'max-leaves', 'max-trees', 'max-ground', 'max-grass', 'forest', 'surface', 'max-build', 'max-terrain', 'country-land', 'country-yards', 'country-photo', 'alps', 'alps-water', 'alps-towns', 'country', 'ground', 'country-built', 'lens', 'sunlight', 'farshade', 'contact', 'around']);</script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
+<script src="src/modes/igc-file.js"></script>
+<script src="src/modes/igc-play.js"></script>
 <script src="src/app/tryouts.js"></script>
 <script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career-alps.js"></script>

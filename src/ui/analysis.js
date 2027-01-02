@@ -520,6 +520,14 @@ function openAnalysis() {
   result.hidden = true;
   startAnalysis();
 }
+// The flight in the log while it is still playing (modes/igc-play.js): opened at t s, and CLOSE goes back to it.
+function openFlight(t, title) {
+  AN.back = 'hud';
+  AN.title = title;
+  startAnalysis();
+  AN.t = t;
+  drawGraph();
+}
 /* Saved flights (analysis of your bests from MY BESTS). A track is packed every
      2 s as int16 x, y, z in 2 m steps (6 bytes a point, base64): about 5 KB for a half-hour flight. */
 function packTrack() {
@@ -782,6 +790,7 @@ function closeAnalysis() {
     FLOG.task = AN.saved.task;
     AN.saved = null;
   } // put this flight's log back
+  SW.igc.seen(AN.t);
 }
 function updateAnalysis(dt) {
   if (!AN.on) return;
@@ -1135,4 +1144,4 @@ $('analLayBtn').addEventListener('click', () => {
   el.style.top = `${anEl.querySelector('.analTop').offsetHeight + 4}px`;
   $('analLayBtn').classList.toggle('on', !el.hidden);
 });
-SW.analysis = { openSaved, openDay, pack: packTrack, unpack: unpackTrack, close: closeAnalysis };
+SW.analysis = { openFlight, openSaved, openDay, pack: packTrack, unpack: unpackTrack, close: closeAnalysis };

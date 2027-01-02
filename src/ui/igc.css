@@ -1,0 +1,75 @@
+/* Watching a real flight from an IGC file: the bar at the foot of the display, and what has no use there. Used by: src/modes/igc-play.js */
+#igcBar {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(520px, calc(100% - 150px));
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: var(--hud-paper);
+  box-shadow: var(--hud-shadow);
+  color: var(--j-ink);
+  font: 700 14px/1 var(--flight-font);
+  pointer-events: auto;
+}
+#igcBar[hidden] {
+  display: none;
+}
+#igcBar button {
+  min-width: 44px;
+  min-height: 40px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#igcBar svg {
+  display: block;
+  margin: auto;
+}
+#igcNow {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#igcAt {
+  flex: 1;
+  min-width: 60px;
+  height: 40px;
+  margin: 0;
+  background: none;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+/* Nothing here is flown by hand */
+body.igc :is(#vgRope, #btnCalib) {
+  display: none !important;
+}
+/* Upright on a phone the wind and the speed buttons fill the foot: the bar goes over them */
+@media (max-aspect-ratio: 1/1) {
+  #igcBar {
+    bottom: 56px;
+    width: calc(100% - 4px);
+  }
+  #rackHome .rackFoot:has(#btnIgc:not([hidden])) {
+    column-gap: 0.6em; /* (so that MORE stays on the line) */
+  }
+}
+#rackHome #btnIgc,
+#rackHome #btnIgc span {
+  text-transform: none;
+}
+/* CINEMATIC, for the take-off and the landing, gives its place to the bar */
+body.igc #hud #btnCine {
+  right: 0;
+  bottom: 60px;
+}
+@media (max-aspect-ratio: 1/1) {
+  body.igc #hud #btnCine {
+    bottom: 116px;
+  }
+}

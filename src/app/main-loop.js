@@ -138,7 +138,9 @@ function slowPart(dt) {
 }
 function setPace(dt) {
   const own = SW.golden.pace(dt); // Golden Hour flies at its own speed (src/golden/rules.js)
-  if (own) gamePace = airPace = own;
+  if (SW.igc.on())
+    gamePace = airPace = 1; // a real flight takes its real time (src/modes/igc-play.js)
+  else if (own) gamePace = airPace = own;
   else if (IN_AIR.includes(state)) {
     if (gameSpeed === 'custom' && SW.race.here()) gamePace = airPace = Math.min(SW.race.PACE, airPace + (dt * (SW.race.PACE - 1)) / EASE_S);
     else if (gameSpeed === 'custom') {
@@ -235,6 +237,9 @@ function flyStep(dt, seen) {
     else if (state === 'launch') {
       elapsed += h;
       stepLaunch(h);
+    } else if (SW.igc.on() && state === 'flying') {
+      SW.igc.step(h); // a real flight from a file: the glider goes where it was (src/modes/igc-play.js)
+      if (state !== 'flying') break;
     } else if (state === 'flying' || state === 'finished') {
       if (state === 'flying') {
         elapsed += h;

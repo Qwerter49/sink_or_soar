@@ -121,7 +121,7 @@ const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6], t3: [
   FT_MAX = 12,
   ftEl = { box: $('flareTape'), band: $('ftBand'), mark: $('ftMark'), val: $('ftVal') };
 function updateFlareTape() {
-  const on = state === 'flying' && S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
+  const on = state === 'flying' && !SW.igc.on() && S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
   if (ftEl.box.hidden === on) ftEl.box.hidden = !on;
   if (!on) return;
   const w = FLARE_WIN[likeOf(GL.key)] || FLARE_WIN.falcon,
