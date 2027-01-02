@@ -410,6 +410,36 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'made-pom-south',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'This map was made by a tool from free data, with little work by hand. It shows July 2024 at 8:15 in the morning. The exact spot to run from and how strong the lift is are guesses, and the field is where the air photo shows open ground.',
+      title: 'Point of the Mountain: the South Side',
+      do: 'Run off the South Side, turn right along the slope and fly back and forth in front of its edge. Then land on the field below.',
+      look: 'Can you stay up easily? Does the hill look like the real one, with the gravel pits behind and the freeway round it? If you have flown there: are the launch and the field in the right place?',
+      saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'made-pom-north',
+      group: 'world',
+      order: 4,
+      mins: 8,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'It is 7:15 on a July evening with a north wind. Nothing we read says where the lower landing field is, so we took the nearest level open ground. The lawn on top, behind the launch, is a landing target too.',
+      title: 'Point of the Mountain: bench up on the North Side',
+      do: 'Launch from the North Side and climb in front of the edge. Move back over the houses to Steep Mountain and climb along it. Land on the lawn on top or on the field below.',
+      look: 'Is moving back to the mountain possible, and not too easy? Do the houses of Draper run smoothly on your phone? Where do hang gliders really land down there?',
+      saved: { world: 'pomnorth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'valle-ground',
       group: 'world',
       order: 4,

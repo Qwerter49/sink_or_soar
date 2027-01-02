@@ -574,6 +574,12 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu [data-world='torre'] {
   --site: url(pictures/rack-torre.svg);
 }
+#menu [data-world='pomsouth'] {
+  --site: url(pictures/rack-pomsouth.svg);
+}
+#menu [data-world='pomnorth'] {
+  --site: url(pictures/rack-pomnorth.svg);
+}
 #menu [data-world='paradise'] {
   --site: url(pictures/rack-florida.svg);
 }

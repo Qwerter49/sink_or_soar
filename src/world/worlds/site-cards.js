@@ -90,10 +90,10 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-rock.js": 19646,
   "src/world/worlds/dolomites-torri.js": 8550,
   "src/world/worlds/dolomites-town-data.js": 516844,
-  "src/world/worlds/dolomites-towns.js": 24364,
+  "src/world/worlds/dolomites-towns.js": 24722,
   "src/world/worlds/dolomites-air.js": 12122,
   "src/world/worlds/dolomites-tasks.js": 3522,
-  "src/world/worlds/dolomites.js": 18624,
+  "src/world/worlds/dolomites.js": 18646,
   "src/world/worlds/dolomites-career.js": 4343,
   "src/world/worlds/valle-data.js": 1812657,
   "src/world/worlds/valle-fine-data.js": 2078573,
@@ -106,7 +106,12 @@ SW.worldFileSizes = {
   "src/world/worlds/valle-air.js": 11049,
   "src/world/worlds/valle-tasks.js": 5616,
   "src/world/worlds/valle.js": 14989,
-  "src/world/worlds/valle-career.js": 3418
+  "src/world/worlds/valle-career.js": 3418,
+  "src/world/worlds/made/pointmtn-data.js": 2310001,
+  "src/world/worlds/made/pointmtn-fine-data.js": 1495999,
+  "src/world/worlds/made-ground.js": 10814,
+  "src/world/worlds/made-site.js": 13537,
+  "src/world/worlds/made/pointmtn.js": 4045
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -193,10 +198,10 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-rock.js": "2erw4pjj6z7",
   "src/world/worlds/dolomites-torri.js": "gkk9ill1sf",
   "src/world/worlds/dolomites-town-data.js": "270wvlwmzgj",
-  "src/world/worlds/dolomites-towns.js": "szsq95hg3e",
+  "src/world/worlds/dolomites-towns.js": "1r9dbfucaau",
   "src/world/worlds/dolomites-air.js": "2alwop07gat",
   "src/world/worlds/dolomites-tasks.js": "6paiac283v",
-  "src/world/worlds/dolomites.js": "95v9phcj1",
+  "src/world/worlds/dolomites.js": "1d3t4kjjpid",
   "src/world/worlds/dolomites-career.js": "1j4f3x2t4i0",
   "src/world/worlds/valle-data.js": "1q8xtr62ol4",
   "src/world/worlds/valle-fine-data.js": "99yrpmkwda",
@@ -210,6 +215,11 @@ SW.fileMarks = {
   "src/world/worlds/valle-tasks.js": "dyys2ma0b7",
   "src/world/worlds/valle.js": "9vrp0e7yag",
   "src/world/worlds/valle-career.js": "1dp0rzon1g3",
+  "src/world/worlds/made/pointmtn-data.js": "adtjngrnrp",
+  "src/world/worlds/made/pointmtn-fine-data.js": "1dqnqcmzz64",
+  "src/world/worlds/made-ground.js": "1v56d5f6wwz",
+  "src/world/worlds/made-site.js": "1l6v13rm1fd",
+  "src/world/worlds/made/pointmtn.js": "xfutlk75k4",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
@@ -514,6 +524,38 @@ Object.assign(SW.worlds, {
     "feature": "valle",
     "cloudBase": 3600,
     "start": {"x":-2436,"z":-13612},
+    "xcTasks": {
+
+    }
+  },
+  pomsouth: {
+    "key": "pomsouth",
+    "name": "Point of the Mountain South",
+    "sub": "Salt Lake City, Utah · 5,150 ft · 310 ft AGL",
+    "tag": "POINT OF THE MOUNTAIN · UTAH",
+    "blurb": "The morning side of Utah’s famous soaring hill. The south wind comes up the grass slope soon after sunrise, smooth enough for a first ridge flight. Fly back and forth along the edge, keep out in front of it, and stay clear of the gravel pits behind. The field lies right below the launch, 320 ft down, with the freeway beyond it.",
+    "credit": "Ground: U.S. Geological Survey, 3DEP; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2024 · Land cover: ESA WorldCover 2021 · Houses and roads: © OpenStreetMap contributors, Overture Maps Foundation",
+    "only": ["free"],
+    "feature": "pointmtn",
+    "made": "pointmtn",
+    "cloudBase": 3600,
+    "start": {"x":0,"z":0},
+    "xcTasks": {
+
+    }
+  },
+  pomnorth: {
+    "key": "pomnorth",
+    "name": "Point of the Mountain North",
+    "sub": "Salt Lake City, Utah · 5,100 ft · 350 ft AGL",
+    "tag": "POINT OF THE MOUNTAIN · UTAH",
+    "blurb": "The evening side. Climb in front of the low bench over the houses of Draper, and when you are 300 ft above it move back to Steep Mountain: its crest, 1,000 ft over the launch and two miles long, carries you far higher. Land on the lawn on top, right behind the launch, or on the open ground below. On a good evening the big Wasatch peaks are within reach.",
+    "credit": "Ground: U.S. Geological Survey, 3DEP; Copernicus DEM · Colors: contains modified Copernicus Sentinel data 2024 · Land cover: ESA WorldCover 2021 · Houses and roads: © OpenStreetMap contributors, Overture Maps Foundation",
+    "only": ["free"],
+    "feature": "pointmtn",
+    "made": "pointmtn",
+    "cloudBase": 3900,
+    "start": {"x":835,"z":-1964},
     "xcTasks": {
 
     }
