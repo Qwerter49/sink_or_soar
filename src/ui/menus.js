@@ -735,6 +735,8 @@ const CAUSE = {
   'launch-pop': 'Blew the launch: the nose popped up',
   'launch-nose': 'Blew the launch: the nose went in',
   'launch-wing': 'Blew the launch: the wind lifted a wing',
+  'launch-trip': 'Blew the launch: you tripped on the run',
+  'launch-dive': 'Blew the launch: you dived off before the wing carried you',
   'launch-tail': 'Blew the launch: with the wind from behind the wing had too little air',
   belly: 'Belly landing: go upright on final (tap below 50 ft)',
   whack: 'Whacked: flared too late',

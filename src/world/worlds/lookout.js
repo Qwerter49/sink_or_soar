@@ -2666,8 +2666,9 @@
         return RAMP.zE + this.back;
       },
       get runLen() {
-        return this.back + 1.2;
-      } /* (takeoff ~1 m down the apron, as the ground falls away) */
+        return this.back + 1.2; // (takeoff ~1 m down the apron, as the ground falls away)
+      },
+      lipLift: 1 // the cliff's lift meets one wing first (src/sim/launch-trouble.js)
     },
     setup: SITE.setup, // the set-up area of a Full day (src/ui/setup-area.js)
     bareGround: SITE.bare,

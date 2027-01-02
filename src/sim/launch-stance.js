@@ -96,7 +96,8 @@
   function sway() {
     const t = wind.t,
       ph = LW.ph,
-      still = 1 - (1 - SWAY.rest) * smooth(SWAY.steady[0], SWAY.steady[1], Math.max(0, LW.head)),
+      steadies = E.world.start.steadies || 1, // (smooth wind up a grass slope holds the wing level better than the broken air at a cliff)
+      still = 1 - (1 - SWAY.rest / steadies) * smooth(SWAY.steady[0], SWAY.steady[1], Math.max(0, LW.head) * steadies),
       lean = Math.tanh(2 * (0.65 * Math.sin(t * 1.02 + ph[1]) + 0.45 * Math.sin(t * 1.63 + ph[3])));
     return (
       gentle() *
