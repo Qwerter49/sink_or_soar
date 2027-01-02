@@ -17,14 +17,20 @@
    shadows are. walk() does it for the hours from noon back to sunrise, then from noon on to sunset, and notes when each spot first falls into the
    shade. A spot that is lit, shaded and lit again counts as shaded all that time (rare: a spur's shadow that passes over).
 
+   One more rule, for a site that asks for it (`comesOut`): a spot in the shade at noon that the sun reaches later is not kept dark to sunset. A cliff that
+   faces the evening sun is such a place: it shades itself at noon (Moab's, docs/MOAB.md). What is kept for it says "shaded until the sun is down to here":
+   `away` under 0 (the same line of arithmetic then gives the shade at a high sun and the sun at a low one). Should another shadow fall on it later, that one
+   is kept instead of the noon's (but not a shadow that comes only at sunset).
+
    It is a generator: it stops after every sweep (yield), so the game can spread the work over many pictures.
 
-   To change: STEP (hours between two sweeps: smaller is slower and finer).
+   To change: STEP (hours between two sweeps: smaller is slower and finer), LATE.
    Uses: nothing. It gets the grids and the sun's way as arguments.
    Used by: render/hill-shade.js. Tested by: tests/full-day.cjs (part shadows), against a look along the sun's rays. */
 (function () {
   'use strict';
-  const STEP = 1 / 6; // h
+  const STEP = 1 / 6, // h
+    LATE = 0.2; // comesOut: a second shadow counts while the sun is higher than this (tan of its height: 11 degrees)
 
   /* A height grid as sweep() needs it. G: one of the engine's (engine-world.js startGrid: x0, z0, its cells' size sx, sz in m, gx x gz of them, and h, the
      heights, row by row). coarser: the grid it lies in, which knows the shadows that come in over its edges. */
@@ -47,7 +53,10 @@
       // what is noted for each spot in the half of the day in work
       under: new Float32Array(n), // how far the ground sticks out of the shadow, at the last hour in the sun (m)
       since: new Float32Array(n), // tan of the sun's height when the shade came; 0: not yet
-      wall: new Float32Array(n) // how far off the wall is that would make a shadow as deep as the real one ever was
+      wall: new Float32Array(n), // how far off the wall is that would make a shadow as deep as the real one ever was
+      // (comesOut only) shaded from the start of the half day on: 1; and once the sun has reached it, tan of the sun's height then (0: not yet)
+      early: new Uint8Array(n),
+      leaves: new Float32Array(n)
     };
   }
 
@@ -66,9 +75,9 @@
   const blend = (a, i, w) => (a[i] * (1 - at.x) + a[i + 1] * at.x) * (1 - at.z) + (a[i + w] * (1 - at.x) + a[i + w + 1] * at.x) * at.z;
 
   /* The shadows at one hour. sun: toward it (x, y up, z). first: this is the hour the half day begins with. tanWas: tan of the sun's height at the
-     hour before. */
-  function sweep(L, sun, tanWas, first) {
-    const { w, h, ground, top, away, under, since, wall, coarser } = L,
+     hour before. comesOut: see the top of this file. */
+  function sweep(L, sun, tanWas, first, comesOut) {
+    const { w, h, ground, top, away, under, since, wall, early, leaves, coarser } = L,
       level = Math.hypot(sun.x, sun.z),
       tan = sun.y / level,
       toX = sun.x < 0 ? -1 : 1, // one spot nearer to the sun, along each side of the grid
@@ -110,12 +119,36 @@
           top[i] = t;
           away[i] = a;
         }
+        if (comesOut && early[i]) {
+          // (`under` holds for it how deep in the shade it was at the hour before, and `wall` how far off what shaded it)
+          if (!leaves[i]) {
+            if (deep > 0) {
+              under[i] = deep;
+              wall[i] = a;
+              continue;
+            }
+            leaves[i] = tanWas + ((tan - tanWas) * under[i]) / (under[i] - deep);
+            continue;
+          }
+          // Another shadow, with the sun still up: from here on it is a spot like any other, shaded since now (the noon's shade is given up).
+          // One at sunset is left out: the sun is weak by then, and it would bring the dark afternoon back.
+          if (deep > 0 && tan > LATE) {
+            early[i] = 0;
+            since[i] = tanWas;
+            wall[i] = a;
+          }
+          continue;
+        }
         if (since[i] === 0) {
           if (deep <= 0) under[i] = -deep;
           else {
             // The shade came between the hour before and this one. (first: this spot never has the sun in this half of the day)
             since[i] = first ? tan * 1.001 + 1e-3 : tan + ((tanWas - tan) * deep) / (deep + under[i]);
             wall[i] = a;
+            if (comesOut && first) {
+              early[i] = 1;
+              under[i] = deep;
+            }
           }
         } else if (deep > 0) {
           // Another hill's shadow can follow the first one, and be deeper: then the wall is one that makes both
@@ -128,20 +161,25 @@
   }
 
   /* The whole day. grids: from the coarsest to the finest, each inside the one before. sunAt(hour) -> { x, y, z } toward the sun; hours: sunrise, noon,
-     sunset. note(half, layers), a generator too, runs when a half day is done (half 0: morning, 1: afternoon), to take `result` out of it. */
-  function* walk(grids, sunAt, { sunrise, noon, sunset }, note) {
+     sunset. note(half, layers), a generator too, runs when a half day is done (half 0: morning, 1: afternoon), to take `result` out of it.
+     comesOut: the afternoon's extra rule (see the top of this file). */
+  function* walk(grids, sunAt, { sunrise, noon, sunset }, note, comesOut = false) {
     const layers = [];
     for (const G of grids) layers.push(layer(G, layers[layers.length - 1]));
     for (const half of [0, 1]) {
       const end = half ? sunset : sunrise,
         n = Math.ceil(Math.abs(end - noon) / STEP);
       let was = 0;
-      for (const L of layers) L.since.fill(0);
+      for (const L of layers) {
+        L.since.fill(0);
+        L.early.fill(0);
+        L.leaves.fill(0);
+      }
       for (let s = 0; s <= n; s++) {
         const sun = sunAt(noon + ((end - noon) * s) / n);
         let tan = 0;
         for (const L of layers) {
-          tan = sweep(L, sun, was, !s);
+          tan = sweep(L, sun, was, !s, comesOut && !!half);
           yield;
         }
         was = tan;
@@ -149,10 +187,16 @@
       yield* note(half, layers);
     }
   }
-  /* What is kept of spot i of a layer after a half day: out[0] = top, out[1] = away. A spot that kept the sun to the end: a wall right there, just as
+  /* What is kept of spot i of a layer after a half day: out[0] = top, out[1] = away (under 0: see the top of this file). A spot that kept the sun to the end: a wall right there, just as
      much lower than the ground as the shadow's edge was at the end. */
   function result(L, i, out) {
     const y = L.ground[i];
+    if (L.early[i] && L.leaves[i]) {
+      const far = Math.max(L.wall[i], 30); // (a nearer wall would make the shade leave too slowly)
+      out[0] = y - far * L.leaves[i];
+      out[1] = -far;
+      return out;
+    }
     if (L.since[i] === 0) {
       out[0] = Math.max(0, y - Math.min(L.under[i], 60));
       out[1] = 0;

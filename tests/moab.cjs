@@ -79,6 +79,21 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
   check(bench.open && bench.rise < 6, `the field by the river is level within ${bench.rise.toFixed(1)} m`);
   check(land.river > 3 && !land.wet && !land.cliff, `nobody lands on the river (${land.river * 20} m wide there) or on the cliff`);
 
+  // On a day with a clock the sun comes onto the north-west cliff in the afternoon (world/hill-shadows.js, comesOut): it shades itself at noon
+  const cliff = get(`(() => { const E = SW.engine, { near, mid, far } = E.siteParts(), grids = [far, mid, near].filter(g => g.known), L = SW.moabLaunch;
+    for (const g of grids) while (!E.fillRow(g));
+    const S = SW.dayLight.sunDirection(18, new THREE.Vector3()), tan = S.y / Math.hypot(S.x, S.z), spots = [];
+    for (let v = -150; v <= 150; v += 10) for (const u of [6, 12, 18]) spots.push(L.at(u, v));
+    const lit = comesOut => { let n = 0; const note = function* (half, layers) { if (!half) return; const a = layers[layers.length - 1], w = [0, 0];
+        for (const [x, z] of spots) { const i = Math.round((z - a.z0) / a.sz) * a.w + Math.round((x - a.x0) / a.sx); SW.hillShadows.result(a, i, w);
+          if (a.ground[i] >= w[0] - w[1] * tan - 2.5) n++; } };
+      const noon = (SW.day.SUNRISE + SW.day.SUNSET) / 2;
+      for (const step of SW.hillShadows.walk(grids, h => SW.dayLight.sunDirection(h, new THREE.Vector3()), { sunrise: SW.day.SUNRISE, noon, sunset: SW.day.SUNSET }, note, comesOut));
+      return n / spots.length; };
+    return { on: E.world.lateSun, without: lit(false), with: lit(true) }; })()`);
+  const pc = share => Math.round(share * 100) + '%';
+  check(cliff.on && cliff.with > 0.7 && cliff.with > cliff.without + 0.3, `at 6 PM ${pc(cliff.with)} of the cliff by launch has the sun (${pc(cliff.without)} without the afternoon rule)`);
+
   // From the edge: up along the cliff and over to Kane Creek, or straight to the nearer field by the river. The phone's build flies one of them: the ground is the same
   for (const [glider, wind, river] of phone
     ? [['sport', 2]]

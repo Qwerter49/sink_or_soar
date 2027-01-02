@@ -62,7 +62,7 @@ float swHillSun(highp vec3 p) { // how much of the sun the hills leave at the pl
   for (int i = 1; i < ${LEVELS}; i++) if (all(greaterThan(p.xz, uHillBox[i].xy)) && all(lessThan(p.xz, uHillBox[i].zw))) k = i; // the finest grid that has it
   highp vec4 day = texture2D(tHill[0], clamp(p.xz, uHillBox[k].xy, uHillBox[k].zw) * uHillUV[k].xy + uHillUV[k].zw);
   highp vec2 wall = uHillK.z < 0.5 ? day.rg : day.ba; // what stands between here and the sun: its height, how far off it is
-  highp float reach = wall.x - wall.y * uHillK.x, soft = ${EDGE.least.toFixed(2)} + ${EDGE.wide.toFixed(4)} * wall.y;
+  highp float reach = wall.x - wall.y * uHillK.x, soft = ${EDGE.least.toFixed(2)} + ${EDGE.wide.toFixed(4)} * abs(wall.y);
   return mix(1.0, smoothstep(-soft, 0.0, p.y - reach), uHillK.y);
 }
 `;
@@ -119,14 +119,16 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
     size = null; // of the picture, in dots
   const real = new Float32Array(1),
     bits = new Uint32Array(real.buffer);
-  // A number as a half float (16 bits), and back. Only for 0 and up; under 0.0001 becomes 0.
+  // A number as a half float (16 bits), and back. Nearer to 0 than 0.0001 becomes 0.
   function toHalf(v) {
+    if (v < 0) return -v < 1e-4 ? 0 : 0x8000 | toHalf(-v);
     if (v < 1e-4) return 0;
     real[0] = Math.min(v, 65000);
     return (bits[0] >> 13) - 0x1c000;
   }
   function fromHalf(h) {
     if (!h) return 0;
+    if (h & 0x8000) return -fromHalf(h & 0x7fff);
     bits[0] = (h + 0x1c000) << 13;
     return real[0];
   }
@@ -145,7 +147,8 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
       grids,
       hour => SW.dayLight.sunDirection(hour, new THREE.Vector3()),
       { sunrise: SW.day.SUNRISE, noon: NOON, sunset: SW.day.SUNSET },
-      keep
+      keep,
+      SW.engine.world.lateSun // (a site whose cliffs face the evening sun)
     );
   }
   // Takes what walk() found for a half day into the picture, a grid at a time
@@ -245,7 +248,7 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
   function at(x, y, z) {
     if (!K.y) return 1;
     const [high, far] = wallAt(x + ON.x, z + ON.z, K.z),
-      soft = EDGE.least + EDGE.wide * far;
+      soft = EDGE.least + EDGE.wide * Math.abs(far);
     return SW.util.lerp(1, SW.util.smooth(-soft, 0, y + ON.y - (high - far * K.x)), K.y);
   }
   /* The hour when the sun first shines on a place, y m above the sea; null while the map isn't ready. The sun of the morning climbs steadily, so the
