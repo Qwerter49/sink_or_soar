@@ -71,7 +71,7 @@ SW.talkWords = (() => {
   // One small card in the air: { text, leg: 0 downwind, 1 base, 2 final, none: not about the landing pattern }
   function flight(id) {
     const way = SW.controlsCard.way(), // 'touch', 'tilt', 'keys', 'pad' or 'twin'
-      tap = way === 'keys' ? 'press Space' : way === 'pad' ? 'press A' : 'tap the screen';
+      tap = way === 'keys' ? 'press Space' : way === 'pad' || way === 'twin' ? 'press A' : 'tap the screen';
     return {
       launch: {
         text: `The launch is yours. Wings level, nose a little down, ${tap}, and run till she takes you. Then I’ll fly us to the field.`

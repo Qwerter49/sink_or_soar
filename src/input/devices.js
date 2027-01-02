@@ -384,7 +384,8 @@ function barFilter(ax, v, t, direct, kb, k, dt, sn, byPad) {
 
 /* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
-     (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
+     (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down one sim speed
+     faster / slower (PAD_SPEEDS).
      LT / RT look at the instrument on that side of the bar, as far as they are squeezed (render/vario.js reads pad.trig).
      Held while flying prone: A = 2x, B = 5x, Y = 10x (PAD_HOLD below).
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
@@ -394,6 +395,7 @@ const PAD_HOLD = [
     [1, 5], // B held: 5x
     [3, 10] // Y held: 10x
   ],
+  PAD_SPEEDS = [1, 2, 5, 10, 20], // what D-pad up and down step through
   PAD_Y = 3,
   PAD_HOLD_S = 0.3; // seconds a button must be held before it counts as a hold (a shorter press is a tap)
 const hands = { L: { id: null, y0: 0, y: 0, u: 0 }, R: { id: null, y0: 0, y: 0, u: 0 }, on: store.get('bar2') === '1' };
@@ -620,7 +622,11 @@ function padSetup() {
   };
   requestAnimationFrame(loop);
 }
+// What to do for a tap, in prompts that say TAP
+const tapWord = () => (pad.on ? 'PRESS A' : 'TAP');
 const padSync = () => {
+  document.body.classList.toggle('padOn', pad.on); // (the buttons on the flight display then say which one of the controller's they are: data-pad)
+  for (const id of ['btnRate', 'btnSpeed20']) $(id).dataset.pad = pad.twin ? '' : '\u2195'; // (one of the two is on the screen)
   const e = document.getElementById('padStat');
   if (e) e.textContent = pad.on ? 'Connected: ' + pad.name : 'No controller found. Press a button on it.';
 };
@@ -635,6 +641,7 @@ function padTick() {
     pad.lx = pad.ly = pad.rx = pad.ry = pad.trig[0] = pad.trig[1] = 0;
     padRaf = 0;
     padSync();
+    padCaps();
     return;
   }
   padRaf = requestAnimationFrame(padTick);
@@ -661,10 +668,10 @@ function padTick() {
     press[i] = d && !pad.prev[i];
     pad.prev[i] = d;
   }
-  if (SW.workshop.pad(press, L, R)) return; // the garage is open (src/workshop/door.js)
+  if (SW.workshop.pad(press, L, R)) return void padCaps(); // the garage is open (src/workshop/door.js)
   if (SW.dream.on() && press[9]) SW.dream.wake(); // Start: skip the dream (src/scenes/dream-flight.js)
-  if (SW.alpsArrival.pad(press)) return; // the flight in (src/scenes/alps-arrival.js)
-  if (SW.greatDay.pad(press)) return; // a scene to watch (src/scenes/great-day.js)
+  if (SW.alpsArrival.pad(press)) return void padCaps(); // the flight in (src/scenes/alps-arrival.js)
+  if (SW.greatDay.pad(press)) return void padCaps(); // a scene to watch (src/scenes/great-day.js)
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (state === 'setup') {
     setupArea.pad(press, b);
@@ -674,7 +681,7 @@ function padTick() {
   if (state === 'ready' && SW.day.on && press[1]) setupArea.toSetup(); // B on the ramp of a Full day: back to the set-up area
   if (press[0]) {
     if (state === 'paused') togglePause();
-    else launchTap();
+    else if (!SW.autopilot.tapped()) launchTap();
   } // A (tap: run, prone, upright, flare)
   /* Hold a face button for faster time, only while held (PAD_HOLD: button number -> speed). A tap on A still runs, goes prone, upright
      and flares, so a hold counts only after PAD_HOLD_S seconds, flying prone (never on the ramp, the run, just off launch upright, or
@@ -708,16 +715,19 @@ function padTick() {
   if (state === 'flying' || state === 'ready' || state === 'launch') {
     if (press[4]) setVG(vgS.target - 0.25); // LB: one click looser (a quarter)
     if (press[5]) setVG(vgS.target + 0.25); // RB: one click tighter
-    if (!pad.twin) {
-      if (press[12]) document.getElementById('btnSpeed5').click();
-      if (press[13]) document.getElementById('btnSpeed10').click();
-      if (press[14]) document.getElementById('btnSpeed2').click();
-    } // D-pad up 5x, down 10x, left 2x (toggles)
+    // D-pad up: one sim speed faster, down: one slower (not while a face button holds one)
+    if (!pad.twin && !pad.held && (press[12] || press[13])) {
+      const next = press[12] ? PAD_SPEEDS.find(k => k > litSpeed) : PAD_SPEEDS.findLast(k => k < litSpeed);
+      if (next) SW.setSimSpeed(next);
+    }
   }
 }
 /* Menus with the controller. While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
-     that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
+     that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes.
+     The highlight stays on the page you see. LT / RT turn it, and D-pad left / right where there are pages: they press the buttons marked
+     data-turn="-1" and "1" (ui/journal.js). Small caps on the buttons say what A, B, LT and RT do (padCaps).
+     The highlighted button looks as it does under the mouse: give a :hover rule .padFocus too. */
 const PAD_BACK = [
   'mixDone',
   'btnHowtoBack',
@@ -740,10 +750,51 @@ function padFocus(e) {
   e.classList.add('padFocus');
   e.focus({ preventScroll: true });
 }
+// Is e on the page of the notebook that is turned to?
+function padOnPage(e) {
+  const leaf = e.closest('.jLeaf');
+  if (!leaf) return true;
+  const page = leaf.getBoundingClientRect();
+  return Array.from(e.getClientRects()).some(r => {
+    const x = r.left + r.width / 2;
+    return x > page.left && x < page.right;
+  });
+}
+/* The caps: the controller's buttons, each on the corner of what it presses. on: { A, B, LT, RT }, each an element or nothing. */
+const padCapEls = {};
+function padCaps(on = {}) {
+  for (const name of ['A', 'B', 'LT', 'RT']) {
+    const e = on[name];
+    let cap = padCapEls[name];
+    if (!e) {
+      if (cap) cap.hidden = true;
+      continue;
+    }
+    if (!cap) {
+      cap = padCapEls[name] = document.createElement('kbd');
+      cap.className = 'padCap';
+      cap.textContent = name;
+      cap.setAttribute('aria-hidden', 'true');
+      document.body.append(cap);
+    }
+    const r = e.getBoundingClientRect(),
+      x = clamp(name === 'A' || name === 'RT' ? r.right : r.left, 14, window.innerWidth - 14),
+      y = clamp(r.top, 12, window.innerHeight - 12);
+    cap.hidden = false;
+    cap.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+  }
+}
+function padBack(ov) {
+  return (
+    PAD_BACK.map(id => document.getElementById(id)).find(e => padVis(e) && ov.contains(e)) ||
+    Array.from(ov.querySelectorAll('#ccBtns .btn')).find(e => /^(BACK|CLOSE)$/.test(e.textContent)) // (career mode's pages)
+  );
+}
 function padMenu(press, L) {
   const ovs = Array.from(document.querySelectorAll('.overlay')).filter(padVis);
   if (!ovs.length) {
     padFocus(null);
+    padCaps();
     return false;
   }
   const ov = ovs[ovs.length - 1]; // the one drawn on top
@@ -754,11 +805,37 @@ function padMenu(press, L) {
   } // Start
   const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])'))
     .concat((ov.id !== 'tdVeil' && document.getElementById('tdChip')) || []) // (DEV: the playtest run's button lies over the screens: src/testdrive)
-    .filter(e => padVis(e) && !e.disabled);
-  if (!items.length) return true;
+    .filter(e => padVis(e) && !e.disabled && !e.dataset.turn && padOnPage(e));
+  const turner = way => Array.from(ov.querySelectorAll(`[data-turn="${way}"]`)).find(padVis),
+    turners = { '-1': turner(-1), 1: turner(1) },
+    paged = !!(turners[-1] || turners[1]),
+    way = press[7] || (paged && press[15]) ? 1 : press[6] || (paged && press[14]) ? -1 : 0;
+  if (way) {
+    const b = turners[way];
+    if (b && !b.disabled) {
+      b.click();
+      padFocus(null);
+      pad.turned = true; // (the highlight starts on the new page)
+    }
+    return true;
+  }
+  const open = b => b && !b.disabled && b;
+  if (!items.length) {
+    padFocus(null);
+    padCaps({ LT: open(turners[-1]), RT: open(turners[1]) });
+    return true;
+  }
   // Start where the page put focus (e.g. LAUNCH AGAIN after a flight), else on the option picked, else the first button.
   if (!items.includes(padFoc))
-    padFocus(items.find(e => e === document.activeElement) || items.find(e => e.getAttribute('aria-checked') === 'true') || items[0]);
+    padFocus(
+      (pad.turned && items.find(e => e.closest('.jLeaf'))) ||
+        items.find(e => e === document.activeElement) ||
+        items.find(e => e.getAttribute('aria-checked') === 'true') ||
+        items[0]
+    );
+  pad.turned = false;
+  const back = padBack(ov);
+  padCaps({ A: padFoc, B: back, LT: open(turners[-1]), RT: open(turners[1]) });
   // direction: D-pad edges, or the left stick past 60% with repeat every 0.25 s
   const now = performance.now();
   let dx = 0,
@@ -802,7 +879,7 @@ function padMenu(press, L) {
     }
     if (best) {
       padFocus(best);
-      best.scrollIntoView({ block: 'nearest' });
+      if (!paged || !best.closest('.jLeaf')) best.scrollIntoView({ block: 'nearest' }); // (never turns a page)
     }
   }
   if (press[0]) {
@@ -812,10 +889,7 @@ function padMenu(press, L) {
       padFoc.dispatchEvent(new Event('change'));
     } else padFoc.click();
   }
-  if (press[1]) {
-    const back = PAD_BACK.map(id => document.getElementById(id)).find(e => padVis(e) && ov.contains(e));
-    if (back) back.click();
-  } // B
+  if (press[1] && back) back.click(); // B
   return true;
 }
 /* Controller rumble: the controller rumbles exactly when the phone vibrates: every vibrate() call (ui/hud.js) also pulses the pad,
@@ -857,6 +931,7 @@ window.addEventListener('gamepaddisconnected', () => {
     pad.on = false;
     padToast('Controller disconnected');
     padSync();
+    padCaps();
     if (state === 'flying') togglePause();
   }
 });
@@ -891,7 +966,7 @@ $('padSens').addEventListener('change', e => {
 });
 tickBox('optPadVib', 'padVib', pad.vib, on => (pad.vib = on));
 $('btnPadSetup').addEventListener('click', padSetup);
-tickBox('optPadTwin', 'padTwin', pad.twin, on => (pad.twin = on));
+tickBox('optPadTwin', 'padTwin', pad.twin, on => ((pad.twin = on), padSync()));
 // Stick -> bar, same expo as touch. Returns {r,p} in the keys' convention (W = +1 pitch).
 function padBar() {
   const eK = PAD_EXPO[pad.sens] || 1,

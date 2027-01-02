@@ -1962,6 +1962,11 @@ body.watching #hud #btnWatch {
 .setupTag.place {
   font-size: 15px;
 }
+/* (the one that the controller's A presses) */
+.setupTag.aimed {
+  outline: 3px solid var(--golden);
+  outline-offset: 2px;
+}
 /* (you may not launch now: a tap says why, and when) */
 .setupTag.shut {
   background: #8f2d1f;

@@ -628,6 +628,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'padMenus',
+      group: 'flying',
+      mins: 4,
+      builds: 'Build @@@',
+      chose:
+        'At the set-up area Y now always goes to the ramp, and A does too while you look at nothing you can use. A also presses a tag in the middle of the picture, such as GEAR. D-pad left no longer sets 2x. In menus D-pad left and right only turn pages where there are pages to turn. The small caps use the names of an Xbox controller.',
+      title: 'Controller: menus and buttons',
+      do: 'With a controller, in the shop: move about with the stick, turn the pages with LT and RT and with the D-pad, and go back with B. Then look at the gear, a glider and a pilot and press A, and press Y for the ramp. In flight, press D-pad up and down.',
+      look: 'Is it always clear what you are on, and which button does what? Does the stick stay on the page? Does A do what you expect at the set-up area? Are the speed steps right? Are the small caps good, or too many?',
+      saved: { world: 'lookout' },
+      run: () => shop()
+    },
+    {
       id: 'padLook',
       group: 'flying',
       mins: 2,

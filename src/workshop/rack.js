@@ -426,7 +426,7 @@ SW.workshop.rack = (() => {
     ['Esc', 'back']
   ];
   const PAD_HINT = [
-    ['LB RB', 'part'],
+    ['LT RT', 'part'],
     ['D-pad', 'pick'],
     ['Y', 'glider'],
     ['View', 'cards'],
@@ -527,7 +527,7 @@ SW.workshop.rack = (() => {
     else return false;
     return true;
   }
-  const PAD = { 1: 'back', 2: 'buy', 3: 'glider:1', 4: 'turn:-1', 5: 'turn:1', 8: 'fold', 9: 'done', 14: 'step:-1', 15: 'step:1' }; // by button number
+  const PAD = { 1: 'back', 2: 'buy', 3: 'glider:1', 4: 'turn:-1', 5: 'turn:1', 6: 'turn:-1', 7: 'turn:1', 8: 'fold', 9: 'done', 14: 'step:-1', 15: 'step:1' }; // by button number
   let again = 0; // ms: when the held stick steps on
   // pressed: the buttons that went down just now; left, right: the sticks, [x, y] -1..1. The right one turns the glider
   function controller(pressed, left, right) {

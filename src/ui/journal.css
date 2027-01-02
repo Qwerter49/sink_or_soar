@@ -299,7 +299,7 @@ html.jBook #whatsNew > .card.card {
   border-radius: var(--j-round);
   box-shadow: none;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:hover {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn:is(:hover, .padFocus) {
   background: rgba(147, 56, 28, 0.12);
 }
 :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen, #ctrlCard, #whatsNew) .btn.ghost {

@@ -48,7 +48,7 @@
     bar.className = 'jTurn';
     bar.hidden = true;
     bar.innerHTML =
-      '<button type="button" class="btn ghost">‹ TURN BACK</button><span></span><button type="button" class="btn ghost">TURN OVER ›</button>';
+      '<button type="button" class="btn ghost" data-turn="-1">‹ TURN BACK</button><span></span><button type="button" class="btn ghost" data-turn="1">TURN PAGE ›</button>';
     leaf.after(bar);
     const [back, on] = bar.querySelectorAll('button'),
       book = { leaf, bar, back, on, words: bar.querySelector('span'), page: 0, pages: 1, shown: false, turned: 0 };

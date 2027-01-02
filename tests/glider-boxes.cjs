@@ -171,14 +171,14 @@ const PARTS = {
     await A.skip();
     check('G does what the button says', A.yours(0) < 0.01 && A.setUp() === 'sport,rx,falcon', A.setUp());
     await A.standAt(0, 9);
-    const y = () => P.run('setupArea.pad([false, false, false, true], () => false)');
-    y(); // (break down)
+    const press = () => P.run('setupArea.pad([true], () => false)');
+    press(); // (break down)
     await P.wait(0.5);
     await A.skip();
-    P.run('setupArea.pad([false, false, false, false], () => false)');
-    y(); // (put away)
+    P.run('setupArea.pad([], () => false)');
+    press(); // (put away)
     await P.wait(2.5);
-    check('...and so does Y on the controller', A.setUp() === 'sport,rx', A.setUp());
+    check("...and so does the controller's A, instead of going to the ramp", A.setUp() === 'sport,rx' && P.run("state === 'setup'"), A.setUp());
 
     // What is kept with the day
     const before = A.setUp();

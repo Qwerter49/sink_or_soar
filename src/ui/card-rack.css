@@ -228,7 +228,8 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #rackHome .rackTile:nth-child(even) {
   transform: rotate(1deg);
 }
-#rackHome #btnComp {
+/* (by attribute, not #: the lift under the mouse has to win) */
+#rackHome [id='btnComp'] {
   transform: rotate(-0.5deg);
 }
 #btnCareer.continued::after {
@@ -341,9 +342,21 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   color: inherit;
   font: 13px/1.3 var(--f-type);
 }
+/* (the controller's highlight: as under the mouse, below) */
+#rackHome .rackModes .rackTile.padFocus {
+  transform: translateY(-5%) rotate(-1deg);
+  background: #fff6df;
+}
+#rackHome :is(.rackTool, #btnSettings, .rackFoot > button).padFocus {
+  color: #dfa54e;
+  background: var(--ink);
+}
+#rackHome #btnFlyLast.padFocus {
+  background: #ae382c;
+}
 #rackHome button:is(:focus-visible, .padFocus),
 #rackMore summary:focus-visible {
-  outline: 3px solid #dfa54e;
+  outline: 3px solid #dfa54e !important;
   outline-offset: 2px;
 }
 @media (hover: hover) {
@@ -686,7 +699,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   font-weight: 800;
   text-transform: uppercase;
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):enabled:hover {
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):enabled:is(:hover, .padFocus) {
   border-color: var(--rust);
   transform: translateY(-1px);
 }
