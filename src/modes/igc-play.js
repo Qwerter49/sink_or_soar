@@ -125,7 +125,7 @@ SW.igc = (() => {
     store.set('world', was.world);
     const back = () => restore(was);
     ensureWorld(() => {
-      const F = SW.igcFile.flight(spot.pts, (x, z) => E.groundAt(x, z), { trim: GL.vTrim }, E.world.start);
+      const F = SW.igcFile.flight(spot.pts, (x, z) => E.groundAt(x, z), { trim: GL.vTrim }, E.world.start, E.world.lz);
       if (!F) {
         toMenu();
         back();

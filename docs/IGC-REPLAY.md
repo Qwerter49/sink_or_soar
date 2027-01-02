@@ -20,6 +20,8 @@ A file has a place and two heights, about once a second. The rest comes from `fl
 - **Take-off and landing.** The longest time over 20 m above the ground, stretched to where it moves slower than walking. Several flights in one file: the longest plays.
 - **Onto the ramp.** The game's launches are not to the metre where the real ones are (Lookout's is about 50 m off). A take-off within 150 m of the launch is moved onto it,
   and the track is back where it was flown 90 s later.
+- **Onto the field.** Lookout's landing field is straightened, so things there stand about 30 m from where their degrees put them (`world.lz.map`: the spot in the map's frame).
+  A flight that lands there comes over in its last 90 s, so that you land where you did, beside the same spot.
 - **Height.** The pressure height from second to second, the GPS height over some 2 minutes. Then it is set right where the pilot stood on the ground before and after,
   and never lower than 2.7 m over the ground.
 - **Wind.** In the 5 minutes round a moment the wind is what makes the airspeed come out the same in every direction. With a real Lookout flight it was within about 15 degrees

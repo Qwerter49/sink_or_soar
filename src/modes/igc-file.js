@@ -382,6 +382,7 @@
   /* The game's launches do not stand to the metre where the real ones do (Lookout's: 50 m off), and a track that begins beside one begins in the air or in
      the rock. So a take-off NEAR the launch is moved onto it, and the track is back where it was flown EASE s later. */
   const NEAR = 150, // m
+    FIELD = 400, // m from the spot: on its landing field
     EASE = 90; // s
   function toRamp(pts, a, ramp) {
     const at = pts.find(p => p.t >= pts[0].t + a),
@@ -395,10 +396,21 @@
     }
     return true;
   }
+  // The same at the landing, on a map whose field is laid out a little off: the track comes over to it in the last EASE s. field: { x, z, map: { x, z } }
+  function toField(pts, b, field) {
+    const at = pts.find(p => p.t >= pts[0].t + b) || pts[pts.length - 1],
+      { x, z } = field.map;
+    if (Math.hypot(x - at.x, z - at.z) > FIELD) return;
+    for (const p of pts) {
+      const k = SW.util.smooth(-EASE, 0, p.t - at.t);
+      p.x += (field.x - x) * k;
+      p.z += (field.z - z) * k;
+    }
+  }
   /* -> { dt, n, row: { x, y, z, vx, vy, vz, head (rad, clockwise from -z), bank (rad, right wing down +), pitch (rad), v (airspeed), wx, wz, far (m from take-off),
      gain (m, the highest so far over take-off) }, secs, down (it ends on the ground), off: [m, m] what was added to the heights }. wing: { trim (m/s) }. ramp: { x, z }, the launch of the
-     site. */
-  function flight(raw, ground, wing, ramp) {
+     site. field: its landing spot (world.lz), which has `map` if it stands elsewhere than its place in degrees says. */
+  function flight(raw, ground, wing, ramp, field) {
     const pts = believable(raw);
     if (pts.length < 10) return null;
     heights(pts).forEach((y, i) => (pts[i].y = y));
@@ -415,6 +427,7 @@
     };
     let B = look();
     if (!B) return null;
+    if (field && field.map && B.down) toField(pts, B.b, field);
     if (ramp && toRamp(pts, B.a, ramp)) B = look() || B;
     const all = even(pts, STEP, ['x', 'y', 'z']),
       from = Math.round(B.a / STEP),

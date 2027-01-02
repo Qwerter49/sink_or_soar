@@ -90,7 +90,7 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
     Object.values(day).every(f => f.launch < 0.02)
   );
   // 2. By the wind pick: more wind, less fog
-  check('the landing field is hidden until 8 at least, whatever the wind', Math.min(...shows) >= 8);
+  check('the landing field is hidden until 8 at least, whatever the wind', Math.min(...shows) > 7.99); // (8:00 itself, added up in twelfths)
   check('and until about 9 or later up to Medium', shows[2] >= 8.9 && shows[2] < 9.8);
   check(
     'the more wind, the sooner it shows',
