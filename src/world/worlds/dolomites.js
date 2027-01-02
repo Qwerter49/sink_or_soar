@@ -3,9 +3,9 @@
 
    One map, two sites: each is a world of its own in SW.worlds that differs in its launch, its field and its hour of the day (SITES).
    The frame: metres, x to the east, z to the south (-z is north), 0,0 on the south slope of Col Rodella. Heights are metres above the sea.
-   This file holds the sites: the places, the air, the light, and what is built. The ground is dolomites-ground.js. The look of its rock is dolomites-rock.js, the Cinque Torri dolomites-torri.js. Its air, thermals, villages and
+   This file holds the sites: the places, the air, the light, and what is built. The ground is dolomites-ground.js. The look of its rock is dolomites-rock.js, the Cinque Torri dolomites-torri.js. Its houses, roads, lifts and waterfalls are dolomites-towns.js. Its air, thermals and
    place names are the modules of the Jungfrau map, and its people and gliders on the ground those of the Rio map: they work on any ground.
-   Uses: util/util.js, world/worlds/dolomites-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, dolomites-rock.js, dolomites-torri.js, jungfrau-villages.js,
+   Uses: util/util.js, world/worlds/dolomites-ground.js; in build(): jungfrau-air.js, jungfrau-thermals.js, dolomites-rock.js, dolomites-torri.js, dolomites-towns.js,
      jungfrau-labels.js, rio-props.js, site-parts.js. Used by: world/engine-world.js (through SW.worlds), ui/menus.js. */
 (function () {
   'use strict';
@@ -129,7 +129,7 @@
         smooth(90, 170, Math.hypot(x - start.x, z - start.z)) *
         smooth(60, 120, Math.hypot(x - start.x - 140 * start.dx, z - start.z - 140 * start.dz));
     for (const F of FIELDS) k *= smooth(F.r + 70, F.r + 130, Math.hypot(x - F.x, z - F.z));
-    return k;
+    return k * SW.dolomitesTowns.clear(x, z); // (nor among the houses)
   };
   // A place to land: open ground that is not too steep, and no town
   const meadow = (x, z) =>
@@ -220,16 +220,12 @@
       };
       furnish(api);
       SW.jungfrauLabels.make(api, { places: PLACES, height: G.height });
-      // Plain houses where the land cover says built up; the real towns are step 3. (Not where a finer cover grid has had its turn)
-      G.COVERS.forEach((cover, i) => {
-        const had = (x, z) => G.COVERS.slice(0, i).some(C => x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1);
-        SW.jungfrauVillages.make(api, {
-          cover,
-          built: K.built,
-          box: { x0: -12000, z0: -12000, x1: 31000, z1: 14000 },
-          height: G.height,
-          keep: (x, z) => !had(x, z) && G.open.clear(x, z) > 0.99 && !G.isWater(x, z)
-        });
+      // Houses, roads, lifts and waterfalls. The fields and the launches stay open: what the map has there is left out
+      W.towns = SW.dolomitesTowns.make(api, {
+        height: G.height,
+        keep: (x, z) =>
+          FIELDS.every(F => Math.hypot(x - F.x, z - F.z) > F.r + 40) &&
+          Object.values(SITES).every(s => Math.hypot(x - s.start.x, z - s.start.z) > 90)
       });
       SW.dolomitesTorri.draw(api, G.height);
     }
@@ -254,7 +250,7 @@
       tag: 'DOLOMITES · ITALY',
       blurb: S.blurb,
       credit:
-        'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Cinque Torri: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
+        'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
       only: ['free'],
       feature: 'dolomites', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
       xcTasks: {},

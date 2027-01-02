@@ -30,6 +30,10 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
       );
     check(key === site, `${site} builds (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
+    // The towns, roads, lifts and waterfalls are there, and no house stands on a landing field
+    const t = get('E.world.towns');
+    check(t.houses > (phone ? 11000 : 30000) && t.churches > 100 && t.roads > 4000 && t.lifts > 200 && t.falls > 20, `${t.houses} houses, ${t.churches} churches, ${t.roads} roads, ${t.lifts} lifts, ${t.falls} waterfalls`);
+
     if (site === 'rodella') {
       // As high as the maps say. A phone's ground has a point every 40 m, which rounds a tower off
       const tops = get(`SW.dolomites.PLACES.filter(p => p.kind === 'peak').map(p => { let h = 0;
