@@ -220,7 +220,7 @@
       id: 'regions',
       mins: 2,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 874',
       chose:
         'Seven regions: Tennessee & Georgia, Utah, Florida, Swiss Alps, Dolomites, Rio de Janeiro and Valle de Bravo. The speed races stand with the launches of their region. Rio and Florida have one launch each, so they go straight on to the kind of flight.',
       title: 'Custom flight by region',

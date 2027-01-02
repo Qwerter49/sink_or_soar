@@ -11,7 +11,9 @@ const root = path.join(__dirname, '..'),
   MUSIC = 'src/audio/music/';
 const EXTRA = [
   ...['jungfrau-photo-all.webp', 'jungfrau-photo-fly.webp', 'jungfrau-houses-data.js'].map(f => WORLDS + f),
-  ...['menu', 'walk', 'shop', 'air', ...['menu', 'walk', 'shop', 'air', 'race', 'landing'].map(k => 'second/' + k), ...['menu', 'walk', 'air', 'race', 'landing'].map(k => 'lime/' + k)].map(f => `${MUSIC}${f}.mp3`).filter(f => fs.existsSync(path.join(root, f)))
+  ...['menu', 'walk', 'shop', 'air', ...['menu', 'walk', 'shop', 'air', 'race', 'landing'].map(k => 'second/' + k), ...['menu', 'walk', 'air', 'race', 'landing'].map(k => 'lime/' + k)].map(f => `${MUSIC}${f}.mp3`).filter(f => fs.existsSync(path.join(root, f))),
+  // the uploaded songs, whichever there are (tools/add-music.mjs)
+  ...(fs.existsSync(path.join(root, MUSIC, 'new')) ? fs.readdirSync(path.join(root, MUSIC, 'new')) : []).filter(f => f.endsWith('.mp3')).sort().map(f => MUSIC + 'new/' + f)
 ];
 
 // The game's own function, so that both sides work it out the same way

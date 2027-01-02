@@ -835,6 +835,13 @@ html #soundMix.overlay .card :is(.btn, .opt) {
   margin: 0.5em 0 0;
   font: 13px var(--f-type);
 }
+html #soundMix.overlay .card #mixSong {
+  width: 100%;
+  margin-top: 0.5em;
+  font: 14px/1.2 var(--f-type);
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
 #mixLevels label {
   display: grid;
   grid-template-columns: 5em 1fr 3em;
@@ -871,6 +878,11 @@ html #soundMix.overlay .card :is(.btn, .opt) {
   }
   #soundMix h2 {
     font-size: 20px;
+  }
+  html #soundMix.overlay .card #mixSong {
+    margin-top: 5px;
+    padding: 0.3em;
+    font-size: 13px;
   }
   #mixSet p {
     margin: 2px 0 0;
