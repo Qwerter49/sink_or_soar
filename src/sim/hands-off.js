@@ -58,7 +58,7 @@
     over() {
       still = 0;
     },
-    text: () => 'HANDS OFF · TAP TO SLOW DOWN'
+    text: () => `HANDS OFF · ${tapWord()} TO SLOW DOWN`
   };
   SW.handsOff = { PACE, on: () => SW.autopilot.is(idle) };
   SW.autopilot.modes.push(idle); // (after all the others)

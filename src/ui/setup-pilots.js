@@ -1,5 +1,5 @@
 /* Other pilots at the set-up area (src/ui/setup-area.js): on some days a few of them stand about, beans like Dusty (scenes/dusty.js), each with looks
-   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's Y) and they talk, in a small bubble over their head (a press on them, the bubble or anywhere on the picture for the next line; walking off ends it): first whatever is on their mind, then the wind, where the
+   of their own. A press on one (ui/glider-boxes.js: click, tap, G, the controller's A) and they talk, in a small bubble over their head (a press on them, the bubble or anywhere on the picture for the next line; walking off ends it): first whatever is on their mind, then the wind, where the
    lift is and when they mean to fly, each in their own way (ui/setup-pilot-words.js). Which line is said is read from the day under way, so it is worth asking.
 
    Who is there: by the day's weather report, so it is the same however often you leave the day and come back (count, chosen). No random numbers
@@ -247,7 +247,7 @@ SW.setupPilots = (() => {
     const [who, words, more] = bubble.children;
     who.innerHTML = `${proper(speaking)} <i>${escHtml(SW.setupPilotWords[speaking].trait)}</i>`;
     words.textContent = lines[line];
-    more.textContent = `${line + 1 < lines.length ? 'Tap \u25b8' : 'Tap to close'} ${line + 1} of ${lines.length}`;
+    more.textContent = `${pad.on ? 'A' : 'Tap'} ${line + 1 < lines.length ? '\u25b8' : 'to close'} ${line + 1} of ${lines.length}`;
     SW.audio.init(); // (a press got us here)
     const { pitch } = BY[speaking];
     for (let i = 0; i < 4; i++) setTimeout(() => SW.audio.beep(pitch * (0.92 + 0.16 * Math.random()), 0.05, 0.05, 'square'), i * 90);

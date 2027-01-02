@@ -573,7 +573,7 @@ const setupArea = (() => {
       .join(' \u00b7 ');
   }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
-  const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
+  const hints = () => (pad.on ? ['HOLD X', gliderBoxes.offers() ? 'Y' : 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -663,14 +663,15 @@ const setupArea = (() => {
   });
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
   document.addEventListener('visibilitychange', () => held.clear());
-  // The controller here: A to the ramp, hold X, B (twice) ends the day (with the van: B goes into it), Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
+  // The controller here: A for what you look at (the button at the bottom, a tag in the middle of the picture), else to the ramp; Y to the ramp in any case; hold X; B (twice) ends the day (with the van: B goes into it).
+  // pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
     hold('pad', down(2));
-    if (pressed[0]) ramp();
+    if (pressed[0]) gliderBoxes.take() || SW.setupTags.press() || ramp();
     if (pressed[5]) toTow();
     // (where you live in the van, B goes in: the day is ended in there)
     if (pressed[1]) SW.setupShop.close() || (SW.vanHome.on() ? SW.vanHome.enter() : askEnd());
-    if (pressed[3]) gliderBoxes.press();
+    if (pressed[3]) ramp();
   }
   return {
     enter,

@@ -221,7 +221,7 @@
       if (byPlayer && state === 'flying') showFlash('YOU HAVE THE GLIDER');
     },
     text: () =>
-      `RIDING THE THERMAL · ${SW.career.on() ? `LEVEL ${SW.thermalSkill.level()} · ` : ''}${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · TAP TO STOP`
+      `RIDING THE THERMAL · ${SW.career.on() ? `LEVEL ${SW.thermalSkill.level()} · ` : ''}${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · ${tapWord()} TO STOP`
   };
   SW.ride = { RIDE, RING, ring, on: () => SW.autopilot.is(ride) };
   SW.autopilot.modes.unshift(ride); // (in a thermal it comes before anything else)
