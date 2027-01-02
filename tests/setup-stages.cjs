@@ -21,7 +21,7 @@ async function main() {
       P.run(`$('boxAct').click()`);
       await P.wait(4);
     };
-  for (const b of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
+  for (const b of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
   await P.wait(2);
   P.run('SW.careerUi.close()');
   await P.wait(1);
@@ -157,7 +157,7 @@ async function animated() {
     shown = () => P.run('glider.visible'),
     skip = () => !P.run(`$('btnStageSkip').hidden`),
     words = () => P.run(`$('boxAct').firstElementChild.textContent`);
-  for (const b of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
+  for (const b of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
   await P.wait(2);
   P.run('SW.careerUi.close()');
   await P.wait(1);

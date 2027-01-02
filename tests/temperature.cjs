@@ -98,7 +98,7 @@ async function page() {
       dayHigh: 'chance'
     }
   });
-  for (const b of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
+  for (const b of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'Daily flying', '#btnFly']) await P.click(b);
   await P.wait(60, "state === 'setup'");
   await P.wait(0.5);
   check('the report opens as the day begins', P.run(`state === 'setup' && SW.careerUi.open()`) && P.text('#ccTag') === 'WEATHER REPORT');

@@ -124,6 +124,7 @@ async function falcon() {
   : async () => {
       const P = open({ saved: { world: 'hills', mode: 'free', flights: 3, windLevel: 2, hill: 'big', gliderHills: 'falcon' } });
       await P.click('CUSTOM FLIGHT');
+      await P.click('Tennessee');
       await P.click('Training Hills');
       await P.click('Free flight');
       check('the lessons are on the hills’ page', P.shows('#lessonPick'));

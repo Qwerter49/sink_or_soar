@@ -25,7 +25,7 @@ window.SCENES = (() => {
       options: { seed: 3, saved: { glider: 'sport', windLevel: 2, dayKind: 'full', dayFog: 'light', scheme: 'ember' } },
       async play(P, take) {
         P.tick(0.5);
-        for (const button of ['CUSTOM FLIGHT', 'NEXT', 'DAILY FLYING', 'NEXT', 'START DAY']) await P.click(button);
+        for (const button of ['CUSTOM FLIGHT', 'NEXT', 'NEXT', 'DAILY FLYING', 'NEXT', 'START DAY']) await P.click(button);
         P.run('SW.day.start(8.4)'); // the sun on the ridge, the fog still in the valley
         P.tick(2);
         if (P.run('state') !== 'setup') throw new Error('Not at the set-up area: ' + P.run('state'));

@@ -29,6 +29,7 @@ const act = P => ({
   // Through the menu to the last page at Lookout, for a flight type
   async lastPage(type = 'Free flight') {
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Lookout');
     await P.click(type);
   },
@@ -69,6 +70,7 @@ const PARTS = {
     await P.click('#btnMenu');
     // Only free flight at Lookout has the choice.
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Lookout');
     await P.click('Freestyle');
     P.run(`store.set('dayKind', 'full')`);
@@ -250,6 +252,7 @@ const PARTS = {
     await P.click('#btnPause');
     await P.click('#btnQuit');
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Lookout');
     await P.click('Daily flying');
     await P.click('#btnFly');

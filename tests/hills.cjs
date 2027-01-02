@@ -91,6 +91,7 @@ const PARTS = {
     await quitToMenu(P);
 
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Training Hills');
     check(
       'only free flight is offered here',
@@ -117,6 +118,7 @@ const PARTS = {
 
     const before = maps.files.length;
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Lookout');
     await P.click('Free flight');
     check('every wind again at Lookout', winds().endsWith('High,Very strong'), winds());
@@ -197,6 +199,7 @@ const PARTS = {
     check('the clock of a Full day does not run', !P.run('SW.day.on') && P.run('SW.day.now === SW.day.MIDDAY'));
     await quitToMenu(P);
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Lookout');
     await P.click('Free flight');
     await P.click('#btnFly');
@@ -218,6 +221,7 @@ const PARTS = {
     console.log('WORLD ' + P.run(FINGERPRINT));
     await quitToMenu(P);
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Training Hills');
     await P.click('Free flight');
     await P.click('#btnFly');

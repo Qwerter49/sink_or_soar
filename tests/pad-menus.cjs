@@ -83,6 +83,15 @@ const server = http.createServer((q, r) => {
   const tiles = lift.filter(([, yes]) => yes !== 'missing');
   check('main menu: the highlighted card lifts, as under the mouse', tiles.length > 1 && tiles.every(([, yes]) => yes), lift);
 
+  // Custom flight: a region with A, then a site in it with A, then back with B
+  await page.evaluate(() => $('btnSim').click());
+  const spot = () => page.evaluate(() => `${menuPg} ${padFoc ? padFoc.dataset.region || padFoc.dataset.world || padFoc.textContent : ''}`);
+  const press = async (down, x, y) => (await pads(down, x, y), await page.waitForTimeout(250), await pads(), spot());
+  await pads();
+  const way = [await spot(), await press([], 1, 0), await press([0]), await press([1])];
+  check('custom flight: the stick moves over the regions, A opens one on its first site, B goes back', way.join() === 'region southeast,region utah,site moab,region utah', way); // prettier-ignore
+  await page.evaluate(() => menuPage('home'));
+
   await page.evaluate(() => {
     SW.pilot.setName('Test');
     SW.career.dev.jump('free');

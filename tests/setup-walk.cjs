@@ -34,6 +34,7 @@ async function main() {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
   await P.click('CUSTOM FLIGHT');
+  await P.click('Tennessee');
   await P.click('Lookout');
   await P.click('Daily flying');
   await P.click('#btnFly');

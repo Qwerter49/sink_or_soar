@@ -199,12 +199,20 @@
       <div id="cardArc" hidden><a id="btnArcade" href="arcade/index.html">PLAY EUROPE</a></div>
     </section>
 
+    <section class="mpage" data-page="region" hidden>
+      <span class="eyebrow">STEP 1</span>
+      <h2>Where do you want to fly?</h2>
+      <div class="row" id="regions" role="radiogroup" aria-label="Region" style="gap:8px"></div>
+    </section>
+
     <section class="mpage" data-page="site" hidden>
       <span class="eyebrow" id="worldTag">LOOKOUT</span>
-      <h2>Where do you want to fly?</h2>
+      <h2>Pick your launch</h2>
       <div class="row" id="worlds" role="radiogroup" aria-label="Site" style="gap:8px"></div>
-      <p class="lede" id="worldBlurb"></p>
-      <p class="fine" id="worldCredit" hidden></p>
+      <div id="siteInfo">
+        <p class="lede" id="worldBlurb"></p>
+        <p class="fine" id="worldCredit" hidden></p>
+      </div>
     </section>
 
     <section class="mpage" data-page="type" hidden>

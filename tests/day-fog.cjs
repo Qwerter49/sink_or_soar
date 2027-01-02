@@ -18,6 +18,7 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
   });
   await P.wait(2);
   await P.click('CUSTOM FLIGHT');
+  await P.click('Tennessee');
   await P.click('Lookout');
   await P.click('Daily flying');
   await P.click('Thick'); // all the fog there can be
