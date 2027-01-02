@@ -837,6 +837,18 @@
       do: 'SETTINGS, then GRAPHICS SETTINGS: press + on FIELD OF VIEW up to 110°. Fly, switch between the chase view and the helmet view, and try 90° and 100° too.',
       look: 'Is it wide enough? Do the edges of the picture look too bent, or do you see into or through your own body or glider in the helmet view?',
       run: () => {}
+    },
+    {
+      id: 'view90',
+      mins: 2,
+      phone: true,
+      builds: 'Build 869',
+      chose:
+        'Everyone now starts at a 90° field of view, on phones and computers. Anyone who picked another value keeps it. The helmet view is wider than the number says, about 105°, as it always was.',
+      title: '90° field of view from the start',
+      do: 'SETTINGS, then GRAPHICS SETTINGS: does FIELD OF VIEW say 90°? Then fly with the chase view and the helmet view, on your phone too.',
+      look: 'Is 90° right? Is the glider still big enough in the chase view, and does the game run as smoothly as before?',
+      run: () => {}
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);

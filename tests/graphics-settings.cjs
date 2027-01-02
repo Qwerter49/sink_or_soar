@@ -119,7 +119,10 @@ const PARTS = {
     check('and on again', P.run('sun.shadow.autoUpdate') === true && size() === 1024);
     const fov = () => P.run('camera.fov');
     P.run('state = "flying"; for (let i = 0; i < 300; i++) updateCamera(1 / 60)');
+    const usual = fov();
+    P.run(`${O}.set('fov', 0); for (let i = 0; i < 300; i++) updateCamera(1 / 60)`);
     const before = fov();
+    check('FIELD OF VIEW starts 30 degrees wider than the built-in view', Math.abs(usual - before - 30) < 0.2, [before, usual]);
     P.run(`${O}.set('fov', 15); for (let i = 0; i < 300; i++) updateCamera(1 / 60)`);
     check('FIELD OF VIEW adds to the camera', Math.abs(fov() - before - 15) < 0.2, [before, fov()]);
     P.run(`${O}.set('fov', 50); for (let i = 0; i < 300; i++) updateCamera(1 / 60)`);
