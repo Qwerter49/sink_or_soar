@@ -38,6 +38,7 @@
         hl = Math.max(bytes[o + 5] / 4, 1.5),
         size = Math.hypot(hw, hl);
       if (open.some(p => Math.hypot(x - p.x, z - p.z) < p.r + size)) continue;
+      if (W.race && !W.houseAt(x, z)) continue; // (the lane of a speed race)
       const rot = (bytes[o + 6] / 256) * Math.PI,
         c = Math.cos(rot),
         s = Math.sin(rot);

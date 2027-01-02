@@ -12,7 +12,7 @@ globalThis.SPEEDER = (() => {
     prone = false;
   const log = [];
   function plan(low) {
-    const o = SW.dolomitesRaces.lines[E.world.key].pts.map(p => {
+    const o = SW.speedCourse.lines[E.world.key].pts.map(p => {
       const side = k => E.groundAt(p.x - p.uz * k, p.z + p.ux * k);
       return { ...p, y: Math.max(side(0), side(6), side(-6)) + low };
     });
@@ -65,7 +65,7 @@ globalThis.SPEEDER = (() => {
       for (let i = 0; i < 60; i++) flyStep(1 / 60, 0);
       launchTap();
     },
-    fly(until = () => false, most = 400) {
+    fly(until = () => false, most = 600) {
       for (let t = 0; t < most && !until(); t += 1 / 60) {
         if (state === 'launch') Object.assign(input, { roll: 0, pitch: 0.15 });
         else if (state === 'flying') {

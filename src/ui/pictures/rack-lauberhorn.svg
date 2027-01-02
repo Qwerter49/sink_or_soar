@@ -1,0 +1,16 @@
+<!-- Lauberhorn: Eiger, Mönch and Jungfrau over the ski run with its flags and a ring, site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="34" cy="26" r="17" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 74L28 58 62 20 78 38 112 26 128 40 168 10 196 36 240 52V120H0Z"/>
+ <path fill="#efe6cf" d="M62 20L78 38 70 42 60 34 50 40ZM112 26L128 40 116 44 102 36ZM168 10L190 32 176 38 166 30 152 40 146 28Z"/>
+ <path fill="#181613" d="M0 82Q60 62 130 66T240 58V120H0Z"/>
+ <path fill="#dfa54e" d="M128 66H148Q120 80 148 92T186 120H92Q104 106 92 94T128 66Z"/>
+ <path d="M118 84V68M150 84V68M86 112V82M166 112V82" stroke="#efe6cf" stroke-width="2.4"/>
+ <path fill="#2b4a7c" d="M118 68h-7v11h7ZM86 82H74v19h12Z"/>
+ <path fill="#8c2a1f" d="M150 68h7v11h-7ZM166 82h12v19h-12Z"/>
+ <circle cx="196" cy="74" r="13" fill="none" stroke="#ffc857" stroke-width="3.6"/>
+ <g transform="translate(92 78) rotate(-5)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

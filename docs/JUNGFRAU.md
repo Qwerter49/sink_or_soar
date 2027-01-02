@@ -406,3 +406,22 @@ under several sessions' graphics tests, and the browser runs were stopped.
 - On Max a far wall is smooth grey: the picture it is painted from has no beds at that distance.
 - Not tried: a real phone (its build runs in Node only, and `--phone` of the play-test does not reach it: the test's page asks for
   full graphics), a controller, and a graphics card other than this PC's. All pictures are from the test's hidden browser.
+
+## The speed races
+
+Two races for time down real ski runs, with the rules of the Dolomites races (docs/DOLOMITES.md, "The speed races"). The owner asked for them on 2027-01-02, "preferably along a ski slope".
+Each is a site of its own (`lauberhorn`, `inferno`), behind `SW_FEATURES.speedRaces`. The courses: `jungfrau-races.js`; lane, flags and rings: `speed-course.js`. Test: `npm run speed-races`.
+Pictures: `node tests/playtest/speed.cjs <folder> lauberhorn|inferno [gate ...]`.
+
+| Race | Length | Down | Gates | Test pilot (7 m up, T3) | Bronze, silver, gold |
+| --- | --- | --- | --- | --- | --- |
+| Lauberhorn | 3.7 km | 1,040 m | 23 pairs of flags, 4 rings, finish | 141.2 s, 26.0 off: 115.1 | 157, 135, 120 s |
+| Inferno | 10.9 km | 2,150 m | 43 pairs of flags, 18 rings, finish | 415.2 s, 47.9 off: 367.3 | 450, 405, 380 s |
+
+- **The lines** are OpenStreetMap's ski runs (Overture `land_use`, class downhill, © OpenStreetMap), smoothed to curves of 55 m radius or more: the Lauberhorn's World Cup run, and for the Inferno the runs
+  that the ski race uses from the Schilthorn by way of Mürren to Lauterbrunnen.
+- **Where the Inferno leaves the run:** the high valley under the Schilthorn is too flat for a glider, which would fly 50 to 75 m over it for 2.5 km. There the line keeps to the flank of the ridge beside it, up to
+  260 m off the run, by a search for the way over the ground that falls 0.12 to 0.42. Two thirds of the line are low now.
+- **Rings:** the Lauberhorn's four are small (24 m across, 14 m up) and stand over its steepest brows. The Inferno's are 28 to 40 m across where the line is 22 m up or more.
+- **The start** of the Inferno is the Schilthorn's launch, run straight down the slope: along a line 16 degrees off it, a wing tip touched the scree now and then.
+- This map draws no lifts, so none stand in the way. On Max the real houses keep out of the lane too (`houseAt`).

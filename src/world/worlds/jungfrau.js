@@ -96,6 +96,7 @@
   // The same with a ragged edge, 0 or 1 away from it: the grid's own edges are straight lines 20 m long.
   const patch = (kind, x, z) => smooth(SHOWS[0], SHOWS[1], share(kind, x, z) + 0.3 * (vnoise(x * 0.03, z * 0.03 + kind) - 0.5));
   // 0 at the launches and on the landing fields of all the sites, 1 away from them: no woods stand there.
+  const OPEN = { clear: (x, z) => cleared(x, z) }; // (0 no woods .. 1: speed-course.js opens a race's lane in it)
   const cleared = (x, z) =>
     Object.values(SITES).reduce(
       (k, S) =>
@@ -124,7 +125,7 @@
     if (s <= 0.03) return 0;
     return (
       clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) *
-      cleared(x, z) *
+      OPEN.clear(x, z) *
       smooth(0.5, 0.7, flatness(x, z, 15)) *
       smooth(RIM.none, RIM.keeps, step(x, z))
     );
@@ -651,6 +652,8 @@
     fine: { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 10, k: 4.5, cache: 1800 }
   };
 
+  /* key: its name in SW.worlds. S: what differs (SITES). For a speed race (jungfrau-races.js) also: still: no lift and no gusts anywhere; keep(x, z): false where
+     no house may stand; build(api): what it adds; more: fields of the world that it has its own way. */
   function world(key, S) {
     let air = null; // this build's air (worlds/jungfrau-air.js)
     function build(api) {
@@ -663,13 +666,13 @@
         // woods warm less than open ground, snow and ice hardly at all (they throw the sun's light back), water not
         cover: (x, z, y) => (isWater(x, y) ? 0 : 1 - 0.3 * share(KIND.woods, x, z) - 0.9 * share(KIND.snow, x, z))
       });
-      api.setLift(P => air.lift(P));
+      if (!S.still) api.setLift(P => air.lift(P));
       // Two fields of thermals: the high Alps' and the north's (NORTH), which adds its clouds' shadows to the first one's list
       const sky = { base: CLOUD_BASE, height, warmth: air.heatAt, water: (x, z) => isWater(x, height(x, z)) },
         therm = SW.jungfrauThermals.make(api, { ...sky, box: THERMALS, reach: REACH, house: HOUSE, front: FRONT }),
         north = SW.jungfrauThermals.make(api, { ...sky, ...NORTH, shadows: therm.shadows });
-      api.setLift(P => therm.lift(P) + north.lift(P));
-      W.rivalThermals = t => therm.strongOnes(t).concat(north.strongOnes(t)); // (the birds circle in them, and the glide help finds them)
+      if (!S.still) api.setLift(P => therm.lift(P) + north.lift(P));
+      W.rivalThermals = t => (S.still ? [] : therm.strongOnes(t).concat(north.strongOnes(t))); // (the birds circle in them, and the glide help finds them)
       // (made anew at every build, because world/cloud-detail.js wraps it)
       W.newFlight = () => {
         therm.newFlight();
@@ -682,19 +685,20 @@
         built: KIND.built,
         box: TOWNS,
         height,
-        keep: (x, z) => cleared(x, z) > 0.99 && !isWater(x, height(x, z))
+        keep: W.houseAt
       });
       SW.jungfrauRock.make(api, {
         step: SW.PHONE ? 40 : 10,
         x0: BASE.x0,
         z0: BASE.z0,
         near: W.near,
-        color,
+        color: W.color,
         shares,
         flat: (x, z) => flatness(x, z, 15),
-        shade: (x, z) => lerp(1, W.canopyFarK, smooth(0.3, 0.62, canopy(x, z))), // (as world/engine-world.js darkens its tiles under solid woods)
+        shade: (x, z) => lerp(1, W.canopyFarK, smooth(0.3, 0.62, W.canopy(x, z))), // (as world/engine-world.js darkens its tiles under solid woods)
         tint: W.shadowTint
       });
+      if (S.build) S.build(api);
     }
     const az = (S.sun.az * Math.PI) / 180,
       up = (S.sun.elev * Math.PI) / 180,
@@ -706,8 +710,8 @@
       tag: 'JUNGFRAU REGION · SWITZERLAND',
       blurb: S.blurb,
       credit: CREDIT,
-      only: ['free', ...Object.keys(TASKS[key])], // free flight and this launch's cross-country tasks
-      xcTasks: tasksOf(key, S),
+      only: ['free', ...Object.keys(TASKS[key] || {})], // free flight and this launch's cross-country tasks
+      xcTasks: TASKS[key] ? tasksOf(key, S) : {},
       cloudBase: CLOUD_BASE,
       feature: 'jungfrau', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md): without it the site is not on the menu and its files never load
       bearing: 0, // the compass bearing of -z: the map lies north up
@@ -753,13 +757,14 @@
       lz: { x: S.lz.x, z: S.lz.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
       lzM: (x, z) => Math.hypot(x - S.lz.x, z - S.lz.z) / S.lz.field, // where in the landing field: 0 its middle, 1 its edge (career mode asks: src/modes/career-tasks.js)
       places: PLACES,
+      houseAt: (x, z) => cleared(x, z) > 0.99 && !isWater(x, height(x, z)) && (!S.keep || S.keep(x, z)), // may a house stand there? (Max asks too: render/ultra/alps-towns.js)
       gates: () => [],
       surface: planks, // a ramp's planks are solid (src/world/engine-world.js gridH)
       noGrass: (x, z) => planks(x, z) > 0 || noGrass(x, z), // (none through the planks)
       landable: meadow,
       clearing: (x, z) => Math.hypot(x - S.start.x, z - S.start.z) < 70, // no trees round the launch
       openField: meadow,
-      turbAt: P => (air ? air.turb(P) : 0),
+      turbAt: P => (air && !S.still ? air.turb(P) : 0),
       height,
       color,
       land,
@@ -769,12 +774,14 @@
       canopyH: 13,
       // The colour of the engine's sheet of treetops (world/canopy.js), which mixes its own leafy greens: toward spruce on the slopes
       canopyCol: (x, z, col) => col.lerp(SHEET_SPRUCE || (SHEET_SPRUCE = U.lin(0x2c4c38)), 0.85 * spruceAt(height(x, z))),
-      build
+      build,
+      ...S.more
     };
     return W;
   }
   for (const [key, S] of Object.entries(SITES)) SW.worlds[key] = world(key, S);
   // For the tests, the tools and other code: the ground, and the map's plain data. SITES: launches and landing fields; PLACES: named peaks,
   // passes, villages and waterfalls; TURNS and TASKS: the tasks as written above (each world also has them ready to fly, as world.xcTasks).
-  SW.jungfrau = { height, slope, woods, SITES, PLACES, TURNS, TASKS };
+  // world, open: for jungfrau-races.js.
+  SW.jungfrau = { height, slope, woods, SITES, PLACES, TURNS, TASKS, world, open: OPEN };
 })();
