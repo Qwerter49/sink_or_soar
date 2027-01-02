@@ -12,11 +12,11 @@ function fly(run, shot, climb = 450) {
     // On a map of the map maker: back and forth over the 300 m of the hill that lift best 30 m over the launch. [m out from the launch, m to its right]
     function alongHill() {
       const s = E.world.start, V = new THREE.Vector3(), y = E.world.height(s.x, s.z) + 30,
-        rows = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => [20, 50, 80, 110, 140, 170, 200, 230].map(u => ({ u, v: 100 * k, w: E.world.air().lift(V.set(s.x + s.dx * u - s.dz * 100 * k, y, s.z + s.dz * u + s.dx * 100 * k)) })).sort((a, b) => b.w - a.w)[0]),
+        rows = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => [60, 80, 110, 140, 170, 200, 230].map(u => ({ u, v: 100 * k, w: E.world.air().lift(V.set(s.x + s.dx * u - s.dz * 100 * k, y, s.z + s.dz * u + s.dx * 100 * k)) })).sort((a, b) => b.w - a.w)[0]),
         [a, b] = rows.slice(3).map((b, i) => [rows[i], b]).sort((p, q) => Math.min(q[0].w, q[1].w) - Math.min(p[0].w, p[1].w))[0];
       return [[a.u, a.v], [a.u + 50, a.v + 40], [b.u, b.v], [b.u + 50, b.v - 40]];
     }
-    const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : E.world.made ? 50 : 44, // m: from here the final may begin
+    const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : E.world.steadyWind ? 34 : E.world.made ? 50 : 44, // m: from here the final may begin
       w = wind.level ? wind.meanAt({ x: LZ.x, y: E.world.height(LZ.x, LZ.z) + 20, z: LZ.z }, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
       UP = globalThis.PILOT_UP || { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind, or the way a field asks for (tests/valle.cjs)
       BEATS = (E.world.made ? alongHill() : E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way; on a map of the map maker close along the hill)

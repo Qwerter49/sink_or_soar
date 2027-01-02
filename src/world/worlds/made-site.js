@@ -47,11 +47,14 @@
       near.y = P.y > half ? half + (P.y - half) / lerp(TALL, 1, smooth(100, 400, rel)) : P.y;
       return smooth(350, 800, rel);
     }
+    // Air close over flat ground can't rise: the lift in front of a hill and on its flat top begins higher up. 0 .. 1, the share of it that is there at P
+    const risen = (P, rel) =>
+      lerp(smooth(0, Math.min(60, 0.6 * rel), P.y - G.height(P.x, P.z)), 1, smooth(0.04, 0.2, G.slope(P.x, P.z, 8)));
     return {
       lift(P) {
         const k = large(P),
           r = k < 1 ? ridge.info(near) : null,
-          L = (r ? (1 - k) * (r.lift - r.sink) : 0) + (k > 0 ? k * alps.info(P).lift : 0);
+          L = (r ? (1 - k) * (r.lift * risen(P, r.rel) - r.sink) : 0) + (k > 0 ? k * alps.info(P).lift : 0);
         if (SW.liftDbg) SW.liftDbg.ridge += L; // (slope lift, not a thermal: src/sim/flight.js thermLift)
         return L;
       },
@@ -258,6 +261,7 @@
           from1: turn(W.from),
           compass: s.face
         },
+        ...(W.steady ? { steadyWind: W.steady } : {}), // (one wind and no choice: src/sim/wind.js)
         lz: { x: F.x, z: F.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
         lzAt,
         lzM: inField,

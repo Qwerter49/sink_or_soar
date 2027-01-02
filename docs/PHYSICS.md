@@ -96,8 +96,35 @@ The game holds the nose-down limit only. The nose-up limit and the manuals' 60 d
 - **Wind:** `src/sim/wind.js`. The day's wind level (`WLEVELS`), how it grows with height, gusts and turbulence.
 - **Ridge lift:** `src/world/ridge-lift.js`. Air pushed up where the wind meets a slope; its tuning block says what each number does.
 - **Thermals:** each world places its own (`lookout.js`, `hensons.js`) with the shared machinery in `src/world/worlds/site-air.js`, read through `liftRaw` in `src/world/engine-world.js`. Near and over cloud base `src/world/cloud-air.js` takes over: cloud suck under a building cloud, weak lift under a built or dying one, lift on the upwind side of a cloud in wind, and sink round it (docs/CLOUDS.md). The wisps, low cumulus and fog near the camera are only to look at (docs/CLOUDS.md). In a Full day (docs/FULL-DAY.md) `src/sim/day-lift.js` says which of the thermals work at the hour and how strongly, and the edges of the first ones are rough; in the evening it adds the glass-off, smooth lift along all of Lookout (`GLASS`).
+- **One steady wind:** a site can have a single wind instead of the menu's pick: `world.steadyWind = { mph, gusts }` (`windRow`, `wind.gustK` in `src/sim/wind.js`). See "How steady the air on launch is", below. Point of the Mountain has one (docs/MAP-MAKER.md, "The wind at the Point"). Not in a Full day.
 - **Coring:** `src/sim/coring.js`. While you circle inside a thermal you move with it, not with the whole wind, so a centered circle stays centered. At more than 2x sim speed the circle is also drawn to the middle. `CORING` holds the numbers.
 - `E.liftAt(position)` adds them up and is what the flight step reads.
+
+### How steady the air on launch is
+
+Ask the game, don't ask for the site's name. All of these work at every site, in every wind, and on a Full day:
+
+| Call | What it says | Use it for |
+| --- | --- | --- |
+| `LW.head`, `LW.cross`, `LW.from`, `LW.dHead` | the launch wind at this moment (m/s, m/s, deg from straight in, m/s per s that the headwind is building) | each step |
+| `launchWindIn(ahead, out)` | the launch wind `ahead` seconds from now: `speed`, `from` | what is about to come |
+| `launchAir(span = 120)` | the next two minutes in numbers: `mean`, `low`, `high` (headwind, m/s), `gusty` ((high - low) / mean), `swing` (deg), `build` and `drop` (fastest change, m/s per s), `rough` | once, when the pilot steps onto the launch |
+| `wind.gustK()` | the share of the ordinary gusts, swings, chop and bumps: 1 everywhere, 0.12 and 0.2 at the Point | scaling something new that gusts cause |
+
+New launch effects that a gust causes should be multiplied by `SW.day.now.gusts * wind.gustK()`, as the chop and the lifted wing are now.
+
+Measured with `launchAir`, the average of 20 launches on days without a crosswind; the lean is how far the wing goes by itself in a minute of standing with the hands still:
+
+| Launch | Headwind, mph: mean (low to high) | `gusty` | Swing | `build`, m/s per s | The wing leans | Off level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Point, South Side | 13.9 (13.0 to 15.2) | 0.16 | 5 deg | 0.26 | 4 deg | 8% of the time |
+| Point, North Side | 14.1 (12.5 to 16.3) | 0.26 | 8 deg | 0.44 | 4 deg | 4% |
+| Lookout, Weak | 4.3 (1.4 to 9.0) | 1.78 | 57 deg | 0.81 | 10 deg | 42% |
+| Lookout, Medium | 7.5 (3.4 to 14.0) | 1.43 | 50 deg | 1.23 | 10 deg | 54% |
+| Lookout, High | 10.5 (5.4 to 18.7) | 1.27 | 37 deg | 1.86 | 10 deg | 69% |
+| Lookout, Very strong | 17.0 (9.1 to 31.7) | 1.34 | 32 deg | 3.15 | 10 deg | 85% |
+
+So at Lookout a pilot waits for a good cycle; at the Point any moment is as good as the next. There the wind is stronger than in Lookout's High, so the bar has to come in more to hold the nose.
 
 **The trees show it** (Ultra and Max, `src/render/ultra/tree-air.js`). Pilots watch the treetops below launch for a cycle on its way up, and trees that stir by themselves mark a thermal. The leaves here move with the numbers above and change none of them:
 

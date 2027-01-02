@@ -37,7 +37,7 @@ function launchWindIn(ahead, out) {
     t = wind.t + ahead,
     ph = LW.ph;
   windAt(S.launchG + 3, _lw, false, ahead);
-  const swell = SW.dayWind.swell(), // (1, but for the calm hours of a Full day)
+  const swell = SW.dayWind.swell() * wind.gustK(), // (1, but for the calm hours of a Full day and a site's steady wind)
     cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
   const gust = Math.pow(Math.max(0, Math.sin(t * 0.29 + ph[2])), 10); // about 2.5 s long, every 22 s
   out.speed = Math.max(0, _lw.speed * (1 + swell * L.amp * cyc + swell * L.gust * gust));
@@ -49,6 +49,37 @@ function launchWindIn(ahead, out) {
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
     swell * L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
   if (SW.day.now.night) nightAtLaunch(out, t);
+  return out;
+}
+/* How steady the air on launch is, over the next `span` seconds of the launch wind, in numbers that compare one site with another (docs/PHYSICS.md, "How steady the air on
+   launch is"): { mean, low, high: headwind, m/s; gusty: (high - low) / mean, 0 dead steady; swing: deg between the sides it comes from; build, drop: the fastest it grows
+   and dies within half a second, m/s per s; rough: 0..1, the share of the ordinary gusts and bumps }. It costs some 240 looks at the wind: ask once in a while, not every frame. */
+function launchAir(span = 120, out = {}) {
+  const STEP = 0.5,
+    n = Math.round(span / STEP),
+    at = {};
+  let sum = 0,
+    last = null,
+    left = 1e9,
+    right = -1e9;
+  Object.assign(out, { mean: 0, low: 1e9, high: -1e9, gusty: 0, swing: 0, build: 0, drop: 0, rough: SW.day.now.gusts * wind.gustK() });
+  for (let i = 0; i <= n; i++) {
+    launchWindIn(i * STEP, at);
+    const head = at.speed * Math.cos(at.from * DEG);
+    sum += head;
+    out.low = Math.min(out.low, head);
+    out.high = Math.max(out.high, head);
+    left = Math.min(left, at.from);
+    right = Math.max(right, at.from);
+    if (last !== null) {
+      out.build = Math.max(out.build, (head - last) / STEP);
+      out.drop = Math.max(out.drop, (last - head) / STEP);
+    }
+    last = head;
+  }
+  out.mean = sum / (n + 1);
+  out.gusty = Math.abs(out.mean) > 0.2 ? (out.high - out.low) / Math.abs(out.mean) : 0;
+  out.swing = right - left;
   return out;
 }
 // The morning of a Full day: the night wind runs down the mountain and comes from behind, or a light headwind up it. clock: on the wind's clock.
@@ -128,7 +159,7 @@ function launchControl(dt, vRun) {
     va = Math.max(0, vRun + LW.head),
     q = Math.min((va / 17) ** 2, 2.2),
     t = wind.t;
-  const chop = SW.day.now.gusts * L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
+  const chop = SW.day.now.gusts * wind.gustK() * L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
   const hk = hiWindK();
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
