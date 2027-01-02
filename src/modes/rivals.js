@@ -495,12 +495,12 @@
     0.54;
   function bumps(r) {
     // turbulence strength here (as the pilot's: wind level, low over the ground, the world's rough air), 0..~1.5
-    const L = CFG.bumps ? WLEVELS[SW.wind.level] : null;
+    const L = CFG.bumps ? windRow() : null;
     if (!L || !L.turb) return 0;
     const agl = aglOf(r),
       w = SW.engine.world,
       tw = w.turbAt ? w.turbAt(r.pos) : 0; // (none over the flat land of Florida)
-    return (1 + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air), 2.5));
+    return (SW.wind.gustK() + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air), 2.5));
   }
   /* Pitch and VG. The polar: sink at airspeed factor vf
      (x their trim speed), shaped like a flex wing's (Sport 3: ~1.8x the trim sink at 1.5x trim speed, VG loose). VG (only on a glider that

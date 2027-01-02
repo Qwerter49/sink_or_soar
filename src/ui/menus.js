@@ -302,6 +302,8 @@ const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l)
 // The winds that the picked site offers (windMost, app/run-state.js). The pick itself is kept for the other sites.
 function drawWinds() {
   if (!isComp() && !SW.fullDay.picked()) setWind(pickedWind());
+  const one = steadyRow(SW.worlds[worldKey]); // (a site with one steady wind only says what it is)
+  if (one) return radioGroup($('winds'), [{ key: one.key, name: one.name, sub: WIND_SUB(one) }], 'wind', one.key, () => {});
   radioGroup($('winds'), windItems.slice(0, windMost() + 1), 'wind', String(wind.level), k => {
     setWind(+k);
     store.set('windLevel', k);
@@ -511,7 +513,7 @@ const refreshWindSubs = () =>
     .querySelectorAll('[role=radio]')
     .forEach(b => {
       const e = b.querySelector('.opt-s');
-      if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
+      if (e) e.textContent = WIND_SUB(steadyRow(SW.worlds[worldKey]) || WLEVELS[+b.dataset.wind]);
     });
 // Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX and the Wills Wing T3, sport class only the Falcon, the Malibu, the Sport 3 and the Gecko. A
 // glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
@@ -1140,7 +1142,7 @@ function menuSync() {
   });
   $('typeHelp').textContent =
     (topOf(mode) === 'xc' && onlyTask() && onlyTask().help) || TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
-  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
+  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? (steadyRow(SW.worlds[worldKey]) || WLEVELS[wind.level]).name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }

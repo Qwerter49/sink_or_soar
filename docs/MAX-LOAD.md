@@ -60,7 +60,7 @@ Counted in the cloud on Build 852 (Max, no real card). Full-screen: million pixe
 - Not the memory (a 4070 has 12 GB), and no extra jump at the moment of the switch: the first pictures cost what the later ones do.
 - A brake takes load away. It is no proven cure: the 980 Ti failed on Auto, which has one.
 
-### The brake on 150% (Build @@@)
+### The brake on 150% (Build 854)
 The coordinator's choice, for the owner to confirm. `brake()` in `src/render/ultra/post.js`, Ultra and Max only, and only for 150%:
 - **Down** when the card is busy for more than 75% of the time between two pictures (`BUSY`), even if no picture is late. Auto waits until they are
   late. The first step takes about 65 pictures, a second at 60. At the lowest it draws what Auto starts at.
