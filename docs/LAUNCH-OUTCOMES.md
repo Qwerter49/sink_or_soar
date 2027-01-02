@@ -1,6 +1,7 @@
 # Launches that go wrong: research and design
 
-A plan, nothing here is built. It follows [LAUNCH-PLAN.md](LAUNCH-PLAN.md) (how you stand and run, built in DEV Build 547) and changes what comes
+Research, design, and what was built. **The physics and the results ("Build A") are built, DEV Build @@@: section 0.** The animation ("Build B") follows.
+It follows [LAUNCH-PLAN.md](LAUNCH-PLAN.md) (how you stand and run, built in DEV Build 547) and changes what comes
 **after** the nose or a wing gets away. Two builds work from it: the physics ("Build A") and the animation ("Build B"), see the end.
 
 The owner, 2027-01-02: the pop nose / lift wing system is "frustratingly basic" and "far too cut and dry". The controls stay. "You should be able to get
@@ -10,7 +11,32 @@ holding the glider ready should feel different at Lookout and at Point of the Mo
 
 Numbers are marked **[S]** from a source below, **[G]** a guess to be settled by flying, **[C]** read from today's code.
 
-## 1. Today, in short
+## 0. As built (DEV Build @@@)
+
+Code: `src/sim/launch-trouble.js` (its header says how it works and who calls it; every number is in a block at its top). Tests:
+`tests/launch-trouble.cjs` (each outcome on both sides, saved and not saved, the costs) and `tests/launch.cjs` (natural launches).
+
+**Flown by a careful pilot** (bar held, wings held level) a launch at Lookout goes well 97 to 100 times out of 100 in every wind, as before. Measured over
+natural launches: the right input a quarter of a second after it starts to go wrong saves most popped noses and lifted wings in Weak and Medium wind, about
+half in High and few in Very strong. The wrong input (pushing out, leaning with the turn) always ends in the trees or on the rock.
+
+What differs from the design below:
+
+- **Calm air has a lower mark for the nose**, 11 deg instead of 15: with no wind only a bar pushed out reaches it.
+- **Dragging a tip** is measured against the ground under it, so Lookout's ramp, its lip and the Point's slope each answer for themselves.
+- **N4 is rare**: it takes wind from about 0.8 of the strongest and a nose 8 deg past its mark.
+- **W1 slips more than it turns.** With the ordinary turn of a banked wing it was round and in the hill within a second.
+- **Hurt from 12.3 m/s**, which is about half of the falls. The glider always breaks something (tier 1 at least, by speed above that).
+- **No cost on the first flights of a career** (while `career.launchEase` is under 1). `COSTS.school` switches that, `COSTS.on` switches all of it off.
+- **Set it down**: after 2 s with a wing over 8 deg in High wind and up, at cliff launches, the pilot stands still for 3 s (not 5), then starts again.
+- **At the Point** the feet leave after about 2 m and 1.1 s, with no dive and never more than half a metre under the launch. The nose left high is a hop, and
+  the pilot stands on the grass again. That costs no attempt outside competitions. Only the Point's two launches are `kind: 'slope'` so far.
+- **`rough` and `carries` are not set anywhere.** `carries` is not needed: `kind: 'slope'` does it. `rough` is read, and no site has it.
+- **No wire crew.**
+
+Choices made by Claude while the owner was away, none confirmed: the cost table (section 5), that a clean run never trips, no wire crew for now.
+
+## 1. Before this, in short
 
 - Two angles are held standing and on the run: `S.lA` (nose, deg over the launch attitude) and `S.lB` (bank, deg). `src/sim/launch-stance.js`, `launch.js`.
 - On the run three lines decide everything (`launchHeld`): nose over 15 = NOSE POPPED, under -12 = NOSED IN (can't be reached with the bar, which stops at -9),
@@ -259,7 +285,7 @@ wind itself holds the wing level; you rest a little pressure on the bar and the 
 its own weight and some of yours: the straps are tight while you are still standing. There is nothing to wait for. You lean forward, take two or
 three steps and you are flying along the hill. If you do get it wrong you are set back down on the grass and walk up again.
 
-In the game, the standing half of this is there since DEV Build 853 (the numbers are in section 4). After Build A: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
+In the game, the standing half of this is there since DEV Build 853 (the numbers are in section 4). Since DEV Build @@@: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
 the wing hardly moves, and the run is a few steps with no dive.
 
 ## 8. The two builds
@@ -271,7 +297,7 @@ order, and Build A changes the flight model, so no other thread may at that time
 `{ kind, was, side, size, t, tk, phase, tip }`. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build B only reads it, and draws on top.
 `SW.launchTrouble.rehearse(kind, side, size)` plays any outcome from the standing glider, for pictures.
 
-**Build A, physics and results** (Opus, medium; the flight model)
+**Build A, physics and results** (built, DEV Build @@@)
 
 | File | Change |
 | --- | --- |

@@ -423,6 +423,34 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'blown-launches',
+      order: 1,
+      mins: 5,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'A blown launch at Lookout can now break the glider and hurt you, in career mode and competitions too, but not on the first flights of a career. A tidy run never trips. Nobody holds your wires yet. All three are easy to change.',
+      title: 'Blown launches at Lookout',
+      do: 'Launch a few times in this strong wind and get it wrong on purpose: let a wing come up, or let the nose rise. Once do nothing about it, once lean to the high wing and pull in at once, once push out. Afterwards try it in Weak wind too.',
+      look: 'Can you fly out of it when you react in time, and only sometimes when you are late? Does a caught wingtip swing you round and back toward the mountain? Is the price fair? The full animation is still to come: this is how the glider moves and what it costs.',
+      saved: { world: 'lookout', mode: 'free', windLevel: '3' },
+      run: ramp
+    },
+    {
+      id: 'slope-launch',
+      order: 2,
+      mins: 3,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'At the Point the wind lifts you off after about two metres, with no dive. If the nose comes up too far you hop and stand on the grass again, which costs no try outside competitions.',
+      title: 'Launching at the Point',
+      do: 'Hold the glider for half a minute, then press a little on the bar, run and fly along the hill. Then launch once with the bar let go.',
+      look: 'Does holding it feel calm and the launch easy, like the real place, and clearly different from Lookout? Is the hop right?',
+      saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'pom-steady-wind',
       group: 'world',
       order: 4,
