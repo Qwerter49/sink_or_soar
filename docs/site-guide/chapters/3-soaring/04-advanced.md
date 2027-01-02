@@ -41,7 +41,7 @@ Pull it in steps and feel each one. On Wills Wing's topless gliders the rope is 
 
 ## Steep turns
 
-- Load and stall speed climb fast after 45 degrees of bank. See the table in "The basics of flight".
+- Load and stall speed climb fast after 45 degrees of bank. See the table in "The physics of flight".
 - Enter with speed and let the nose follow. If it drops, take off bank first; don't push.
 - Height disappears quickly. Nobody should be near you.
 

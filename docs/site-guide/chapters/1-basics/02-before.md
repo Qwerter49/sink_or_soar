@@ -1,9 +1,5 @@
 # Ratings, rules and checks
 
-> This part is a reference, not a course. Hang gliding can only be learned from a certified instructor, on a small hill or by tandem flight, one step at a time. Nothing here replaces that.
-
-**A line without a mark is common teaching, written down by us without a source. Check it with your instructor.** Speeds and heights marked with a school or a maker are for hang gliders. Lines marked FAA come from a handbook for sailplanes: the idea holds for us, the speeds do not.
-
 ## The pilot ratings in the United States
 
 From USHPA's own procedures, as amended in September 2023. {usrate} Other countries have their own steps.

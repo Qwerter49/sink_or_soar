@@ -39,7 +39,7 @@ figcaption { font-size: 8.2pt; color: #59666f; margin-top: 4px; line-height: 1.3
 .part .over { font-size: 11pt; } .part ol { margin-top: 12mm; font-size: 12pt; } .part li { margin: 5px 0; } .part li::marker { color: #f0c674; font-weight: 600; }
 .contents p { margin: 0; } .contents a { display: flex; align-items: baseline; color: inherit; }
 .contents i { flex: 1; border-bottom: 1px dotted #a9b4bb; margin: 0 7px; } .contents b { font-weight: 600; min-width: 24px; text-align: right; }
-.contents .l0 { font-family: Head; font-weight: 600; font-size: 12pt; color: #123a55; margin: 9px 0 2px; } .contents .l1 { padding-left: 14px; line-height: 1.42; }
+.contents .l0 { font-family: Head; font-weight: 600; font-size: 12pt; color: #123a55; margin: 7px 0 2px; } .contents .l1 { padding-left: 14px; line-height: 1.34; }
 .contents span { white-space: pre; }
 dl { columns: 2; column-gap: 24px; font-size: 9.4pt; line-height: 1.36; } dt { font-weight: 700; color: #123a55; break-after: avoid; } dd { margin: 0 0 7px; break-inside: avoid; }
 .index { columns: 3; column-gap: 20px; font-size: 8.8pt; line-height: 1.34; } .index p { margin: 0 0 2px; padding-left: 10px; text-indent: -10px; break-inside: avoid; orphans: 1; widows: 1; }

@@ -18,6 +18,17 @@ class D:
         open(f'diagrams/{s.n}.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {s.h}" class="diagram">'+DEFS.replace('%s',s.n)+''.join(s.b)+'</svg>\n')
 R,G,B='#b3261e','#1c7a3d','#1f5f8b'
 
+d=D('forces',290); d.line('M320 15V275','#9fb1bd')
+d.line('M40 87L300 182','#888'); d.t(300,202,'Flight path',a='end',size=12)
+d.arr('M165 130V240','a',3.4); d.arr('M165 130L200 33','g',3.4); d.arr('M165 130L125 115','r',3.4); d.side(165,130,20,1.7,'#456')
+d.t(174,236,'Weight',B,b=1); d.t(208,42,'Lift',G,b=1); d.t(112,100,'Drag',R,a='end',b=1)
+def foil(x,y,r): d.raw(f'<path transform="translate({x} {y}) rotate({r})" d="M65 0C60-14 20-16-65 0C-20 1 40 6 65 0Z" fill="#456"/>')
+foil(480,80,-8); d.arr('M625 72C560 50 510 44 470 50C430 58 400 76 360 88'); d.arr('M625 94C560 90 480 102 360 108')
+d.t(480,28,'Small angle: the air follows the wing',G,a='middle',b=1); d.t(625,120,'Air',B,a='end',b=1)
+foil(480,205,-28); d.arr('M625 168C580 150 550 146 500 148C450 150 410 158 360 166'); d.arr('M625 215C570 215 480 250 360 256')
+for x,y in((455,190),(415,205)): d.raw(f'<path d="M{x} {y}a13 11 0 1 1 16 15" fill="none" stroke="{R}" stroke-width="2.2" marker-end="url(#forces-r)"/>')
+d.t(480,278,'Too large an angle: the air lets go. Stall',R,a='middle',b=1); d.save()
+
 d=D('soaring-day',270); d.land('M0 235H640V270H0Z')
 d.line('M0 60H640',B,1.6,'8 5'); d.t(630,52,'Warm layer (inversion): thermals stop here',B,a='end')
 d.cloud(215,98,1.1); d.cloud(360,98,.8); d.line('M150 99H425','#555'); d.t(432,103,'Cloud base')

@@ -1,6 +1,6 @@
 # How a soaring day works
 
-The sun warms the ground, the ground warms the air, and the air rises. Almost everything a hang glider climbs in comes from that, or from wind meeting a hill. This chapter follows one day from sunrise to sunset. Marks in square brackets name the source; the full list stands at the back.
+The sun warms the ground, the ground warms the air, and the air rises. Almost everything a hang glider climbs in comes from that, or from wind meeting a hill. This chapter follows one day from sunrise to sunset.
 
 ![A soaring day. Thermals grow taller through the day until a cloud base or a warm layer stops them. In the evening the lift turns broad and gentle.](diagrams/soaring-day.svg)
 
