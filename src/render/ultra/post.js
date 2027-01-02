@@ -10,7 +10,8 @@
    the graphics chip needs longer than BUDGET ms, and raises it again when there is room, so a slower card loses a little sharpness instead of
    frames. Both are asked, as a card that has little to do slows itself down to save power: its times go up while every frame is still on time.
    A RESOLUTION picked by hand is kept as it is, and a FRAME RATE limit gives the card more time (pace, adapt). Only 150% has a brake of its own (brake):
-   it goes down when the card is busy for more than BUSY of the time, also while every frame is on time, but never under what Auto starts at.
+   it goes down when the card is busy for more than BUSY of the time, also while every frame is on time, but not under what Auto starts at.
+   A card that crawls (CRAWL) gets the lowest at once, on Auto and on 150%: at 3 pictures a second the patient way would take 20 seconds.
    The player can switch off the contact shading, the sunbeams, the glow, the 4 samples a pixel and the film's grain and dark corners, and set the
    brightness (render/gfx-options.js). What is off is not drawn, and a plain white or black picture stands in for it.
    Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
@@ -27,6 +28,7 @@
     OPT = SW.gfxOptions,
     MIN_SCALE = 0.6,
     BUSY = 0.75, // of the time from one picture to the next: what 150% may keep the graphics chip at work
+    CRAWL = [100, 3], // ms a picture, and how many of them in a row
     ROOM = 0.46, // and under this it may go up again (a step up is at most 1.35 times the pixels)
     LEVELS = 6; // sizes of glow
   const D = {
@@ -217,6 +219,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     slow = 0,
     since = 0,
     lastDraw = 0,
+    crawls = 0, // pictures in a row that took as long as CRAWL
     gap = 0; // ms from one frame to the next, on average
   function pace() {
     const now = performance.now(),
@@ -226,8 +229,20 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
   }
   // ms: what the graphics chip took for a picture; frame: from one picture to the next (the tests give their own)
   const adapt = (X.adapt = (ms, frame = gap) => {
+    if (X.fixed) return;
+    crawls = ms >= CRAWL[0] ? crawls + 1 : 0;
+    if (crawls >= CRAWL[1] && (scales() || braked())) {
+      crawls = 0;
+      const least = scales() ? MIN_SCALE : X.scale > leastBraked() + 0.01 ? leastBraked() : leastBraked() * MIN_SCALE; // (150% too may end where Auto does)
+      if (X.scale > least) {
+        X.scale = least;
+        X.gpuMs = slow = since = 0;
+        return;
+      }
+    }
+    if (ms >= 200) return; // (one odd picture, or already at the lowest)
     X.gpuMs = X.gpuMs ? X.gpuMs * 0.9 + ms * 0.1 : ms;
-    if (++since < 45 || X.fixed) return; // (let a change settle)
+    if (++since < 45) return; // (let a change settle)
     if (braked()) return brake(frame);
     if (!scales()) return;
     // with a limit of 30 frames a second each may take twice as long as with 60
@@ -241,8 +256,9 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     slow = since = 0;
     X.gpuMs = 0;
   });
+  const leastBraked = () => SW.gfx.autoRatio() / E.renderer.getPixelRatio(); // the share of 150% that draws what Auto starts at
   function brake(frame) {
-    const least = SW.gfx.autoRatio() / E.renderer.getPixelRatio(), // (so that it draws what Auto starts at)
+    const least = leastBraked(),
       every = Math.min(frame, 1000 / (OPT.get('fps') || 60)), // ms a picture should take; a card that is late already has to come down to this
       busy = X.gpuMs / frame;
     slow = busy > BUSY ? Math.max(slow, 0) + 1 : busy < ROOM ? Math.min(slow, 0) - 1 : 0;
@@ -253,11 +269,11 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     X.gpuMs = 0;
   }
   function readTimers(gl) {
-    while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
-      const q = waiting.shift(),
+    while (waiting.length && gl.getQueryParameter(waiting[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+      const { q, w } = waiting.shift(),
         ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
       gl.deleteQuery(q);
-      if (ms > 0 && (ms < 200 || braked())) adapt(Math.min(ms, 200));
+      if (ms > 0 && w === T.w) adapt(ms); // (not what was still on its way from before a change of size)
     }
   }
 
@@ -275,7 +291,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     const q = timer && !X.fixed && waiting.length < 4 && !gl.getQuery(timer.TIME_ELAPSED_EXT, gl.CURRENT_QUERY) ? gl.createQuery() : null;
     if (q) {
       gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
-      waiting.push(q);
+      waiting.push({ q, w: T.w });
     }
     X.frame();
     sortOverlays(X.t0);

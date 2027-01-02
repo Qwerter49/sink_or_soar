@@ -264,7 +264,11 @@ const PARTS = {
       busy
     );
     is('a card that is far too slow comes down to the pixels of Auto', card(1.5, 80, 30), '0.67 0.67');
-    is('on a screen with 2 x 2 pixels to one too', card(1.5, 200, 60, 60, 2), '0.5 0.5');
+    is('on a screen with 2 x 2 pixels to one too', card(1.5, 95, 60, 60, 2), '0.5 0.5');
+    is('at 3 pictures a second it takes three pictures', card(1.5, 330, 0.9), '0.67 0.67');
+    is('and if it still crawls, three more to the lowest of Auto', card(1.5, 330, 1.5), '0.4 0.4');
+    is('Auto comes down as quickly', card('auto', 330, 0.9), '0.6 0.6');
+    is('but 100% stays as picked there too', card(1, 330, 9), '1 1');
     is('with room again it goes back up', card(1.5, 6, 40, 60, 1, 0.67).split(' ')[1], '1');
     is('a limit of 30 gives the card twice the time', card(1.5, 20, 30, 30), '1 1');
     is('100% stays as picked', card(1, 80, 30), '1 1');

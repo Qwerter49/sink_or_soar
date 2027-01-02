@@ -60,11 +60,20 @@ Counted in the cloud on Build 852 (Max, no real card). Full-screen: million pixe
 - Not the memory (a 4070 has 12 GB), and no extra jump at the moment of the switch: the first pictures cost what the later ones do.
 - A brake takes load away. It is no proven cure: the 980 Ti failed on Auto, which has one.
 
+**What the owner saw (2027-01-02, 9:45):** the 4070 drew about 3 pictures a second at 150% from the moment the map had loaded, and the screen went out when
+they levelled the wing on the launch. That is some 330 ms a picture, far more than 2.2 or 4 times the pixels explain, on a card that had run Max
+easily. Not found: what takes that long. Timed on a software renderer (Dolomites, launch, 480x270) 150% cost 1.2 times Auto, so nothing in the code
+blows up by itself there; what the real card, its driver or its memory does with it can't be seen in the cloud. Windows resets a card that gives no
+answer for 2 seconds. Pictures that long, several waiting in line, come nearer to that than any seen before. Whether that happened needs the log.
+
 ### The brake on 150% (Build 854)
 The coordinator's choice, for the owner to confirm. `brake()` in `src/render/ultra/post.js`, Ultra and Max only, and only for 150%:
 - **Down** when the card is busy for more than 75% of the time between two pictures (`BUSY`), even if no picture is late. Auto waits until they are
   late. The first step takes about 65 pictures, a second at 60. At the lowest it draws what Auto starts at.
 - **Up** by 10 points after some 2 seconds under 46% (`ROOM`). A newly picked resolution starts in full.
+- **At once (Build 859):** three pictures in a row of 100 ms or more (`CRAWL`), on 150% and on Auto: straight to the lowest. If 150% still crawls there,
+  on to the lowest of Auto. Before, the brake needed 65 pictures, 20 seconds at 3 a second, and Auto left out every picture over 200 ms, so it never
+  came down at all on a card that slow.
 - So the first second at 150% is still full load, and a card that runs at 70% is left alone. Without the browser's timer for the card nothing brakes.
 - GRAPHICS SETTINGS says what it has come down to. Tested with a made-up card (`npm run graphics`, part brake), not on a real one.
 
