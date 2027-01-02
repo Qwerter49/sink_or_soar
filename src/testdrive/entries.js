@@ -618,7 +618,7 @@
       id: 'padLook',
       group: 'flying',
       mins: 2,
-      builds: 'Build @@@',
+      builds: 'Build 862',
       chose:
         'The view turns at 160 degrees a second at most with the stick, and starts and stops softly. Small pushes are about as quick as before. The mouse and a finger on the phone are unchanged.',
       title: 'Controller: looking around',
