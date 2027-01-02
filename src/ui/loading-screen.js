@@ -3,7 +3,7 @@
      open(site)             show "BUILDING <SITE>"
      step(text, part)       a line under it, and the bar at part (0..1); no part: no bar
      cancelable(fn)         show BACK; fn runs when it is pressed
-     failed(text, retry, back)   something went wrong: the text, TRY AGAIN and BACK
+     failed(text, retry, back, words)   something went wrong: the text, TRY AGAIN (or words) and BACK
      close()
    Styles: "Loading screen" in styles.css.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -49,10 +49,11 @@ const loadingScreen = (() => {
       retryBtn.hidden = true;
       buttons.hidden = !fn;
     },
-    failed(text, retry, back) {
+    failed(text, retry, back, words = 'TRY AGAIN') {
       $('loadingVerb').textContent = 'COULD NOT LOAD';
       api.step(text);
       onRetry = retry;
+      retryBtn.textContent = words;
       onBack = back;
       retryBtn.hidden = buttons.hidden = false;
       retryBtn.focus();

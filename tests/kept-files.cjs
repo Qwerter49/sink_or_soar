@@ -40,13 +40,14 @@ const text = bytes => Buffer.from(bytes).toString();
 
   B = browser(address => (address.endsWith('-2') ? 'new map' : 'old map'));
   B.SW.fileMarks = { 'a.js': mark };
-  check('a wrong copy is not used', text(await B.SW.keptFile('a.js')) === 'new map');
+  check('a wrong copy is not used', text(await B.SW.keptFile('a.js')) === 'new map' && !B.SW.keptFile.updated);
   B = browser(() => 'old map');
   B.SW.fileMarks = { 'a.js': mark };
   check(
     'with nothing better on the server it is used, not waited for',
     text(await B.SW.keptFile('a.js')) === 'old map' && B.asked.length === 3
   );
+  check('and the game knows that it was updated meanwhile', B.SW.keptFile.updated === true);
 
   const P = require('./page.cjs').open({ saved: { flights: 3, world: 'hills', mode: 'free' } });
   P.net.mode = 'offline';
@@ -55,5 +56,14 @@ const text = bytes => Buffer.from(bytes).toString();
   P.net.mode = 'ok';
   await P.wait(3);
   check('a download that fails once is tried again by itself', P.run('SW.came') === 'yes', P.run('SW.came'));
+
+  // A page from before an update, whose map the update took apart in another way (Build 868 did that to the speed races): say so, and offer a new page
+  P.run(
+    "switchWorld('lookout'); SW.fileMarks['src/world/worlds/lookout.js'] = 'older'; E.loadWorld = () => { throw new TypeError('of two builds'); }"
+  );
+  P.run('ensureWorld(() => {})');
+  await P.wait(12);
+  const says = P.run("$('loadStep').textContent + ' | ' + $('btnLoadRetry').textContent");
+  check('a map of another build: the loading screen offers RELOAD', /game was updated.* \| RELOAD$/.test(says), says);
   process.exit(failed ? 1 : 0);
 })();
