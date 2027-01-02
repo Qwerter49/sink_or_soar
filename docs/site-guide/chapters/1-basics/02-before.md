@@ -43,6 +43,7 @@ Miles are statute miles. Heights with 10,000 ft are above sea level.
 - **Carabiner:** aluminium ones are weakened by nicks and scratches. Steel is stronger, and even steel should be replaced every 3 to 5 years of regular use. Add a second link between harness and hang strap. {wwchute}
 - **Parachute:** over half of those checked at Wills Wing's early seminars had been badly looked after. Sunlight can take half of a light canopy's strength in a week. {wwchute}
 - **Sail and frame:** a full inspection every 100 hours or 2 years. {wwtest}
+- Every kind of gear has its own chapter in Part Five.
 - A vario, an airspeed indicator, a radio, water, warm gloves and a phone.
 
 ## Checks before every flight

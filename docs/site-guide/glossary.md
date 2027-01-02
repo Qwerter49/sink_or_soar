@@ -4,9 +4,12 @@ Airspeed: Speed through the air, not over the ground.
 Aerotow: A launch behind a light aircraft, on a rope.
 Angle of attack: The angle between the wing and the air that meets it.
 Anabatic wind: Wind that blows up a sunlit slope.
+Aspect ratio: Span times span, divided by area: how long and narrow a wing is.
 Bail-out field: A field for the day you can't reach the main one.
 Bank: How far the wings are tilted in a turn.
 Best glide: The speed that gives the longest distance in still air.
+Base tube: The bar at the bottom of the control frame, held in both hands.
+Batten: A shaped rod that gives the sail its curve.
 Blue day: A day with thermals but no clouds to mark them.
 Boundary layer: The layer next to the ground that the sun's heat mixes each day.
 Bowl: A hollow in a ridge that collects wind and lift.
@@ -18,6 +21,9 @@ Cloud street: A row of cumulus clouds along the wind.
 Cloud suck: Strong lift under a big cloud that can pull a glider in.
 Convergence: Two winds that meet, so that the air between them rises.
 Core: The strongest part of a thermal.
+Control frame: The triangle of tubes under the wing that the pilot holds.
+Crossbar: The tube across the glider that holds the wings open.
+Double surface: A wing with a second layer of cloth below.
 Crab: To fly with the nose turned partly into the wind, so that the path over the ground is straight.
 Cumulonimbus: A thunderstorm cloud.
 Cumulus: The puffy cloud on top of a thermal.
@@ -38,6 +44,7 @@ Hang check: Lying in the harness before launch, to prove you are hooked in at th
 Hook-in weight: The weight of the pilot with harness and gear.
 House thermal: A thermal that works most days at the same place near launch.
 Inversion: A layer in which the air gets warmer with height. It stops thermals.
+Harness: What the pilot hangs in under the glider.
 Katabatic wind: Cold wind that flows down a slope.
 Keel: The tube from nose to tail of a hang glider.
 Kingpost: The short mast on top of many hang gliders. A topless glider has none.
@@ -51,8 +58,11 @@ MacCready setting: The climb you expect next, which sets the best speed between 
 Minimum sink: The speed at which a glider falls slowest.
 MSL: Above mean sea level.
 Mush: To fly slowly at a high angle of attack, sinking, just before the stall.
+Nose angle: The angle between a glider's two leading edges.
+Netto: A vario reading with the glider's own sink taken out.
 Overdevelopment: Cumulus that grows until it shades the ground or becomes a storm.
 Polar: The curve of a glider's sink at each airspeed.
+Pod: A closed harness, or the streamlined case of an instrument.
 Prone: Lying face down in the harness.
 Ramp: A built launch, mostly of wood, metal or concrete.
 Ridge lift: Air that rises because wind meets a slope.
@@ -62,11 +72,13 @@ Sea breeze: Cool air that flows from the sea over the warmer land.
 Sink: Falling air.
 Spin: A stall in which one wing drops and the glider turns round it.
 Sport class: Competition class for gliders with a kingpost.
+Sprog: A short arm inside a wing tip that holds the trailing edge up at high speed.
 Spur: A rib of high ground that sticks out from a ridge.
 Stall: The wing loses most of its lift because the angle of attack is too large.
 Start gate: The time at which a competition task starts.
 Thermal: A column or bubble of warm, rising air.
 Topless: A hang glider without a kingpost.
+Total energy: A vario reading with the change of speed taken out.
 Trim: The speed the glider flies with no hands on the bar.
 Tug: The aircraft that tows.
 Tumble: The glider turns over nose first, out of control.
@@ -77,11 +89,13 @@ Vario: The instrument that shows and sounds how fast you climb or sink.
 Venturi: The speeding-up of wind in a narrow place.
 VG: Variable geometry: a rope that tightens the sail in flight.
 Virga: Rain that dries up before it reaches the ground.
+Vms: The speed of a glider's slowest sink.
 Vne: The speed never to exceed.
 Wave: Air that swings up and down behind a mountain.
 Weak link: A thin loop in a tow line that breaks before the glider is overloaded.
 Wind gradient: The slowing of wind close to the ground.
 Wind shear: A quick change of wind over a short distance.
+Wing loading: The weight that each square foot of wing carries.
 Window: The time in which competition pilots may launch.
 Wingover: A steep turn that climbs, rolls over and dives out the other way.
 XC: Cross-country flying.

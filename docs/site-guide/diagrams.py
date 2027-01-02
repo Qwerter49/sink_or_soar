@@ -29,6 +29,16 @@ foil(480,205,-28); d.arr('M625 168C580 150 550 146 500 148C450 150 410 158 360 1
 for x,y in((455,190),(415,205)): d.raw(f'<path d="M{x} {y}a13 11 0 1 1 16 15" fill="none" stroke="{R}" stroke-width="2.2" marker-end="url(#forces-r)"/>')
 d.t(480,278,'Too large an angle: the air lets go. Stall',R,a='middle',b=1); d.save()
 
+d=D('glider-parts',250,'#f3f6ec')
+d.raw('<path d="M165 50L15 128Q14 140 26 140Q100 122 165 126Q230 122 304 140Q316 140 315 128Z" fill="#b9d3e6" stroke="#1f5f8b" stroke-width="2.6"/>')
+for x,y,z in((50,111,135),(80,95,131),(110,80,128),(138,66,127),(192,66,127),(220,80,128),(250,95,131),(280,111,135)): d.line(f'M{x} {y}V{z}','#1f5f8b',1,'0')
+d.line('M165 50V150','#333',3,'0'); d.line('M85 92L165 98L245 92','#333',2.4,'5 3')
+d.t(165,40,'Nose',a='middle',size=12); d.t(78,70,'Leading edge',a='end',size=12); d.t(165,166,'Keel',a='middle',size=12); d.t(20,162,'Wing tip',size=12); d.t(262,84,'Crossbar (inside)',size=12); d.t(262,164,'Batten',a='middle',size=12); d.line('M262 152L250 125','#555',1,'0')
+d.t(165,232,'From above',a='middle',b=1)
+d.line('M352 104L480 92L608 104',B,5,'0'); d.line('M480 92V48','#333',3,'0'); d.line('M480 50L385 101M480 50L575 101','#666',1,'0')
+d.line('M480 92L442 180H518Z','#333',3,'0'); d.line('M442 180L385 102M518 180L575 102','#666',1,'0')
+d.t(490,52,'Kingpost',size=12); d.t(512,140,'Upright',size=12); d.t(480,197,'Base tube (the bar)',a='middle',size=12); d.t(405,150,'Side wire',a='end',size=12); d.t(540,68,'Top wire',size=12); d.t(480,232,'From the front',a='middle',b=1); d.save()
+
 d=D('soaring-day',270); d.land('M0 235H640V270H0Z')
 d.line('M0 60H640',B,1.6,'8 5'); d.t(630,52,'Warm layer (inversion): thermals stop here',B,a='end')
 d.cloud(215,98,1.1); d.cloud(360,98,.8); d.line('M150 99H425','#555'); d.t(432,103,'Cloud base')

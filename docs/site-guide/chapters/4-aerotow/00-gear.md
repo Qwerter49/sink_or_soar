@@ -22,6 +22,20 @@ The advice here comes from the Lookout Mountain Flight Park's guide, USHPA's pro
 
 **Where the bridle meets the keel matters.** Too far forward is the worse mistake: it pulls the nose down and the glider flies too fast and too low. {lo-tow}
 
+## The tug: the Dragonfly
+
+The aircraft made for this job. Bob Bailey designed it in the late 1980s because flat country has no hills to launch from, and Bill Moyes's company built it. {dragonfly} {dragontales}
+
+| Dragonfly | Figure {dragonfly} |
+| --- | --- |
+| Span, wing area | 34 ft, 170 sq ft |
+| Empty and full weight | 514 lb, 992 lb |
+| Engine | Rotax 582 with 64 hp; the C model also takes a Rotax 912 with 80 hp |
+| Stall, cruise, never exceed | 17, 40 and 63 knots (20, 46 and 72 mph) |
+| Climb at full weight | 700 ft/min, without a glider |
+
+Some tugs have 115 hp. Russell Brown of Quest Air put the first four-stroke engine on one in 1996. {dragontales}
+
 ## Weak links
 
 | Source | Strength at the glider's end |
