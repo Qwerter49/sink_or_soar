@@ -63,7 +63,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Clouds | `render/cloud-*.js`, `world/cloud-*.js`, `render/glory.js` | docs/CLOUDS.md |
 | Instrument and VG rope | `render/vario.js`, `render/vario-screen.js`, `render/vg-rope.js` | docs/VARIO.md |
 | Menus and HUD | `ui/menus.js`, `ui/journal.*`, `ui/hud.js`, `ui/flight-hud.css`, `ui/analysis.js` | |
-| Sound and music | `audio/` | |
+| Sound and music | `audio/` | [MUSIC-UPLOADS.md](MUSIC-UPLOADS.md) (new songs) |
 | Scenes (dream, great day) | `scenes/` | |
 
 ## Other

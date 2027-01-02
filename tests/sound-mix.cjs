@@ -63,7 +63,8 @@ const env = {
     }
   }
 };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/audio/music.js'), 'utf8'), env);
+const code = fs.readFileSync(path.join(__dirname, '../src/audio/music.js'), 'utf8');
+vm.runInNewContext(code, env);
 const change = s => {
   env.state = s;
   SW.music.sync();
@@ -195,6 +196,55 @@ const finish = async key => {
   await finish('menu');
   assert.equal(requests.length, before + 1, 'without the switch only the first set');
   console.log('ok   the two other sets: loops, competitions, one landing piece, and off without their switch');
+
+  // The uploaded songs (SW_FEATURES.musicNew): every one has its file, and they play through all places one after the other, at each place's level
+  const LIST = /const UPLOADS = (\[[\s\S]*?\]);/;
+  for (const { id, title } of JSON.parse(code.match(LIST)[1]))
+    assert.ok(title && /^[a-z0-9-]+$/.test(id) && fs.existsSync(path.join(__dirname, '../src/audio/music/new', id + '.mp3')), id);
+  const use = songs => {
+    change('paused');
+    vm.runInNewContext(
+      code.replace(LIST, () => 'const UPLOADS = ' + JSON.stringify(songs) + ';'),
+      env
+    );
+  };
+  SW.keptFile = (file, { signal }) => new Promise(resolve => requests.push({ file, signal, finish: () => resolve({ buffer: file }) }));
+  env.window.SW_FEATURES = { music2: true, musicNew: true };
+  mix.tracks = 3;
+  mix.music = 50;
+  use([]);
+  change('menu');
+  assert.ok(!SW.music.hasNew());
+  await finish('second/menu'); // none uploaded yet: Mix
+  use([
+    { id: 'b', title: 'Song B' },
+    { id: 'a', title: 'Song A' }
+  ]);
+  change('menu');
+  await finish('new/b');
+  const first = played.at(-1),
+    inMenu = first.level.value,
+    asked = requests.length;
+  change('setup');
+  change('flying');
+  assert.equal(requests.length, asked, 'one song goes on from the menu into the flight');
+  assert.ok(first.level.value < inMenu && !first.stopped, 'and is quieter there');
+  first.onended();
+  await finish('new/a');
+  assert.equal(SW.music.songTitle(), 'Song A');
+  assert.equal(played.at(-1).level.value, first.level.value);
+  SW.music.skip();
+  await finish('new/b');
+  assert.equal(played.at(-1).offset, 0);
+  env.window.SW_FEATURES.musicNew = false;
+  SW.music.sync();
+  await finish('second/air');
+  use([{ id: 'a', title: 'Song A' }]);
+  env.window.SW_FEATURES.musicNew = true;
+  change('menu');
+  await finish('new/a');
+  assert.ok(played.at(-1).loop, 'a single song goes round');
+  console.log('ok   uploaded songs: one after the other, through every place, and off without their switch');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;
