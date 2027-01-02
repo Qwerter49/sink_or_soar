@@ -36,6 +36,7 @@ SW.hillFlight = (() => {
       lift = V_STALL * LIFT,
       gain = (lift * lift) / (2 * st.runLen); // m/s per s: in calm air this gives lift after runLen metres
     // (into medium wind no faster than gives WIND.fast x the lift-off speed over the wing: you push down the slope against it)
+    const hill = on(); // (else a launch on a slope elsewhere: src/sim/launch-trouble.js)
     const top = lerp(lift * 1.3, Math.max(2.5, lift * WIND.fast - Math.max(0, LW.head) * gradientFactor(FEET)), SW.launchStance.windy());
     S.v = S.v > top ? Math.max(top, S.v - 3 * dt) : Math.min(top, S.v + gain * dt);
     S.pos.addScaledVector(S.heading, S.v * dt);
@@ -44,9 +45,9 @@ SW.hillFlight = (() => {
     const g = E.groundAt(S.pos.x, S.pos.z);
     if (!launchControl(dt, S.v)) return;
     const slope = downhill(S.heading.x, S.heading.z),
-      share = gradientFactor(FEET), // of the launch wind that is left this low (sim/ground-effect.js)
+      share = hill ? gradientFactor(FEET) : 1, // of the launch wind that is left this low (sim/ground-effect.js)
       air = S.v + LW.head * share;
-    S.pos.y = g + FEET;
+    S.pos.y = g + FEET - SW.launchTrouble.stoop();
     S.agl = 0;
     S.launchG = g;
     // From about level to a little nose down, never as far as on a ramp
@@ -60,6 +61,7 @@ SW.hillFlight = (() => {
     if (air < lift || S.runD < Math.max(2, far)) return;
     takeOff();
     S.ldT = S.ldT0 = S.diveT = 0;
+    if (!hill) S.ldT0 = 1; // (just off a launch, as at the other sites, but with no launch dive)
     S.gradK = share;
     S.lwK = 0;
     S.v = air;
@@ -68,6 +70,7 @@ SW.hillFlight = (() => {
     const down = clamp(slope * 0.2, 1 * DEG, 20 * DEG);
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(down)).setY(-Math.sin(down)).normalize();
     setAttitude(-down, headYaw(), -0.6 * S.lB * DEG);
+    if (!hill && SW.launchTrouble.leave()) return;
     showFlash('AIRBORNE', 'trick');
     beep(1040, 0.2, 0.14);
   }
