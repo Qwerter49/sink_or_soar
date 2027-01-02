@@ -955,6 +955,30 @@
       run: () => {}
     },
     {
+      id: 'fastTurns',
+      mins: 3,
+      phone: true,
+      builds: 'Build 877',
+      chose:
+        'The camera lets the glider turn up to 42° ahead of it in a hard turn. The view does not get narrower in a turn: that would only move the speed from the edges to the middle. The blur is on for everyone.',
+      title: 'Fast turns: a calmer view',
+      do: 'In the follow camera, pull in a little and roll hard to one side for two circles, then hard to the other side. Then switch off “Blur in fast turns” in the pause menu, GRAPHICS, and do it again.',
+      look: 'Is the background easier to watch? Is the glider’s angle in the turn fine, and can you still see where you are going? Is the blur too much or too little?',
+      run: () => air('l7500')
+    },
+    {
+      id: 'fastTurnsMax',
+      mins: 2,
+      max: true,
+      builds: 'Build 877',
+      chose:
+        'On Max the blur is part of a step that runs anyway, so it should cost next to nothing. That is not timed on a real graphics card. Skip this one as long as Max blacks out your screen.',
+      title: 'Max: fast turns',
+      do: 'The same on Max: two hard circles to one side and two to the other in the follow camera.',
+      look: 'Is it easier to watch than before, and as smooth as level flight?',
+      run: () => air('l7500')
+    },
+    {
       id: 'view90',
       mins: 2,
       phone: true,

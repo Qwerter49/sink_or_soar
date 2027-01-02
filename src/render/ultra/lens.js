@@ -108,15 +108,15 @@ void main() { float s = 0.0, w = 0.0;
   vec4 was = texture2D(tOld, vec2(0.5)); gl_FragColor = vec4(mix(was.r, s / w, uEase.x), mix(was.g, sun, uEase.y), 0.0, 1.0); }`;
 
   /* ---------- 3. The film ---------- */
-  const FILM = `uniform sampler2D t; uniform sampler2D tGlow; uniform sampler2D tMeter; uniform float uExp; uniform vec2 uTan; uniform vec3 uSunV; uniform vec4 uSunK; uniform float uTime; uniform vec4 uLook; // uLook: contrast, colour, gain, and 1 for grain and dark corners or 0 without (render/gfx-options.js: film)
-vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
+  const FILM = () => `uniform sampler2D t; uniform sampler2D tGlow; uniform sampler2D tMeter; uniform float uExp; uniform vec2 uTan; uniform vec3 uSunV; uniform vec4 uSunK; uniform float uTime; uniform vec4 uLook; // uLook: contrast, colour, gain, and 1 for grain and dark corners or 0 without (render/gfx-options.js: film)
+${X.SMEAR}vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
   c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + 0.4298 * a + 0.1191 * c - 0.00232;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, mix(0.6, uLook.y, smoothstep(0.0, 0.16, l))), 0.0) * uLook.z; // (less colour in the darkest tones)
   return mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c; }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
+void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; float edge = 0.0; vec3 c = smeared(t, edge) + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
   if (m.g > 0.002) { float a = acos(clamp(dot(normalize(vec3((vUv * 2.0 - 1.0) * uTan, -1.0)), uSunV), -1.0, 1.0)); // the sun shines into the glass
     vec2 r = (vUv * 2.0 - 1.0) * uTan + uSunV.xy / uSunV.z; float ray = pow(abs(cos(3.0 * atan(r.y, r.x) + 0.5)), 40.0);
     c += m.g * vec3(3.5, 3.3, 3.0) * uSunK.rgb * (${f(SUN.core)} * exp(-a * 30.0) + ${f(SUN.ring)} * exp(-a * 7.0) + ${f(SUN.wide)} * exp(-a * 1.8) + ${f(SUN.star)} * ray * exp(-a * 18.0)); }
@@ -195,7 +195,8 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
       }),
       show: X.pass(SHOW, { t: { value: null }, uPx: D.uPx }),
       meter: X.pass(LOOK, { t: { value: null }, tOld: { value: null }, uSun: { value: new V3() }, uEase: { value: new THREE.Vector2() } }),
-      film: X.pass(FILM, {
+      film: X.pass(FILM(), {
+        ...SW.turnView.uniforms,
         t: { value: null },
         tGlow: { value: null },
         tMeter: { value: null },

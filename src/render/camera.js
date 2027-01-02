@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: render/gfx-options.js, config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js,
-     render/gforce.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, ui/setup-area.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+     render/gforce.js, render/turn-view.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, ui/setup-area.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -293,6 +293,10 @@ function updateCamera(dt, moved = dt) {
   }
   // On the launch edge: a little to the side and higher, so you see the glider standing over the drop.
   if (onEdge) ((desired.x += S.heading.z * 4), (desired.z -= S.heading.x * 4));
+  // A fast turn: the camera comes round after the glider (src/render/turn-view.js).
+  if (chaseSnap || !flying) SW.turnView.rest();
+  const back = flying ? SW.turnView.trail(dt / gamePace, (1 - kk) * (1 - finK)) : 0;
+  if (back) desired.sub(S.pos).applyAxisAngle(AY, -back).add(S.pos);
   if (chaseSnap) camPos.copy(desired);
   else followFlight(desired, lerp(6, 3.2, kk), dt, moved); // the chase position; looking around never feeds back into it
   _wasDesired.copy(desired);
@@ -316,6 +320,7 @@ function updateCamera(dt, moved = dt) {
     .copy(S.pos)
     .addScaledVector(flying || !onEdge ? _f : S.heading, CHASE.ahead * clamp(camera.aspect, 0.4, 1))
     .addScaledVector(camUp, -0.2 - 0.3 * finK);
+  if (back) look.sub(S.pos).applyAxisAngle(AY, -back).add(S.pos);
   if (kk > 0.001) look.lerp(_hp.copy(S.pos).addScaledVector(camTrack, 4).addScaledVector(camUp, -0.5), kk); // the glider, a little ahead on the track
   look.lerp(_mid, Math.max(looking, calm)); // while looking around the glider is the centre of the view
   camera.lookAt(look);

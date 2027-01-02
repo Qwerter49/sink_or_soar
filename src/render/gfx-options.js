@@ -5,7 +5,7 @@
      of the level    resolution, shadows, tree distance and the effects. The graphics level (Max, Ultra, High, Low, the phone graphics) fills them
                      in. One picked by hand stays as it is, the others go on following the level. Picking a level puts them all back to that level
                      (reset). While one is picked by hand the game does not step the level down by itself (autoQuality, ui/menus.js).
-     of the player   frame rate, brightness and field of view. They are the same on every level, and no level changes them,
+     of the player   frame rate, brightness, field of view and the blur in fast turns. They are the same on every level, and no level changes them,
                    but for the frame rate that nobody picked: 60 on Max.
 
    How they reach the picture: whoever draws something asks SW.gfxOptions.get('shadows') and the like. Most ask every frame. The resolution, the
@@ -15,7 +15,7 @@
    To add a setting: an entry in OPTIONS, and get('its name') where it counts. The page draws itself from OPTIONS.
    Saved under groundhorny.gfxOwn as { name: value }, only what was picked by hand; groundhorny.phoneRes is what a phone's Auto resolution came to.
    Uses: util/util.js (SW.PHONE), render/gfx.js (level, setQuality). It loads before world/engine-world.js, which reads the anti-aliasing.
-   Used by: ui/graphics-settings.js, ui/menus.js, app/main-loop.js, render/gfx.js, camera.js, ground-shadow.js, modes/spectate.js,
+   Used by: ui/graphics-settings.js, ui/menus.js, app/main-loop.js, render/gfx.js, camera.js, turn-view.js, ground-shadow.js, modes/spectate.js,
      world/engine-world.js, canopy.js, and render/ultra/ (post.js, lens.js, clouds.js, forest.js, farshade.js). The Arcade does not load it.
 */
 (function () {
@@ -83,7 +83,8 @@
     glow: { name: 'Glow', at: l => isUltra(l) || (l === 'high' && !!window.SW_GFX_FX), level: () => true },
     beams: { name: 'Sunbeams', at: isUltra, level: () => true },
     aa: { name: 'Anti-aliasing', at: l => l !== 'max', level: () => true }, // (Max builds every picture up from the ones before: no off there)
-    film: { name: 'Dark corners', level: () => true } // and the film grain on Ultra and Max
+    film: { name: 'Dark corners', level: () => true }, // and the film grain on Ultra and Max
+    turnBlur: { name: 'Blur in fast turns', player: true, level: () => true } // at the edges of the chase cam's view (render/turn-view.js)
   };
   const level = () => (SW.gfx && SW.gfx.level ? SW.gfx.level() : 'low');
   // What this device can pick for a setting: its values, in the page's order.
@@ -230,7 +231,7 @@
     },
     // The level's settings that were picked by hand, by name.
     byHand: () => Object.keys(OPTIONS).filter(key => key in own && !OPTIONS[key].player && offered(key)),
-    // All of the level's settings back to the level. The player's own three stay.
+    // All of the level's settings back to the level. The player's own stay.
     reset() {
       for (const key in own) if (!OPTIONS[key].player) delete own[key];
       phoneAuto.forget();

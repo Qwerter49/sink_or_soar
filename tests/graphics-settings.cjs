@@ -38,7 +38,7 @@ const PARTS = {
     check('the page opens over the menu', P.shows('#gfxSet') && !P.shows('#menu'));
     check(
       'a phone has the settings that do something on its graphics',
-      offers(P) === 'RESOLUTION, SHADOWS, TREE DISTANCE, FRAME RATE, BRIGHTNESS, FIELD OF VIEW, CLOUDS, Anti-aliasing, Dark corners',
+      offers(P) === 'RESOLUTION, SHADOWS, TREE DISTANCE, FRAME RATE, BRIGHTNESS, FIELD OF VIEW, CLOUDS, Anti-aliasing, Dark corners, Blur in fast turns',
       offers(P)
     );
     check('no 150% and no High shadows on a phone', /100%$/.test(choicesOf(P, 'RESOLUTION')) && /Medium$/.test(choicesOf(P, 'SHADOWS')));
