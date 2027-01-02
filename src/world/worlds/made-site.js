@@ -79,7 +79,7 @@
       PLACES = [...FACTS.places, ...(recipe.places || [])].map(([name, kind, x, z, y, rank]) => ({ name, kind, x, z, y, rank })),
       STARTS = Object.values(recipe.sites).map(s => {
         const a = s.face * RAD;
-        return { x: s.start[0], z: s.start[1], dx: Math.sin(a), dz: -Math.cos(a), runLen: s.run || 12 };
+        return { x: s.start[0], z: s.start[1], dx: Math.sin(a), dz: -Math.cos(a), runLen: s.run || 12, ...s.launch };
       });
 
     /* ---------- 1. Where one launches and lands ---------- */

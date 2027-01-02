@@ -24,7 +24,7 @@
    To change: CARRIES (how much is too much, for which glider), UNTIDY (how much the run matters), FALL (how hard the penalty is).
    Uses: util/util.js, THREE (three.js r128, loaded from index.html); once the game runs: sim/flight-state.js (S, V_STALL), config/gliders.js (GL),
      sim/launch.js (LW), sim/wind.js (wind).
-   Used by: sim/launch.js, sim/flight.js, ui/setup-area.js. */
+   Used by: sim/launch.js, sim/launch-trouble.js, sim/flight.js, ui/setup-area.js. */
 (function () {
   'use strict';
   const { lerp } = SW.util,
@@ -73,15 +73,19 @@
   function leave(behind) {
     S.missing = behind > FALL.from ? Math.max(0, behind + untidy - carries()) : 0;
     if (!S.missing) return false;
+    drop(S.missing, Math.sin(wind.t * 1.7 + LW.ph[3]) < 0 ? 1 : -1, FALL.least);
+    return true;
+  }
+  // `missing` m/s of air are missing: it falls. side: the wing that drops, 1 right; least: x the stall speed, no slower than that (sim/launch-trouble.js too)
+  function drop(missing, side, least) {
+    S.missing = missing;
     S.stalled = true;
     S.stallT = 0;
-    S.stallWait = Math.max(0.1, FALL.wait * S.missing);
-    const slow = Math.max(FALL.least * V_STALL, S.v - FALL.slower * S.missing);
-    carried = S.v - slow;
+    S.stallWait = Math.max(0.1, FALL.wait * missing);
+    const slow = Math.max(least * V_STALL, S.v - FALL.slower * missing);
+    carried = Math.max(0, S.v - slow);
     S.v = S.prevV = slow;
-    const side = Math.sin(wind.t * 1.7 + LW.ph[3]) < 0 ? -1 : 1;
-    drops = (side * Math.min(FALL.bank[1], FALL.bank[0] * S.missing) * RAD) / FALL.over;
-    return true;
+    drops = (-side * Math.min(FALL.bank[1], FALL.bank[0] * missing) * RAD) / FALL.over;
   }
   // The fall itself, every step of it (moveGlider in sim/flight.js): on over the edge, and one wing down.
   function fall(dt) {
@@ -96,5 +100,5 @@
     return share < GRADE.fine ? 'fine' : share < GRADE.risky ? 'risky' : 'no';
   }
 
-  SW.tailLaunch = { carries, run, leave, fall, grade };
+  SW.tailLaunch = { carries, run, leave, drop, fall, grade };
 })();

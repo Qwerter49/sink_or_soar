@@ -35,6 +35,10 @@ function takeOff() {
   S.upright = true;
 }
 function stepLaunch(dt) {
+  if (SW.launchTrouble.owns()) {
+    if (SW.launchTrouble.step(dt)) crash(); // (a wingtip has caught: src/sim/launch-trouble.js)
+    return;
+  }
   if (S.edgeD < 0) {
     runLaunch(dt);
     return;
@@ -59,6 +63,7 @@ function stepLaunch(dt) {
   S.v = DIVE_SPEED;
   S.prevV = S.v;
   S.diveT = DIVE_HOLD;
+  if (SW.launchTrouble.leave()) return;
   showFlash('CLIFF DIVE!', 'trick');
   beep(1040, 0.2, 0.14);
   vibrate(50);
@@ -117,8 +122,8 @@ const _stF = new THREE.Vector3();
 // The player's pitch so far along the run (runD metres), with their nose input.
 const rampAtt = runD => rampPitch(runD, E.world.start.runLen, launchWK(), standWK()) + 0.7 * S.lA;
 function runLaunch(dt) {
-  if (staysUpright()) {
-    SW.hillFlight.run(dt); // (the training hills' own run)
+  if (staysUpright() || SW.launchTrouble.slope()) {
+    SW.hillFlight.run(dt); // (the training hills' own run, and that of other launches on a grass slope)
     return;
   }
   S.v = Math.min(RUN_SPEED, S.v + RUN_ACCEL * dt);
@@ -142,7 +147,7 @@ function runLaunch(dt) {
       dv = (2 + 2 * wk) * DEG;
     // It leaves with the attitude it was run at, the path only just starting down; the nose then flies down into the dive over about half
     // a second (launchPitch). This frame still moves down as the last run frame did, so there is no hitch.
-    S.pos.y = Math.max(g + 2.7, S.pos.y + (S.runVy || 0) * dt);
+    S.pos.y = Math.max(g + 2.7 - SW.launchTrouble.stoop(), S.pos.y + (S.runVy || 0) * dt);
     const pa = clamp(Math.atan2(Math.max(0, -(S.runVy || 0)), S.v), dv, 24 * DEG); // the path it was on, running down the ramp
     setAttitude((S.runAtt != null ? S.runAtt : runAtt()) * DEG, headYaw(), -0.6 * S.lB * DEG);
     S.v = Math.max(Math.hypot(S.v, S.runVy || 0), V_STALL * 1.25) - tail;
@@ -160,12 +165,13 @@ function runLaunch(dt) {
       beep(300, 0.3, 0.12);
       return;
     }
+    if (SW.launchTrouble.leave()) return; // the nose or a wing got away on the run (src/sim/launch-trouble.js)
     showFlash('AIRBORNE', 'trick');
     beep(1040, 0.2, 0.14);
   } else {
     const y0 = S.pos.y;
     S.launchG = Math.max(S.launchG, g);
-    S.pos.y = g + 2.7;
+    S.pos.y = g + 2.7 - SW.launchTrouble.stoop();
     S.agl = 0;
     S.runVy = dt > 0 && S.runD > S.v * dt * 1.5 ? (S.pos.y - y0) / dt : 0;
     // Over the last few metres the nose comes down toward the path running down the ramp, so the wing leaves flying (not nose-high).
@@ -964,6 +970,7 @@ function moveGlider(dt, pr, rollForTricks, woOn) {
     // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
   if (S.missing) SW.tailLaunch.fall(dt); // off the ramp with too little air (src/sim/tail-launch.js)
+  SW.launchTrouble.fly(dt); // a launch that went wrong (src/sim/launch-trouble.js)
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
   windHere(S.pos, wind);
   _carry.x = wind.x * S.gradK; // (slower near the ground: src/sim/ground-effect.js)
@@ -977,7 +984,7 @@ function moveGlider(dt, pr, rollForTricks, woOn) {
   // Just off the ramp in a strong wind the glider can hang almost still over it, or drift back up it: for the first 3 s after take-off its
   // feet never sink into the ramp (the pilot's feet skim it, as a real pilot takes a step).
   if (state === 'flying' && S.ldT0 && S.airT < 3) {
-    const fy = E.groundAt(S.pos.x, S.pos.z) + 2.7;
+    const fy = E.groundAt(S.pos.x, S.pos.z) + 2.7 - SW.launchTrouble.stoop();
     if (S.pos.y < fy) S.pos.y = fy;
   }
   // (a prone tap made while still over the ramp: launch.js)

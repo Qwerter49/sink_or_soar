@@ -68,7 +68,8 @@ for (const key of ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3']) {
 }
 
 /* ---------- After a launch in wind ---------- */
-H.run(`E.liftAt = realLift; readInput = () => {}; var LS = SW.launchStance, slow = 0;
+// (without stumbles on the run: tests/launch-trouble.cjs has those)
+H.run(`E.liftAt = realLift; SW.launchTrouble.fix({ trips: 1 }); readInput = () => {}; var LS = SW.launchStance, slow = 0;
   var spHold = () => { input.pitch = Math.min(1, LS.need()); slow += (clamp(-S.lB / 6, -1, 1) - slow) * 0.12; input.roll = slow; };
   var spLaunch = (key, level, p) => { store.set('windLevel', String(level)); applyGlider(key); let stalls = 0, least = 9;
     for (let n = 0; n < 2; n++) { resetRun(); state = 'ready'; slow = 0; wind.t = n * 9.1;
@@ -88,8 +89,9 @@ H.run(`E.liftAt = realLift; readInput = () => {}; var LS = SW.launchStance, slow
       for (let i = 0; i < 150; i++) go();
       for (let i = 0; i < 3000 && (Math.abs(S.lB) > 2 || LW.dHead > 0.5 || !launchWindGrade()[1]); i++) go();
       startLaunch(); while (state === 'launch') go();
-      if (state === 'flying') off++;
-      let st = 0; while (state === 'flying' && S.airT < 10) { input.roll = input.pitch = 0; if (S.airT > 1 && S.upright) goProne(); flyStep(1 / 60, 0);
+      if (S.trouble) continue; // (a popped nose or a lifted wing: not got off, and tests/launch-trouble.cjs looks at what follows)
+      off++;
+      let st = 0; while (state === 'flying' && !S.trouble && S.airT < 10) { input.roll = input.pitch = 0; if (S.airT > 1 && S.upright) goProne(); flyStep(1 / 60, 0);
         if (S.stalled || S.lightSt > 0) st = 1; least = Math.min(least, S.v / V_STALL); }
       stalls += st; }
     return [stalls, least, off]; };`);

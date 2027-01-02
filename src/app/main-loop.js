@@ -252,6 +252,10 @@ function flyStep(dt, seen) {
         SW.aerotow.step(h); // on the cart or on the rope behind the tug (src/sim/aerotow.js)
         continue;
       }
+      if (SW.launchTrouble.owns()) {
+        if (SW.launchTrouble.step(h)) crash(); // a launch that went wrong: it is moved there (src/sim/launch-trouble.js)
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
@@ -269,7 +273,7 @@ function flyStep(dt, seen) {
       if (measureProx() < 0) {
         if (SW.golden.touch()) continue; // (there a gust throws the glider back up)
         if (SW.scenic && SW.scenic.touch()) continue; // Scenic Route: no crash, it is set down softly (src/scenic/rules.js)
-        if (SW.hillFlight.touch()) continue;
+        if (SW.hillFlight.touch() || SW.launchTrouble.touch()) continue;
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {
