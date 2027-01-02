@@ -41,7 +41,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone valle talk_penon valleRace dolomites talk_rodella doloEast talk_cortina doloDone'.split(
+    'welcome h1 h2 mountain daily spot ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone valle talk_penon valleRace dolomites talk_rodella doloEast talk_cortina doloDone'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -293,6 +293,33 @@
       do: 'Launch and go prone. Dusty flies to the red house; then the bar is yours. Fly the approach and land.',
       look: 'Is the height right to land in the field? Does time go to 1× the moment you have the bar? Do you see your time in the air under the score?',
       run: () => career('prone')
+    },
+    {
+      id: 'noTargetYet',
+      group: 'career',
+      order: 7,
+      mins: 4,
+      phone: true,
+      builds: 'Build 876',
+      chose:
+        'Three early tasks that asked for a landing near the target now ask for safe landings. The arrows of the approach stay. The results leave out the spot landing.',
+      title: 'No target on the first ten flights',
+      do: 'Fly your first mountain flight to the landing field and land. Read what Dusty says on the way.',
+      look: 'Is the target gone, and is it clear that you only have to get to the LZ and land safely?',
+      run: () => career('h2')
+    },
+    {
+      id: 'spotLandings',
+      group: 'career',
+      order: 8,
+      mins: 5,
+      phone: true,
+      builds: 'Build 876',
+      chose: 'Suki’s bet moved from flight 7 to flight 11, as it is about the target. The first spot landing task comes on flight 12.',
+      title: 'Flight 10: Dusty on spot landings',
+      do: 'Land flight 10 in the field and read what Dusty says after the results. Then launch again and look at the field.',
+      look: 'Does he explain spot landings well, and short enough? Is the target there on flight 11?',
+      run: () => career('spot', s => read(s, ...ALL_CARDS.filter(k => k !== 'spot')))
     },
     {
       id: 'firstVanMorning',

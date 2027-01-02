@@ -236,6 +236,8 @@ SW.careerUi = (() => {
         C.towDone();
         SW.talk.queue(SW.talkWords.afterTow(SW.aerotow.state.why, C.look().tows)); // (Jordan, after the first few)
       }
+      // (Dusty on spot landings, as the target comes to the field. After a bad landing, or when somebody else talks, it waits at the van's door)
+      if (state === 'landed' && C.cards().includes('spot') && SW.talk.aside(SW.talkWords.card('spot'))) C.readCard('spot');
       // (Suki: only when nobody else has something to say; her hello then waits for the next landing)
       if (word && SW.talk.aside(SW.talkWords.suki(word.suki, word.off)) && word.suki === 'hello') C.readCard('suki');
       if (C.event() === 'wing' && SW.wingman.on()) {

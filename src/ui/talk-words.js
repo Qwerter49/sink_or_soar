@@ -6,7 +6,7 @@
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
      SW.talkWords.today(skipTo)     Dusty at the set-up area: a weather day of a new career, the first ridge soarable day, a glass-off
      SW.talkWords.morning(skipTo), radio(skipTo), outside(pick)   in the van: as you wake up, before the report, as you step out. One page each, mostly
-     SW.talkWords.suki(what, off)   Suki after a landing of flights 7 to 9: her bet ('hello'), and when you won it ('beaten')
+     SW.talkWords.suki(what, off)   Suki after a landing, from flight 11 on: her bet ('hello'), and when you won it ('beaten')
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
@@ -74,19 +74,24 @@ SW.talkWords = (() => {
       tap = way === 'keys' ? 'press Space' : way === 'pad' || way === 'twin' ? 'press A' : 'tap the screen';
     return {
       launch: {
-        text: `The launch is yours. Wings level, nose a little down, ${tap}, and run till she takes you. Then I’ll fly us to the field.`
+        text: `The launch is yours. Wings level, nose a little down, ${tap}, and run till she takes you. Then I’ll fly us to the LZ, the landing field. Your job: land safely.`
       },
       mine: { text: 'Nice launch! I’ve got the bar now. Enjoy the view. You get it back for the landing.' },
-      downwind: { leg: 0, text: 'Downwind: we fly with the wind, past the target. The arrows on the ground show the way.' },
-      base: { leg: 1, text: 'Base: we turn across, behind the target.' },
-      final: { leg: 2, text: 'Final: into the wind, straight at the target. Hands ready, the landing is yours.' },
+      downwind: { leg: 0, text: 'Downwind: we fly with the wind, past the field. The arrows on the ground show the way.' },
+      base: { leg: 1, text: 'Base: we turn across, behind the field.' },
+      final: { leg: 2, text: 'Final: into the wind, down the middle of the field. Hands ready, the landing is yours.' },
       land: { leg: 2, text: 'You’ve got the glider! Wings level. Just over the grass, push all the way out.' },
-      yours: { leg: 0, text: 'The approach is yours this time! Downwind first: with the wind, past the target. Follow the arrows.' },
-      yourBase: { leg: 1, text: 'Base: turn across, behind the target. Too low? Cut the corner.' },
+      yours: {
+        leg: 0,
+        text: 'The approach is yours this time! Go to the LZ and land safely. Downwind first: with the wind. Follow the arrows.'
+      },
+      yourBase: { leg: 1, text: 'Base: turn across, behind the field. Too low? Cut the corner.' },
       yourFinal: {
         leg: 2,
-        text: `Final: into the wind, straight at the target. Under 50 ft, ${tap} to sit up. Just over the grass, push all the way out.`
+        text: `Final: into the wind. Anywhere in the field is good. Under 50 ft, ${tap} to sit up. Just over the grass, push all the way out.`
       },
+      // (to who flies it all)
+      safe: { text: 'Whatever else you do up here: get to the LZ with height to spare, and land safely. Anywhere in the field is good.' },
       // At the training hills
       hRun: { text: `Wings level, ${tap}, and keep running till she lifts you. Does it say NOSE HIGH? Hold the bar in.` },
       hBar: { text: 'You’re flying! Bar in: faster. Bar out: slower. Gentle, man.' },
@@ -331,6 +336,11 @@ SW.talkWords = (() => {
         tow: () =>
           jordan(
             'Hi, I’m Jordan. I run the aerotows down in the field, on any flying day. Only what you climb after the release counts for tasks, not the height the tug gives you.'
+          ),
+        spot: () =>
+          dusty(
+            'You get down safe now, dude. So let’s talk spot landings! From your next flight there’s a target in the LZ, white and red rings. Landing right on it means you can land anywhere.',
+            'Fly the same downwind, base and final every time, and point final at the rings. Came up short? Turn base sooner. Went long? Turn later. And safe beats close: if it looks wrong, forget the target and just land.'
           ),
         ten: () => {
           const [, , late] = C.LIMITS;

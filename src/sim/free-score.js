@@ -47,6 +47,7 @@ function ffReset() {
   if (SW.discovery) SW.discovery.reset(); // (src/modes/discovery.js, which loads after this file)
   const { x, y, z } = S.pos;
   Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0, woPoints: 0, monkey: 0 });
+  FF.noTarget = !!SW.career && SW.career.noTarget(); // (the first flights of a career: no target on the field, no points for it)
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
   Object.assign(FF, { tps: 0, goal: false, track: [], triFrom: 0 }); // turnpoints made, in goal; the track and where this triangle began
   Object.assign(FF, { x0: x, y0: y, z0: z, lx: x, lz: z }); // where the flight began, and the last point the distance was counted to
@@ -149,7 +150,7 @@ function ffLand(kind) {
     lz = (W && (W.lzAt ? W.lzAt(S.pos.x, S.pos.z) : W.lz)) || SW.worlds.lookout.lz,
     d = Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z);
   FF.spotD = d;
-  FF.spot = Math.round(1000 * Math.pow(Math.max(0, 1 - d / 45), 1.3));
+  FF.spot = FF.noTarget ? 0 : Math.round(1000 * Math.pow(Math.max(0, 1 - d / 45), 1.3));
   FF.landKind = kind;
   FF.landPts = FF_PTS.land[kind] || 0;
 }
@@ -194,7 +195,7 @@ function ffParts() {
       ffTriPts(),
       FF.tris.length ? `${dist1(Math.max(...FF.tris))}${FF.tris.length > 1 ? ` (${FF.tris.length} closed)` : ''}` : '-'
     ],
-    ['Spot landing', FF.spot, FF.spotD == null ? '-' : `${Math.round(lenF(FF.spotD))} ${lenU()} out`],
+    ...(FF.noTarget ? [] : [['Spot landing', FF.spot, FF.spotD == null ? '-' : `${Math.round(lenF(FF.spotD))} ${lenU()} out`]]),
     ['Landing', FF.landPts, FF.landKind || '-'],
     SW.career.loops() // (in career mode nobody speaks of loops before you own a Litespeed)
       ? [

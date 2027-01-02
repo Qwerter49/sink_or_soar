@@ -456,12 +456,13 @@
       Object.assign(at, { y, body: van });
     };
 
-    // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y
+    // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y. Returns the rings
     const targetRings = (radii, x, y, z) =>
-      radii.forEach((r, i) => {
+      radii.map((r, i) => {
         const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.1, 48), mat(i % 2 ? 0xd9382b : 0xf4f4f4, decal(-2)));
         d.position.set(x, y + 0.06 + i * 0.03, z);
         add(d, false, true);
+        return d;
       });
     // Mown stripes, light and dark, 8 m each when the texture spans 128 m: a known size on the ground helps judge height on the flare
     const mowStripes = () => {

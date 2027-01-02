@@ -237,12 +237,12 @@ const PARTS = {
     check('finishing the task leaves the day running', A.save().step === 4 && A.save().day === day && !P.run('SW.fullDay.info().over'));
   },
 
-  async bullseye() {
+  async middle() {
     const P = open({ career: JSON.stringify({ step: 1, lesson: 0, upright: true, prone: 0, day: 2, flights: 1 }) }),
       A = act(P);
     await A.fly();
     await A.end('wheels');
-    check('on the wheels on the target it is not', !A.save().done.bar && A.save().step === 1, A.save());
+    check('on the wheels in the middle of the field it is not', !A.save().done.bar && A.save().step === 1, A.save());
     await P.click('#btnMenu');
     await P.wait(1);
     P.run(
@@ -250,7 +250,11 @@ const PARTS = {
     );
     await A.fly();
     await A.end('firm');
-    check('a bullseye on your feet does the task', !!A.save().done.bar && /Bullseye/.test(P.text('#resSub')), P.text('#resSub'));
+    check(
+      'on your feet does the task, and nobody speaks of the target',
+      !!A.save().done.bar && !/Bullseye|target/i.test(P.text('#resSub')),
+      P.text('#resSub')
+    );
     check('...and moves you on to the Falcon at once', A.save().step === 3 && !P.run('SW.day.on'), A.save());
   },
 
@@ -340,7 +344,7 @@ const PARTS = {
     check('an older career without one gets it', P.run(`SW.career.progress().fly`) === 'usedFalcon');
   },
 
-  // Suki comes over after the landing of flight 7 and bets on the next one
+  // No target on the first ten mountain flights; then Dusty explains it, and Suki comes over after the landing of flight 11 and bets on the next one
   async suki() {
     const P = open({}),
       A = act(P),
@@ -356,10 +360,43 @@ const PARTS = {
         return said;
       },
       offers = () => P.run(`SW.career.extras().some(t => t.key === 'xSuki')`);
+    const aboutTarget = () => P.run(`SW.career.tasks().some(t => t.target || /target/.test(t.text))`),
+      ringsShown = async () => {
+        await P.wait(0.5);
+        return P.run(`(() => { const all = []; scene.traverse(o => { const g = o.geometry && o.geometry.parameters;
+          if (g && g.radialSegments === 48 && g.height === 0.1 && [11.43, 7.92, 4.4, 1.76].includes(g.radiusTop)) all.push(o.visible); }); return all.join(); })()`);
+      },
+      row = () => P.run(`ffParts().some(q => q[0] === 'Spot landing')`);
+    await A.jump('daily');
+    for (let n = 4; n < 10; n++)
+      for (const solo of [0, 1]) {
+        P.run(
+          `{ const s = SW.career.progress(); Object.assign(s, { flights: ${n}, solo: ${solo} }); store.set('career', JSON.stringify(s)); }`
+        );
+        const all = P.run(`(() => { const T = SW.careerTasks, was = store.get('career'), out = [];
+          for (let i = 0; i < 8; i++) { const [t] = SW.career.tasks(); if (!t) break; out.push(t.text); const s = SW.career.progress(); s.done[t.key] = 1; store.set('career', JSON.stringify(s)); }
+          store.set('career', was); return out; })()`);
+        if (!all.length || all.some(t => /target|rings/.test(t)))
+          check(`flight ${n + 1}, solo ${solo}: a task, not about the target`, false, all);
+      }
+    await A.jump('spot');
+    check('flight 10: no target on the field', (await ringsShown()) === 'false,false,false,false' && !aboutTarget(), await ringsShown());
+    const spot = await land(60);
+    check('...no points for it', !row() && P.run('FF.spot') === 0 && P.run('FF.spotD') > 0);
+    check(
+      '...after the landing Dusty explains spot landings',
+      A.save().flights === 10 && /spot landings/.test(spot) && !!A.save().seen.spot,
+      spot
+    );
+    check('...and the rings do not come up under you', (await ringsShown()) === 'false,false,false,false', await ringsShown());
+    await A.fly('#btnAgain');
+    check('flight 11: there it is', (await ringsShown()) === 'true,true,true,true', await ringsShown());
+
     await A.jump('suki');
-    check('before flight 7 nobody bets', !offers());
+    check('before flight 11 nobody bets', !offers());
     const hello = await land(200);
-    check('flight 7: Suki says hello', A.save().flights === 7 && /Suki/.test(hello) && offers(), [A.save().flights, hello]);
+    check('...and it counts again', row());
+    check('flight 11: Suki says hello', A.save().flights === 11 && /Suki/.test(hello) && offers(), [A.save().flights, hello]);
     await A.fly('#btnAgain');
     const no = await land(160);
     check('not closer: one line on the results, no card', !no && /you 160 ft, she 120 ft/.test(P.text('#resSub')), [no, P.text('#resSub')]);
@@ -372,9 +409,9 @@ const PARTS = {
     ]);
     await A.fly('#btnAgain');
     check('...and that was it', !(await land(60)));
-    await A.jump('ten');
+    await A.jump('free');
     await land(60);
-    check('after ten flights she no longer comes', !A.save().seen.suki && !offers());
+    check('after twenty flights she no longer comes', !A.save().seen.suki && !offers());
   },
 
   // Daily flying: when you may launch, tasks, a crash and the shop, work

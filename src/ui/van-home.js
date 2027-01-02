@@ -30,6 +30,7 @@ SW.vanHome = (() => {
   // far its tag stands from it, in window heights across and down; tallAt: the same on an upright phone
   const SPOTS = {
     door: {
+      cards: ['spot'], // (if he could not say it after the landing of flight 10: ui/career-ui.js)
       name: 'GO OUTSIDE',
       open: () => leave(),
       say: () => T.outside(SW.careerUi.soloPicked),
