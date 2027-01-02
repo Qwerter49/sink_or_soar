@@ -233,7 +233,19 @@
         out[i * 4 + 2] = 255 * smooth(5, -5, shade[i] - h[i]);
         out[i * 4 + 3] = clamp(128 + (h[i] - around) * 2.2, 0, 255);
       }
-    const tex = new THREE.DataTexture(out, nx, nz, THREE.RGBAFormat);
+    return { out, nx, nz };
+  }
+  /* One picture for all the maps (at most two), the second under the first: every picture counts on Max, where the ground close by has only just room for these (patch()). */
+  function together(parts) {
+    const w = Math.max(...parts.map(p => p.nx)),
+      h = parts.reduce((n, p) => n + p.nz, 0),
+      all = parts.length > 1 ? new Uint8Array(w * h * 4) : parts[0].out;
+    let y = 0;
+    parts.forEach(({ out, nx, nz }) => {
+      if (parts.length > 1) for (let z = 0; z < nz; z++) all.set(out.subarray(z * nx * 4, (z + 1) * nx * 4), (y + z) * w * 4);
+      y += nz;
+    });
+    const tex = new THREE.DataTexture(all, w, h, THREE.RGBAFormat);
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = true;
@@ -248,8 +260,8 @@
   blank.swShared = true;
   const U = {
     tDoWall: { value: blank },
-    tDoA: { value: blank },
-    tDoB: { value: blank },
+    tDoMap: { value: blank }, // both maps (together())
+    uDoIn: { value: new THREE.Vector4(1, 1, 1, 1) }, // the share of that picture that each map has: the first across and down, the second across and down
     uDoA: { value: new THREE.Vector4(1e9, 1e9, 1, 1) }, // corner and size of the first map, m
     uDoB: { value: new THREE.Vector4(1e9, 1e9, 1, 1) },
     uDoSun: { value: new THREE.Vector3(0, 1, 0) },
@@ -265,12 +277,12 @@
     v *= mix(1.0, s.r * 1.992, ${f(DEEP[i])}); ${i < 2 ? `warm += ${f(i ? 0.35 : 0.65)} * s.g;` : ''} }`;
   /* vec3 doRock(p, n, c): what the ground's colour c at the place p is multiplied by. n: the normal of the drawn ground. (To be called outside of any branch.) */
   const GLSL = `
-uniform sampler2D tDoWall; uniform sampler2D tDoA; uniform sampler2D tDoB; uniform vec4 uDoA; uniform vec4 uDoB; uniform vec3 uDoSun; uniform vec3 uDoTint; uniform float uDoTall; uniform float uDoCast;
+uniform sampler2D tDoWall; uniform sampler2D tDoMap; uniform vec4 uDoIn; uniform vec4 uDoA; uniform vec4 uDoB; uniform vec3 uDoSun; uniform vec3 uDoTint; uniform float uDoTall; uniform float uDoCast;
 float doEdge(vec2 p, vec4 m) { vec2 a = min(p - m.xy, m.xy + m.zw - p); return smoothstep(0.0, ${f(EDGE, 1)}, min(a.x, a.y)); }
 float doLit(vec3 n) { return 0.3 + 0.3 * n.y + ${f(SUN, 1)} * max(dot(n, uDoSun), 0.0); }
 vec3 doRock(vec3 p, vec3 n, vec3 c) {
   vec3 dx = dFdx(p), dy = dFdy(p); vec3 gain = vec3(1.0); float rib = 0.0;
-  vec4 a = texture2D(tDoA, (p.xz - uDoA.xy) / uDoA.zw), b = texture2D(tDoB, (p.xz - uDoB.xy) / uDoB.zw);
+  vec4 a = texture2D(tDoMap, (p.xz - uDoA.xy) / uDoA.zw * uDoIn.xy), b = texture2D(tDoMap, (p.xz - uDoB.xy) / uDoB.zw * uDoIn.zw + vec2(0.0, uDoIn.y));
   float ka = doEdge(p.xz, uDoA), kb = doEdge(p.xz, uDoB), k = max(ka, kb);
 #ifdef DO_OWN
   k = 0.0;
@@ -332,6 +344,11 @@ vec3 doRock(vec3 p, vec3 n, vec3 c) {
           '#include <specularmap_fragment>',
           'vec3 doGain = doRock(vDoP, normalize(vDoN), vColor.rgb); diffuseColor.rgb *= doGain;\n#include <specularmap_fragment>'
         )
+        /* A graphics card on Windows gives a shader 16 pictures. Max's ground close by (render/ultra/ground.js) has 15 of its own and this needs 2: with more it is not drawn at all,
+           and you see through the ground. So it does without the picture of loose stone, which a world with colours of its own hardly shows: the one of rock, laid out the same way
+           (height, light, tone), stands in. tests/max-textures.cjs counts them. */
+        .replace('uniform sampler2D m_scree;', '')
+        .replace(/\bm_scree\b/g, 'm_rock')
         // (Max lights its picture of the country by itself: render/ultra/country.js, farGround and nearGround)
         .replace(/swLit\((swPhoto\(swP, dFdx\(swP\), dFdy\(swP\)\)|ph),/g, 'swLit($1 * vec4(doGain, 1.0),');
   }
@@ -346,13 +363,15 @@ vec3 doRock(vec3 p, vec3 n, vec3 c) {
       dressGround(material, near) {
         turn(true);
         U.tDoWall.value = wall();
-        made = made || maps.map(G => relief(G, sun, over));
+        made = made || (maps.length ? together(maps.map(G => relief(G, sun, over))) : blank);
+        U.tDoMap.value = made;
+        const share = G => (G ? [G.nx / made.image.width, G.nz / made.image.height] : [1, 1]);
+        U.uDoIn.value.set(...share(maps[0]), ...share(maps[1]));
         U.uDoSun.value.copy(sun);
         U.uDoTint.value.fromArray(tint);
         U.uDoTall.value = tall;
         U.uDoCast.value = 1;
         ['A', 'B'].forEach((n, i) => {
-          U['tDo' + n].value = made[i] || blank;
           if (maps[i]) U['uDo' + n].value.set(boxes[i].x0, boxes[i].z0, boxes[i].x1 - boxes[i].x0, boxes[i].z1 - boxes[i].z0);
           else U['uDo' + n].value.set(1e9, 1e9, 1, 1);
         });

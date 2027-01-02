@@ -953,6 +953,7 @@ function poseOwnPilot(dt, thrown, replay) {
       down: !!landing,
       runLean: launching ? SW.pilotPose.RUN.lean : 24 * DEG,
       thrown,
+      trouble: replay ? null : SW.launchFall.pose(), // (a launch that goes wrong: src/render/launch-fall.js)
       dragged: SW.hillFlight.getUp(dt),
       prone,
       // (up there the hands get only part of the roll: SW.monkey.bar)
@@ -991,7 +992,7 @@ function updatePilot(t) {
 function moveSail(t) {
   if (sailLocked) return;
   const { attributes: A, userData: D } = sailGeo,
-    far = SW.wing.tremble(GL.key, S.v, S.stalled),
+    far = Math.max(SW.wing.tremble(GL.key, S.v, S.stalled), SW.launchFall.slack()), // (slack on a launch that goes wrong: render/launch-fall.js)
     vg = A.aTight ? vgS.v : 0;
   if (!far && D.vg === vg) return;
   const P = A.position.array,

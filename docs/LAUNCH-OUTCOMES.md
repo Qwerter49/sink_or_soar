@@ -1,6 +1,7 @@
 # Launches that go wrong: research and design
 
-A plan, nothing here is built. It follows [LAUNCH-PLAN.md](LAUNCH-PLAN.md) (how you stand and run, built in DEV Build 547) and changes what comes
+Research, design, and what was built. **The physics and the results ("Build A") are built, DEV Build 857: section 0.** The animation ("Build B") follows.
+It follows [LAUNCH-PLAN.md](LAUNCH-PLAN.md) (how you stand and run, built in DEV Build 547) and changes what comes
 **after** the nose or a wing gets away. Two builds work from it: the physics ("Build A") and the animation ("Build B"), see the end.
 
 The owner, 2027-01-02: the pop nose / lift wing system is "frustratingly basic" and "far too cut and dry". The controls stay. "You should be able to get
@@ -10,7 +11,32 @@ holding the glider ready should feel different at Lookout and at Point of the Mo
 
 Numbers are marked **[S]** from a source below, **[G]** a guess to be settled by flying, **[C]** read from today's code.
 
-## 1. Today, in short
+## 0. As built (DEV Build 857)
+
+Code: `src/sim/launch-trouble.js` (its header says how it works and who calls it; every number is in a block at its top). Tests:
+`tests/launch-trouble.cjs` (each outcome on both sides, saved and not saved, the costs) and `tests/launch.cjs` (natural launches).
+
+**Flown by a careful pilot** (bar held, wings held level) a launch at Lookout goes well 97 to 100 times out of 100 in every wind, as before. Measured over
+natural launches: the right input a quarter of a second after it starts to go wrong saves most popped noses and lifted wings in Weak and Medium wind, about
+half in High and few in Very strong. The wrong input (pushing out, leaning with the turn) always ends in the trees or on the rock.
+
+What differs from the design below:
+
+- **Calm air has a lower mark for the nose**, 11 deg instead of 15: with no wind only a bar pushed out reaches it.
+- **Dragging a tip** is measured against the ground under it, so Lookout's ramp, its lip and the Point's slope each answer for themselves.
+- **N4 is rare**: it takes wind from about 0.8 of the strongest and a nose 8 deg past its mark.
+- **W1 slips more than it turns.** With the ordinary turn of a banked wing it was round and in the hill within a second.
+- **Hurt from 12.3 m/s**, which is about half of the falls. The glider always breaks something (tier 1 at least, by speed above that).
+- **No cost on the first flights of a career** (while `career.launchEase` is under 1). `COSTS.school` switches that, `COSTS.on` switches all of it off.
+- **Set it down**: after 2 s with a wing over 8 deg in High wind and up, at cliff launches, the pilot stands still for 3 s (not 5), then starts again.
+- **At the Point** the feet leave after about 2 m and 1.1 s, with no dive and never more than half a metre under the launch. The nose floats up half as far
+  as elsewhere (`floats: 0.5`), so a launch with the hands off flies too. The bar pushed out is a hop, and the pilot stands on the grass again. That costs no attempt outside competitions. Only the Point's two launches are `kind: 'slope'` so far.
+- **`rough` and `carries` are not set anywhere.** `carries` is not needed: `kind: 'slope'` does it. `rough` is read, and no site has it.
+- **No wire crew.**
+
+Choices made by Claude while the owner was away, none confirmed: the cost table (section 5), that a clean run never trips, no wire crew for now.
+
+## 1. Before this, in short
 
 - Two angles are held standing and on the run: `S.lA` (nose, deg over the launch attitude) and `S.lB` (bank, deg). `src/sim/launch-stance.js`, `launch.js`.
 - On the run three lines decide everything (`launchHeld`): nose over 15 = NOSE POPPED, under -12 = NOSED IN (can't be reached with the bar, which stops at -9),
@@ -24,7 +50,8 @@ Numbers are marked **[S]** from a source below, **[G]** a guess to be settled by
 - One graded failure exists and is the model for the rest: wind from behind on a Full day (`src/sim/tail-launch.js`). The wing leaves slow and stalled
   (`S.missing`), one side drops, it falls until it has its speed, and hitting anything is a blown launch.
 - Standing never fails, at any site. Every site has the same standing and the same run; only the training hills differ (`uprightOnly`).
-- Point of the Mountain (`made/pointmtn.js`) is a "ramp" of 12 m to the game: it forces 17 m/s and a launch dive like Lookout's.
+- Point of the Mountain (`made/pointmtn.js`) is a "ramp" of 12 m to the game: it forces 17 m/s and a launch dive like Lookout's. Its air is steady
+  since DEV Build 853 (one wind, `world.steadyWind`), but a popped nose or a lifted wing there ends exactly as at Lookout.
 
 ## 2. What was found
 
@@ -168,15 +195,16 @@ Each site's `start` gets a launch kind and its air. Today's behaviour is the def
 | `start` field | Lookout, Henson's | Point of the Mountain | Means |
 | --- | --- | --- | --- |
 | `kind` | `'ramp'` | `'slope'` | slope: feet leave by airspeed as at the hills (`hillFlight.run` without `uprightOnly`), no forced 17 m/s, no launch dive |
-| `gusts` | 1 | 0.15 | share of `SWAY.gust`, `NOSE.gust`, chop and the launch cycles' swing **[G]** |
+| (no field) | 1 | 0.12 South, 0.2 North **[C]** | how gusty the air is comes from `wind.gustK()` and `launchAir()`, built in DEV Build 853 (docs/PHYSICS.md, "How steady the air on launch is"). Every effect here that a gust causes is multiplied by `SW.day.now.gusts * wind.gustK()`; nothing asks for the site's name |
 | `lipLift` | 1 | 0 | the wing nearer the edge gets more lift: a push on `S.lB` that grows over the last 3 m of the run with any bank or crosswind, up to 4 deg/s in High wind **[G]** |
 | `steadies` | as today | 1.6 | how strongly wind levels the wing by itself (`SWAY.steady`) **[G]** |
 | `carries` | 0 | 1 | in wind near the stall speed the pilot is light on their feet: a popped nose sets them back down (N2 becomes a hop of 1 to 2 m and a second try) |
 | `rough` | 0 (wooden ramp) | 0 | trips |
 | (no field) | | | whether a tip reaches the ground is measured, not set: the ground height under each tip (`E.groundAt`), with the tip 1.6 m under the hang point when level **[G]**. Lookout's ramp is 9 m wide at the back and 18 m at the lip **[C]** and a Falcon spans 9.3 m, so a low tip finds wood all the way down; past the lip it finds nothing and drops (W3 without W2) |
 
-What the wind at the Point is in custom flight and on a full day is the other thread's job ("Give the Point its steady wind"); this table only needs
-its `gusts`.
+The Point's one steady wind is built (DEV Build 853). Measured there over 20 launches **[C]**: the South Side has 13.0 to 15.2 mph, swinging 5 deg, and the
+wing leans 4 deg by itself in a minute; Lookout in Medium has 3.4 to 14.0 mph, swinging 50 deg, and the wing leans 10. So the standing already differs.
+What is left for Build A at the Point is the run (`kind: 'slope'`), `carries`, and what a mistake leads to.
 
 ## 5. What it costs
 
@@ -257,7 +285,7 @@ wind itself holds the wing level; you rest a little pressure on the bar and the 
 its own weight and some of yours: the straps are tight while you are still standing. There is nothing to wait for. You lean forward, take two or
 three steps and you are flying along the hill. If you do get it wrong you are set back down on the grass and walk up again.
 
-In the game after Build A: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
+In the game, the standing half of this is there since DEV Build 853 (the numbers are in section 4). Since DEV Build 857: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
 the wing hardly moves, and the run is a few steps with no dive.
 
 ## 8. The two builds
@@ -265,10 +293,11 @@ the wing hardly moves, and the run is a few steps with no dive.
 They can run at the same time after Build A's first commit has fixed the hand-over (`S.trouble`, below). Only one of them may touch `index.html`'s load
 order, and Build A changes the flight model, so no other thread may at that time.
 
-**The hand-over.** `S.trouble = { kind: 'N1' .. 'W4' | 'trip' | 'dive', side: -1 | 1, size: 0..1, t: s since it began, phase: 'ground' | 'air' | 'saved' | 'down', tip: {x, y, z} | null }`,
-null on a clean launch. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build B only reads it, and draws on top.
+**The hand-over** is `S.trouble`, described field by field at the top of `src/sim/launch-trouble.js`: null on a clean launch, else
+`{ kind, was, side, size, t, tk, phase, tip }`. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build B only reads it, and draws on top.
+`SW.launchTrouble.rehearse(kind, side, size)` plays any outcome from the standing glider, for pictures.
 
-**Build A, physics and results** (Opus, medium; the flight model)
+**Build A, physics and results** (built, DEV Build 857)
 
 | File | Change |
 | --- | --- |
@@ -277,7 +306,7 @@ null on a clean launch. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build 
 | `src/sim/tail-launch.js` | `leave` / `fall` become the shared "leaves without flying" for N1, N2 and the dive-off; its own numbers and results stay |
 | `src/sim/flight.js` | `runLaunch`: early lift-off (N2, N4), bank and yaw at the lip (W1), slower leaving speed; `updateStall` with a chosen wing; the ground part of W2 to W4 and N4 as simple rigid motion |
 | `src/sim/hill-flight.js` | The run for `kind: 'slope'` sites without `uprightOnly`; the ground loop entered from a run |
-| `src/sim/launch-stance.js` | Site fields `gusts`, `steadies`, `lipLift`, `carries` |
+| `src/sim/launch-stance.js` | Site fields `steadies`, `lipLift`, `carries`; gusts through `wind.gustK()` |
 | `src/sim/scoring.js`, `src/ui/menus.js` | Causes, `SAFE_CRASH`, the words on the result card |
 | `src/render/crash-fx.js` | `start()` no longer returns 0 for launch causes that end in trees or on rock |
 | `src/world/worlds/lookout.js`, `hensons.js`, `made-site.js`, `made/pointmtn.js` | The `start` fields of section 4 |
@@ -297,6 +326,23 @@ It must not change: a clean launch at any site, the golden flights, the Arcade, 
 | `src/render/crash-fx.js` | The wreck starts from the pose the fall ended in |
 | `src/audio/audio.js` | Scrape, sail thunder, snap |
 | `tests/playtest/` | One picture strip per outcome, both sites |
+
+**Build B as built (DEV Build 858).** `src/render/launch-fall.js` reads `S.trouble` every picture and changes only what is drawn; its numbers are in
+`ROCK`, `SLACK`, `PILOT`, `END` and `CAM` at its top. `tests/launch-fall.cjs` checks that it leaves the physics alone.
+
+| Part | How |
+| --- | --- |
+| Tip on the ground | The drawn tip is put exactly on `S.trouble.tip`, and the sway about the control bar (`launch-stance.js` `drawWing`) fades out in 0.1 s |
+| Stalled wing | Rocks 5 deg (N1, N2) or 15 deg (N4) each way, on one clock for the whole launch, so a change of kind does not restart it |
+| The end of N3 and W3 | About its nose to: the heading it had, tail up 28 to 52 deg (with `size`), 22 deg onto the low wing, in 0.55 s. A broken glider: `crash-fx.js` `wreckStart` asks `SW.launchFall.wreck()` for the same pose and starts from the pose the fall was drawn in |
+| N4 on the ramp | One bounce of 0.35 m |
+| Sail | `slack()` m of flapping at the back edge (`glider-model.js` `moveSail`): N1 for 1.2 s, N2 from the stop, N3, W3 and N4 throughout; a snap sound when it fills |
+| Pilot | `pose()` goes to `pilot-pose.js` as `I.trouble`: stumble (trip, and stooped under a dragged tip), pedalling legs (N2, N4 in the air, and once pulled off the feet in the pivot), swung up to 0.42 m to the high side round the tip and when leaving banked, to the low side in the fall, on the knees after W4 |
+| Ground and sound | Light dust at the tip every 0.11 s, leaves where W1's tip comes within 5 m of a tree; `scrape`, `thunder`, `sailSnap` in `audio/sound-engine.js` |
+| Camera | For N3, N4, W3 and W4 only, in every camera mode: stays 0.3 s, then goes round the glider in 1.2 s to 24 m out in front of the launch on the high wing's side (15 m for N4, 14 m for W4), never below the ramp on the way; comes to 0.65 of that once the glider lies still; the crash camera takes over 1.4 s after the impact. Saved: back behind the glider in 0.9 s |
+
+Not built: the bow of the leading edge while the tip drags (W2), the eased-back launch view of N2, and grass bending. Pictures of every outcome:
+`node tests/playtest/launch-fall.cjs` (the Point with `browser=1 world=pomsouth`). No video could be watched for this build either.
 
 **Open questions for the owner**
 

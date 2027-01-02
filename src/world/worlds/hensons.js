@@ -961,7 +961,8 @@
       },
       get runLen() {
         return this.back + 0.4;
-      }
+      },
+      lipLift: 1 // (src/sim/launch-trouble.js)
     },
     timeBase: 75,
     // Wind (site guide: preferred 320, 280-350): 3 mph from the north on the valley floor veering to 25 mph from the NW (320) at ~4,300 ft.

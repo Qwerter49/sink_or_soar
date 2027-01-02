@@ -228,6 +228,12 @@ function updateCamera(dt, moved = dt) {
     SW.breakupCam.frame(dt / gamePace);
     return;
   } // broken in the air: from far off (src/render/breakup-cam.js)
+  if (SW.launchFall.camOn()) {
+    setPilotSelfVisible(true);
+    chaseSnap = true;
+    SW.launchFall.camera(dt / gamePace);
+    return;
+  } // a launch that is lost: from out in front of the launch (src/render/launch-fall.js)
   if (CRASH.camOn()) {
     setPilotSelfVisible(true);
     CRASH.camera(dt);

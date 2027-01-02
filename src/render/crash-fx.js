@@ -279,6 +279,7 @@ const CRASH = (() => {
       q: S.q.clone(),
       dur: 0.7
     };
+    SW.launchFall.wreck(C.wreck); // (a launch that went wrong: from the pose its fall ended in, src/render/launch-fall.js)
   }
   function wreckUpdate(dt) {
     const W = C.wreck;
@@ -422,12 +423,13 @@ const CRASH = (() => {
 
   /* ---------- start / update / reset ---------- */
   function start() {
-    if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
-    const cause = crashCause,
+    const struck = SW.launchTrouble.struck(); // what a blown launch ended on, '' if it costs nothing (src/sim/launch-trouble.js)
+    if (C.on || !(S.airT > 0) || (/^launch/.test(crashCause) && !struck)) return 0;
+    const cause = struck || crashCause,
       eff = impact(cause),
       // (at the training hills never more than a bent downtube: src/sim/hill-flight.js. In career mode a tree always breaks something: src/modes/career.js)
       rolled = cause === 'downtube' ? 1 : cause === 'tree' && SW.career.on() ? SW.career.treeTier(S.vel.length()) : tierOf(eff),
-      tier = Math.min(rolled, SW.career.worst()),
+      tier = Math.min(Math.max(rolled, struck ? SW.launchTrouble.tier() : 0), SW.career.worst()),
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
@@ -564,6 +566,7 @@ const CRASH = (() => {
     post,
     camOn,
     camera: camera3,
+    puff,
     reset,
     get damage() {
       return C.on ? C.damage : '';

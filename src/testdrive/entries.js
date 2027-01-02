@@ -257,7 +257,8 @@
       mins: 4,
       max: true,
       builds: 'Build 854',
-      chose: 'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
+      chose:
+        'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
       title: '150% on Max: the brake',
       do: 'SKIP THIS until we know why the screen went out. Later, with your other work saved: pause, GRAPHICS, RESOLUTION 150%, fly for a minute, then open GRAPHICS again.',
       look: 'Does it stay smooth? If the card had too much to do, the page says how many percent are drawn. Can you see the picture change while you fly?',
@@ -423,6 +424,34 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'blown-launches',
+      order: 1,
+      mins: 5,
+      phone: true,
+      builds: 'Build 857',
+      chose:
+        'A blown launch at Lookout can now break the glider and hurt you, in career mode and competitions too, but not on the first flights of a career. A tidy run never trips. Nobody holds your wires yet. All three are easy to change.',
+      title: 'Blown launches at Lookout',
+      do: 'Launch a few times in this strong wind and get it wrong on purpose: let a wing come up, or let the nose rise. Once do nothing about it, once lean to the high wing and pull in at once, once push out. Afterwards try it in Weak wind too.',
+      look: 'Can you fly out of it when you react in time, and only sometimes when you are late? Does a caught wingtip swing you round and back toward the mountain? Is the price fair? The full animation is still to come: this is how the glider moves and what it costs.',
+      saved: { world: 'lookout', mode: 'free', windLevel: '3' },
+      run: ramp
+    },
+    {
+      id: 'slope-launch',
+      order: 2,
+      mins: 3,
+      phone: true,
+      builds: 'Build 857',
+      chose:
+        'At the Point the wind lifts you off after about two metres, with no dive. If you push the bar out you hop and stand on the grass again, which costs no try outside competitions.',
+      title: 'Launching at the Point',
+      do: 'Hold the glider for half a minute, then press a little on the bar, run and fly along the hill. Then launch once with the bar let go, and once with it pushed out.',
+      look: 'Does holding it feel calm and the launch easy, like the real place, and clearly different from Lookout? Is the hop right?',
+      saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'pom-steady-wind',
       group: 'world',
       order: 4,
@@ -513,6 +542,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'max-near-ground',
+      group: 'world',
+      order: 3,
+      mins: 4,
+      max: true,
+      builds: 'Build 856',
+      chose:
+        'Close by on Max, loose stones in the Dolomites and at Valle de Bravo use the picture of solid rock: the graphics card had no room for one more.',
+      title: 'Max: the ground close by in the Dolomites',
+      do: 'Opens on Max at Col Rodella. Look at the ground round the launch, launch, and fly low over the slope and close to the Sassolungo. Then the same from El Peñón at Valle de Bravo.',
+      look: 'Is the ground solid everywhere, also right under you? Does it change in a way you notice as you come closer?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,
@@ -569,6 +613,31 @@
       look: 'Is it the Paradise you know? Are the clubhouse, hangars, trailers, road, slot and ponds in the right places, and what is missing or wrong? Can you tell the runways and the breakdown area from the air?',
       saved: { world: 'paradise', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
+    },
+    {
+      id: 'launchFall',
+      group: 'flying',
+      mins: 4,
+      phone: true,
+      builds: 'Build 858',
+      chose:
+        'No video of a blown launch could be watched from the cloud, so the motion follows written accounts. When the glider is lost the camera leaves the helmet and the chase view and films from out in front of the launch. The glider ends nose in with the tail up, leaning on the low wing. The leading edge does not bend yet.',
+      title: 'Blown launches: watch them play out',
+      do: 'GO plays a blown launch at Lookout by itself, whatever the wind. Press GO again for the next one, four in all: the wingtip that catches, the stall that turns back into the hill, ripped up and thrown back onto the ramp, and a dragged tip that comes free.',
+      look: 'Does the glider pivot round the tip, go over the edge and turn back into the mountain the way you have seen it? Is the pilot believable: stumbling, pulled off the feet, swinging to the side, legs pedalling? Is the camera in a good place, and can you hear the scrape and the sail? What is missing compared with the videos you know?',
+      saved: { world: 'lookout', mode: 'free', windLevel: '1' },
+      run: () =>
+        world(() => {
+          beginCountdown();
+          const plays = [['W3', 1], ['N2', -1, -0.6], ['N4', 1], ['W2', -1, 1]], // prettier-ignore
+            n = +(localStorage.getItem('sos.testLaunchFall') || 0),
+            [kind, side, help] = plays[n % plays.length];
+          localStorage.setItem('sos.testLaunchFall', n + 1);
+          when(
+            () => state === 'ready',
+            () => SW.launchTrouble.rehearse(kind, side, 0.7, help)
+          );
+        })
     },
     {
       id: 'floridaTasks',

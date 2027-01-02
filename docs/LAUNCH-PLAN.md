@@ -2,7 +2,7 @@
 
 A plan. Steps 1 and 2 (the calm picture, and the balance) are built: DEV Build 547. The help picture and the training hills' full help are still to come. The code is `src/sim/launch-stance.js`; its numbers are in NOSE, SWAY, MOVES and AIR. Test: `npm run launch`.
 
-What happens after the nose or a wing gets away is planned anew in [LAUNCH-OUTCOMES.md](LAUNCH-OUTCOMES.md) (research and design, 2027-01-02, not built).
+What happens after the nose or a wing gets away is in [LAUNCH-OUTCOMES.md](LAUNCH-OUTCOMES.md) (built in DEV Build 857).
 
 ## What the owner asked for (2026-12-27)
 

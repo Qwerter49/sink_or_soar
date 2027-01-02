@@ -19,7 +19,7 @@
      cue()        what is wrong now, in words, or ''
      drawWing(glider), drawPilot(body)  the wing sways about the control bar; the pilot stays upright
      view(q)      the glider's attitude for the camera: most of the balancing taken out, so that the wing moves and the world does not
-   To change: NOSE, SWAY, MOVES, AIR.
+   To change: NOSE, SWAY, MOVES, DOWN, AIR.
    Uses: util/util.js, THREE (three.js r128, loaded from index.html); once the game runs: sim/launch.js (LW, LCYC, launchWK, staysUpright), sim/wind.js (wind),
      sim/flight-state.js (S, V_STALL), input/input-state.js, input/devices.js (calibrate, keyHold), sim/vg.js.
    Used by: sim/launch.js, sim/flight.js, sim/hill-flight.js, input/devices.js, app/main-loop.js, render/camera.js, modes/rivals.js. */
@@ -59,13 +59,18 @@
       least: [1.25, 1.05], // x stall speed: no slower than this off the ground, in calm air and in very strong wind. Near 1 it stalls
       deeper: [0.6, 2] // s after take-off: a bar still held in begins to deepen the dive, does all of it
     },
+    /* At a cliff in High wind and up a wing that stays too far over pulls the pilot a step aside: they set the glider down and begin again. deg, s, and
+       how long it then stands still, s. It costs time, no attempt. */
+    DOWN = { wind: 3, bank: 8, after: 2, lasts: 3 },
     // The way a phone is held becomes level once it has been held still (deg) for so long after you step onto the launch, or resume there; at the latest after `most`. Real seconds
     LEVEL = { least: 1.2, still: 0.6, within: 3, most: 4 },
     VIEW_S = 1.2, // s after take-off in which the view takes over the wing's own angles
     OFF = { high: 3.5, low: -5.5, bank: 3.5 }, // deg: from here on it is worth a word
     VIEW = { nose: 0.7, bank: 1 }; // the share of the balancing that the camera does not follow
 
-  let off = false, // this flight began with a run (and not in the air, as the tow and the DEV starts do)
+  let over = 0, // s that the wing has been too far over
+    down = 0, // s for which the glider still stands on the ground
+    off = false, // this flight began with a run (and not in the air, as the tow and the DEV starts do)
     ran = 0, // s since the start of the run
     kept = false, // the pull-in key has been down since before the run
     slack = 0; // 0 .. 1: how much of the launch dive is lost because the bar was let go too soon
@@ -76,7 +81,9 @@
 
   /* ---------- The nose ---------- */
   const windy = () => (staysUpright() ? smooth(0.12, 0.4, steadyWK()) : 0); // 0 .. 1: how much of the hills' medium wind there is
-  const lift = q => lerp(NOSE.floats[0], NOSE.floats[1], Math.min(1, steadyWK())) + NOSE.hills * windy() + NOSE.run * Math.min(q, 1.3);
+  // (start.floats: a site's share of it. In smooth wind up a grass slope the nose nearly stays put by itself)
+  const lift = q =>
+    (lerp(NOSE.floats[0], NOSE.floats[1], Math.min(1, steadyWK())) + NOSE.hills * windy() + NOSE.run * Math.min(q, 1.3)) * ((E.world && E.world.start.floats) || 1);
   const bar = pitch => (pitch > 0 ? NOSE.bar : lerp(NOSE.push[0], NOSE.push[1], Math.min(1, launchWK()))) * pitch;
   const air = () => (clamp((state === 'launch' ? S.v : 0) + LW.head, 0, 30) / 17) ** 2;
   const need = () => (lift(state === 'ready' ? 0 : air()) - (state === 'flying' ? NOSE.hills * windy() : 0)) / NOSE.bar;
@@ -96,7 +103,8 @@
   function sway() {
     const t = wind.t,
       ph = LW.ph,
-      still = 1 - (1 - SWAY.rest) * smooth(SWAY.steady[0], SWAY.steady[1], Math.max(0, LW.head)),
+      steadies = E.world.start.steadies || 1, // (smooth wind up a grass slope holds the wing level better than the broken air at a cliff)
+      still = 1 - (1 - SWAY.rest / steadies) * smooth(SWAY.steady[0], SWAY.steady[1], Math.max(0, LW.head) * steadies),
       lean = Math.tanh(2 * (0.65 * Math.sin(t * 1.02 + ph[1]) + 0.45 * Math.sin(t * 1.63 + ph[3])));
     return (
       gentle() *
@@ -108,7 +116,7 @@
 
   /* ---------- Standing ---------- */
   function reset() {
-    ran = slack = 0;
+    ran = slack = over = down = 0;
     off = false;
     levelAgain();
     S.lB = 0;
@@ -140,8 +148,25 @@
       S.lB *= left;
       return;
     }
+    if (setDown(dt)) {
+      S.lA = go(S.lA, 0, MOVES.nose);
+      S.lB = go(S.lB, 0, MOVES.bank);
+      return;
+    }
     S.lA = go(S.lA, Math.max(NOSE.low, lift(0) + NOSE.gust * gentle() * clamp(LW.dHead, 0, 3) - bar(input.pitch)), MOVES.nose);
     S.lB = clamp(go(S.lB, sway() - SWAY.cross * LW.cross + SWAY.bar * input.roll, MOVES.bank), -MOVES.most, MOVES.most);
+  }
+  // True: the glider stands on the ground for a moment
+  function setDown(dt) {
+    down = Math.max(0, down - dt);
+    const cliff = E.world.start.runLen && !staysUpright() && !SW.launchTrouble.slope() && SW.career.launchEase() === 1;
+    over = !down && cliff && wind.level >= DOWN.wind && Math.abs(S.lB) > DOWN.bank ? over + dt : 0;
+    if (over > DOWN.after) {
+      over = 0;
+      down = DOWN.lasts;
+      showFlash('SET IT DOWN \u00b7 START AGAIN', 'bad');
+    }
+    return down > 0;
   }
   // A pull-in key is down, or both hands' keys on the two-hand bar
   const keysIn = () => keyHold.sign.p > 0 || (bar2On() && keyHold.sign.l < 0 && keyHold.sign.rr < 0);
@@ -185,6 +210,7 @@
 
   function cue() {
     if (settling() && state === 'ready') return 'HOLD THE PHONE STILL';
+    if (down && state === 'ready') return 'PICKING IT UP AGAIN';
     if (S.lA > OFF.high) return 'NOSE HIGH \u00b7 HOLD THE BAR IN';
     if (S.lB < -OFF.bank) return 'RIGHT WING HIGH \u00b7 LEAN RIGHT';
     if (S.lB > OFF.bank) return 'LEFT WING HIGH \u00b7 LEAN LEFT';
@@ -239,7 +265,8 @@
   let rolled = 0; // rad, about the keel: what the pilot does not go along with
   const moved = new THREE.Vector3(); // m: how far the glider is drawn from where it is because of that (no step of the pilot's)
   function drawWing(glider) {
-    const share = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0;
+    // (a wingtip on the ground: the glider turns about that and no longer about the bar, src/render/launch-fall.js)
+    const share = (state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0) * SW.launchFall.sways();
     moved.set(0, 0, 0);
     if ((state === 'paused' || state === 'watch') && rolled) return shift(glider);
     rolled = share ? share * _e.setFromQuaternion(glider.quaternion, 'YXZ').z : 0;

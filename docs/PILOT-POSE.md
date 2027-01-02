@@ -23,6 +23,10 @@ How the pilot stands, runs, hangs, lies and lands, where that comes from, and wh
 
 A person of 1.80 m, on every graphics level (table `BODY`). Before Build 496 only Max had a pilot of that size; the others drew one about 2.4 m long.
 
+A launch that goes wrong adds to this (`I.trouble`, from `render/launch-fall.js`; the numbers are `TROUBLE` in `pilot-pose.js`): a stumble pitches the torso 30 degrees
+further forward and drops the shoulders 0.3 m over a knee, legs that have lost the ground go on running in the air, and the body swings out to one
+side of the control frame. docs/LAUNCH-OUTCOMES.md, "Build B as built".
+
 ## The helmet cam
 
 The camera is at the drawn pilot's own eyes (`ownEye` in glider-model.js), in every pose, so it does what the head does. There is one pilot: what you see of yourself is what the chase cam sees from outside.

@@ -175,11 +175,13 @@ function launchControl(dt, vRun) {
     SW.career.launchEase() * LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) +
     LS.sway();
   S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
-  return launchHeld(dt);
+  return launchHeld(dt, nose);
 }
-// Is the glider still in hand? False: the launch is blown.
-function launchHeld(dt) {
+/* Is the glider still in hand? False: the run is over. At the training hills a mark passed is the end of the try; everywhere else it is where the launch
+   starts to go wrong (src/sim/launch-trouble.js). nose: deg, where the air and the bar are taking it. */
+function launchHeld(dt, nose) {
   if (SW.day.on) SW.tailLaunch.run(dt); // (a run with the wind from behind has to be a tidy one)
+  if (!staysUpright()) return SW.launchTrouble.run(dt, nose);
   if (S.lA > NOSE_POP) return blowLaunch('launch-pop');
   if (S.lA < NOSE_IN) return blowLaunch('launch-nose');
   if (Math.abs(S.lB) > WING_UP) return blowLaunch('launch-wing');
@@ -197,30 +199,34 @@ function standAgain() {
 function blowLaunch(cause) {
   const pitch = cause === 'launch-pop' ? 40 : cause === 'launch-nose' ? -30 : 12;
   setAttitude(pitch * DEG, headYaw(), cause === 'launch-wing' ? -Math.sign(S.lB) * 35 * DEG : 0);
+  endAttempt(cause, BLOWN[cause]);
+  return false;
+}
+// This try is over and nothing broke. words: what to say; the glider stays as it is
+function endAttempt(cause, words) {
   crashCause = cause;
   if (xcMode() && launchTries < 2) {
     // cross-country: three launch attempts a day; the day and the other pilots go on
     launchTries++;
     state = 'crashed';
-    showFlash(`${BLOWN[cause]} · ATTEMPT ${launchTries + 1} OF 3 NEXT`, 'bad');
+    showFlash(`${words} · ATTEMPT ${launchTries + 1} OF 3 NEXT`, 'bad');
     vibrate([60, 40, 160]);
     beep(90, 0.4, 0.3);
     if (cause === 'launch-nose') showWhack('WHACK!');
     setTimeout(standAgain, 2200);
-    return false;
+    return;
   }
-  if (staysUpright()) {
-    // the training hills: you jog to a stop, walk back up and try again
+  if (staysUpright() || (SW.launchTrouble.slope() && !xcMode())) {
+    // the training hills and the launches on a grass slope: you jog to a stop, walk back up and try again
     state = 'crashed';
-    showFlash(`${BLOWN[cause]} · TRY AGAIN`, 'bad');
+    showFlash(`${words} · TRY AGAIN`, 'bad');
     vibrate(60);
     beep(120, 0.3, 0.2);
-    setTimeout(standAgain, 1500);
-    return false;
+    setTimeout(standAgain, staysUpright() ? 1500 : 2200);
+    return;
   }
-  showFlash(BLOWN[cause], 'bad');
+  showFlash(words, 'bad');
   crash();
-  return false;
 }
 const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
@@ -240,7 +246,7 @@ const staysUpright = () => !!(E.world && E.world.uprightOnly);
 // ...and so does the first flight at Lookout in career mode (src/modes/career.js). Only the going prone: launch and landing stay the site's own
 const noProne = () => staysUpright() || SW.career.upright();
 function goProne() {
-  if (noProne() || state !== 'flying' || !S.upright) return;
+  if (noProne() || state !== 'flying' || !S.upright || SW.launchTrouble.busy()) return;
   // Still skimming the ramp (a strong wind can hold the glider over it): swinging prone there would sweep the legs into the ramp, so the tap
   // waits and the pilot goes prone once there are 3.4 m under the glider (moveGlider, src/sim/flight.js).
   if (S.ldT0 && S.airT < 3 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 3.4) {
@@ -301,7 +307,7 @@ function updateLaunchUI() {
     ready = state === 'ready',
     run = state === 'launch',
     prone = !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
-  const broke = SW.breakup.cue(tap); // (broken in the air: src/sim/breakup.js)
+  const broke = SW.breakup.cue(tap) || (SW.launchTrouble.cue() && [SW.launchTrouble.cue()]); // the launch going wrong (src/sim/launch-trouble.js), or (broken in the air: src/sim/breakup.js)
   const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() && !SW.breakup.on() ? landingCue(tap) : null; // (a lesson has its own cues)
   count.classList.toggle('broke', !!broke);
   count.hidden = !(ready || run || prone || fin || broke);
@@ -329,7 +335,7 @@ function updateLaunchUI() {
     $('launchChecks').hidden = !windText && !trim;
     launchCheck('launchWind', windText, good);
     launchCheck('launchTrim', trim, !off);
-  } else if (run) {
+  } else if (run && !broke) {
     const cue =
       S.lA > 7
         ? 'NOSE HIGH · PULL IN'

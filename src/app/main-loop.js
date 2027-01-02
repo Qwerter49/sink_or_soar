@@ -252,6 +252,10 @@ function flyStep(dt, seen) {
         SW.aerotow.step(h); // on the cart or on the rope behind the tug (src/sim/aerotow.js)
         continue;
       }
+      if (SW.launchTrouble.owns()) {
+        if (SW.launchTrouble.step(h)) crash(); // a launch that went wrong: it is moved there (src/sim/launch-trouble.js)
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
@@ -269,7 +273,7 @@ function flyStep(dt, seen) {
       if (measureProx() < 0) {
         if (SW.golden.touch()) continue; // (there a gust throws the glider back up)
         if (SW.scenic && SW.scenic.touch()) continue; // Scenic Route: no crash, it is set down softly (src/scenic/rules.js)
-        if (SW.hillFlight.touch()) continue;
+        if (SW.hillFlight.touch() || SW.launchTrouble.touch()) continue;
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {
@@ -308,6 +312,7 @@ function drawPicture(t, dt) {
     glider.quaternion.copy(S.q);
   }
   SW.launchStance.drawWing(glider); // balancing on the launch: only the wing sways (src/sim/launch-stance.js)
+  SW.launchFall.draw(glider, gdt); // a launch that goes wrong: what is drawn on top of its motion (src/render/launch-fall.js)
   const thrown = updateFlarePose(gdt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(gdt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is
