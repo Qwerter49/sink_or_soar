@@ -1532,28 +1532,15 @@
         Yh = v[20],
         Zh = v[21],
         W = v[22];
-      if (C.torn) {
-        // thrown clear: one arm flung up, one down
-        H.set(sd * 0.3, 0.05, sd > 0 ? -0.42 : 0.38).applyMatrix4(figure);
-        Xh.set(sd, 0, 0).transformDirection(figure);
-        Yh.set(0, 0, sd > 0 ? 1 : -1).transformDirection(figure);
-        Zh.crossVectors(Xh, Yh);
-        W.copy(H)
-          .addScaledVector(Xh, form.wrist.x * sd)
-          .addScaledVector(Yh, form.wrist.y)
-          .addScaledVector(Zh, form.wrist.z);
-        out.set(sd * 0.4, 1, 0.2).transformDirection(figure);
-      } else {
-        // the hand on the bar or the upright: how it lies, and where its wrist is (glider-model.js poseArm)
-        const { hand, x, y, z, wrist, shoulder, way } = A.node.userData.at;
-        H.copy(hand);
-        Xh.copy(x);
-        Yh.copy(y);
-        Zh.copy(z);
-        W.copy(wrist);
-        S_.copy(shoulder);
-        out.copy(way);
-      }
+      // the hand on the bar or the upright, or loose in a crash: how it lies, and where its wrist is (glider-model.js poseArm)
+      const { hand, x, y, z, wrist, shoulder, way } = A.node.userData.at;
+      H.copy(hand);
+      Xh.copy(x);
+      Yh.copy(y);
+      Zh.copy(z);
+      W.copy(wrist);
+      S_.copy(shoulder);
+      out.copy(way);
       // an arm that is too short grows a little, then the shoulder is drawn along
       const d = P.subVectors(W, S_),
         far = d.length(),

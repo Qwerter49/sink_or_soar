@@ -61,7 +61,8 @@ globalThis.crashPlaces = (() => {
         V(-w.dz, 0, w.dx).addScaledVector(out, -0.6),
         v
       );
-    return put(V(w.x + w.dx * 35, y + 2, w.z + w.dz * 35), out.multiplyScalar(-1), hit === 'hard' ? Math.max(27, v) : v);
+    const far = hit === 'hard' ? 14 : 35; // (the air slows a fast glider soon)
+    return put(V(w.x + w.dx * far, y + 2, w.z + w.dz * far), out.multiplyScalar(-1), hit === 'hard' ? Math.max(27, v) : v);
   }
   return { fly, wall };
 })();

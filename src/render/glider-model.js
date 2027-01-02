@@ -725,8 +725,11 @@ function poseArm(a, b, P) {
     whole = (upper + lower) * 0.998;
   shoulderJoint(b, a.sd, shoulder);
   handAt(a.sd, 1 - up, hand, P.grip);
+  const loose = P === PILOT ? CRASH.loose : 0; // 0..1: a crash has torn the hand off the bar
+  if (loose) CRASH.looseHand(a.sd, b, shoulder, hand);
   _ad.subVectors(hand, shoulder);
   let far = _ad.length();
+  if (P === PILOT && !loose && far > whole) CRASH.letGo(); // (in a crash: swung out of reach)
   _ad.multiplyScalar(1 / far);
   const give = SW.pilotPose.HANDS.give * clamp((far - 0.9 * whole) / (0.1 * whole + SW.pilotPose.HANDS.give), 0, 1); // (from nine tenths on, softly)
   shoulder.addScaledVector(_ad, give);
@@ -738,7 +741,10 @@ function poseArm(a, b, P) {
     aside = Math.sqrt(Math.max(0, u * u - along * along));
   elbowWay(a.sd, up, _ad, shoulder.z - hand.z, b, P.lean, way);
   way.addScaledVector(_ad, -way.dot(_ad)).normalize();
-  if (up > 0) {
+  if (loose) {
+    way.set(a.sd, 0.3, 0.5).applyQuaternion(b.quaternion);
+    way.addScaledVector(_ad, -way.dot(_ad)).normalize();
+  } else if (up > 0) {
     // (of the upper arm, along / u points to the hand and aside / u the elbow's way)
     const side = Math.max(aside / u, 0.05);
     _free.copy(way);
@@ -753,12 +759,28 @@ function poseArm(a, b, P) {
   elbow.copy(shoulder).addScaledVector(_ad, along).addScaledVector(way, aside);
   limbTo(a.arm, shoulder, elbow, 1);
   SW.hands.lay(a.sd, up, !!a.glove, at);
+  if (loose) looseWrist(a.sd, b, at);
   limbTo(a.fore, elbow, a.glove ? at.wrist : hand, 1);
   a.hand.position.copy(hand);
   if (!a.glove) return;
   a.hand.quaternion.setFromRotationMatrix(_lies.makeBasis(at.x, at.y, at.z));
   a.hand.scale.x = a.sd; // (the left one is the right one in a mirror)
   if (a.hand.geometry === a.glove.geometry) a.glove.shape(SW.hands.grip(a.sd), at.roll, up); // (Ultra and Max draw their own)
+}
+// A hand that holds nothing (a crash): in line with the forearm, its back the way the pilot's back is.
+function looseWrist(sd, b, at) {
+  const { x, y, z, hand, elbow, wrist } = at,
+    w = SW.hands.now().wrist;
+  z.subVectors(elbow, hand).normalize();
+  x.set(1, 0, 0).applyQuaternion(b.quaternion);
+  x.addScaledVector(z, -x.dot(z)).normalize();
+  y.crossVectors(z, x);
+  at.roll = 0;
+  wrist
+    .copy(hand)
+    .addScaledVector(x, w.x * sd)
+    .addScaledVector(y, w.y)
+    .addScaledVector(z, w.z);
 }
 /* Touchdown, drawn: the flight ends with the hang point about 1.95 m over the ground (src/sim/collision.js), and landing then stands
    the pilot up with it 2.7 m over the ground (src/sim/scoring.js land), a jump of about 0.75 m in one frame. The glider is drawn where it
@@ -983,7 +1005,7 @@ function updatePilot(t) {
   placeFigure(PILOT, OWN_PARTS);
   SW.apron.pose(PILOT);
   if (state !== 'crashed' && !CRASH.swinging) aimStrap(strap, rig, body, PILOT, true); // (in a crash it is left to render/crash-fx.js)
-  for (const a of arms) poseArm(a, body, PILOT);
+  for (const a of arms) poseArm(a, CRASH.pilotBody(), PILOT);
   SW.ownBody.pose();
   moveSail(t);
 }
