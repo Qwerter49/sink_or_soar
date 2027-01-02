@@ -47,7 +47,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-cover-data.js": 289330,
   "src/world/worlds/jungfrau-fine-data.js": 2856360,
   "src/world/worlds/jungfrau-air.js": 9305,
-  "src/world/worlds/jungfrau-thermals.js": 14750,
+  "src/world/worlds/jungfrau-thermals.js": 16608,
   "src/world/worlds/jungfrau-rock.js": 20631,
   "src/world/worlds/jungfrau-villages.js": 4454,
   "src/world/worlds/jungfrau-labels.js": 10387,
@@ -88,7 +88,9 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-torri.js": 8550,
   "src/world/worlds/dolomites-town-data.js": 516844,
   "src/world/worlds/dolomites-towns.js": 24364,
-  "src/world/worlds/dolomites.js": 18235,
+  "src/world/worlds/dolomites-air.js": 10187,
+  "src/world/worlds/dolomites-tasks.js": 3522,
+  "src/world/worlds/dolomites.js": 18450,
   "src/world/worlds/valle-data.js": 1812657,
   "src/world/worlds/valle-fine-data.js": 2078573,
   "src/world/worlds/valle-lake-data.js": 7463,
@@ -143,7 +145,7 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-cover-data.js": "18aqtnbjq0q",
   "src/world/worlds/jungfrau-fine-data.js": "1ovmx0zhvv3",
   "src/world/worlds/jungfrau-air.js": "k8tssisjgg",
-  "src/world/worlds/jungfrau-thermals.js": "wpeme3o76k",
+  "src/world/worlds/jungfrau-thermals.js": "1vilj5of8em",
   "src/world/worlds/jungfrau-rock.js": "c1qodewl89",
   "src/world/worlds/jungfrau-villages.js": "v0dxe82exo",
   "src/world/worlds/jungfrau-labels.js": "ti9l70dles",
@@ -184,7 +186,9 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-torri.js": "gkk9ill1sf",
   "src/world/worlds/dolomites-town-data.js": "270wvlwmzgj",
   "src/world/worlds/dolomites-towns.js": "szsq95hg3e",
-  "src/world/worlds/dolomites.js": "bf0bvrf6hi",
+  "src/world/worlds/dolomites-air.js": "10ceeti9tkn",
+  "src/world/worlds/dolomites-tasks.js": "6paiac283v",
+  "src/world/worlds/dolomites.js": "1wuylxsj6ba",
   "src/world/worlds/valle-data.js": "1q8xtr62ol4",
   "src/world/worlds/valle-fine-data.js": "99yrpmkwda",
   "src/world/worlds/valle-lake-data.js": "21rcrv7aiw6",
@@ -438,12 +442,15 @@ Object.assign(SW.worlds, {
     "tag": "DOLOMITES · ITALY",
     "blurb": "The best known launch of the Dolomites: the steep meadow under the hut on Col Rodella, 3,200 ft over Campitello in the Val di Fassa. The towers of the Sassolungo stand right behind you, the walls of the Sella to your left and the glacier of the Marmolada ahead. The house thermal waits just in front of the launch. Climb in it, then follow the sunlit walls. The landing field lies by the river at the near end of Campitello.",
     "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors",
-    "only": ["free"],
+    "only": ["free","xc","xs2","xco","xcp"],
     "feature": "dolomites",
     "cloudBase": 3700,
     "start": {"x":-454,"z":134},
     "xcTasks": {
-
+      "xc": {"name":"Col Rodella: Over to Belvedere","short":"Over to Belvedere","cls":"sport","sub":"Belvedere, 7 km","solo":true,"ref":900,"tps":[{"x":2600,"z":1500,"r":400,"name":"BELVEDERE"}],"goal":{"x":-632,"z":2210,"r":200,"name":"CAMPITELLO GOAL"}},
+      "xs2": {"name":"Col Rodella: Round the Sella side","short":"Round the Sella side","cls":"sport","sub":"The Sassolungo, Piz Boè, 18 km","solo":true,"ref":3000,"tps":[{"x":-1610,"z":-3190,"r":500,"name":"SASSOLUNGO"},{"x":5540,"z":-1420,"r":500,"name":"PIZ BOÈ"}],"goal":{"x":-632,"z":2210,"r":200,"name":"CAMPITELLO GOAL"}},
+      "xco": {"name":"Col Rodella: Across to Cortina","short":"Across to Cortina","cls":"open","sub":"Piz Boè, the Falzarego Pass, the Cinque Torri, goal at Cortina, 30 km","solo":true,"ref":3600,"tps":[{"x":5540,"z":-1420,"r":500,"name":"PIZ BOÈ"},{"x":19410,"z":-2571,"r":600,"name":"FALZAREGO PASS"},{"x":22700,"z":-1460,"r":500,"name":"CINQUE TORRI"}],"goal":{"x":28841,"z":-2771,"r":200,"name":"CAMPO DI SOTTO GOAL"}},
+      "xcp": {"name":"Col Rodella: The Fassa tour","short":"The Fassa tour","cls":"open","sub":"The Sassolungo, the Vajolet towers, the Marmolada, Piz Boè, 47 km","solo":true,"ref":6600,"tps":[{"x":-1610,"z":-3190,"r":500,"name":"SASSOLUNGO"},{"x":-9910,"z":3750,"r":500,"name":"VAJOLET TOWERS"},{"x":7320,"z":6840,"r":500,"name":"MARMOLADA"},{"x":5540,"z":-1420,"r":500,"name":"PIZ BOÈ"}],"goal":{"x":-632,"z":2210,"r":200,"name":"CAMPITELLO GOAL"}}
     }
   },
   cortina: {
@@ -453,12 +460,13 @@ Object.assign(SW.worlds, {
     "tag": "DOLOMITES · ITALY",
     "blurb": "The launch above Cortina d’Ampezzo: a slope by the Duca d’Aosta hut, right under the red and grey walls of the Tofane, 3,000 ft over the valley. It faces east, so it is flown in the morning. Climb along the sunny side of the Tofana, with the Cinque Torri, the Croda da Lago and Monte Pelmo across the valley. The landing field is Campo di Sotto, on the valley floor south of the town.",
     "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors",
-    "only": ["free"],
+    "only": ["free","xc","xco"],
     "feature": "dolomites",
     "cloudBase": 3300,
     "start": {"x":25359,"z":-4482},
     "xcTasks": {
-
+      "xc": {"name":"Duca d’Aosta: Tofana and the towers","short":"Tofana and the towers","cls":"sport","sub":"The south wall of the Tofana di Rozes, the Cinque Torri, 11 km","solo":true,"ref":1500,"tps":[{"x":22620,"z":-3700,"r":500,"name":"TOFANA SOUTH WALL"},{"x":22700,"z":-1460,"r":500,"name":"CINQUE TORRI"}],"goal":{"x":28841,"z":-2771,"r":200,"name":"CAMPO DI SOTTO GOAL"}},
+      "xco": {"name":"Duca d’Aosta: Civetta and back","short":"Civetta and back","cls":"open","sub":"The Cinque Torri, the Civetta, 35 km","solo":true,"ref":5400,"tps":[{"x":22700,"z":-1460,"r":500,"name":"CINQUE TORRI"},{"x":22860,"z":12860,"r":800,"name":"CIVETTA"}],"goal":{"x":28841,"z":-2771,"r":200,"name":"CAMPO DI SOTTO GOAL"}}
     }
   },
   penon: {

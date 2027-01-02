@@ -34,6 +34,8 @@
      opts.strong         how strong its thermals are, as a share of what roll() and HIGH give (1 unless given)
      opts.count          how many thermals at the most (N unless given)
      opts.seed           where its random numbers start (46 unless given): a second field of a map takes another
+     opts.wind(P, out, steady)  the wind at a place, for a map whose valleys have winds of their own: a column then bends with the winds it rises through. Not given:
+                         it leans with SW.wind's at each height
      opts.shadows        the list of another field of the same map: this field adds its clouds' shadows to it, and that field hands
                          the whole list on (render/cloud-shade.js takes one list a frame). Not given: a list of its own
    Returns { lift(P), strongOnes(t), newFlight(), shadows }: m/s of rise at P; the working thermals as the birds and the glide help
@@ -148,8 +150,45 @@
       return Math.max(0.1, sun[1] - gx * sun[0] - gz * sun[2]) / Math.sqrt(1 + gx * gx + gz * gz);
     }
     const cyc = (f, t) => cycle(f, t, f.on0); // where thermal f is in its cycle at time t (s)
+    /* With opts.wind: how far f's column has drifted at each STEP m over its ground, added up from there through the steady winds on its way. Worked out again when the
+       wind's pick or its side changes. */
+    const STEP = 150,
+      MANY = Math.ceil((cloudY + 400) / STEP),
+      from = { x: 0, y: 0, z: 0 },
+      there = { x: 0, z: 0, speed: 0 };
+    function bend(f) {
+      const level = SW.wind.level,
+        off = SW.wind.dayCross;
+      if (f.bentX === f.x && f.bentZ === f.z && f.bentAt === level && f.bentOff === off) return f.bent;
+      f.bentX = f.x;
+      f.bentZ = f.z;
+      f.bentAt = level;
+      f.bentOff = off;
+      const B = (f.bent = f.bent || new Float32Array(2 * MANY + 2));
+      from.x = f.x;
+      from.z = f.z;
+      for (let i = 1; i <= MANY; i++) {
+        from.y = f.g0 + (i - 0.5) * STEP;
+        const V = opts.wind(from, there, true);
+        from.x += V.x * LEAN * STEP;
+        from.z += V.z * LEAN * STEP;
+        B[2 * i] = from.x - f.x;
+        B[2 * i + 1] = from.z - f.z;
+      }
+      return B;
+    }
+    function bentTo(f, y, out) {
+      const B = bend(f),
+        u = clamp((y - f.g0) / STEP, 0, MANY - 0.001),
+        i = u | 0;
+      out[0] = f.x + lerp(B[2 * i], B[2 * i + 2], u - i);
+      out[1] = f.z + lerp(B[2 * i + 1], B[2 * i + 3], u - i);
+      return out;
+    }
+    const own = [0, 0];
     // The middle of thermal f at height y, leaning with the mean wind Vm.
     const lean = (f, y, Vm) => {
+      if (opts.wind) return bentTo(f, y, own);
       const s = LEAN * Math.max(0, y - f.g0);
       return [f.x + Vm.x * s, f.z + Vm.z * s];
     };
@@ -161,7 +200,7 @@
       const t = SW.wind ? SW.wind.t : 0,
         Vm = meanWind(P.y);
       for (const f of F) {
-        if (P.y >= f.end || aside(P, f.x, f.g0, Vm)) continue;
+        if (P.y >= f.end || (opts.wind ? Math.abs(P.x - f.x) > 2000 || Math.abs(P.z - f.z) > 2000 : aside(P, f.x, f.g0, Vm))) continue; // (no column bends 2 km aside)
         cyc(f, t);
         if (!f.on) continue;
         const agl = P.y - f.g0;
@@ -187,7 +226,8 @@
             top: topOf(g),
             young: SW.cloudAir.building(g.done),
             g0: g.g0,
-            lk: LEAN
+            lk: LEAN,
+            at: opts.wind && ((y, out) => bentTo(g, y, out)) // (where its middle is at height y: modes/rivals.js, coreAt)
           });
       }
       return out;

@@ -337,6 +337,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'dolomites-winds',
+      group: 'world',
+      order: 4,
+      mins: 15,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'The wind at Col Rodella and in the Val di Fassa follows what pilots report. The strength of the winds at Cortina, Corvara and Arabba is a guess, and so is the light north-west wind over the peaks. At Cortina it is 11 in the morning, so the valley winds are only starting. No hang gliding competition was found here: the Fassa tour comes from a magazine’s guide, the other tasks are our own. You fly without other pilots.',
+      title: 'The Dolomites: valley winds and tasks',
+      do: 'This starts Round the Sella side from Col Rodella, 11 miles: climb in front of the launch, go to the Sassolungo, over the Sella Pass to Piz Boè, and land at Campitello. For a short one pick Over to Belvedere, for a long one the Fassa tour or Across to Cortina.',
+      look: 'Do you notice the wind change between the valley, the launch and the peaks? Is the air over the Sella Pass bumpy, but not too much? Can you stay in a thermal all the way up? Is a task too hard or too easy?',
+      saved: { world: 'rodella', mode: 'xs2', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,

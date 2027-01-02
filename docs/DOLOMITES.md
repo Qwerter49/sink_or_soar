@@ -1,16 +1,16 @@
-# The Dolomites map (DEV only, steps 1 and 2 of 4, since Build 821)
+# The Dolomites map (DEV only, all 4 steps, since Build @@@)
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
 https://claude.ai/artifact/Qmmaw4pxQKZWnk5fPeJnH6. This file holds what is built, the data, and the weather the map has to have.
 
 **Files** (`src/world/worlds/`): `dolomites.js` (the two sites, their day, the thermals, what is built), `dolomites-ground.js` (heights, colours, woods), `dolomites-data.js` and, not on a phone,
-`dolomites-fine-data.js`, `dolomites-rock.js` (the look of the rock, the slopes' light and shadow), `dolomites-torri.js` (the Cinque Torri). The air, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.dolomites`. Test: `node tests/dolomites.cjs` (also flies from
-both launches to their fields). Pictures: `node tests/playtest/dolomites.cjs <folder> [view ...] [--site cortina] [--phone]`.
+`dolomites-fine-data.js`, `dolomites-rock.js` (the look of the rock, the slopes' light and shadow), `dolomites-torri.js` (the Cinque Torri), `dolomites-air.js` (the valley winds), `dolomites-tasks.js`. The slope lift, thermals, houses and names are the Jungfrau map's modules, the people the Rio map's. Behind `SW_FEATURES.dolomites`. Test: `node tests/dolomites.cjs` (also flies from
+both launches to their fields), `node tests/dolomites-tasks.cjs` (every task). Pictures: `node tests/playtest/dolomites.cjs <folder> [view ...] [--site cortina] [--phone]`.
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 air, weather, tasks, test pilot.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 valley winds, tasks (done, Build @@@, "The valley winds", "The tasks"). Next, in a thread of its own: the career trip.
 
 ## The data
 
@@ -88,12 +88,13 @@ side still gives 1.7 m/s from the sun.
 
 ### The valley winds
 
-The game's wind differs only with height (`src/sim/wind.js`), and here two valleys have different winds at the same height. Proposal for step 4:
+Built in Build @@@ (`dolomites-air.js`), through `world.localWind`, which Valle de Bravo brought (docs/VALLE.md, "The air").
 
-- (Built for Valle de Bravo in Build 843: docs/VALLE.md, "The air".) A world may give `localWind(P, out)`, asked in `windHere()`, which the glider, the windsocks and the sound already use. `jungfrau-air.js` takes an optional `opts.wind(P)` instead of
-  `SW.wind.at(P.y)`. Worlds without one stay as they are: `tests/controls.cjs` and the golden flights must not change.
-- Each valley has an axis, a direction and a strength, blended by distance from the axis. Full strength up to 400 m over the valley floor, fading to the high wind at about 2,800 m. The high wind: light,
-  north-west, 10 km/h (**our choice**).
+- **Each valley** has a line along its floor (`VALLEYS`), and its wind blows along that line, so it turns with the valley. Full strength within 1.4 km of the line and up to 400 m over the floor; gone at 3.4 km, and
+  from 2,800 m up (over a pass 700 m above it). Two valleys' winds mix over about 500 m.
+- **The high wind:** north-west, 10 km/h where the launch has 13 (Medium). **Our choice.** It also blows between the valleys.
+- **At the launch** its own slope wind (177° at Rodella, 103° at Cortina), which fades out between 500 and 1,400 m from it: `sim/launch.js` asks only the profile (`world.wind`), so the two must agree there.
+- **At Cortina's hour (11:00)** every valley wind has a third of its strength (`early`).
 
 | Valley | Wind from | At full strength, as a share of the picked wind at the launch |
 |---|---|---|
@@ -103,8 +104,12 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
 | Boite (Cortina) | S, 170° | 0.7 (a guess) |
 | Upper Cordevole (Arabba) | S, 170° | 0.6 (a guess) |
 
-- Where two of them meet, the air rises a little (at most 1 m/s) and is rough (`turbAt`, at most 0.6): a band 400 m wide over the Sella Pass and the Grödner Joch.
-- Changing `windHere()` is a change to the flight model: only one thread at a time may do that.
+- **Where two of them meet** (`MEET`: the Sella Pass, the Grödner Joch) the two cancel out, the air rises (at most 1 m/s) and is rough (`turbAt`, at most 0.6): a band 400 m wide and 2 km long, up to
+  700 m over the pass. Both grow with the wind.
+- **Over the five passes** (`PASSES`) the wind is up to 35% faster within 300 m of the ground, so cross them 200 to 300 m high.
+- **Slope lift and thermals** follow the wind of the place. A thermal bends: its column is added up through the winds it rises through (`opts.wind` in jungfrau-thermals.js, up to 300 to 900 m aside), and what it
+  hands to the glide help and the birds knows its own middle (`at`, asked by `coreAt` in rivals.js). Other maps give no `opts.wind` and lean as before.
+- **The high wind takes lift from the south walls:** the Marmolada's has 1.3 to 1.7 m/s in Medium now, where the one wind of steps 1 to 3 gave up to 4.
 
 ### As built in step 1
 
@@ -113,7 +118,7 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
 | Launch | -454, 134, 2,387 m, facing 165° | 25359, -4482, 2,037 m, facing 95° |
 | Field | Campitello -632, 2210 | Campo di Sotto 28841, -2771 |
 | Hour, cloud base | 14:00, 3,700 m | 11:00, 3,300 m (our estimate) |
-| Wind in the valley, at the launch | 230°, 177° | 170°, 103° |
+| Wind in the valley, at the launch (since step 4: "The valley winds") | 230°, 177° | 170°, 103° |
 
 - **Thermals:** `strong` is 1.1, not 1.2: 1.6 to 5.6 m/s. 1.2 gave up to 6.1. Two fields side by side (west and east of x 10500), about 220 on a computer and 150 on a phone.
 - **The valley wind at Rodella is from 230°**, not 215°: the valley bends east at Campitello, and the field lies along it.
@@ -121,6 +126,22 @@ The game's wind differs only with height (`src/sim/wind.js`), and here two valle
 - **The test pilot** climbs 450 m (Sport, Medium) and 900 m (Litespeed RX, Strong) from both launches and lands at their fields. A Falcon glides from Rodella to Campitello without a climb. From Duca d'Aosta
   it first has to climb about 150 m: straight out it ends in the woods at Pocol.
 - **Colours:** meadows and woods are drawn greener than the September picture (up to 30%), and the Marmolada's glacier whiter.
+
+## The tasks (step 4, Build @@@)
+
+`dolomites-tasks.js`. No hang gliding competition was found inside this map. The Fassa tour is the round of Cross Country Magazine's guide; the others are **ours**, over places that pilots fly to. Flown alone.
+
+| From | Task | Class | Turnpoints | km | A good time | Test pilot, 4 skies, Medium |
+|---|---|---|---|---|---|---|
+| Col Rodella | Over to Belvedere | sport | Belvedere | 7 | 15 min | 4 of 4, 9 to 15 min |
+| | Round the Sella side | sport | Sassolungo, Piz Boè | 18 | 50 | 3 of 4, 49 to 82 |
+| | Across to Cortina | open | Piz Boè, Falzarego, Cinque Torri; goal at Campo di Sotto | 30 | 60 | 4 of 4, 47 to 66 |
+| | The Fassa tour | open | Sassolungo, Vajolet, Marmolada, Piz Boè | 48 | 110 | 3 of 4, 107 to 118 |
+| Duca d'Aosta | Tofana and the towers | sport | the Tofana's south wall, Cinque Torri | 11 | 25 | 4 of 4, 20 |
+| | Civetta and back | open | Cinque Torri, Civetta | 35 | 90 | 4 of 4, 69 to 100 |
+
+- The Tofana's turnpoint stands in front of its south wall, not on the summit: that is only 75 m under Cortina's cloud base, and the test pilot needed up to three hours for it.
+- The times are the test pilot's (Sport 3, or Litespeed RX in the open class), which climbs to the top of every thermal. One of its flights sank out at Canazei, one struck a wing at launch.
 
 ## The rock (step 2, Build 821)
 
@@ -157,6 +178,6 @@ Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,
 
 - Cortina's side (Tofane, Averau, Pelmo, Civetta) has TINITALY's softer shapes under the new drawing: no open laser survey. The glacier is only a colour.
 - No air photos on Max (the terms of the Veneto side's pictures are not checked). Churches are all one shape.
-- One wind for the whole map (step 4). No tasks. Not seen on a real phone or graphics card.
+- No career trip yet. Not seen on a real phone or graphics card.
 
 Not found in any source: measured valley winds at Cortina, how cloud base rises through the day, climb rates on the Cortina side.
