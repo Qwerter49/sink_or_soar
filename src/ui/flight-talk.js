@@ -52,6 +52,8 @@ SW.flightTalk = (() => {
       ['box', () => mine() && leg(0) && seen('yourFinal') && !boxNow && S.agl > LOW]
     ]
   };
+  // Nobody takes you to the field: a rating, your own choice, or a day on which you keep the bar
+  const ALONE = [['safe', () => flying() && S.airT > 12]];
 
   // The training hills, by the lesson's number in modes/lessons.js. These flights last about ten seconds: two or three short ones each
   const aloft = s => flying() && S.airT > s,
@@ -83,14 +85,14 @@ SW.flightTalk = (() => {
     ]
   ];
 
-  // The flights he talks on: the lessons; school and daily flights at Lookout, while he still takes you to the field
+  // The flights he talks on: the lessons; the first school and daily flights at Lookout
   function on() {
     const C = SW.career;
     if (SW.lessons.on()) return true;
     if (!C.on()) return false;
     const f = C.current(),
       s = C.look();
-    return !!f && f.site === 'lookout' && !f.event && !f.towed && !!s.seen.tour && s.flights < C.GUIDE_FLIGHTS;
+    return !!f && f.site === 'lookout' && !f.event && !f.towed && !!(s.seen.tour || s.seen.rated) && s.flights < C.GUIDE_FLIGHTS;
   }
   function show(id) {
     const { text, leg: n } = SW.talkWords.flight(id);
@@ -110,7 +112,9 @@ SW.flightTalk = (() => {
       if (left <= 0 || (before ? state !== 'ready' : !flying())) up = null;
     }
     if ((state === 'ready' || flying()) && !SW.careerUi.open() && on()) {
-      const cue = (SW.lessons.on() ? HILL[SW.lessons.current()] : CUES[SW.ferry.kind()]).find(([id, when]) => !seen(id) && when());
+      const cue = (SW.lessons.on() ? HILL[SW.lessons.current()] : SW.career.guided() ? CUES[SW.ferry.kind()] : ALONE).find(
+        ([id, when]) => !seen(id) && when()
+      );
       if (cue) {
         const [id] = cue;
         SW.talkWords.once(key(id));

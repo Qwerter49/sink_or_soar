@@ -40,11 +40,19 @@
     ofMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`;
 
   const task = (key, name, rec, pay, text, test, more) => ({ key, name, rec, pay, text, test, kind: 'xc', ...more });
-  // The pilot takes over beside the field. Leave the turns for flights with full control.
+  // The pilot takes over beside the field. Leave the turns for flights with full control, and the target for after TEN_AT flights (modes/career.js).
+  // The keys are those of older saves, from when three of these asked for the target.
   const GUIDED = [
-    task('guidedField', 'Find the field', 10, 10, 'Take over at the field and land safely in it.', field),
+    task('guidedField', 'Find the field', 10, 10, 'Go to the LZ, the landing field, and land safely. Anywhere in it is good.', field),
     task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
-    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100),
+    task(
+      'guidedSpot',
+      'Out in the open',
+      10,
+      10,
+      'Go to the LZ and land safely in the open middle of the field, well clear of the trees.',
+      f => field(f) && f.spot <= 100
+    ),
     task(
       'guidedSoft',
       'Soft as butter',
@@ -53,16 +61,25 @@
       'Flare all the way at the right moment: a perfect landing in the field.',
       f => field(f) && f.perfect
     ),
-    task('guidedClose', 'Closer in', 5, 10, 'Land on your feet within 150 ft of the target.', f => feet(f) && near(f, 150)),
-    task('guidedRings', 'By the rings', 5, 15, 'Land on your feet within 75 ft of the target.', f => feet(f) && near(f, 75))
+    task('guidedClose', 'Two in a row', 5, 10, 'Land on your feet in the field two flights running.', f => feet(f) && f.streak >= 2),
+    task(
+      'guidedRings',
+      'Soft again',
+      5,
+      15,
+      'One more perfect landing: flare all the way at the right moment, in the field.',
+      f => field(f) && f.perfect
+    )
   ];
   /* Side jobs: all of them count on every mountain flight, beside the flight's task, and pay once. Money only: no recognition, so they bring nothing
-     else forward. solo: not while the instructor flies you over. met: not before that card was read. f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
+     else forward. solo: not while the instructor flies you over. met: not before that card was read. target: about the target,
+     which is not there on the first flights (noTarget in career.js). f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
   const extra = (key, name, pay, text, test, more) => task(key, name, 0, pay, text, test, { extra: true, ...more });
   const SUKI_FT = 120, // how close to the target Suki landed
     EXTRA = [
       extra('xSuki', 'Closer than Suki', 10, `Suki landed ${SUKI_FT} ft from the target. Land closer.`, f => field(f) && near(f, SUKI_FT), {
-        met: 'suki'
+        met: 'suki',
+        target: true
       }),
       extra('xFeet3', 'Three in a row', 10, 'Land on your feet in the field three flights running.', f => f.streak >= 3),
       extra('xFeet10', 'Ten in a row', 30, 'Land on your feet in the field ten flights running.', f => f.streak >= 10),
@@ -108,7 +125,7 @@
   );
   // Keep the original keys for saved careers.
   const SCHOOL = [
-    task('straight', 'First mountain landing', 5, 5, 'Stay upright and land in the field on your feet.', feet),
+    task('straight', 'First mountain landing', 5, 5, 'Stay upright, go to the LZ, the landing field, and land safely on your feet.', feet),
     task('bar', 'Prone on the Alpha', 5, 5, 'Go prone. Sit up for the flare and land in the field on your feet.', feet),
     task(
       'falcon',
@@ -152,7 +169,8 @@
       10,
       10,
       'Fly downwind, base and final, and land within 150 ft of the target.',
-      f => f.landed && near(f, 150)
+      f => f.landed && near(f, 150),
+      { target: true }
     ),
     task(
       'eight',
@@ -170,7 +188,7 @@
       15,
       'Fly the box pattern, then land within 100 ft of the target.',
       f => f.landed && f.box >= 1 && near(f, 100),
-      { box: true }
+      { box: true, target: true }
     ),
     task(
       'lift',
@@ -193,11 +211,13 @@
     task('six', 'Six minutes', 15, 15, 'Stay up for 6 minutes. Land in the field.', f => field(f) && f.air >= 6 * MIN, {
       upTo: f => ofMin(f.air, 6)
     }),
-    task('spot75', 'Closer to the target', 15, 15, 'Land within 75 ft of the target.', f => f.landed && near(f, 75)),
+    task('spot75', 'Closer to the target', 15, 15, 'Land within 75 ft of the target.', f => f.landed && near(f, 75), { target: true }),
     task('climb150', 'A real climb', 15, 20, 'Climb 150 ft in one go. Land in the field.', f => field(f) && f.climb >= 150 * FT, {
       upTo: f => ofFt(f.climb, 150)
     }),
-    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37)),
+    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37), {
+      target: true
+    }),
     // (the first one with ten flights behind you: FROM_TEN in src/modes/career.js)
     task(
       'look',

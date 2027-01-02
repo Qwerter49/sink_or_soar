@@ -80,8 +80,8 @@
     SOLO_AT = 4; // ...and after this many you may fly them all yourself
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
-    TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
-    SUKI_AT = 7, // ...before Suki comes over after a landing in the field, up to TEN_AT, and bets on the next one (flights 7 and 8 have nothing else new)
+    TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after. Until then the landing field has no target (noTarget)
+    SUKI_AT = 11, // ...before Suki comes over after a landing in the field, up to FREE_AT, and bets on the next one (after Dusty on spot landings: card 'spot')
     VARIO_AT = 18, // ...before he says to get a vario
     FREE_AT = 20, // ...before the open tasks begin, and any hour
     AERO_AT = 14, // ...before Joe comes over and his first wingovers are on the list (FIRST_AERO)
@@ -360,7 +360,6 @@
      The Alpha is the bottom of the ladder: from the ramp to the landing field at trim it has about 430 ft to spare, the school's Falcon 570 prone (enough for
      the whole box pattern and a landing), and a new one with everything 710. */
   const SINK = { none: [1.04, 1.08], full: [0.88, 0.8], dive: 0.85, upright: 0.16 }; // upright: m/s that hanging upright costs a Falcon
-  const BULLSEYE = 37 * 0.3048; // m: the outer ring of the target
 
   /* ---------- Sponsorship ---------- */
   /* The maker of the glider you fly on your first decent flight (your own flying, a landing on your feet after SPONSOR.air) signs you. From then on
@@ -556,8 +555,9 @@
   let current = null; // the flight that is set up, null outside career mode. Kept as it is until the next one is set up
 
   /* ---------- What to fly next ---------- */
-  // With TEN_AT flights behind you, the school tasks that are about flying out and finding lift come first
-  const FROM_TEN = ['look', 'lift', 'circle', 'six', 'climb150'];
+  // With TEN_AT flights behind you, the school tasks that are about flying out and finding lift come first,
+  // and the first landing by the target, which Dusty has just explained
+  const FROM_TEN = ['look', 'spot150', 'lift', 'circle', 'six', 'climb150'];
   // Is the aerobatics crew's first task open? (a career that met Joe earlier, before Build 809, keeps it)
   const metJoe = s => s.flights >= AERO_AT || !!s.seen.aero;
   // What limits you now. A weather day of a new career allows more (modes/career-weather.js)
@@ -578,11 +578,16 @@
   const guidedNext = s => s.flights < GUIDE_FLIGHTS && !s.solo && !barDay();
   // May you tell the instructor to leave the bar alone (or to take it again)? From your fifth mountain flight
   const soloChoice = s => daily(s) && s.flights >= SOLO_AT && s.flights < GUIDE_FLIGHTS && !barDay();
+  /* On your first TEN_AT mountain flights nothing is about the landing field's target: get there and land safely is the job. The rings are not drawn
+     (world/worlds/lookout.js), the results don't count them (sim/free-score.js) and no task asks for them. Then Dusty explains them (card 'spot') */
+  const noTarget = s => s.flights < TEN_AT;
   // The side jobs that count on the next flight
   const extrasOf = s =>
     STEPS[s.step].lessons
       ? []
-      : SW.careerTasks.EXTRA.filter(t => !s.done[t.key] && !(t.solo && guidedNext(s)) && (!t.met || s.seen[t.met]));
+      : SW.careerTasks.EXTRA.filter(
+          t => !s.done[t.key] && !(t.solo && guidedNext(s)) && (!t.met || s.seen[t.met]) && !(t.target && noTarget(s))
+        );
   // Tasks that the next flight can do
   function tasksOf(s) {
     const T = SW.careerTasks,
@@ -600,7 +605,7 @@
       if (t) return [t];
     }
     if (s.flights < FREE_AT) {
-      const left = T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))),
+      const left = T.SCHOOL.filter(t => !s.done[t.key] && !(t.target && noTarget(s)) && !STEPS.some(q => (q.tasks || []).includes(t.key))),
         rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
       if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
       // (once you know the aerobatics crew, their first wingovers count on top of the school task, one at a time)
@@ -759,7 +764,7 @@
     take(s, k);
     s.gift = 1; // (no free Falcon: you have a glider)
     // (cards about what this pilot knows or already has. Jordan and Joe still say hello: docs/CAREER-TIMELINE.md)
-    for (const key of ['ten', 'thermals', 'vario', 'free']) s.seen[key] = 1;
+    for (const key of ['spot', 'ten', 'thermals', 'vario', 'free']) s.seen[key] = 1;
     for (const key of ['xLog10', 'xHour1']) s.done[key] = 1; // (side jobs about a log this one has: not paid)
   }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
@@ -805,7 +810,7 @@
   function sukiSays(s, f, extras) {
     if (!f.landed || f.spot === null || !current.daily || s.event || landedOut()) return '';
     if (extras.some(t => t.key === 'xSuki')) return s.done.xSuki ? 'beaten' : 'not yet';
-    return !s.seen.suki && !abroad(s) && s.flights >= SUKI_AT && s.flights < TEN_AT ? 'hello' : '';
+    return !s.seen.suki && !abroad(s) && !!s.seen.spot && s.flights >= SUKI_AT && s.flights < FREE_AT ? 'hello' : '';
   }
   function judgeFlight(s, step, state, landKind) {
     const f = SW.careerTasks.sum(state, landKind),
@@ -814,13 +819,11 @@
       notes = [],
       small = []; // what the results keep behind DETAILS
     tear = 0;
+    f.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
     const tasks = tasksOf(s),
-      early = !!step.tasks || (!s.event && s.flights < LIMITS[0].flights),
       ferried = !current.towed && guidedNext(s) && (current.glider === 'alpha' || likeOf(current.glider) === 'falcon'),
-      bullseye = early && f.feet && f.spot !== null && f.spot <= BULLSEYE,
-      done = f.air > 0 ? tasks.filter(t => bullseye || t.test(f)) : [],
+      done = f.air > 0 ? tasks.filter(t => t.test(f)) : [],
       extras = f.air > 0 ? extrasOf(s) : [];
-    if (bullseye && done.length) notes.push('Bullseye, on your feet! That moves you on.');
     if (f.air > 0) {
       const takes = Math.min(s.energy, flightTakes(f.air));
       s.energy -= takes;
@@ -839,8 +842,8 @@
       if (Dolo.isSite(current.site)) Dolo.flew(s, current.site, f);
       if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
-      s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
-      Object.assign(f, { streak: s.streak, logged: s.flights, logAir: s.air });
+      s.streak = f.streak;
+      Object.assign(f, { logged: s.flights, logAir: s.air });
       if (SW.day.on && SW.day.now.glass > 0.3 && s.flights > TEN_AT) s.glassFlown = 1;
       if (SW.day.on) SW.careerWeather.flown(s);
       if (s.kit.nav) {
@@ -1937,6 +1940,7 @@
     ['dayTasks', newHere], // (Dusty on tasks...
     ['dayRest', newHere], // ...and on energy and the end of a day)
     ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
+    ['spot', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT], // (Dusty on spot landings: after the landing of flight 10, else at the van's door)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights >= TEN_AT + 2 && s.flights < FREE_AT], // (the day of the first thermals: career-weather.js)
     ['aero', s => daily(s) && s.flights >= AERO_AT && (s.flights >= begun(s) + JOE_WAITS || !!s.done.wo1 || !!s.done.wo3)],
@@ -2037,8 +2041,9 @@
     ['falcon', 'The Falcon at Lookout', { step: 3, day: 3, flights: 2 }],
     ['daily', 'Daily flying, flight 5', { step: 4, day: 4, flights: 4 }],
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
-    ['suki', 'Flight 7, then Suki', { step: 4, day: 6, flights: 6 }],
+    ['spot', 'Flight 10, then spot landings', { step: 4, day: 8, flights: 9 }],
     ['ten', 'Flight 11, ten behind you', { step: 4, day: 9, flights: 10, money: 50 }],
+    ['suki', 'Flight 11, then Suki', { step: 4, day: 9, flights: 10, money: 50 }],
     ['aero', 'Flight 15, the aero crew', { step: 4, day: 12, flights: 14, xc: 60 }],
     ['monkey', 'The monkey bar', { step: 4, day: 12, flights: 14, xc: 60, done: { wo1: 1, wo3: 1 } }],
     ['vario', 'Flight 19, the vario', { step: 4, day: 14, flights: 18, money: 50 }],
@@ -2106,8 +2111,9 @@
     prone: 'daily',
     falcon: 'daily',
     daily: 'daily',
-    six: 'ten',
-    suki: 'ten',
+    six: 'spot',
+    spot: 'spot',
+    suki: 'thermals',
     ten: 'ten',
     vario: 'vario',
     free: 'free',
@@ -2370,6 +2376,8 @@
       current.site === 'lookout' &&
       (current.glider === 'alpha' || likeOf(current.glider) === 'falcon') &&
       guidedNext(look()),
+    // Is the landing field without its target on this flight?
+    noTarget: () => !!current && current.lesson === undefined && !current.event && current.site === 'lookout' && noTarget(look()),
     soloChoice: () => soloChoice(look()),
     solo: () => !!look().solo,
     setSolo: on => change(s => (s.solo = on ? 1 : 0)),

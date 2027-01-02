@@ -1718,7 +1718,13 @@
       add(lzP, false, true);
     }
     // Spot landing target near LZ center; windsock a little closer to the mountain.
-    targetRings([11.43, 7.92, 4.4, 1.76], TGT.x, LZY, TGT.z); // 75 ft across
+    const rings = targetRings([11.43, 7.92, 4.4, 1.76], TGT.x, LZY, TGT.z); // 75 ft across
+    // (not there on the first flights of a career: noTarget in modes/career.js. It does not appear under you as the last of them ends)
+    api.onUpdate(() => {
+      if (state === 'landed' || state === 'crashed') return;
+      const shown = !SW.career.noTarget();
+      for (const ring of rings) ring.visible = shown;
+    });
     const ws = lzXZ(-20, 45);
     windsock(ws.x, ws.z, concrete);
     // (every cumulus built here sits on a working thermal; the small clouds that are only to look at: src/world/cloud-detail.js)
