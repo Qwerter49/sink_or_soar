@@ -10,7 +10,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | System | Files | Details |
 | --- | --- | --- |
 | Flight model, gliders | `sim/flight.js`, `sim/flight-state.js`, `config/gliders.js` | docs/PHYSICS.md; tuning guide above `GLIDERS` |
-| Launch | `sim/launch.js`, `sim/launch-stance.js`, `sim/tail-launch.js` | docs/LAUNCH-PLAN.md |
+| Launch | `sim/launch.js`, `sim/launch-stance.js`, `sim/tail-launch.js` | docs/LAUNCH-PLAN.md; what is planned for launches that go wrong: docs/LAUNCH-OUTCOMES.md |
 | Landing, crashes, break-up | `sim/landing.js`, `sim/collision.js`, `sim/breakup.js`, `render/crash-fx.js` | |
 | Wingovers, loops, monkey bar, swoops, snap push-out | `sim/wingover.js`, `sim/tricks.js`, `sim/monkey-bar.js`, `sim/swoop-assist.js`, `sim/snap-push.js`, `modes/freestyle.js` | |
 | Aerotow | `sim/aerotow.js`, `render/tow-plane.js`, `render/tow-cart.js` | docs/AEROTOW.md |
