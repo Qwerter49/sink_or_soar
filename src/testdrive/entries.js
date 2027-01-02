@@ -615,6 +615,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'padLook',
+      group: 'flying',
+      mins: 2,
+      builds: 'Build @@@',
+      chose:
+        'The view turns at 160 degrees a second at most with the stick, and starts and stops softly. Small pushes are about as quick as before. The mouse and a finger on the phone are unchanged.',
+      title: 'Controller: looking around',
+      do: 'With a controller, in flight, push the right stick a little, then throw it from one side to the other, up and down, and let go. Try it in the chase view and the helmet view.',
+      look: 'Are big moves smooth now, with no judder? Is the top speed right, or too slow? Do small moves still feel as good?',
+      saved: { world: 'lookout', mode: 'free', windLevel: '0' },
+      run: () => air('l2000')
+    },
+    {
       id: 'crashFall',
       group: 'flying',
       mins: 3,

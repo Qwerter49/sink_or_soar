@@ -82,6 +82,7 @@ function dropFingers() {
 function startLook(e, capture) {
   if (camLook.id !== null) return;
   camLook.id = e.pointerId;
+  camLook.pad = false;
   camLook.x0 = e.clientX;
   camLook.y0 = e.clientY;
   camLook.yaw0 = camLook.yaw;
@@ -649,6 +650,7 @@ function padTick() {
   const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
   if (state !== 'setup' && camLook.id === null && (lx || ly)) {
     // (at the set-up area the right stick turns you: ui/setup-walk.js)
+    camLook.pad = true; // (a smoother way round for a stick: padLook in render/camera.js)
     camLook.yaw = clamp(lx * 1.2, -1.2, 1.2);
     camLook.pit = clamp(-ly * 1.2, -1.2, 1.2);
   }
