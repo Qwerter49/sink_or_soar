@@ -427,7 +427,7 @@
       order: 1,
       mins: 5,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 857',
       chose:
         'A blown launch at Lookout can now break the glider and hurt you, in career mode and competitions too, but not on the first flights of a career. A tidy run never trips. Nobody holds your wires yet. All three are easy to change.',
       title: 'Blown launches at Lookout',
@@ -441,7 +441,7 @@
       order: 2,
       mins: 3,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 857',
       chose:
         'At the Point the wind lifts you off after about two metres, with no dive. If you push the bar out you hop and stand on the grass again, which costs no try outside competitions.',
       title: 'Launching at the Point',
