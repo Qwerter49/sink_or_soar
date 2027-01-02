@@ -267,8 +267,9 @@ the wing hardly moves, and the run is a few steps with no dive.
 They can run at the same time after Build A's first commit has fixed the hand-over (`S.trouble`, below). Only one of them may touch `index.html`'s load
 order, and Build A changes the flight model, so no other thread may at that time.
 
-**The hand-over.** `S.trouble = { kind: 'N1' .. 'W4' | 'trip' | 'dive', side: -1 | 1, size: 0..1, t: s since it began, phase: 'ground' | 'air' | 'saved' | 'down', tip: {x, y, z} | null }`,
-null on a clean launch. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build B only reads it, and draws on top.
+**The hand-over** is `S.trouble`, described field by field at the top of `src/sim/launch-trouble.js`: null on a clean launch, else
+`{ kind, was, side, size, t, tk, phase, tip }`. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build B only reads it, and draws on top.
+`SW.launchTrouble.rehearse(kind, side, size)` plays any outcome from the standing glider, for pictures.
 
 **Build A, physics and results** (Opus, medium; the flight model)
 
