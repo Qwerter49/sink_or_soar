@@ -10,7 +10,7 @@ SW.feedback = (() => {
     if ([0, 1, 2].includes(saved.kit)) mix.kit = saved.kit;
     mix.muted = saved.muted === true;
     mix.flight = saved.flight !== false;
-    if ([0, 1, 2].includes(saved.tracks)) mix.tracks = saved.tracks; // (not saved.set, which DEV wrote as 0 before anybody picked)
+    if ([0, 1, 2, 3].includes(saved.tracks)) mix.tracks = saved.tracks; // (not saved.set, which DEV wrote as 0 before anybody picked)
   } catch {
     /* keep defaults for a damaged save */
   }
@@ -182,7 +182,12 @@ SW.feedback = (() => {
     $('clickKits')
       .querySelectorAll('button')
       .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kit === mix.kit)));
-    const tracks = mix.tracks === 2 && !window.SW_FEATURES?.musicLime ? 1 : mix.tracks;
+    const fresh = !!SW.music?.hasNew(),
+      tracks = (mix.tracks === 2 && !window.SW_FEATURES?.musicLime) || (mix.tracks === 3 && !fresh) ? 1 : mix.tracks;
+    $('mixSet').querySelector('[data-set="3"]').hidden = !fresh;
+    $('mixSong').hidden = tracks !== 3;
+    $('mixCredit').hidden = tracks === 3; // (it speaks of Mix, and a phone held sideways needs the room)
+    $('mixSong').textContent = fresh ? SW.music.songTitle() + ' · next ›' : '';
     $('mixSet')
       .querySelectorAll('button')
       .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.set === tracks)));
@@ -213,7 +218,7 @@ SW.feedback = (() => {
     save();
     play('open');
   });
-  // The music sets: which one plays, and who Mix is by. Lime is DEV only.
+  // The music sets: which one plays, and who Mix is by. Lime and New are DEV only.
   $('mixSet').hidden = !window.SW_FEATURES?.music2;
   $('mixSet').querySelector('[data-set="2"]').hidden = !window.SW_FEATURES?.musicLime;
   $('mixSet').addEventListener('click', e => {
@@ -223,6 +228,10 @@ SW.feedback = (() => {
     save();
   });
   $('mixCredit').textContent = SW.music?.credit ? 'Mix music by ' + SW.music.credit : '';
+  $('mixSong').addEventListener('click', () => {
+    SW.music.skip();
+    refresh();
+  });
   $('mixFlight').addEventListener('click', () => {
     mix.flight = !mix.flight;
     refresh();

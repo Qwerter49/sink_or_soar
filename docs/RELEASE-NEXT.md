@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build @@@ (stays on DEV):** the way in for uploaded songs (docs/MUSIC-UPLOADS.md): a New button in the sound mix behind `SW_FEATURES.musicNew`, hidden while there are no songs. `music.js` only; Mix and Classic play as before. To try: nothing until the first song is in.
 - **Build 870 (for the next release):** a page opened before an update gets the new map files (`util/kept-files.js` `updated`) and could fail with "could not be built", as both Dolomites races did after Build 868. `ui/menus.js` now offers RELOAD. Test: `npm run kept-files`. Nothing to try by hand.
 - **Build 869 (for the next release, with 863):** FIELD OF VIEW is 90° unless picked (`render/gfx-options.js`). To try: PLAYTEST, "90° field of view from the start".
 - **Build 868 (stays on DEV):** two speed races on the Swiss map, the Lauberhorn and the Inferno, two sites behind `SW_FEATURES.speedRaces` (docs/JUNGFRAU.md, "The speed races"). Shared files: what all the races have in common moved from `dolomites-races.js` to `speed-course.js`; `jungfrau.js` can build a still world with a cleared lane (its four sites are as before); a ghost may be 600 s long (`race.js`, was 400). To try: PLAYTEST, "Speed race: Lauberhorn" and "Speed race: Inferno". Not flown by a person; not seen on a real phone or graphics card, nor on Max.
@@ -44,7 +45,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, speedRaces, valle, pointmtn, raceCourse, scenic, summitDrop, musicLime), no test menu and no `src/audio/music/lime/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, speedRaces, valle, pointmtn, raceCourse, scenic, summitDrop, musicLime, musicNew), no test menu and no `src/audio/music/lime/` or `new/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
