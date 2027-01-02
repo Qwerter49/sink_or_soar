@@ -1,8 +1,8 @@
 # Watching a real flight (IGC files)
 
 On DEV since Build 878, behind `SW_FEATURES.igc`. IGC REPLAY on the home page opens a file from a vario or a flight app, or drop one on the home page. The game goes to
-the map it was flown on and plays it with the usual cameras, instruments and speed buttons, hands off. ANALYSIS opens the whole flight at any moment and comes back to
-the moment picked there. Nothing is scored or saved, and the file never leaves the device.
+the map it was flown on and shows the whole flight in the analysis. LIVE VIEW there plays it from the moment picked, with the usual cameras, instruments and speed buttons,
+hands off; ANALYSIS goes back. In the live view PATH draws the way flown so far, and TOP VIEW looks straight down, north up (wheel or two fingers: how high). CLOSE leaves the flight. Nothing is scored or saved, and the file never leaves the device.
 
 Real files stay out of this public repo, also as test data: they show where a person was, and often a name. `tests/igc.cjs` makes its own.
 
@@ -10,6 +10,7 @@ Real files stay out of this public repo, also as test data: they show where a pe
 | ----------------------- | ------------------------------------------------------------------------------ |
 | `src/modes/igc-file.js` | reads the file, finds the map, works out the motion. No DOM, no state          |
 | `src/modes/igc-play.js` | puts the glider on the track, the bar at the foot, the file card, the end card |
+| `src/modes/igc-view.js` | the path flown so far, the view from above                                     |
 | `src/ui/igc.css`        | the bar                                                                        |
 
 ## What is worked out

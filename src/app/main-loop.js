@@ -350,6 +350,7 @@ function drawPicture(t, dt) {
     SW.calmCam.step(dt, state === 'paused' ? 0 : gdt * reps);
     SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
+    SW.igcView.frame(dt); // a real flight from a file: its path, and the view from above (src/modes/igc-view.js)
   }
   SW.golden.frame(dt, gdt, t / 1000); // Golden Hour: its clock, its sky and all it draws (src/golden/rules.js)
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
