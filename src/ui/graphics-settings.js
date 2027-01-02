@@ -168,8 +168,13 @@ SW.gfxPage = (() => {
   const nameOf = key => (key === 'film' && onUltra() ? 'Dark corners and film grain' : O.OPTIONS[key].name);
   // What Auto comes to now: how many of the screen's own pixels are drawn each way, in %.
   function autoResolution() {
-    const lowered = onUltra() && SW.ultra.on ? SW.ultra.scale : 1; // (Ultra goes down by itself when the graphics card is late)
+    const lowered = onUltra() && SW.ultra.on && O.get('resolution') === 'auto' ? SW.ultra.scale : 1; // (Ultra goes down by itself when the graphics card is late)
     return Math.round((100 * SW.gfx.autoRatio() * lowered) / (window.devicePixelRatio || 1));
+  }
+  // What 150% has come down to on Ultra and Max, in %, or 0 if it is drawn in full (the brake in render/ultra/post.js).
+  function brakedTo() {
+    const share = O.get('resolution') > 1 && onUltra() && SW.ultra.on ? SW.ultra.drawnShare() : 1;
+    return share < 1 ? Math.round(100 * O.get('resolution') * share) : 0;
   }
   const levelName = () =>
     SW.PHONE ? 'PHONE GRAPHICS' : SW.gfx.level() === 'high' && window.SW_GFX_FX ? 'HIGH + EFFECTS' : SW.gfx.level().toUpperCase();
@@ -188,11 +193,13 @@ SW.gfxPage = (() => {
     $('btnGfxReload').hidden = !waits;
     $('gfxNote').textContent = waits
       ? `Anti-aliasing changes when the game loads again${state === 'paused' ? ', which ends this flight' : ''}.`
-      : O.slow
-        ? 'The last flight ran slowly. A lower resolution helps most, then shadows and tree distance.'
-        : window.SW_AUTO_PROFILE !== 'phone' && !onUltra()
-          ? 'Ambient occlusion and sunbeams are on ULTRA and MAX.'
-          : '';
+      : brakedTo()
+        ? `150% is a lot for this graphics card, so the game draws ${brakedTo()}% for now.`
+        : O.slow
+          ? 'The last flight ran slowly. A lower resolution helps most, then shadows and tree distance.'
+          : window.SW_AUTO_PROFILE !== 'phone' && !onUltra()
+            ? 'Ambient occlusion and sunbeams are on ULTRA and MAX.'
+            : '';
     $('gfxNotes').hidden = !$('gfxNote').textContent;
   }
   function makeMax() {

@@ -33,7 +33,7 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 
 | Of the level | Choices | What it does | What it costs |
 | --- | --- | --- | --- |
-| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late, on a phone when a flight runs slowly (below) | The most of all: 50% is a quarter of the pixels |
+| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late (150% when the card is too busy, [MAX-LOAD.md](MAX-LOAD.md); 50 to 100% never), on a phone when a flight runs slowly (below) | The most of all: 50% is a quarter of the pixels |
 | Shadows | Off, Low, Medium, on computers High | The size of the shadow picture: 1024, 2048 or 4096. Off leaves the soft shadow under the glider. The phone graphics and Low have Low, High has Medium, Ultra and Max have High | Everything near is drawn once more for it, so Off helps the processor too |
 | Tree distance | Near, Normal, Far | How far trees are drawn, and drawn in detail: half, as the level has it, or 1.6 times. On Ultra and Max 320, 640 or 1,024 m of single trees | More with every step, most on Ultra and Max |
 | Ambient occlusion, Sunbeams | on, off (Ultra, Max) | Shade in corners and under things; light shafts under the clouds | Some, on the graphics card |

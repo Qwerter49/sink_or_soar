@@ -24,7 +24,8 @@ Numbers are marked **[S]** from a source below, **[G]** a guess to be settled by
 - One graded failure exists and is the model for the rest: wind from behind on a Full day (`src/sim/tail-launch.js`). The wing leaves slow and stalled
   (`S.missing`), one side drops, it falls until it has its speed, and hitting anything is a blown launch.
 - Standing never fails, at any site. Every site has the same standing and the same run; only the training hills differ (`uprightOnly`).
-- Point of the Mountain (`made/pointmtn.js`) is a "ramp" of 12 m to the game: it forces 17 m/s and a launch dive like Lookout's.
+- Point of the Mountain (`made/pointmtn.js`) is a "ramp" of 12 m to the game: it forces 17 m/s and a launch dive like Lookout's. Its air is steady
+  since DEV Build 853 (one wind, `world.steadyWind`), but a popped nose or a lifted wing there ends exactly as at Lookout.
 
 ## 2. What was found
 
@@ -168,15 +169,16 @@ Each site's `start` gets a launch kind and its air. Today's behaviour is the def
 | `start` field | Lookout, Henson's | Point of the Mountain | Means |
 | --- | --- | --- | --- |
 | `kind` | `'ramp'` | `'slope'` | slope: feet leave by airspeed as at the hills (`hillFlight.run` without `uprightOnly`), no forced 17 m/s, no launch dive |
-| `gusts` | 1 | 0.15 | share of `SWAY.gust`, `NOSE.gust`, chop and the launch cycles' swing **[G]** |
+| (no field) | 1 | 0.12 South, 0.2 North **[C]** | how gusty the air is comes from `wind.gustK()` and `launchAir()`, built in DEV Build 853 (docs/PHYSICS.md, "How steady the air on launch is"). Every effect here that a gust causes is multiplied by `SW.day.now.gusts * wind.gustK()`; nothing asks for the site's name |
 | `lipLift` | 1 | 0 | the wing nearer the edge gets more lift: a push on `S.lB` that grows over the last 3 m of the run with any bank or crosswind, up to 4 deg/s in High wind **[G]** |
 | `steadies` | as today | 1.6 | how strongly wind levels the wing by itself (`SWAY.steady`) **[G]** |
 | `carries` | 0 | 1 | in wind near the stall speed the pilot is light on their feet: a popped nose sets them back down (N2 becomes a hop of 1 to 2 m and a second try) |
 | `rough` | 0 (wooden ramp) | 0 | trips |
 | (no field) | | | whether a tip reaches the ground is measured, not set: the ground height under each tip (`E.groundAt`), with the tip 1.6 m under the hang point when level **[G]**. Lookout's ramp is 9 m wide at the back and 18 m at the lip **[C]** and a Falcon spans 9.3 m, so a low tip finds wood all the way down; past the lip it finds nothing and drops (W3 without W2) |
 
-What the wind at the Point is in custom flight and on a full day is the other thread's job ("Give the Point its steady wind"); this table only needs
-its `gusts`.
+The Point's one steady wind is built (DEV Build 853). Measured there over 20 launches **[C]**: the South Side has 13.0 to 15.2 mph, swinging 5 deg, and the
+wing leans 4 deg by itself in a minute; Lookout in Medium has 3.4 to 14.0 mph, swinging 50 deg, and the wing leans 10. So the standing already differs.
+What is left for Build A at the Point is the run (`kind: 'slope'`), `carries`, and what a mistake leads to.
 
 ## 5. What it costs
 
@@ -257,7 +259,7 @@ wind itself holds the wing level; you rest a little pressure on the bar and the 
 its own weight and some of yours: the straps are tight while you are still standing. There is nothing to wait for. You lean forward, take two or
 three steps and you are flying along the hill. If you do get it wrong you are set back down on the grass and walk up again.
 
-In the game after Build A: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
+In the game, the standing half of this is there since DEV Build 853 (the numbers are in section 4). After Build A: at Lookout the cue line changes every few seconds and you time the run; at the Point it says LEVEL · GO almost all the time,
 the wing hardly moves, and the run is a few steps with no dive.
 
 ## 8. The two builds
@@ -277,7 +279,7 @@ null on a clean launch. Build A writes it and owns `S.pos`, `S.q`, `S.v`. Build 
 | `src/sim/tail-launch.js` | `leave` / `fall` become the shared "leaves without flying" for N1, N2 and the dive-off; its own numbers and results stay |
 | `src/sim/flight.js` | `runLaunch`: early lift-off (N2, N4), bank and yaw at the lip (W1), slower leaving speed; `updateStall` with a chosen wing; the ground part of W2 to W4 and N4 as simple rigid motion |
 | `src/sim/hill-flight.js` | The run for `kind: 'slope'` sites without `uprightOnly`; the ground loop entered from a run |
-| `src/sim/launch-stance.js` | Site fields `gusts`, `steadies`, `lipLift`, `carries` |
+| `src/sim/launch-stance.js` | Site fields `steadies`, `lipLift`, `carries`; gusts through `wind.gustK()` |
 | `src/sim/scoring.js`, `src/ui/menus.js` | Causes, `SAFE_CRASH`, the words on the result card |
 | `src/render/crash-fx.js` | `start()` no longer returns 0 for launch causes that end in trees or on rock |
 | `src/world/worlds/lookout.js`, `hensons.js`, `made-site.js`, `made/pointmtn.js` | The `start` fields of section 4 |
