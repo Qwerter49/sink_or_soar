@@ -308,6 +308,7 @@ function drawPicture(t, dt) {
     glider.quaternion.copy(S.q);
   }
   SW.launchStance.drawWing(glider); // balancing on the launch: only the wing sways (src/sim/launch-stance.js)
+  SW.launchFall.draw(glider, gdt); // a launch that goes wrong: what is drawn on top of its motion (src/render/launch-fall.js)
   const thrown = updateFlarePose(gdt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(gdt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is

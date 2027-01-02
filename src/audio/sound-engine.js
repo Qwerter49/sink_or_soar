@@ -194,6 +194,25 @@
     A.beep(170, 0.7, 0.2, 'sawtooth');
     burst(t + 0.08, 'bandpass', 0.9, [[900, 0], [3800, 0.5], [1500, 0.8]], 0.6, 0.05, 0.85); // prettier-ignore
   };
+  /* A launch that goes wrong (src/render/launch-fall.js). k 0..1: how loud. */
+  // A wingtip dragged over the ground, for as long as it is called every 0.16 s or so
+  A.scrape = k => {
+    if (!ac) return;
+    const hz = 500 + 700 * Math.random();
+    burst(ac.currentTime, 'bandpass', 1.6, [[hz, 0], [hz * 1.8, 0.1], [hz * 0.7, 0.24]], 0.28 * k, 0.03, 0.26); // prettier-ignore
+  };
+  // A sail that flogs in strong wind: one heavy flap a call
+  A.thunder = k => {
+    if (!ac) return;
+    burst(ac.currentTime, 'lowpass', 0.9, [[520 + 200 * Math.random(), 0], [110, 0.22]], 0.5 * k, 0.012, 0.3, windBus); // prettier-ignore
+  };
+  // A slack sail fills
+  A.sailSnap = () => {
+    if (!ac) return;
+    const t = ac.currentTime;
+    burst(t, 'lowpass', 0.8, [[700, 0], [160, 0.16]], 0.45, 0.006, 0.2, windBus); // prettier-ignore
+    burst(t, 'bandpass', 2.2, [[2600, 0], [1200, 0.08]], 0.22, 0.003, 0.09, windBus); // prettier-ignore
+  };
   // The parachute runs out and fills
   A.chute = () => {
     if (!ac) return;
