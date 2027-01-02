@@ -31,7 +31,7 @@ The owner's goal is a map for every hang gliding site in the world, one after th
 | `fields` | `{ x, z, r, name }`, each made an even plane with radius r |
 | `places`, `walls`, `roofs`, `treeLine`, `houses`, `fog`, `trees` | optional: more names; house colours; no woods above; how many houses `[computer, phone]`; haze (1/m); single trees |
 | `sites.<key>` | `name`, `start` `[x, z]`, `face` (degrees), `field` (which one), `sun` `[direction, height]`, `cloudBase` (m), `blurb` |
-| `.wind` | `from` (degrees), `low` and `high` (how the wind at the field and the launch compare; the menu sets its strength) |
+| `.wind` | `from` (degrees), `low` and `high` (how the wind at the field and the launch compare; the menu sets its strength). `steady: { mph, gusts }`, optional: one wind and no choice in the menu, mph at launch and the share of the ordinary gusts |
 | `.ridge` | how many times the slope lift of Lookout's script (2 unless given) |
 | `.thermals` | `count`, `strong`, `reach` (m over their ground), `front` and `house` (known spots, `[[x, z], ...]`) |
 | `.more` | anything else of a world (docs of the engine), laid over the rest |
@@ -67,7 +67,20 @@ Two sites, `pomsouth` (8:15 on a July morning, south wind) and `pomnorth` (7:15 
 - **Real:** ground (laser surveys of 2023 and, south of the county line, 2013), colours of 5 July 2024, 22,000 houses, the roads, both launch places.
 - **Chosen by us, until somebody who flies there says better:** the exact spots to run from, the middle of the south field (read from the air photo), the lower north field (the nearest level open ground), all strengths of wind and lift.
 - **Size:** a phone downloads 1.7 MB, a computer 2.8 (both compressed). Phone: about 245 draw calls and 0.5 million triangles; computer on High: about 670 and 1 million.
-- **How it flies (test pilot):** in medium wind a Falcon climbs 200 ft over the South launch. The test pilot, who is no spot lander, comes down 180 to 230 m from the middle of the field. On the North Side it hovers 100 ft over the launch; the strong lift is at Steep Mountain behind, up to 1,100 ft over the launch.
+- **How it flies (test pilot):** in its one wind of 14 mph a Falcon stays up at about 200 ft over the South launch, and some 300 ft over the North one, enough to move back to Steep Mountain, whose lift reaches 600 to 800 ft over its crest. The test pilot lands 5 to 60 m from the middle of both fields. Low over flat ground a made map has hardly any slope lift, so the field at the foot of a hill lets you down (`risen` in made-site.js).
 - **A second try, not kept:** Monte Cucco in Italy, from worldwide data alone, a recipe with only the required entries, about three minutes for the whole run. It built, flew and landed without a change to the scripts.
+
+### The wind at the Point
+
+One wind on each side, and no choice in the menu (since DEV Build 853). What we found, 2 January 2027:
+
+- **How strong:** the club gives hang gliders [12 to 16 mph as ideal and 25 as the most](https://www.uhgpga.org/pom-south-side), on [both sides](https://www.uhgpga.org/pom-north-side). The game has 14 mph at launch.
+- **From where:** the South Side flies from 160 to 200 degrees, the North Side from north to north-west. The game has 160 (the slope faces 150, so nearly straight in) and 328.
+- **When:** South within three hours after sunrise, North in the last hours before sunset. The state park's brochure says ["consistent south winds create smooth soaring conditions"](https://stateparks.utah.gov/wp-content/uploads/sites/13/2018/03/Flight_Parkbrochure-1.pdf) in the early morning, with thermals after 10. Midday is very turbulent on both sides.
+- **Why so even:** the hill closes off the gap between Utah Valley and the Salt Lake Valley (the Jordan Narrows). At night the cool air of the southern valley runs north through it. A [study of the valley's night winds](https://home.chpc.utah.edu/~whiteman/homepage/articles/Banta2004J%20Appl%20Meteorol.pdf) (Banta and others, 2004, measured in October) saw this southerly jet begin at the gap between 9 and 10 PM local standard time, strongest 75 to 200 m over the ground, and 0.5 to 2 m/s faster than in the middle of the valley because the gap squeezes it. Its strength changes over one to six hours, not from one minute to the next. Our reading: the South Side's morning wind is the end of that jet, in air the sun has not stirred yet. In the evening the flow has turned and the thermals that broke it up are dying.
+- **Not found:** a wind record from the launch. So 14 mph is the club's ideal and not an average, and the gusts (12% of Lookout's in the morning, 20% in the evening) are our choice, made to fit what pilots write. The slope lift is our choice too.
+- **Left out:** midday, the switch from south to north, and the stronger wind over Steep Mountain. They belong to a Full day there, which does not exist yet (Full day is at Lookout only).
+
+Behind the crest the rotor is as rough as anywhere.
 
 Next for this place, if wanted: the day's wind turning from south to north on one map, courses, a career trip, the parks' lawns and car parks.

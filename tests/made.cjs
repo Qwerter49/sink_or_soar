@@ -71,6 +71,18 @@ if (!words.includes('--phone') && !words.includes('--computer')) {
       `the wind stands on the slope and rises at ${air.rise.map(r => r.toFixed(1)).join(' and ')} m/s in front of it; ${air.thermals} thermals at work`
     );
 
+    // A site with one steady wind (src/sim/wind.js): whatever the menu's pick is, it blows, evenly, and the pick is kept for the other sites
+    const one = get(`E.world.steadyWind || null`);
+    if (one) {
+      const s =
+        get(`(() => { const o = launchAir(), site = worldKey, from = wind.meanAt(new THREE.Vector3(E.world.start.x, S.launchG + 3, E.world.start.z), {}).speed / MPH;
+        worldKey = 'lookout'; const back = pickedWind(); worldKey = site; pickedWind(); return { ...o, felt: from, level: wind.level, cross: wind.dayCross, kept: store.get('windLevel'), back }; })()`);
+      check(
+        Math.abs(s.felt - one.mph) < 0.3 && s.gusty < 0.35 && s.swing < 12 && !s.cross && s.level === 3 && s.kept === '2' && s.back === 2,
+        `one wind of ${s.felt.toFixed(1)} mph: on launch between ${(s.low / 0.447).toFixed(1)} and ${(s.high / 0.447).toFixed(1)} mph, swinging ${s.swing.toFixed(0)} deg; other sites keep their pick`
+      );
+    }
+
     const end = PILOT.fly(H.run, () => {}, 0);
     check(end.ok, end.text);
   }

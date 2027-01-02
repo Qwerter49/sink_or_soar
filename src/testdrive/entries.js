@@ -410,6 +410,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'pom-steady-wind',
+      group: 'world',
+      order: 4,
+      mins: 5,
+      phone: true,
+      builds: 'Build 853',
+      chose:
+        'The wind is 14 mph on both sides, the middle of what the local club calls ideal for hang gliders. I found no wind record from the launch, so how few gusts it has (an eighth of Lookout’s in the morning, a fifth in the evening) and how strong the lift is are my choice. There is no Full day at the Point yet, so this is its only wind.',
+      title: 'Point of the Mountain: the steady wind',
+      do: 'Stand on the South Side for half a minute and feel how little the wing moves. Run whenever you like, fly back and forth along the edge, then land on the field below. Afterwards look at the menu: the site has one wind, and Lookout still has its choice.',
+      look: 'Is holding the glider here clearly calmer than at Lookout? Is the launch easy enough? Is the lift smooth and even, and about as high as you expect? Does the field let you down?',
+      saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'made-pom-south',
       group: 'world',
       order: 4,

@@ -139,10 +139,14 @@ function setWind(level) {
 }
 // The strongest wind the site offers: Medium at the training hills.
 const windMost = () => (worldKey === 'hills' ? 2 : WLEVELS.length - 1);
-// The wind picked in the menu, as far as the site has it
+// The wind picked in the menu, as far as the site has it. A site with one steady wind (steadyWind, sim/wind.js) has nothing to pick: the pick is kept for the others.
+let fromSteady = false;
 function pickedWind() {
-  const st = store.get('windLevel');
-  return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : wind.level);
+  const st = store.get('windLevel'),
+    was = fromSteady;
+  fromSteady = !!SW.worlds[worldKey].steadyWind;
+  if (fromSteady) return STEADY;
+  return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : was ? wlev : wind.level);
 }
 function resetRun() {
   if (SW.flightLog) SW.flightLog.left(); // (before the clock and the tallies are cleared: services/flight-log.js)
