@@ -301,6 +301,23 @@ It must not change: a clean launch at any site, the golden flights, the Arcade, 
 | `src/audio/audio.js` | Scrape, sail thunder, snap |
 | `tests/playtest/` | One picture strip per outcome, both sites |
 
+**Build B as built (DEV Build @@@).** `src/render/launch-fall.js` reads `S.trouble` every picture and changes only what is drawn; its numbers are in
+`ROCK`, `SLACK`, `PILOT`, `END` and `CAM` at its top. `tests/launch-fall.cjs` checks that it leaves the physics alone.
+
+| Part | How |
+| --- | --- |
+| Tip on the ground | The drawn tip is put exactly on `S.trouble.tip`, and the sway about the control bar (`launch-stance.js` `drawWing`) fades out in 0.1 s |
+| Stalled wing | Rocks 5 deg (N1, N2) or 15 deg (N4) each way, on one clock for the whole launch, so a change of kind does not restart it |
+| The end of N3 and W3 | About its nose to: the heading it had, tail up 28 to 52 deg (with `size`), 22 deg onto the low wing, in 0.55 s. A broken glider: `crash-fx.js` `wreckStart` asks `SW.launchFall.wreck()` for the same pose and starts from the pose the fall was drawn in |
+| N4 on the ramp | One bounce of 0.35 m |
+| Sail | `slack()` m of flapping at the back edge (`glider-model.js` `moveSail`): N1 for 1.2 s, N2 from the stop, N3, W3 and N4 throughout; a snap sound when it fills |
+| Pilot | `pose()` goes to `pilot-pose.js` as `I.trouble`: stumble (trip, and stooped under a dragged tip), pedalling legs (N2, N4 in the air, and once pulled off the feet in the pivot), swung up to 0.42 m to the high side round the tip and when leaving banked, to the low side in the fall, on the knees after W4 |
+| Ground and sound | Light dust at the tip every 0.11 s, leaves where W1's tip comes within 5 m of a tree; `scrape`, `thunder`, `sailSnap` in `audio/sound-engine.js` |
+| Camera | For N3, N4, W3 and W4 only, in every camera mode: stays 0.3 s, then goes round the glider in 1.2 s to 24 m out in front of the launch on the high wing's side (15 m for N4, 14 m for W4), never below the ramp on the way; comes to 0.65 of that once the glider lies still; the crash camera takes over 1.4 s after the impact. Saved: back behind the glider in 0.9 s |
+
+Not built: the bow of the leading edge while the tip drags (W2), the eased-back launch view of N2, and grass bending. Pictures of every outcome:
+`node tests/playtest/launch-fall.cjs` (the Point with `browser=1 world=pomsouth`). No video could be watched for this build either.
+
 **Open questions for the owner**
 
 1. The cost table in section 5: should a blown launch at Lookout be able to damage the glider and hurt the pilot in career mode and competitions?
