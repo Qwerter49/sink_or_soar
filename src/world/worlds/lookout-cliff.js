@@ -26,6 +26,10 @@
                      fades out over the `fade` m before that. null: nowhere. rim: z of the topmost rim at x. Reused: read at once
      cap(x, z, y)    optional: the height y (m) of the strip there, or less, for what is built over it
      lawn            true: the ground on the strip wears the grass of the near grid, which it then lies on
+     paint           optional: a picture for the ground (not the rock) of the stretches from x = from on, { from, material(api), uv(x, z) }, which then
+                     wears that in the hills' light and not the site's ground colours
+     flip            true: the brow looks the other way, as the east side of Point Park does. In here z then counts the other way round (the game's -z), so
+                     that the valley is still on the side of the small z: shift() gives that, and everything given and asked from outside is in the game's z
    }.
 
    Drawn in chunks of 512 m. Each has a plain version, always there, and close to the camera a fine one with beds, ledges, joints and boulders. Both ask
@@ -48,7 +52,9 @@
   const BROW = 40; // m: a face that far before the topmost one still belongs to the brow (bare() with brow: true looks at no other)
 
   SW.lookoutCliff = {
-    make({ world, data: D, shift: shiftAt, moveX = 0, starts, base, color, woods, ownTop, cap, lawn }) {
+    make(land) {
+      if (land.flip && !land.inner) return flipped(land);
+      const { world, data: D, shift: shiftAt, moveX = 0, starts, base, color, woods, ownTop, cap, lawn, flip, paint } = land;
       const segs = [0, 1, 2, 3]
         .map(i => D['s' + i])
         .filter(Boolean)
@@ -98,11 +104,12 @@
           S.z[j] = mid + lerp(s.q[a], s.q[b], t);
           S.h[j] = 150 + lerp(s.h[a], s.h[b], t) / 32;
         }
-        const ax = Math.abs(x);
+        const ax = Math.abs(x),
+          joins = X => segs.some(q => q !== s && (q.x0 === X || q.x1 === X)); // (one stretch goes on where the other ends)
         S.w =
           (starts ? smooth(starts[0], starts[1], ax) : 1) *
-          (s.x0 < 0 || s.x0 > 2000 ? smooth(s.x0, s.x0 + END, x) : 1) *
-          (s.x1 > 0 || s.x1 < -2000 ? smooth(s.x1, s.x1 - END, x) : 1);
+          ((s.x0 < 0 || s.x0 > 2000) && !joins(s.x0) ? smooth(s.x0, s.x0 + END, x) : 1) *
+          ((s.x1 > 0 || s.x1 < -2000) && !joins(s.x1) ? smooth(s.x1, s.x1 - END, x) : 1);
         return S;
       }
       // The section's height at z (clamped to its ends)
@@ -235,16 +242,39 @@
         top,
         low,
         on,
+        share: (x, z) => (off(x, z) ? 0 : weight(section(x), z)), // how much of the ground at (x, z) is the strip's, 0 .. 1
+        ends: x => (section(x).w > 0 ? [S.z[0], S.z[ROWS - 1]] : null), // z where it begins and ends at x
+        rim: x => rimOf(Math.round(x / STEP)), // z of its topmost rim there, or -1e9
+        brow: x => (mainFace(x) || [0, rimOf(Math.round(x / STEP))])[1], // ...and of its highest wall, or of that rim where there is none
         over,
         bare,
         below,
         mainFace,
         tooSteep,
         rockK,
-        build: api => build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn })
+        build: api => build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn, flip, paint })
       };
     }
   };
+  // A brow that looks the other way (flip): one made in turned round z, with the game's z on the outside
+  function flipped(land) {
+    const turn = f => f && ((x, z, ...more) => f(x, -z, ...more)),
+      C = SW.lookoutCliff.make({
+        ...land,
+        inner: true,
+        base: turn(land.base),
+        woods: turn(land.woods),
+        color: (x, y, z, ny, out) => land.color(x, y, -z, ny, out)
+      }),
+      out = { ...C, over: (x0, z0, size) => C.over(x0, -z0 - size, size), rim: x => -C.rim(x), brow: x => -C.brow(x) };
+    for (const name of ['top', 'low', 'on', 'share', 'bare', 'below', 'tooSteep']) out[name] = turn(C[name]);
+    out.ends = x => {
+      const e = C.ends(x);
+      return e && [-e[1], -e[0]];
+    };
+    delete out.mainFace; // (its z are turned round, and nobody asks)
+    return out;
+  }
 
   /* ---------- What it looks like ---------- */
   // Lookout's sandstone: tan and grey beds, rust where iron seeps out, pale where it broke lately, dark streaks where water runs
@@ -291,12 +321,15 @@
     return r.value;
   };
 
-  function build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn }) {
+  function build(api, { world, segs, section, facesAt, bare, base, color, weight, woods, cap, lawn, flip, paint }) {
+    const Z_OUT = flip ? -1 : 1; // what is drawn is in the game's z again
     const { THREE, lin, add, gridH, camera, sunVis } = api,
       { shadowTint: tint, canopyFarK } = SW.worlds[world],
       c = new THREE.Color(),
       g = new THREE.Color(),
       stone = new THREE.Color(),
+      white = new THREE.Color(),
+      isPainted = s => !!paint && s.x0 >= paint.from,
       tones = Object.fromEntries(Object.entries(ROCK).map(([k, v]) => [k, lin(v)]));
     // The colour of rock at (x, y), its foot `tv` = 1 and its rim 0, set back d m
     function rockColor(x, y, tv, d, out) {
@@ -351,11 +384,12 @@
       if (!shadows.has(key)) {
         const s = section(i * 4 * STEP),
           j = [1, ROWS >> 1, ROWS - 2][k];
-        shadows.set(key, s.w > 0 ? clamp(sunVis(s.x, s.h[j], s.z[j]), 0, 1) : 1);
+        shadows.set(key, s.w > 0 ? clamp(sunVis(s.x, s.h[j], s.z[j] * Z_OUT), 0, 1) : 1);
       }
       return shadows.get(key);
     }
-    function groundColor(x, y, z, slope, along, out) {
+    // (light: also gets how the hills' light alone colours the ground there)
+    function groundColor(x, y, z, slope, along, out, light) {
       color(x, y, z, 1 / Math.hypot(1, slope), out);
       const f = x / STEP / 4,
         i = Math.floor(f),
@@ -363,6 +397,7 @@
         t = along * 2 - k,
         lit = lerp(lerp(shadowAt(i, k), shadowAt(i, k + 1), t), lerp(shadowAt(i + 1, k), shadowAt(i + 1, k + 1), t), f - i),
         far = lerp(lerp(1, 0.58, bare(x, z)), canopyFarK, smooth(0.3, 0.62, woods(x, z)));
+      if (light) light.setRGB(lerp(tint[0], 1, lit), lerp(tint[1], 1, lit), lerp(tint[2], 1, lit));
       out.r *= far * lerp(tint[0], 1, lit);
       out.g *= far * lerp(tint[1], 1, lit);
       out.b *= far * lerp(tint[2], 1, lit);
@@ -375,6 +410,7 @@
         rows = (ROWS - 1) * down + 1,
         P = new Float32Array(cols * rows * 3),
         C = new Float32Array(cols * rows * 3),
+        L = isPainted(s) ? new Float32Array(cols * rows * 3) : null,
         UV = new Float32Array(cols * rows * 2),
         steep = new Uint8Array(cols * rows),
         rock = [],
@@ -414,10 +450,11 @@
           UV[v * 2 + 1] = y / face.SIZE;
           P[v * 3] = x;
           P[v * 3 + 1] = y;
-          P[v * 3 + 2] = z;
+          P[v * 3 + 2] = z * Z_OUT;
           const isRock = smooth(STEEP[0], STEEP[1], sl) * (w > 0.5 ? 1 : 0);
           steep[v] = isRock > 0.35 ? 1 : 0;
-          groundColor(x, y, z0, Math.min(sl, 0.6), r / (rows - 1), g);
+          groundColor(x, y, z0, Math.min(sl, 0.6), r / (rows - 1), g, L && white);
+          if (L) white.toArray(L, v * 3);
           if (isRock > 0) {
             const tv = foot === null ? 0.5 : clamp(1 - (y - foot) / Math.max(high, 6), 0, 1);
             c.copy(g).lerp(rockColor(x, y, tv, d, stone), smooth(0.1, 0.6, isRock));
@@ -435,9 +472,9 @@
             [a, a + 1, b],
             [b, a + 1, b + 1]
           ])
-            (steep[i] + steep[j] + steep[k] >= 2 ? rock : soil).push(i, j, k);
+            (steep[i] + steep[j] + steep[k] >= 2 ? rock : soil).push(i, ...(flip ? [k, j] : [j, k]));
         }
-      return { P, C, UV, rock, soil };
+      return { P, C, L, UV, rock, soil };
     }
 
     // How much longer the brow is than x says, at x: it swings in and out, and the picture of the rock must not stretch there
@@ -469,7 +506,8 @@
       const P = [],
         C = [],
         UV = [];
-      list.forEach(([x, z, size], n) => {
+      list.forEach(([x, zIn, size], n) => {
+        const z = zIn * Z_OUT;
         const y = gridH(x, z) + size * 0.15,
           turn = n * 2.4,
           cs = Math.cos(turn),
@@ -512,7 +550,8 @@
         })
       );
     // (the near grid's own picture of grass repeats every 16 m: buildTerrain in world/engine-world.js)
-    const onGrass = g => (lawn ? { ...g, UV: g.UV.map((_, i) => g.P[(i >> 1) * 3 + (i % 2) * 2] / 16) } : g);
+    const painted = g => ({ ...g, C: g.L, UV: g.UV.map((_, i) => paint.uv(g.P[(i >> 1) * 3], g.P[(i >> 1) * 3 + 2])[i % 2]) });
+    const onGrass = g => (g.L ? painted(g) : lawn ? { ...g, UV: g.UV.map((_, i) => g.P[(i >> 1) * 3 + (i % 2) * 2] / 16) } : g);
     const turf = SW.gfx ? SW.gfx.terrainMaterial('near') : null;
     if (turf) turf.side = side;
     /* The strip in chunks. A computer makes all of them with the world. A phone makes the ones in front of the camera before they are drawn, and the rest
@@ -520,13 +559,13 @@
     const chunks = [];
     function make(q) {
       const g = finish(geometry(q.s, q.i0, q.n, 1, 1));
-      q.meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(onGrass(g), g.soil, earth))];
+      q.meshes = [finish(meshOf(g, g.rock, plain)), finish(meshOf(onGrass(g), g.soil, isPainted(q.s) ? paint.material(api) : earth))];
       q.meshes[0].userData.crag = true; // (for src/render/ultra/country-built.js)
       add(q.meshes[0], true, true);
       add(q.meshes[1], false, true);
       if (SW.gfx) {
         SW.gfx.applyOwn(q.meshes[0], rough);
-        SW.gfx.applyOwn(q.meshes[1], turf);
+        if (!isPainted(q.s)) SW.gfx.applyOwn(q.meshes[1], turf);
       }
       q.meshes[0].geometry.computeBoundingSphere();
       q.at = q.meshes[0].geometry.boundingSphere;
@@ -537,7 +576,7 @@
         p = new THREE.Vector3();
       for (let i = i0; i <= i0 + n; i += 4) {
         const sec = section(Math.min(s.x0 + i * STEP, s.x1 - 0.01));
-        for (const j of [0, ROWS - 1]) box.expandByPoint(p.set(sec.x, sec.h[j], sec.z[j]));
+        for (const j of [0, ROWS - 1]) box.expandByPoint(p.set(sec.x, sec.h[j], sec.z[j] * Z_OUT));
       }
       const at = box.getBoundingSphere(new THREE.Sphere());
       at.radius += 30;
