@@ -44,7 +44,7 @@ SW.launchTrouble = (() => {
 
   /* ---------- The numbers ---------- */
   const MARK = {
-      nose: 15, // over the launch attitude: from here on it has popped
+      nose: [11, 15], // over the launch attitude: from here on it has popped. In calm air, and from the first wind below up: in calm air only a bar pushed out does that
       wing: 15, // of bank: from here on the wing is lifted
       luck: 0.2, // a lucky launch has this share more room before either
       untidy: [7, 7], // nose, bank: over one of them a run is untidy, and only an untidy one can trip
@@ -56,7 +56,7 @@ SW.launchTrouble = (() => {
       least: 1, // what breaks at least when it ends in the trees or on the hill (a crash tier, render/crash-fx.js: 1 a tube, 2 the control frame)
       onRamp: [1, 2], // N4, thrown back onto the launch: one tube, or half the time the frame
       loop: 0.35, // the chance that the worst ground loop bends a downtube
-      hurt: 11, // m/s into trees or rock: the pilot is hurt from here on. In a competition that is 3 days, in daily flying the end of the day
+      hurt: 12.3, // m/s into trees or rock: the pilot is hurt from here on. In a competition that is 3 days, in daily flying the end of the day
       school: false // the first flights, with the gentle launch wind (career.launchEase): may they cost anything?
     },
     TRIP = {
@@ -114,6 +114,7 @@ SW.launchTrouble = (() => {
       save: [0.18, 0.5], // s of the right input that it takes, by size
       missing: [0.6, 1.7]
     },
+    HOP = { nose: 9, after: 0.5, until: 5 }, // on a slope: a nose this high (deg) as the feet leave is a hop; s in which feet back on the grass end the try
     RIP = { over: 8, up: [3, 5], back: 2.6, nose: 56, bank: 72 },
     DIVE = { bar: 0.85, held: 0.25, wind: 0.15, slower: 1.5, nose: 20, rate: 0.9, sink: 2.5, lasts: 1.6 }; // bar in more than this for so many s before the lip, in no more wind than this (launchWK)
 
@@ -192,10 +193,11 @@ SW.launchTrouble = (() => {
     const T = S.trouble;
     if (T) tick(dt);
     lip(dt);
-    const over = S.lA - MARK.nose * room,
+    const mark = by(MARK.nose, wk / MARK.wind[0]) * room,
+      over = S.lA - mark,
       low = Math.abs(S.lB) - MARK.wing * room;
     if (over > 0) {
-      const most = Math.max(S.lA, nose) - MARK.nose * room; // (how far up the air would take it)
+      const most = Math.max(S.lA, nose) - mark; // (how far up the air would take it)
       if (wk >= MARK.wind[1] && most > RIP.over && !slope()) return rip(most / 16);
       if (wk >= MARK.wind[0]) return pop(Math.max(0.15, most / 9));
       if (!T || T.kind === 'trip') {
@@ -289,6 +291,10 @@ SW.launchTrouble = (() => {
     if (T && T.kind[0] === 'W') return offLine(T.size);
     if (T && T.kind === 'N1') return mush(T.size);
     if (T) T.phase = 'saved'; // (tripped, and caught it)
+    if (slope() && S.lA > HOP.nose) {
+      pop((S.lA - HOP.nose) / 10);
+      return true;
+    }
     if (M.held >= DIVE.held && M.wind <= DIVE.wind && !staysUpright()) return diveOff();
     return false;
   }
@@ -328,6 +334,7 @@ SW.launchTrouble = (() => {
   /* ---------- In the air, with the flight model ---------- */
   // After every step of the ordinary flight (sim/flight.js moveGlider)
   function fly(dt) {
+    if (slope() && S.airT > HOP.after && S.airT < HOP.until && S.pos.y < E.groundAt(S.pos.x, S.pos.z) + 2.7 && S.vel.y < -0.5) return sink();
     const T = S.trouble;
     if (!T) return;
     M.stoop *= Math.exp(-3 * dt);
@@ -407,6 +414,7 @@ SW.launchTrouble = (() => {
     begin('N2', sideNow(), size, 'air');
     M.yaw0 = headYaw();
     axes();
+    M.held = 0;
     Object.assign(M, { mode: 'pop', good: 0, v: Math.max(3, S.v), y: S.pos.y, pitch: pitchNow(), last: by(POP.lasts, size) });
     takeOff();
     S.lwK = launchWK();
@@ -541,7 +549,7 @@ SW.launchTrouble = (() => {
   function sliding(dt, T) {
     const g0 = E.groundAt(S.pos.x, S.pos.z),
       stay = M.force && M.force.kind === 'W4',
-      goes = M.force && M.force.kind === 'W3';
+      goes = M.force && M.force.kind === 'W3' && !slope();
     S.pos.addScaledVector(M.way, M.v * dt);
     M.slid += M.v * dt;
     const g = E.groundAt(S.pos.x, S.pos.z),
@@ -647,6 +655,12 @@ SW.launchTrouble = (() => {
     S.vel.set(0, 0, 0);
     crashCause = T.kind[0] === 'N' || T.kind === 'dive' ? 'launch-pop' : 'launch-wing';
     endAttempt(crashCause, words);
+  }
+  // It did not carry: the feet are on the grass again
+  function sink() {
+    if (!S.trouble) begin('N1', sideNow(), 0.2, 'ground');
+    S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 2.7;
+    setDown();
   }
   // The ground met in the first seconds after the launch, before it counts as a crash. True: it is dealt with
   function touch() {
