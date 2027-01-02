@@ -181,7 +181,7 @@ SW.alpsArrival = (() => {
     ready = Math.max(ready, now);
     scout = scout || camera.clone();
     scout.copy(camera);
-    scout.fov = widened(52) + 4; // (a little more than will be seen)
+    scout.fov = 56; // (a little more than will be seen)
     scout.updateProjectionMatrix();
     while (credit > 0) {
       const t0 = performance.now();
@@ -231,7 +231,7 @@ SW.alpsArrival = (() => {
     E.update(dt, dt);
     prepare(now + LEAD, 1000 * Math.min(dt, 0.033) * WORK);
     place(camera, now);
-    easeFov(widened(52), dt, true);
+    easeFov(52, dt, true); // (a composed scene: the player's FIELD OF VIEW is not added)
     SW.dayLight.frame();
     updateSun();
     SW.music.sync();
