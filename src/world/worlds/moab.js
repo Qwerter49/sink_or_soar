@@ -211,6 +211,7 @@
     color: G.color,
     land: G.land,
     redRock: true, // (...and its walls are red close up too, not grey with lichen)
+    lateSun: true, // (the cliff faces north-west: on a day with a clock the sun comes onto it in the afternoon, world/hill-shadows.js)
     trueColours: true, // (Max paints the country in color()'s own colours, not as American farmland: render/ultra/country-photo.js)
     treeDensity: () => 0,
     canopy: G.canopy,

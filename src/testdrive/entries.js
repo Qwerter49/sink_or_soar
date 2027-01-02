@@ -420,6 +420,41 @@
       run: () => {}
     },
     {
+      id: 'rio-depth',
+      group: 'world',
+      order: 4,
+      mins: 5,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'Cloud banks far off on the horizon, and hills and hollows in the sea of cloud. The morning sky and the other sites are as before. The wind and lift are unchanged.',
+      title: 'Rio: less flat skies',
+      do: 'This starts at sunset. Look out from the ramp, launch and turn toward the sun. Then go back, pick SEA OF CLOUD in the menu and fly again.',
+      look: 'Do the skies have more depth now? Do the clouds on the horizon look like clouds and not like far mountains? Does the sea of cloud roll? Does it stay smooth on the phone?',
+      saved: { world: 'rio', mode: 'free', windLevel: '1', 'sky.rio': 'sunset' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'moab-late',
+      group: 'world',
+      order: 4,
+      mins: 4,
+      phone: true,
+      builds: 'Build @@@',
+      chose: 'Only the Antichrist map has this rule. Where the sun now reaches, a shadow that lay there at noon is gone too.',
+      title: 'Moab: the cliff in the afternoon sun',
+      do: 'Career mode at Moab, your glider set up, at 5 PM. Launch and fly along the cliff, both ways, and look back at it from out over the slope.',
+      look: 'Is the red cliff lit and easy to read now? Any odd dark patches, or bright ones where there should be shade?',
+      run: () =>
+        career('moabDay', null, () => {
+          SW.career.stop = () => ''; // (no wind that keeps you on the ground)
+          SW.career.timeShut = () => false;
+          SW.day.start(17);
+          setupStages.finish();
+          setupArea.toRamp();
+        })
+    },
+    {
       id: 'flightMusic',
       mins: 3,
       phone: true,

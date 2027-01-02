@@ -101,6 +101,10 @@ training hills' mornings; the hours are the engine's own clock (Lookout's latitu
 `rio-sea.js`). The cloud is `rio-mist.js`: three flat sheets 35 m apart (two on a phone) with holes where a tiling picture of heaps is thin, lit from the sun's side.
 Its shader writes logarithmic depth itself (the `logdepthbuf` lines), or the land would not cover it on computers.
 
+**Less flat (Build @@@, SOS-277).** The owner passed the skies for release but found them "flat". Two things changed, under Sunset and Sea of cloud only:
+banks of heaped cloud stand along the horizon 30 km off, dark-footed, their tops lit from the sun (`BANK` in `rio-mist.js`; two rows, up to about 5 km and 3 km high); and the
+sea of cloud is no longer level: within 7 km its heads swell up to about 100 m with lit sunny sides and blue far sides (`BILLOW`; a grid of 90 m squares, 130 on a phone).
+
 **Only looks.** Wind, lift and thermals are the same under every sky, and flying through the cloud does not turn the screen white: you pass three thin
 sheets. Ideas not built: cloud that pours over the ridge, a white-out inside cloud, rain showers over the sea with a rainbow, towering clouds inland in
 the afternoon, a full moon night with the statue floodlit and the city's lights, the fog of a cold front.

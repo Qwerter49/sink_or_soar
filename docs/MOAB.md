@@ -112,10 +112,13 @@ Drawn on High: 460k to 870k triangles, 190 to 370 draw calls a picture (Rio's be
 **Red walls on Max.** `world.redRock` (moab.js, wilson.js) gives bare walls within 32 m the world's own colour; without it `render/ultra/ground.js` paints
 them as grey stone with lichen. It comes on top of `world.trueColours` and changes no other site.
 
+**The cliff in the afternoon (`world.lateSun`, Build @@@).** On a day with a clock (career mode) the north-west cliff shades itself at noon, and the hill shadows
+used to keep such a place dark to sunset. With `lateSun` a place in the shade at noon gets the sun again when it reaches it (`comesOut` in `world/hill-shadows.js`). At 6 PM
+98% of the cliff by launch is in the sun (29% before). The price: a shadow that is there at noon and another that falls later cannot both be kept; the later one wins while
+the sun is over 11°, and the sunset's own shadow is left out on those places. Only Moab's Antichrist map asks for it (`moab.js`).
+
 ## Still rough
 
-- On a day with a clock (career mode, Full day) the launch cliff stays dark all afternoon: `world/hill-shadows.js` counts a place as shaded from its first shade to sunset, and this cliff gets its sun only
-  after noon.
 - The river and the ponds are painted ground without reflections; Moab is a grey pattern without houses; no roads but what the photos show.
 - Castleton Tower and the Fisher Towers are soft hills: the 80 m grid is too wide for them.
 - The ground close up is soft; the bushes are simple balls, set where the photo is dark.
