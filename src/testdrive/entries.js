@@ -233,12 +233,12 @@
       id: 'igcReplay',
       mins: 5,
       phone: true,
-      builds: 'Build 878',
+      builds: 'Builds 878 and 880',
       chose:
-        'It plays at real speed unless you pick another, on the glider you have picked. A take-off next to a launch is moved onto the ramp. The sky and clouds are the game’s, not that day’s. Nothing is scored or saved.',
+        'It plays at real speed unless you pick another, on the glider you have picked. A take-off next to a launch is moved onto the ramp. The sky and clouds are the game’s, not that day’s. Nothing is scored or saved. CLOSE in the analysis leaves the flight. PATH and TOP VIEW are only there for real flights, not when you fly yourself.',
       title: 'Watch your own flight',
-      do: 'Press CHOOSE A FILE and pick one of your IGC files. Watch the take-off, try 10×, slide to a thermal, switch the camera, open ANALYSIS and close it again. Then slide close to the end and watch the landing.',
-      look: 'Does it feel like your flight? Do the turns, the bank and the heights look right? Is the bar at the foot in the way?',
+      do: 'Press CHOOSE A FILE and pick one of your IGC files. It opens in the analysis: slide to a thermal and press LIVE VIEW. Press PATH and look behind you, then TOP VIEW, with the wheel or two fingers for the height. Press ANALYSIS, slide close to the end, and watch the landing in LIVE VIEW.',
+      look: 'Does it feel like your flight? Do the turns, the bank and the heights look right? Is the bar at the foot in the way? Is the top view high enough?',
       saved: { world: 'lookout', mode: 'free' },
       run: () => $('btnIgc').click()
     },

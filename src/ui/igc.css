@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(520px, calc(100% - 150px));
+  width: clamp(460px, calc(100% - 440px), 680px);
   padding: 4px 6px;
   border-radius: 2px;
   background: var(--hud-paper);
@@ -27,6 +27,10 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+#igcBar button[aria-pressed='true'] {
+  background: var(--rust);
+  color: #fff;
 }
 #igcBar svg {
   display: block;
@@ -53,10 +57,16 @@ body.igc :is(#vgRope, #btnCalib) {
 @media (max-aspect-ratio: 1/1) {
   #igcBar {
     bottom: 56px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 10px;
     width: calc(100% - 4px);
   }
   #rackHome .rackFoot:has(#btnIgc:not([hidden])) {
     column-gap: 0.6em; /* (so that MORE stays on the line) */
+  }
+  #igcAt {
+    flex-basis: 55%; /* (the three words in a row of their own) */
   }
 }
 #rackHome #btnIgc,
@@ -70,6 +80,6 @@ body.igc #hud #btnCine {
 }
 @media (max-aspect-ratio: 1/1) {
   body.igc #hud #btnCine {
-    bottom: 116px;
+    bottom: 156px;
   }
 }

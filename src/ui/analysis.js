@@ -520,7 +520,7 @@ function openAnalysis() {
   result.hidden = true;
   startAnalysis();
 }
-// The flight in the log while it is still playing (modes/igc-play.js): opened at t s, and CLOSE goes back to it.
+// The flight of an IGC file (modes/igc-play.js), opened at t s.
 function openFlight(t, title) {
   AN.back = 'hud';
   AN.title = title;
@@ -633,6 +633,7 @@ function startAnalysis() {
   } // no haze in the analysis: the whole track reads clearly
   $('analTitle').textContent = AN.title || 'FLIGHT ANALYSIS';
   anEl.classList.toggle('ofDay', !!AN.day);
+  $('analLive').hidden = !SW.igc.on();
   AN.A = analyse();
   AN.prev = state;
   state = 'analysis';
@@ -768,7 +769,7 @@ function viewOffset() {
   camera.setViewOffset(W, H, W / 2 - fx, H / 2 - fy, W, H);
   camera.updateProjectionMatrix();
 }
-function closeAnalysis() {
+function closeAnalysis(live = false) {
   if (!AN.on) return;
   AN.on = false;
   setPlay(false);
@@ -790,7 +791,7 @@ function closeAnalysis() {
     FLOG.task = AN.saved.task;
     AN.saved = null;
   } // put this flight's log back
-  SW.igc.seen(AN.t);
+  SW.igc.seen(AN.t, live); // (a real flight from a file: LIVE VIEW goes to this moment of it, CLOSE leaves it)
 }
 function updateAnalysis(dt) {
   if (!AN.on) return;
@@ -1075,7 +1076,8 @@ $('analFollow').addEventListener('click', () => {
   AN.follow = !AN.follow;
   $('analFollow').classList.toggle('on', AN.follow);
 });
-$('analClose').addEventListener('click', closeAnalysis);
+$('analClose').addEventListener('click', () => closeAnalysis());
+$('analLive').addEventListener('click', () => closeAnalysis(true));
 $('btnAnalysis').addEventListener('click', openAnalysis);
 window.addEventListener('resize', () => {
   if (AN.on) {

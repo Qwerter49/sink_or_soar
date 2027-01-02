@@ -59,6 +59,7 @@ const camPos = new V3(),
 let orbitA = 0.6,
   camMode = store.get('cam') === 'helmet' ? 'helmet' : 'chase';
 function toggleCam() {
+  if (SW.igcView?.top(false)) return; // (back down from the view from above: src/modes/igc-view.js)
   camMode = camMode === 'chase' ? 'helmet' : 'chase';
   store.set('cam', camMode);
   showFlash(camMode === 'helmet' ? 'HELMET CAM' : 'CHASE CAM', false);

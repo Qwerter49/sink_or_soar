@@ -1,7 +1,7 @@
 /* Real flights, part 2: watch the flight of an IGC file (read by modes/igc-file.js) in the game, hands off. Details: docs/IGC-REPLAY.md.
-   IGC REPLAY on the home page picks a file, or drop one on the page. The game goes to that place, puts you on your picked glider at the take-off and
-   plays the flight with the usual cameras, instruments and speed buttons. A bar at the foot has play and pause, the time line and ANALYSIS
-   (src/ui/analysis.js), which comes back to the moment that is picked there.
+   IGC REPLAY on the home page picks a file, or drop one on the page. The game goes to that place and opens the whole flight in the analysis
+   (src/ui/analysis.js). LIVE VIEW there puts you on your picked glider at the moment picked, and plays the flight with the usual cameras, instruments and
+   speed buttons. A bar at the foot has play and pause, the time line, the path and the view from above (modes/igc-view.js), and ANALYSIS, the way back.
 
    While it plays the game's state is 'flying', as in a flight of your own, but the glider is put where the track says instead of being flown (step). So all
    that looks at a flight works; what would fly it, or count it, asks on() and keeps out. Nothing is scored, saved or sent, and the file stays on the device.
@@ -13,7 +13,7 @@
      SW.igc.again()       from the start (LAUNCH AGAIN, START OVER)
      SW.igc.tapped()      a tap or Space: pause, play
      SW.igc.showEnd(kind) the card at the end (showResult, ui/menus.js)
-     SW.igc.seen(t)       the analysis is closed: go on from t s
+     SW.igc.seen(t, live) the analysis is closed at t s: play from there, or back to the menu
      SW.igc.leave()       back on the menu: the player's own site and flight type again (toMenu)
      SW.igc.open(text)    what the file picker does with a file's text; for tests and the DEV test list. -> what is wrong with it, or ''
 
@@ -134,6 +134,7 @@ SW.igc = (() => {
       E.setMode(mode);
       T = { F, place: spot.map, date: dayText(file.date), t: 0, run: true, held: false, was };
       again();
+      analyse();
     }, back);
     return '';
   }
@@ -160,12 +161,14 @@ SW.igc = (() => {
     poseAtOnce();
     snapCamera();
     log();
+    SW.igcView.fresh(T.F, FLOG.pts);
     draw();
   }
   function leave() {
     if (!T) return;
     const { was } = T;
     T = null;
+    SW.igcView.gone();
     SW.setSimSpeed(1);
     document.body.classList.remove('igc');
     bar.hidden = true;
@@ -186,8 +189,14 @@ SW.igc = (() => {
     if (!T || state !== 'flying') return;
     SW.analysis.openFlight(T.t, `${T.place.toUpperCase()}${T.date ? ` · ${T.date}` : ''}`);
   }
-  function seen(t) {
-    if (T && state === 'flying') jump(t);
+  function seen(t, live) {
+    if (!T) return;
+    if (!live) return toMenu();
+    result.hidden = true;
+    $('hud').hidden = false;
+    if (state !== 'flying') again(); // (from the card at the end)
+    jump(t < T.F.secs - 1 ? t : 0);
+    T.run = true;
   }
 
   /* ---------- On the screen ---------- */
@@ -210,7 +219,7 @@ SW.igc = (() => {
   const bar = make(
     'div',
     'igcBar',
-    `<button id="igcPlay"></button><b id="igcNow"></b><input type="range" id="igcAt" min="0" max="1000" step="1" value="0" aria-label="Time in the flight"><button id="igcAnal">ANALYSIS</button>`,
+    `<button id="igcPlay"></button><b id="igcNow"></b><input type="range" id="igcAt" min="0" max="1000" step="1" value="0" aria-label="Time in the flight"><button id="igcPath" title="The path flown so far">PATH</button><button id="igcTop" title="From straight above, north up">TOP VIEW</button><button id="igcAnal">ANALYSIS</button>`,
     $('hud')
   );
   bar.hidden = true;
@@ -296,6 +305,8 @@ SW.igc = (() => {
   }
   play.addEventListener('click', () => (toggle(), play.blur())); // (Space would press it again)
   $('igcAnal').addEventListener('click', analyse);
+  $('igcPath').addEventListener('click', e => (SW.igcView.path(!SW.igcView.hasPath()), e.currentTarget.blur()));
+  $('igcTop').addEventListener('click', e => (SW.igcView.top(!SW.igcView.isTop()), e.currentTarget.blur()));
   line.addEventListener('input', () => {
     T.held = true;
     jump((line.value / 1000) * T.F.secs);

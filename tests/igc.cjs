@@ -146,7 +146,9 @@ const lookout = F.MAPS[0],
 global.TEXT = made.text;
 H.run(`mode = 'trick'; store.set('mode', 'trick'); store.set('world', 'lookout'); applyGlider('falcon')`);
 ok('the file opens', H.run('SW.igc.open(TEXT)') === '', '');
-ok('it plays', H.run(`SW.igc.on() && state === 'flying' && mode === 'free'`));
+ok('in the analysis', H.run(`SW.igc.on() && state === 'analysis' && mode === 'free'`));
+H.run('SW.analysis.close(true)');
+ok('LIVE VIEW plays it', H.run(`state === 'flying' && SW.igc.T().run && elapsed < 1`));
 const P = H.run('SW.igc.T().F'),
   at = (k, t) => F.at(P, k, t),
   first = made.rows.findIndex(r => r.flying),
@@ -192,8 +194,24 @@ ok('the time line goes anywhere', Math.abs(H.run('S.pos.x') - at('x', 200)) < 1 
 ok('the whole flight is in the analysis', H.run('FLOG.pts.length') > P.secs - 3);
 H.run(`SW.analysis.openFlight(200, 'X')`);
 ok('the analysis opens', H.run(`state === 'analysis'`));
-H.run('AN.t = 250; SW.analysis.close()');
-ok('and comes back to the moment picked in it', H.run(`state === 'flying'`) && Math.abs(H.run('elapsed') - 250) < 0.1);
+H.run('AN.t = 250; SW.analysis.close(true)');
+ok('and LIVE VIEW goes to the moment picked in it', H.run(`state === 'flying'`) && Math.abs(H.run('elapsed') - 250) < 0.1);
+{
+  // what is drawn of the path: the points passed, and one more that the shader puts on the glider
+  const n = H.run(`SW.igcView.path(true); SW.igcView.frame(0.1); SW.igcView.drawn()`),
+    passed = H.run('FLOG.pts.filter(p => p.t <= elapsed).length');
+  ok('the path ends at the glider', n === passed, `${n} of ${passed}`);
+  H.run('SW.igcView.top(true); for (let i = 0; i < 30; i++) { camera.position.copy(S.pos); SW.igcView.frame(0.1); }');
+  ok(
+    'the top view is straight above',
+    H.run('Math.hypot(camera.position.x - glider.position.x, camera.position.z - glider.position.z)') < 1
+  );
+  const up = H.run('(() => { const v = new V3(0, 0, -1).applyQuaternion(camera.quaternion); return v.y; })()');
+  ok('and looks down', up < -0.999, up.toFixed(3));
+  H.run('toggleCam()');
+  ok('the camera button leads back down', !H.run('SW.igcView.isTop()'));
+  H.run('SW.igcView.path(false)');
+}
 const bests = () => H.run(`JSON.stringify([store.get(bestKey()), store.get('flights')])`),
   before = bests();
 H.run(`SW.igc.jump(1e9); for (let i = 0; i < 120 && state === 'flying'; i++) flyStep(1 / 60, 0)`);
@@ -216,9 +234,11 @@ const half = made.text
   .map(l => (l[0] === 'B' ? `${l.slice(0, 25)}00000${l.slice(30)}` : l));
 global.TEXT = half.join('\n');
 ok('a file that ends in the air opens', H.run('SW.igc.open(TEXT)') === '' && H.run('SW.igc.on() && !SW.igc.T().F.down'));
+H.run('SW.analysis.close(true)');
 H.run(`SW.igc.jump(1e9); for (let i = 0; i < 60 && state === 'flying'; i++) flyStep(1 / 60, 0)`);
 ok('and ends there', H.run(`state === 'ended'`), H.run('state'));
-H.run('toMenu()');
+H.run('openAnalysis(); SW.analysis.close()');
+ok('CLOSE in the analysis leaves the flight', H.run(`!SW.igc.on() && state === 'menu'`), H.run('state'));
 
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nALL OK');
 process.exit(fails.length ? 1 : 0);
