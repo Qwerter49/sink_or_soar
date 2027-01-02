@@ -37,7 +37,7 @@
         name: 'Point of the Mountain South',
         start: [0, 0],
         face: 150, // degrees: the way the slope faces
-        launch: { kind: 'slope', steadies: 1.6 }, // a grass slope in smooth air: a few steps, no launch dive (src/sim/launch-trouble.js, launch-stance.js)
+        launch: { kind: 'slope', steadies: 1.6, floats: 0.5 }, // a grass slope in smooth air: a few steps, no launch dive (src/sim/launch-trouble.js, launch-stance.js)
         field: 0, // of `fields`: where a flight goes
         sun: [80, 24], // 8:15 on a July morning: direction and height, degrees
         wind: { from: 160, low: 7, high: 8, steady: { mph: 14, gusts: 0.12 } }, // degrees; mph at the field and the launch: how they compare; the one wind it has (docs/MAP-MAKER.md, "The wind at the Point")
@@ -51,7 +51,7 @@
         name: 'Point of the Mountain North',
         start: [835, -1964],
         face: 322,
-        launch: { kind: 'slope', steadies: 1.6 }, // a grass slope in smooth air: a few steps, no launch dive (src/sim/launch-trouble.js, launch-stance.js)
+        launch: { kind: 'slope', steadies: 1.6, floats: 0.5 }, // a grass slope in smooth air: a few steps, no launch dive (src/sim/launch-trouble.js, launch-stance.js)
         field: 2,
         fields: [1, 2], // (only for the tool's report)
         sun: [285, 17], // 7:15 in the evening

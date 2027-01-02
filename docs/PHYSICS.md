@@ -75,7 +75,7 @@ In order (each step is its own function, listed in the comment above `step()`):
 
 The ramp run (`stepLaunch`) is separate: it runs the pilot down the ramp and hands over to `step` at the lip with a dive whose depth depends on the wind and `GL.ldK`.
 
-**A launch that goes wrong** (`src/sim/launch-trouble.js`, Build @@@, docs/LAUNCH-OUTCOMES.md): past 15 degrees of nose (11 in calm air) or of bank the launch is not over but in trouble. `S.trouble` says what is happening. For a mush, a wing off line and a dive off the launch the flight model goes on flying the glider and `fly()` adds a push; for the climb of a popped nose, the pivot round a wingtip, the fall and the way back into the hill `step()` moves the glider itself. Up to a fifth more room comes from luck, which is the gust of the moment.
+**A launch that goes wrong** (`src/sim/launch-trouble.js`, Build 857, docs/LAUNCH-OUTCOMES.md): past 15 degrees of nose (11 in calm air) or of bank the launch is not over but in trouble. `S.trouble` says what is happening. For a mush, a wing off line and a dive off the launch the flight model goes on flying the glider and `fly()` adds a push; for the climb of a popped nose, the pivot round a wingtip, the fall and the way back into the hill `step()` moves the glider itself. Up to a fifth more room comes from luck, which is the gust of the moment.
 
 **A launch on a slope** (`start.kind: 'slope'`, Point of the Mountain): no forced 17 m/s and no launch dive. The feet leave when the wing carries (`hillFlight.run`), after a few steps in the site's wind.
 

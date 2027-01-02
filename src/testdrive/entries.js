@@ -428,7 +428,7 @@
       order: 1,
       mins: 5,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 857',
       chose:
         'A blown launch at Lookout can now break the glider and hurt you, in career mode and competitions too, but not on the first flights of a career. A tidy run never trips. Nobody holds your wires yet. All three are easy to change.',
       title: 'Blown launches at Lookout',
@@ -442,11 +442,11 @@
       order: 2,
       mins: 3,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 857',
       chose:
-        'At the Point the wind lifts you off after about two metres, with no dive. If the nose comes up too far you hop and stand on the grass again, which costs no try outside competitions.',
+        'At the Point the wind lifts you off after about two metres, with no dive. If you push the bar out you hop and stand on the grass again, which costs no try outside competitions.',
       title: 'Launching at the Point',
-      do: 'Hold the glider for half a minute, then press a little on the bar, run and fly along the hill. Then launch once with the bar let go.',
+      do: 'Hold the glider for half a minute, then press a little on the bar, run and fly along the hill. Then launch once with the bar let go, and once with it pushed out.',
       look: 'Does holding it feel calm and the launch easy, like the real place, and clearly different from Lookout? Is the hop right?',
       saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
       run: () => world(beginCountdown)

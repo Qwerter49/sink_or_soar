@@ -111,7 +111,7 @@ SW.worldFileSizes = {
   "src/world/worlds/made/pointmtn-fine-data.js": 1495999,
   "src/world/worlds/made-ground.js": 10814,
   "src/world/worlds/made-site.js": 13971,
-  "src/world/worlds/made/pointmtn.js": 4647
+  "src/world/worlds/made/pointmtn.js": 4673
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -219,7 +219,7 @@ SW.fileMarks = {
   "src/world/worlds/made/pointmtn-fine-data.js": "1dqnqcmzz64",
   "src/world/worlds/made-ground.js": "1v56d5f6wwz",
   "src/world/worlds/made-site.js": "1w1i8ug28i2",
-  "src/world/worlds/made/pointmtn.js": "19uemf2n34u",
+  "src/world/worlds/made/pointmtn.js": "wl9df9pf7d",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
