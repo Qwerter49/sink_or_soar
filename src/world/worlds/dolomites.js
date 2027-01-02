@@ -66,9 +66,7 @@
   /* ---------- 2. The sites and their day ---------- */
   /* A calm day in the middle of September (docs/DOLOMITES.md, "The weather"), at the hour each launch is flown. Cloud base: 3,700 m was forecast and reached over the
      Sassolungo on a real flight; Cortina's is our estimate for three hours earlier on the same day.
-     wind (src/sim/wind.js; from0 and from1 are degrees from the way the launch faces, to its right where over 0): in the valley (alt0) the valley wind, up the
-     Val di Fassa from the south-west (230 degrees, as the valley bends at the landing field) and up the Boite valley from the south, at the launch (alt1) a wind up its slope. One wind for the whole map at each height: the
-     valleys' own winds are step 4.
+     up, early: the wind at the launch, and how far the valley winds have got by then; each valley has a wind of its own (dolomites-air.js).
      front: the thermal in front of the launch. At Col Rodella pilots call it the Schuhkarton (shoe box), 50 to 100 m out. */
   const SITES = {
     rodella: {
@@ -77,7 +75,8 @@
         'The best known launch of the Dolomites: the steep meadow under the hut on Col Rodella, 3,200 ft over Campitello in the Val di Fassa. The towers of the Sassolungo stand right behind you, the walls of the Sella to your left and the glacier of the Marmolada ahead. The house thermal waits just in front of the launch. Climb in it, then follow the sunlit walls. The landing field lies by the river at the near end of Campitello.',
       start: { x: -454, z: 134, bearing: 165 }, // the federation's launch "SW", 2,387 m: the meadow falls 30 degrees to the south-south-east
       lz: CAMPITELLO,
-      wind: { alt0: 1420, alt1: 2380, mph0: 8, mph1: 8, from0: 65, from1: 12, compass: 165 },
+      up: 177, // degrees: the wind at the launch comes up its slope
+      early: 1, // the valley winds blow with all their strength
       sun: { az: 198, elev: 45 }, // 14:00
       base: 3700, // m
       front: [[-430, 232]]
@@ -88,7 +87,8 @@
         'The launch above Cortina d’Ampezzo: a slope by the Duca d’Aosta hut, right under the red and grey walls of the Tofane, 3,000 ft over the valley. It faces east, so it is flown in the morning. Climb along the sunny side of the Tofana, with the Cinque Torri, the Croda da Lago and Monte Pelmo across the valley. The landing field is Campo di Sotto, on the valley floor south of the town.',
       start: { x: 25359, z: -4482, bearing: 95 }, // 2,037 m: the slope falls 20 degrees to the east
       lz: SOTTO,
-      wind: { alt0: 1130, alt1: 2030, mph0: 4, mph1: 6, from0: 75, from1: 8, compass: 95 },
+      up: 103,
+      early: 1 / 3, // the valley winds have just begun
       sun: { az: 137, elev: 38 }, // 11:00
       base: 3300,
       front: [[25600, -4460]]
@@ -98,6 +98,7 @@
     const a = (S.start.bearing * Math.PI) / 180;
     Object.assign(S.start, { dx: Math.sin(a), dz: -Math.cos(a) });
     S.y = G.height(S.start.x, S.start.z);
+    S.wind = SW.dolomitesAir.profile(S.start.bearing, S.y, S.up);
   }
   /* Thermals: two fields side by side, because one draws from a fixed number. strong: the autumn's climbs of 2 to 5 m/s. REACH: m, how far over its ground a thermal climbs
      at the most, so that those from the valley floor end in clear air and the clouds stand over the high ground.
@@ -195,19 +196,24 @@
     const NEAR = { x: snap(S.start.x, G.WIDE.x0), z: snap(S.start.z, G.WIDE.z0) },
       az = (S.sun.az * Math.PI) / 180,
       up = (S.sun.elev * Math.PI) / 180,
+      tasks = SW.dolomitesTasks.make(key, SITES),
       feet = m => (Math.round(m / 0.3048 / 10) * 10).toLocaleString('en-US');
-    let air = null; // this build's air (jungfrau-air.js)
+    let air = null, // this build's air (jungfrau-air.js)
+      winds = null; // and its winds (dolomites-air.js)
     function build(api) {
+      winds = SW.dolomitesAir.make({ height: G.height, start: S.start, profile: S.wind, early: S.early });
       air = SW.jungfrauAir.make({
         x0: G.BASE.x0,
         z0: G.BASE.z0,
         size: (G.BASE.nx - 1) * G.BASE.step,
         height: G.height,
         sun: () => S.sun,
+        wind: winds.wind,
         cover: (x, z) => 1 - 0.35 * G.share(K.trees, x, z) - 0.9 * G.share(K.snow, x, z) - G.share(K.water, x, z) // (woods warm less, snow throws the light back)
       });
       api.setLift(P => air.lift(P));
-      const sky = { base: S.base, reach: REACH, strong: STRONG, height: G.height, warmth: air.heatAt, water: G.isWater },
+      api.setLift(P => winds.lift(P));
+      const sky = { base: S.base, reach: REACH, strong: STRONG, height: G.height, warmth: air.heatAt, water: G.isWater, wind: winds.wind },
         mine = E => S.front.filter(([x]) => x > E.box.x0 && x < E.box.x1),
         west = SW.jungfrauThermals.make(api, { ...sky, ...WEST, front: mine(WEST) }),
         east = SW.jungfrauThermals.make(api, { ...sky, ...EAST, front: mine(EAST), shadows: west.shadows });
@@ -251,9 +257,9 @@
       blurb: S.blurb,
       credit:
         'Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors', // (shown under the site's text in the menu; the terms: open-data/LICENSE-DATA.md)
-      only: ['free'],
+      only: ['free', ...Object.keys(tasks)],
       feature: 'dolomites', // the switch it is behind (SW.FEAT, docs/DEV-ONLY.md)
-      xcTasks: {},
+      xcTasks: tasks,
       cloudBase: S.base,
       bearing: 0, // the compass bearing of -z: the map lies north up
       seed: 51,
@@ -299,7 +305,8 @@
       landable: meadow,
       openField: meadow,
       clearing: (x, z) => Math.hypot(x - S.start.x, z - S.start.z) < 70, // no trees round the launch
-      turbAt: P => (air ? air.turb(P) : 0),
+      turbAt: P => (air ? air.turb(P) + winds.turb(P) : 0),
+      localWind: (P, out) => (winds ? winds.localWind(P, out) : out),
       height,
       color: G.color,
       land: G.land,

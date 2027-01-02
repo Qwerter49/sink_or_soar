@@ -32,7 +32,10 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
 
     // The towns, roads, lifts and waterfalls are there, and no house stands on a landing field
     const t = get('E.world.towns');
-    check(t.houses > (phone ? 11000 : 30000) && t.churches > 100 && t.roads > 4000 && t.lifts > 200 && t.falls > 20, `${t.houses} houses, ${t.churches} churches, ${t.roads} roads, ${t.lifts} lifts, ${t.falls} waterfalls`);
+    check(
+      t.houses > (phone ? 11000 : 30000) && t.churches > 100 && t.roads > 4000 && t.lifts > 200 && t.falls > 20,
+      `${t.houses} houses, ${t.churches} churches, ${t.roads} roads, ${t.lifts} lifts, ${t.falls} waterfalls`
+    );
 
     if (site === 'rodella') {
       // As high as the maps say. A phone's ground has a point every 40 m, which rounds a tower off
@@ -86,6 +89,46 @@ if (!process.argv.includes('--phone') && !process.argv.includes('--computer')) {
     check(
       air.front >= 3 && air.n > 30 && air.strong > 4 && air.strong < 6,
       `${air.n} thermals at work, ${air.weak.toFixed(1)} to ${air.strong.toFixed(1)} m/s, one in front of the launch in ${air.front} looks of 6; cloud base ${air.base} m`
+    );
+
+    // The valley winds (docs/DOLOMITES.md): each valley its own, the launch's own wind round the launch, the high wind over them all, and air that rises where two of them meet
+    const w =
+      get(`(() => { wind.dayCross = 0; const V = new THREE.Vector3(), W = E.world, s = W.start, at = (x, z, up) => { const m = wind.meanAt(V.set(x, W.height(x, z) + up, z), {});
+        return [Math.round(Math.atan2(-m.x, m.z) / DEG + 360) % 360, +(m.speed * 3.6).toFixed(1)]; };
+      const lift = (x, z) => { let m = 0; wind.t = 0; for (let b = -300; b <= 300; b += 50) m = Math.max(m, W.turbAt(V.set(x, W.height(x, z) + 150, z + b))); return m; };
+      const own = wind.mean(s.y || W.height(s.x, s.z) + 3, {}), here = wind.meanAt(V.set(s.x, W.height(s.x, s.z) + 3, s.z), {});
+      // a thermal lifts where it says its middle is, all the way up
+      const T = W.rivalThermals(wind.t).filter(t => t.w > 2.5).slice(0, 40); let in_ = 0, n = 0, side = 0;
+      for (const t of T) for (const y of [t.g0 + 300, t.g0 + 900, t.g0 + 1500]) { if (y > t.top - 250) continue; const [x, z] = SW.rivals.coreAt(t, y); n++; side = Math.max(side, Math.hypot(x - t.x, z - t.z));
+        if (E.liftAt(V.set(x, y, z)) > 1) in_++; }
+      const out = { launch: [own.x - here.x, own.z - here.z].map(Math.abs), moena: at(-7467, 13340, 100), campitello: at(-632, 2210, 30), selva: at(225, -6575, 100), sella: at(118, -2600, 100), sellaS: at(300, -300, 100), badia: at(10350, -12000, 100),
+        caprile: at(18400, 6450, 100), campo: at(28841, -2771, 30), high: at(5000, 5000, 2200), meet: lift(118, -1373), n, in_, side };
+      store.set('windLevel', '0'); wind.level = 0; out.none = at(-632, 2210, 30)[1] + W.turbAt(V.set(118, W.height(118, -1373) + 150, -1373)); wind.level = 2; store.set('windLevel', '2'); return out; })()`);
+    const from = ([a], want, by = 40) => Math.abs(((a - want + 540) % 360) - 180) <= by,
+      k = site === 'rodella' ? 1 : 1 / 3,
+      blows = ([, v], share) => Math.abs(v - share * 13 * k) < 2;
+    check(
+      w.launch.every(d => d < 1e-6) && from(w.high, 315) && Math.abs(w.high[1] - 10.5) < 1.5 && w.none === 0,
+      `the launch has its own wind, over the mountains it blows from ${w.high[0]} degrees at ${w.high[1]} km/h, and with no wind nothing blows`
+    );
+    check(
+      from(w.moena, 205) &&
+        from(w.campitello, 240) &&
+        from(w.selva, 300) &&
+        from(w.sella, 5) &&
+        from(w.sellaS, 180) &&
+        from(w.badia, 350) &&
+        from(w.caprile, 170, 60) &&
+        from(w.campo, 170),
+      `each valley has its wind: Moena ${w.moena}, Campitello ${w.campitello}, Selva ${w.selva}, north of the Sella Pass ${w.sella}, south of it ${w.sellaS}, Badia ${w.badia}, Caprile ${w.caprile}, Campo di Sotto ${w.campo} (degrees, km/h)`
+    );
+    check(
+      blows(w.campitello, 1) && blows(w.campo, 0.7) && w.meet > (site === 'rodella' ? 0.35 : 0.1) && w.meet < 1.2,
+      `as strong as it should be at this hour; on the Sella Pass, where two meet, the air is ${w.meet.toFixed(2)} rougher`
+    );
+    check(
+      w.n > 20 && w.in_ / w.n > 0.8 && w.side < 900,
+      `thermals bend with the winds they rise through, up to ${w.side.toFixed(0)} m aside, and lift where they say they are in ${w.in_} looks of ${w.n}`
     );
 
     // (A Falcon glides too short for the straight way over the woods under Duca d'Aosta: it climbs first)

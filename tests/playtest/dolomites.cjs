@@ -1,9 +1,10 @@
 /* Pictures of the Dolomites map (docs/DOLOMITES.md) in a hidden browser (browser.cjs): the launches, the walls and the landing fields from fixed places, then a
    flight from Col Rodella to a landing at Campitello (fly).
-   Run: node tests/playtest/dolomites.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone] [--site rodella|cortina]
+   Run: node tests/playtest/dolomites.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone] [--site rodella|cortina] [--mode xs2]
    Without a view: all of VIEWS, then the flight. A view is a place to stand and a place to look at, in the map's metres (x east, y up, z south); to add
    one, add a line to VIEWS. Prints every error of the page, and FAILED when the flight does not end in a landing. Then look at every picture.
    --site: whose sun, air and launch (views in the east look best with cortina's).
+   --mode: a task of that launch (worlds/dolomites-tasks.js), with its cylinders.
    Uses: browser.cjs, pilot-dolomites.js. */
 'use strict';
 const fs = require('fs'),
@@ -34,6 +35,8 @@ const VIEWS = {
   high: [-2000, 4200, 9500, 3000, 2000, -2000, 70], // all of the western half
   canazei: [1700, 1750, 2700, 900, 1460, 2000, 65], // the town, its church and its roads
   pordoi: [4900, 2500, 1700, 4200, 2200, 700, 65], // the hairpins and lifts of the Pordoi Pass
+  tasks: [-2500, 3500, 5500, 1500, 2700, -2000, 75], // over the landing field to the Sassolungo and the Sella (with --mode xs2)
+  tasksEast: [28500, 3100, -1000, 22700, 2500, -2800, 60], // over Campo di Sotto to the Tofana and the Cinque Torri (--site cortina --mode xc)
   pisciadu: [6100, 2450, -5350, 5380, 2300, -4780, 55] // the highest waterfall
 };
 
@@ -44,6 +47,7 @@ function view(v, width, height) {
     eye = { position: new THREE.Vector3(x, Math.max(y, E.groundAt(x, z) + 2), z), quaternion: new THREE.Quaternion() };
   E.camera.position.copy(eye.position);
   E.loadWorld(E.world.key); // (the woods are made in full only at a world's start, round the camera)
+  E.setMode(store.get('mode', 'free'));
   E.camera.position.copy(eye.position);
   E.camera.updateMatrixWorld(true);
   for (let i = 0; i < 4; i++) E.update(0.5, 0);
@@ -81,6 +85,7 @@ async function main() {
     },
     level = option('level', 'high'),
     site = option('site', 'rodella'),
+    mode = option('mode', 'free'),
     phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1),
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
@@ -93,7 +98,7 @@ async function main() {
     const page = await browser.load({
       seed: 1,
       gfx: phone ? 'phone' : 'full', // (the page's address decides the profile)
-      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: site, windLevel: 1, mode: 'free' }
+      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: site, windLevel: 1, mode }
     });
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);

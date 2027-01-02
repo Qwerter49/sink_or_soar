@@ -352,10 +352,12 @@
     return thList;
   };
   /* Where a thermal's core is at height y, as [x, z] (one array, reused). Three kinds (world.rivalThermals): cd = a cloud thermal, drawn out
-     from its cloud's origin; dage = drifts as a whole with the wind; lk = leans downwind with height above g0. */
+     from its cloud's origin; dage = drifts as a whole with the wind; lk = leans downwind with height above g0;
+     at(y, out) = knows its own place, as it bends through the winds of several valleys (worlds/jungfrau-thermals.js). */
   const _vm = { x: 0, z: 0, speed: 0 },
     _c = [0, 0];
   function coreAt(t, y) {
+    if (t.at) return t.at(y, _c);
     _c[0] = t.x;
     _c[1] = t.z;
     if (!t.lk && t.dage == null && !t.cd) return _c;

@@ -57,6 +57,7 @@ function flyTask(site, key, glider, windLevel, PLAN, trace, flight) {
     steerTo = (x, z, most = 0.5) => (input.roll = clamp(-wrap(Math.atan2(x - P.x, z - P.z) / DEG - yaw()) / 50, -most, most)),
     keyOf = f => `${Math.round(f.x)},${Math.round(f.z)}`,
     core = f => {
+      if (f.at) return f.at(P.y, [0, 0]);
       const V = wind.mean(P.y, {});
       return [f.x + V.x * f.lk * (P.y - f.g0), f.z + V.z * f.lk * (P.y - f.g0)];
     };
@@ -64,7 +65,7 @@ function flyTask(site, key, glider, windLevel, PLAN, trace, flight) {
   // (the glide is over the ground: against the wind of this height it is flatter by the share of the pilot's 12 m/s that the wind takes)
   const arrive = (x, z, clear) => {
     const d = Math.hypot(x - P.x, z - P.z) || 1,
-      V = wind.mean(P.y, {}),
+      V = wind.meanAt(P, {}),
       gl = GL * clamp(1 + (V.x * (x - P.x) + V.z * (z - P.z)) / d / 12, 0.3, 1.4),
       n = Math.max(1, Math.ceil(d / 100));
     for (let i = 1; i <= n; i++) {

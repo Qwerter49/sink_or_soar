@@ -10,7 +10,7 @@ function fly(run, shot, climb = 450) {
   run(`globalThis.DOLO_PILOT = (() => {
     resetRun();
     const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : 44, // m: from here the final may begin
-      w = wind.level ? wind.mean(E.world.height(LZ.x, LZ.z) + 20, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
+      w = wind.level ? wind.meanAt({ x: LZ.x, y: E.world.height(LZ.x, LZ.z) + 20, z: LZ.z }, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
       UP = globalThis.PILOT_UP || { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind, or the way a field asks for (tests/valle.cjs)
       BEATS = (E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way)
       OVER_WATER = globalThis.PILOT_OVER_WATER, // for a small field that is reached over water (Valle de Bravo's lake): { back: m before the field to circle at, glide: the final's, turn: m of height that the turn to it takes, aim: m before the target where it ends }
@@ -36,7 +36,8 @@ function fly(run, shot, climb = 450) {
       if (o.phase === 'climb') {
         // The nearest thermal that stands clear of the slope at this height; without one the lift along the slope
         const m = wind.mean(P.y, { x: 0, z: 0, speed: 0 }), near = E.world.rivalThermals(wind.t)
-          .map(t => ({ x: t.x + m.x * t.lk * (P.y - t.g0), z: t.z + m.z * t.lk * (P.y - t.g0), top: t.top }))
+          .map(t => ({ x: t.x + m.x * t.lk * (P.y - t.g0), z: t.z + m.z * t.lk * (P.y - t.g0), top: t.top, at: t.at }))
+          .map(t => { if (t.at) [t.x, t.z] = t.at(P.y, [0, 0]); return t; })
           .filter(t => (along(t.x, t.z) > 60 || P.y - E.world.height(t.x - 60 * ST.dx, t.z - 60 * ST.dz) > 120) && t.top > P.y + 80 && Math.hypot(t.x - P.x, t.z - P.z) < 1100)
           .sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
         if (near) {
