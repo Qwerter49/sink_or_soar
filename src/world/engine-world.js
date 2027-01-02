@@ -1176,20 +1176,21 @@
       if (cleared(x, z)) left++;
       else addTree(t);
     }
-    // world.edgeTrees(rand): more trees, { x, z, size, wood, light (1: how light its colour is; optional) }, planted last and from their own numbers, so that they too leave the rest as it is
+    // world.edgeTrees(rand): more trees, { x, z, size, wood, light (1: how light its colour is; optional), tall: its size upward if not about the same,
+    // sure: also close to a house }, planted last and from their own numbers, so that they too leave the rest as it is
     if (world.edgeTrees) {
       const woods = rand;
       rand = U.makeRand(world.seed * 11 + 5);
-      for (const { x, z, size, wood, light = 1 } of world.edgeTrees(rand)) {
+      for (const { x, z, size, tall, wood, light = 1, sure } of world.edgeTrees(rand)) {
         const y = gridH(x, z);
         probe.set(x, y + 5, z);
-        if (boxClear(probe) > 8)
+        if (sure || boxClear(probe) > 8)
           addTree({
             x,
             y: y - 0.5,
             z,
             s: size,
-            s2: size * (0.9 + rand() * 0.3),
+            s2: tall || size * (0.9 + rand() * 0.3),
             rot: rand() * 6.28,
             col: treeCol(x, y, z).multiplyScalar(light),
             wood,

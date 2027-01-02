@@ -1,7 +1,8 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js, world/worlds/lookout-course.js, world/worlds/lookout-cliff.js, modes/race.js,
+     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js, world/worlds/lookout-course.js, world/worlds/lookout-cliff.js,
+     world/worlds/lookout-point.js, world/worlds/lookout-point-park.js, modes/race.js,
      world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
@@ -555,7 +556,8 @@
   // the ground as it is stood on, also where the drawn grid runs under the strip of the real brow
   const standing = (x, z) => (x < -WALL.x || x > WALL.x ? CLIFF.top(x, z) : -1e9),
     footing = (x, z) => Math.max(height(x, z), standing(x, z));
-  function baseHeight(x, z) {
+  const baseHeight = (x, z) => (x > 14200 ? POINT.ground(x, z, baseHeight1(x, z)) : baseHeight1(x, z));
+  function baseHeight1(x, z) {
     const q = demGame(x, z),
       w = q.w,
       hq = q.h;
@@ -728,16 +730,27 @@
     return demAt(_frD[0], _frD[1]);
   };
   // The real cliffs from 1 mile out on both sides of launch (lookout-cliff.js), laid over the ground above
-  const CLIFF = SW.lookoutCliff.make({
-    world: 'lookout',
-    data: SW.lookoutCliffData,
-    // (the hand-made brow lies 34 m farther back than the real one, as launch does: the strip comes back to it near launch)
-    shift: x => rimZ(x) - browC(x) + 34 * smooth(2700, 1700, Math.abs(x)),
-    starts: [1700, 1800], // a wooded gap in the brow
-    base: baseHeight,
+  const POINT = SW.lookoutPoint({
+    rimZ,
+    browC,
+    base: (x, z) => baseHeight(x, z),
     color: (...a) => color(...a),
-    woods: (x, z) => canopyCover(x, z)
+    woods: (x, z) => canopyCover(x, z),
+    data: SW.pointData
   });
+  const { s2: NORTH } = SW.lookoutCliffData, // (the stretch from launch to the town, where POINT has a better one from there on)
+    WEST_BROW = SW.lookoutCliff.make({
+      world: 'lookout',
+      data: { ...SW.lookoutCliffData, s2: { ...NORTH, n: (POINT.west.x0 - NORTH.x0) / 8 + 1 }, s3: POINT.west },
+      // (the hand-made brow lies 34 m farther back than the real one, as launch does: the strip comes back to it near launch)
+      shift: x => rimZ(x) - browC(x) + 34 * smooth(2700, 1700, Math.abs(x)),
+      paint: POINT.paint,
+      starts: [1700, 1800], // a wooded gap in the brow
+      base: baseHeight,
+      color: (...a) => color(...a),
+      woods: (x, z) => canopyCover(x, z)
+    }),
+    CLIFF = POINT.cliffs(WEST_BROW);
   function realToGame(a, c) {
     let lo = -16000,
       hi = 9000;
@@ -749,11 +762,13 @@
     }
     return { x: a, z: (lo + hi) / 2 };
   }
+  const MEMORIAL = POINT.at(...SW.lookoutPointPark.MEMORIAL); // Point Park's peace memorial
   let C = null;
   function color(x, y, z, ny, out) {
     if (!C) {
       C = PARTS.fieldColors({ sand: 0xb4a78c, rock: 0x8c887e, red: 0xb4532e });
     }
+    if (x > 14280 && POINT.zone(x, z)) return POINT.tint(x, z, out);
     const n = vnoise(x * 0.02, z * 0.02) * 0.5 + 0.5,
       r = rimZ(x) - z;
     PARTS.forestFloor(C, x, z, out);
@@ -905,7 +920,9 @@
     const c = LZL.canopy(uu, vv, lzM(x, z));
     return w >= 1 ? c : lerp(canopyCover0(x, z), c, w);
   } // (the LZ area: woods right up to the field's ends)
+  const nearCravens = (x, z) => x > 16060 && x < 16170 && Math.hypot(x - 16115, z - POINT.at(x, 1739).z) < 42; // Cravens House in its clearing
   function canopyCover0(x, z) {
+    if (x > 14280 && (POINT.zone(x, z) || POINT.onTrack(x, z) || nearCravens(x, z))) return 0; // the town and Point Park have single trees, each in its place
     const r = rimZ(x) - z;
     if (r > 60 && r < 1400 && x > -1000 && x < 1400 && nearCabin(x, z, 17)) return 0; // clearings round the Burkhalter cabins
     // the brow and its bluff (by launch: the cliff and the stunted trees at its foot stay single trees)
@@ -914,7 +931,7 @@
     const open = x > WALL.x || x < -WALL.x ? CLIFF.bare(x, z) : 0; // the real brow's rock: the woods come down to the ground toward it
     if (open > 0.7) return 0;
     if (lzM(x, z) < 2.4) return 0;
-    if (x < X_END + 120 && x > OX(-14600) && Math.abs(z - roadZ(x)) < 13) return 0; // Scenic Hwy
+    if (x < 14300 && x > OX(-14600) && Math.abs(z - roadZ(x)) < 13) return 0; // Scenic Hwy
     const [uu, vv] = lzUV(x, z);
     if (Math.abs(uu) < 2200 && Math.abs(vv) < 2200) {
       if (redG(uu, vv) > 0.25 || rowEnv(x, z) > 0.08) return 0;
@@ -1323,17 +1340,7 @@
       );
       put(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea), cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260); // the chapel spire
     }
-    {
-      // Point Park on the northern tip: the stone gate and the tall granite column of the peace memorial at the point
-      const px = X_END,
-        pz = rimZ(px) + 170,
-        g = gridH(px, pz);
-      put(new THREE.CylinderGeometry(9, 11, 6, 16), mat(0xbdb8ad), px, g + 3, pz);
-      put(new THREE.CylinderGeometry(2.2, 2.6, 28, 14), mat(0xd3cfc6), px, g + 20, pz);
-      put(new THREE.SphereGeometry(3, 10, 8), mat(0xc2bdb2), px, g + 35, pz);
-      addBox(px, pz, 6, 6, g - 2, g + 36, 0, 'peace memorial');
-      box(px - 40, pz + 420, 30, 9, 10, 'Point Park gate', 0, 0xa9a196);
-    }
+    POINT.build(api); // the town at the north end, and Point Park
     // the flight park round the LZ, the creek, Creek Rd and New England Rd (lookout-lz.js)
     LZL.build(api, lzXZ, TH);
 
@@ -1438,7 +1445,7 @@
           if (run.length) flush();
           continue;
         } // (the canyon)
-        run.push({ x, z });
+        if (x < 14300) run.push({ x, z }); // (from there on the town has its real streets: POINT)
         if (rand() < 0.22 && n2 < 260) {
           const side = rand() < 0.5 ? -1 : 1,
             hz = z + side * (18 + rand() * 50);
@@ -1624,8 +1631,8 @@
         const [hu, hv] = lzUV(p.x, p.z);
         if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the photo
         if (cab.some(k => Math.hypot(k.x - p.x, k.z - p.z) < 14)) continue; // the cabins along Burkhalter Gap Rd stay as placed
-        // Carter Hall's campus and Point Park keep their hand-built landmarks
-        if (Math.hypot(p.x - X_COV, p.z - rimZ(X_COV) - 200) < 330 || Math.hypot(p.x - X_END, p.z - rimZ(X_END) - 300) < 350) continue;
+        if (Math.hypot(p.x - X_COV, p.z - rimZ(X_COV) - 200) < 330) continue; // Carter Hall's campus keeps its hand-built landmarks
+        if (p.x > 14280 && (POINT.zone(p.x, p.z) || Math.hypot(a - 16115, c - 1739) < 40)) continue; // (the town's: POINT; Cravens House)
         const r = rimZ(p.x) - p.z;
         if (r > -40 && r < 75 && Math.abs(p.x) < 1900 && nearK(p.x) > 0.5) continue; // the brow by launch stays clear
         all.push({
@@ -1666,6 +1673,7 @@
       }
     }
     // no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
+    dropHouses(all, h => h.x > 14280 && POINT.zone(h.x, h.z));
     dropHouses(all, h => CLIFF.tooSteep(h.x, h.z, Math.hypot(h.w, h.d) / 2));
     dropHouses(all, h => {
       const r = Math.hypot(h.w, h.d) / 2 + 1;
@@ -2396,7 +2404,7 @@
         2600,
         home(
           brow(X_COV, 60, 300, 'COVENANT COLLEGE'),
-          brow(X_END, -100, 400, 'POINT PARK'), // over the peace memorial on the point
+          { ...MEMORIAL, r: 400, name: 'POINT PARK' }, // over the peace memorial on the point
           brow(OX(8000), 2400, 300, 'LOOKOUT VALLEY') // the middle of the valley floor on the way home
         )
       ),
@@ -2664,7 +2672,8 @@
     setup: SITE.setup, // the set-up area of a Full day (src/ui/setup-area.js)
     bareGround: SITE.bare,
     clearing: COURSE ? (x, z) => SITE.clearing(x, z) || COURSE.clearing(x, z) : SITE.clearing,
-    edgeTrees: COURSE ? COURSE.edgeTrees : null,
+    edgeTrees: rand => [...(COURSE ? COURSE.edgeTrees(rand) : []), ...POINT.trees()],
+    broadleaf: true, // (the hardwoods of the town and the park: wood 'oak')
     course: COURSE,
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
        Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */
@@ -2682,7 +2691,7 @@
       redHouse: lzXZ(LZL.redHouse.u, LZL.redHouse.v),
       canyon: OLD(-5100, -150), // Cloudland Canyon's mouth, as in the courses
       covenant: { x: X_COV, z: rimZ(X_COV) + 140 }, // Carter Hall
-      point: { x: X_END, z: rimZ(X_END) + 170 }, // the peace memorial
+      point: MEMORIAL,
       sandBrow: x => sandBrowZ(x), // past Sand Mountain's brow (-z) is over Sand Mountain
       gazebos: [
         [282, 8],
@@ -2725,6 +2734,7 @@
     gates,
     build,
     canopy: canopyCover,
+    canopyFit: x => x > 14000, // the woods round the town and Point Park end along the cliffs, not in the steps of the sheet's cells
     canopyH: 10.5,
     canopyHAt,
     footing, // (for Henson's Gap, which shows this mountain from afar without the strip)

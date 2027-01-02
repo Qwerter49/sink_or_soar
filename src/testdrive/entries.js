@@ -374,6 +374,27 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'point-park',
+      group: 'world',
+      order: 3,
+      mins: 4,
+      phone: true,
+      builds: 'Build 850',
+      chose:
+        'I took the town of Lookout Mountain as the community near the park. Places, sizes, roof colours and trees are real; wall colours, windows and most driveways are made up. The turnpoint is now over the real memorial, 710 ft from before.',
+      title: 'Point Park and its town',
+      do: 'This starts on a point run, a mile and a half short of the park. Fly along the cliff, round the memorial, look at the east side, and come back over the town.',
+      look: 'Do you know the place? Is anything missing or in the wrong spot? Does it run smoothly when the whole town is in view?',
+      saved: { world: 'lookout', mode: 'free', windLevel: '2' },
+      run: () =>
+        world(() => {
+          const x = 13300,
+            z = E.world.rimZ(x) - 60;
+          freshRun();
+          placeFlying(new THREE.Vector3(1, 0, 0), x, E.groundAt(x, E.world.rimZ(x) + 40) + 170, z);
+        })
+    },
+    {
       id: 'valle-tasks',
       group: 'world',
       order: 4,

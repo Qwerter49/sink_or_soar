@@ -126,6 +126,35 @@
           }
         }
     }
+    /* world.canopyFit(x, z) (optional): where a wood's edge follows the cover itself instead of the cells, which leaves a row of teeth along a cliff.
+       A point just outside the wood moves to where the cover ends, on the way to its neighbour inside. The neighbour may lie in the next tile,
+       so that both tiles move the points they share alike. Between woods on both sides (a lane) it stays. Gives [x, z], or null. */
+    const fits = world.canopyFit,
+      ROUND = [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+        [1, 1],
+        [-1, 1],
+        [-1, -1],
+        [1, -1]
+      ];
+    function fitted(x, z, cell, at) {
+      const inside = ROUND.map(([a, b]) => at(a, b) >= 0.3);
+      if (inside.some((yes, i) => yes && inside[(i >> 2) * 4 + ((i + 2) % 4)])) return null;
+      const i = inside.indexOf(true);
+      if (i < 0) return null;
+      let lo = 0,
+        hi = 1;
+      for (let n = 0; n < 5; n++) {
+        const m = (lo + hi) / 2;
+        if (cover(x + ROUND[i][0] * cell * m, z + ROUND[i][1] * cell * m) >= 0.3) hi = m;
+        else lo = m;
+      }
+      const t = Math.min(lo, 0.85);
+      return [x + ROUND[i][0] * cell * t, z + ROUND[i][1] * cell * t];
+    }
     /* A tile is built as a generator that yields after every row, because a near tile
        (100 x 100 cells, every point a ground + forest lookup) takes 10-18 ms on a desktop and several times that on a phone.
        update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
@@ -149,6 +178,23 @@
       }
       if (!any) return null;
       if (closed && cell > 12) closeGaps(CV, H, w, x0, z0, cell);
+      const moved = new Map(); // points that fitted() moved
+      if (fits)
+        for (let j = 0; j <= n; j++) {
+          for (let i = 0; i <= n; i++) {
+            const k = j * w + i,
+              x = x0 + i * cell,
+              z = z0 + j * cell;
+            if (CV[k] >= 0.3 || !fits(x, z)) continue;
+            const p = fitted(x, z, cell, (a, b) =>
+              i + a >= 0 && j + b >= 0 && i + a < w && j + b < w ? CV[k + b * w + a] : cover(x + a * cell, z + b * cell)
+            );
+            if (!p) continue;
+            moved.set(k, p);
+            H[k] = ground(p[0], p[1]) - 1.5;
+          }
+          yield;
+        }
       const pos = [],
         cols = [],
         skirt = closed ? [] : null, // for Max: 1 where the sheet is down on the ground at the edge of a wood, 0 inside it
@@ -159,8 +205,7 @@
         if (map[k] >= 0) return map[k];
         const i = k % w,
           j = (k / w) | 0,
-          x = x0 + i * cell,
-          z = z0 + j * cell,
+          [x, z] = moved.get(k) || [x0 + i * cell, z0 + j * cell],
           y = H[k];
         map[k] = pos.length / 3;
         pos.push(x, y, z);
