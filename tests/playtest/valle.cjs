@@ -1,6 +1,6 @@
 /* Pictures of the Valle de Bravo map (docs/VALLE.md) in a hidden browser (browser.cjs): the launch, the rock, both landing fields and the country
    round them from fixed places, then a flight from El Peñón to a landing at the Piano (fly).
-   Run: node tests/playtest/valle.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone]
+   Run: node tests/playtest/valle.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--size 1600x900] [--phone] [--sky evening]
    Without a view: all of VIEWS, then the flight. A view is a place to stand and a place to look at, in the map's metres (x east, y up, z south); to add
    one, add a line to VIEWS. Prints every error of the page, and FAILED when the flight does not end in a landing. Then look at every picture.
    Uses: browser.cjs, pilot-dolomites.js. */
@@ -10,7 +10,7 @@ const fs = require('fs'),
   { open } = require('./browser.cjs'),
   PILOT = require('./pilot-dolomites.js');
 
-// name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground
+// name: [from x, y, z, to x, y, z, field of view, site (else penon)]. y is metres above the sea; the camera never goes under the ground
 const VIEWS = {
   launch: [24, 2351, -24, -250, 2240, 160, 70], // behind the gliders, over the dry lowland
   slope: [-190, 2330, 190, 20, 2340, -20, 60], // the launch from the air in front of it
@@ -24,8 +24,15 @@ const VIEWS = {
   bowl: [700, 2900, -700, -1500, 1900, 1100, 65], // the launch, the rock and the Piano in one look
   piano: [-800, 1960, 1500, -1500, 1775, 2150, 65], // the landing field from the air
   field: [-1400, 1778, 2120, -1700, 1800, 1500, 70], // standing on it, looking back at the edge
-  lake: [-4200, 1960, -12700, -3920, 1780, -13480, 60], // the lake field, as on the way in over the water
-  shore: [-3905, 1786, -13540, -3915, 1779, -13380, 70], // standing at its upper end
+  lake: [-3790, 1830, -13150, -3925, 1782, -13520, 60], // the lake field, as on the way in over the water
+  shore: [-3921, 1786, -13533, -3915, 1782, -13380, 70], // standing at its north end
+  santamaria: [-4180, 1900, -13250, -3960, 1790, -13700, 65], // the field, the piers, the boats and the church from over the lake
+  water: [-4050, 1783, -13350, -3915, 1786, -13520, 60], // from a boat
+  school: [-4150, 1791, -13903, -4116, 1789, -13907, 65], // the Wills Wing school's board
+  above: [-3915, 2150, -13250, -3960, 1780, -13650, 65], // straight down on Santa María
+  torre: [-2405, 2212, -13606, -3900, 1800, -13500, 70, 'torre'], // behind the launch of La Torre
+  ramp: [-2475, 2206, -13590, -2436, 2205, -13612, 60, 'torre'], // the launch from the air
+  ridge: [-3300, 2150, -13100, -2400, 2150, -13700, 60, 'torre'], // Monte Alto from over the lake
   town: [-6800, 2250, -12600, -4200, 1800, -14800, 65], // the lake and the town
   gordo: [-1500, 3000, -3500, -5700, 2500, -6700, 60], // over the mesa, Cerro Gordo and the lake behind it
   nevado: [-6000, 3300, -2000, 20000, 3000, -4600, 50], // the Nevado de Toluca
@@ -36,12 +43,14 @@ const VIEWS = {
 // In the page: a picture from a fixed place
 function view(v, width, height) {
   if (!E.world) E.loadWorld(store.get('world', 'penon')); // (the phone's page has no world before a flight)
-  const [x, y, z, tx, ty, tz, fov] = v,
+  const [x, y, z, tx, ty, tz, fov, site = 'penon'] = v,
     eye = { position: new THREE.Vector3(x, Math.max(y, E.groundAt(x, z) + 2), z), quaternion: new THREE.Quaternion() };
   E.camera.position.copy(eye.position);
-  E.loadWorld(E.world.key); // (the woods are made in full only at a world's start, round the camera)
+  E.loadWorld(site); // (the woods are made in full only at a world's start, round the camera)
   E.camera.position.copy(eye.position);
   E.camera.updateMatrixWorld(true);
+  SW.dayLight.newMorning(); // (the picked sky's hour)
+  SW.dayLight.frame();
   for (let i = 0; i < 4; i++) E.update(0.5, 0);
   E.tiles.settle(1e9);
   const picture = P.shot({
@@ -77,6 +86,7 @@ async function main() {
     },
     level = option('level', 'high'),
     phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1),
+    sky = option('sky', 'day'),
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
   if (!out) throw new Error('Say where the pictures go: node valle.cjs <picture folder> [view ...]');
@@ -88,7 +98,7 @@ async function main() {
     const page = await browser.load({
       seed: 1,
       gfx: phone ? 'phone' : 'full', // (the page's address decides the profile)
-      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'penon', windLevel: 1, mode: 'free' }
+      saved: { ...(phone ? {} : { gfx: level, gfxUltra: 1 }), world: 'penon', windLevel: 1, mode: 'free', 'sky.penon': sky }
     });
     for (const name of names.filter(n => n !== 'fly')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);

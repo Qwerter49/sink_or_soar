@@ -108,7 +108,7 @@
   const steady = {};
   function bestSpeed() {
     const over = Math.hypot(V.x, V.z) || 1,
-      m = wind.mean(S.pos.y, steady),
+      m = wind.meanAt(S.pos, steady),
       behind = (m.x * V.x + m.z * V.z) / over, // m/s of tail wind
       side = (m.x * V.z - m.z * V.x) / over,
       from = Math.max(V_STALL * 1.25, GL.vTrim * 0.92),

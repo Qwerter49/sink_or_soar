@@ -10,6 +10,7 @@
      opts.height(x, z)             the ground, m
      opts.sun()                    { az, elev } in degrees (compass), or null for no sun
      opts.cover(x, z, y)           how well the ground at height y warms: 1 bare rock or grass .. 0 none, optional
+     opts.wind(P, out, steady)     the wind at a place, for a map whose valleys have winds of their own; SW.wind's at that height unless given
    Returns { lift(P), turb(P), info(P), heatAt(x, z) }: m/s of rise at P, the extra roughness there (src/sim/wind.js turbAt), the parts of
    the lift, and how much air the sun sends up at a place.
    Uses: util/util.js (at load); sim/wind.js, dev/dev-tools.js (in flight).
@@ -149,8 +150,8 @@
       if (r.band <= 0) return r;
       r.sun = T.SUN * read(heat) * (1 + T.PULSE * Math.sin(P.x * 0.009 + t * 0.06) * Math.sin(P.z * 0.011 - t * 0.045));
       if (W && W.at) {
-        const g = W.at(P.y, gusty),
-          m = W.mean(P.y, steady),
+        const g = opts.wind ? opts.wind(P, gusty, false) : W.at(P.y, gusty),
+          m = opts.wind ? opts.wind(P, steady, true) : W.mean(P.y, steady),
           speed = m.speed + 0.35 * (g.speed - m.speed); // the steady wind plus a third of the gusts, as the other sites' ridge lift has it
         if (g.speed > 0.05) {
           const up = ((g.x * read(Ux) + g.z * read(Uz)) / g.speed) * speed; // m/s of wind up the slope (down it where negative)

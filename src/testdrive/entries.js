@@ -216,7 +216,7 @@
       order: 2,
       mins: 3,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 845',
       chose:
         'Energy, points and sponsor pay are behind DETAILS on the results. What Dusty says in the air comes on your first try of a lesson only.',
       title: 'First flights: one short card, the rest in the air',
@@ -230,7 +230,7 @@
       order: 4,
       mins: 4,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 845',
       chose: 'You get the Alpha at 340 ft instead of 400. The Falcon stays at 400 ft, to have height for the box pattern.',
       title: 'First flights: the prone Alpha to the field',
       do: 'Launch and go prone. Dusty flies to the red house; then the bar is yours. Fly the approach and land.',
@@ -243,7 +243,7 @@
       order: 6,
       mins: 2,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 845',
       chose: 'The eyes open every morning, with one blink, in two and a half seconds. A tap on a glider or gear tag takes you there.',
       title: 'First flights: the debrief, the morning and the gliders',
       do: 'Read what Dusty says after your last school flight and wake up in the van. Then go outside and tap the tags on the gliders and the gear.',
@@ -277,18 +277,63 @@
       run: ramp
     },
     {
+      id: 'valle-evening',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 843',
+      chose:
+        'The evening is a pick beside the afternoon, in free flight only. Its strength is a guess from what pilots tell, because no race track was flown that late. It is meant as the gentle hour for beginners.',
+      title: 'Valle de Bravo: the evening glass-off',
+      do: 'This starts in the evening. Launch from El Peñón and fly slowly along the edge, left and right of the launch, without circling. Then fly to the rock, and land at the Piano when you have seen enough.',
+      look: 'Is it easy to stay up, without being dull? Is the air smooth enough? Does the low light look right? Would a beginner enjoy this as a first flight here?',
+      saved: { world: 'penon', mode: 'free', windLevel: '1', 'sky.penon': 'evening' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'valle-tasks',
+      group: 'world',
+      order: 4,
+      mins: 15,
+      phone: true,
+      builds: 'Build 843',
+      chose:
+        'The thermals stand where the race pilots climbed in 2024, and are gentler than before: about 350 ft a minute, up to 11,800 ft. The wind is from the south-west at the launch and comes off the lake at the lake field, as the landings there showed. No convergence line, because that week had none. The time to beat in a race task is the real winner’s. You fly without other pilots.',
+      title: 'Valle de Bravo: a task of the real race',
+      do: 'This starts task 6 of the El Peñón Classic 2024, sport class, 30 miles. Climb in front of the launch, go west along the edge and climb again at the cliffs past the rock. For a short one, pick Down to the Piano or To the lake in the task list instead.',
+      look: 'Do you find the thermals where you expect them? Is the climb too slow, or right for a real day? Are the turnpoints clear? On the way to the lake: does the wind off the water feel right when you land?',
+      saved: { world: 'penon', mode: 'xs4', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'valle-ground',
       group: 'world',
       order: 4,
       mins: 8,
       phone: true,
-      builds: 'Builds 836, 840, 842',
+      builds: 'Builds 836, 840, 842, 844',
       chose:
-        'It is late February at 1:30 pm, the week of the real race, with cloud base at 12,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented. The lake is still only a color: the lake shore is the next step.',
+        'It is late February at 1:30 pm, the week of the real race, with cloud base at 11,800 ft. The launch slope is smoothed by hand, because the free ground data is coarse there. The rock stands on its real outline and is shaped after photos; its single grooves are invented.',
       title: 'Valle de Bravo: El Peñón to the Piano',
-      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right and along its face, then land at the Piano, on the straw-colored field with the target. With 20 more minutes: climb high, fly north over the woods and land on the small field at the lake.',
-      look: 'Does the run off the slope feel right? Do the rock and the cliffs beside it look like rock, close up and from the launch? Do dry fields, dark woods and the green lake look like Mexico at the end of winter? Is the lake field too small to hit? Does it run smoothly on your phone?',
+      do: 'Launch from El Peñón, climb in the thermal in front of the launch, fly to the rock on your right and along its face, then land at the Piano, on the straw-colored field with the target.',
+      look: 'Does the run off the slope feel right? Do the rock and the cliffs beside it look like rock, close up and from the launch? Do dry fields and dark woods look like Mexico at the end of winter? Does it run smoothly on your phone?',
       saved: { world: 'penon', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'valle-torre',
+      group: 'world',
+      order: 4,
+      mins: 7,
+      phone: true,
+      builds: 'Build 844',
+      chose:
+        'The field is as small as the real one: 130 ft wide and 300 ft long, 13 ft over the water. Pilots really come in over the bay from the south, with the wind from their left. Over the water there you can go upright and flare, but touching it is a crash. La Torre flies in the late afternoon, as the real one does. The church, the boats and the look of each house are invented.',
+      title: 'Valle de Bravo: La Torre to the lake field',
+      do: 'Launch from La Torre in Light wind, fly out over the town and the bay, and circle down over the water south of the small straw-colored field. Turn north at about 150 ft, go upright over the water and land on the target. Then look round: the piers, the boats, and the Wills Wing school’s sign by the lake, 500 yards north of the field.',
+      look: 'Is the field fair to hit, or still too hard? Does the water look like a lake from high up and close by? Does Santa María look like a Mexican town on a shore? Is the short launch in order? Does it run smoothly on your phone?',
+      saved: { world: 'torre', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
     },
     {

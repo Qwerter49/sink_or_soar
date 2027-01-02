@@ -1,6 +1,9 @@
 # Moab, Utah, USA: cliff launches
+<!-- index: Moab; Anticline Overlook; Arches National Park = \bArches\b; Canyonlands; Dead Horse Point; Indian Creek; Wilson Arch; Pirazzi, Craig = Pirazzi -->
 
 Expert desert cliff launching with very little published information. Nothing here is an established, managed site.
+
+![Anticline Overlook, the Colorado River and Moab. Red triangle: launch. No landing field is marked, because none is confirmed. Ground: AWS Terrain Tiles. Water © OpenStreetMap contributors, through Overture Maps. Not for navigation.](pictures/map-moab.jpg)
 
 ## Anticline Overlook
 
@@ -8,7 +11,7 @@ Expert desert cliff launching with very little published information. Nothing he
 | --- | --- | --- |
 | Place | North tip of the overlook, about 38.467 N, 109.628 W, on BLM land, 13.6 km south-west of Moab; last 9 miles gravel | Third party; Measured |
 | Height | 1,749 m (5,740 ft); about 120 m of cliff, then slopes to about 1,350 m within 500 m; the Colorado River about 540 m below | Measured |
-| Direction | Cliffs face north-west and north-east. A pilot of this project reports launching off the north-west side | Third party |
+| Direction | Cliffs face north-west and north-east. A local pilot reports launching off the north-west side | Third party |
 | First flight | Craig Pirazzi, 2 August 2011: climbed about 1,000 ft above launch at 07:30 and flew to Moab, 13.6 km | Third party |
 | Landing | No source found. The flattest open ground measured is 3.3 km north-north-east in Kane Creek valley (1,260 m), needing a 6.7 to 1 glide. **Unverified: inspect on the ground.** A nearer field by the river is also reported | Measured; Third party |
 

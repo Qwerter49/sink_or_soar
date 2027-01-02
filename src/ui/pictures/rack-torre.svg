@@ -1,0 +1,19 @@
+<!-- La Torre, Valle de Bravo: the yellow lookout tower over the lake and the red roofs of the town; site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="96" cy="30" r="18" fill="#dfa54e"/>
+ <path fill="#a88755" d="M0 54Q34 40 66 48T128 44 186 50 240 42V74H0Z"/>
+ <path fill="#3f7350" d="M0 62Q50 54 100 60T240 58V76H0Z"/>
+ <path fill="#3b6f86" d="M0 68H240V120H0Z"/>
+ <path d="M8 76h40M70 73h46M30 84h56M104 82h30M12 91h34" stroke="#efe6cf" stroke-width="1.6" opacity=".6"/>
+ <path fill="#3f7350" d="M78 98Q112 84 150 88L170 106H70Z"/>
+ <path fill="#efe6cf" d="M92 92h10v7h-10ZM108 88h12v8h-12ZM126 86h10v8h-10ZM114 98h12v7h-12Z"/>
+ <path fill="#8c2a1f" d="M90 92l7-5 7 5ZM106 88l8-6 8 6ZM124 86l7-5 7 5ZM112 98l8-5 8 5Z"/>
+ <path fill="#181613" d="M240 62Q206 76 184 92T130 120H240Z"/>
+ <path fill="#dfa54e" d="M200 26h26v4h-26ZM203 38h20v8h-20Z"/>
+ <path d="M204 30v10M222 30v10M206 46L200 84M220 46L226 78M206 52l17 12M220 52l-17 14M204 66l20 10M223 64l-22 16M205 54h16M203 66h20" fill="none" stroke="#dfa54e" stroke-width="2"/>
+ <path fill="#181613" d="M176 98l7-26 7 24ZM164 106l6-22 7 20Z"/>
+ <g transform="translate(16 14) rotate(4)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

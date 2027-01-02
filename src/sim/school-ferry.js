@@ -3,7 +3,7 @@
      shown  the first one, upright on the Alpha: after downwind and base, on final. The pilot lands
      roof   every other: at the red farmhouse beside the landing field, so the approach is the pilot's own
    It is fast on the way out, at 2x from the edge of the landing field to the end of the downwind leg that he flies, and at normal speed from the
-   turn to base on. Whenever the pilot has the bar it is at normal speed (the owner, Build @@@).
+   turn to base on. Whenever the pilot has the bar it is at normal speed (the owner, Build 845).
    What Dusty says on the way: ui/flight-talk.js. The arrows on the ground: ui/approach-marks.js. Tests: tests/easy-soaring/ferry.cjs,
    tests/flight-talk.cjs. */
 (() => {

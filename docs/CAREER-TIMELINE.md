@@ -1,6 +1,6 @@
 # Career timeline: who says what, and when
 
-Every dialog and card of career mode, for the three ways to start: a new pilot, I'M AN H2 and I'M SOARING RATED. Asked for by the owner on 2027-01-01; checked against the code at Build 809, the school's rows at Build @@@. Keep it true: a new or moved card changes its row here.
+Every dialog and card of career mode, for the three ways to start: a new pilot, I'M AN H2 and I'M SOARING RATED. Asked for by the owner on 2027-01-01; checked against the code at Build 809, the school's rows at Build 845. Keep it true: a new or moved card changes its row here.
 
 The words are in `src/ui/talk-words.js` (in the air: `flight()` there; rivals: `src/ui/rival-words.js`; boards: `src/ui/chalk-talk.js`). When a card is due: `CARDS`, `ALPS_CARDS`, `RIO_CARDS` in `src/modes/career.js`, and `src/modes/career-weather.js`. Where it waits: `SPOTS` in `src/ui/van-home.js`.
 

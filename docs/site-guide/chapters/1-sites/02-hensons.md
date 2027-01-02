@@ -1,6 +1,9 @@
 # Henson's Gap, Tennessee, USA
+<!-- index: Henson's Gap; Burnside launch; Austin fields; Woerner fields; Whitwell; Tennessee Team Challenge; Tennessee Tree Toppers = Tree Toppers|\bTTT\b -->
 
 The Tennessee Tree Toppers' site on Walden Ridge above the Sequatchie Valley near Dunlap. **Members and vetted guests only.**
+
+![Henson's Gap, Walden Ridge and the Sequatchie Valley. Red triangle: launches. Green dot: main landing field. Ground: AWS Terrain Tiles. Water © OpenStreetMap contributors, through Overture Maps. Not for navigation.](pictures/map-hensons.jpg)
 
 ## Before you rig (Club)
 
@@ -20,6 +23,7 @@ The Tennessee Tree Toppers' site on Walden Ridge above the Sequatchie Valley nea
 
 - Start at least at the red line on the ramp: from too far back, the vertical air can pop the nose or lift a wing. In stronger wind launch further forward.
 - Side wire helpers above 8 mph, a keel helper above 12 mph.
+- Light or no wind causes most of the incidents at Burnside. On crosswind days expect more sink and turbulence in the valley.
 - As wind rises a venturi forms in the gap north of the ramp: less lift, more headwind. Stay well in front of the ridge.
 - Do not scratch low or drift behind launch; pilots have landed in the trees there.
 - Noon to 16:00 in spring and summer is often very thermic and unsafe for novices.
@@ -41,9 +45,9 @@ The Tennessee Tree Toppers' site on Walden Ridge above the Sequatchie Valley nea
 
 ## Events
 
-- **Tennessee Team Challenge**, Dunlap: 2016, and 30 June to 6 July 2024. Tasks are set at the daily briefing (window opens 11:00, task closes 17:00); the task list was not published. Waypoints are in the appendix.
+- **Tennessee Team Challenge**, Dunlap: 2016, and 30 June to 6 July 2024. Up to 60 pilots fly in teams with mentors: three training days, then three race days. Organised by Paraglide Tennessee, promoter David Hanning. Launch sites named: Whitwell, Henson Gap and Keel Mountain in Alabama. Tasks are set at the daily briefing (window opens 11:00, task closes 17:00); the task list was not published. Waypoints are in the appendix. Dates for 2026 or 2027: **not found**.
 
 ## Sources
 
-- TTT: [radial ramp](https://tennesseetreetoppers.org/handlers/celinks.ashx?id=62774), [Burnside launch](https://tennesseetreetoppers.org/content.aspx?page_id=22&club_id=910334&module_id=556473), [landing zone](https://tennesseetreetoppers.org/content.aspx?page_id=22&club_id=910334&module_id=556482), [flight regulatory program](https://tennesseetreetoppers.org/content.aspx?page_id=22&club_id=910334&module_id=556448)
+- TTT: [radial ramp](https://tennesseetreetoppers.org/handlers/celinks.ashx?id=62774), [Burnside launch, revised 20 December 2025](https://tennesseetreetoppers.org/handlers/celinks.ashx?id=62775), [landing zone](https://tennesseetreetoppers.org/content.aspx?page_id=22&club_id=910334&module_id=556482), [flight regulatory program](https://tennesseetreetoppers.org/content.aspx?page_id=22&club_id=910334&module_id=556448)
 - [Tennessee Team Challenge 2024](https://airtribune.com/ttc-2024/info), [TTT Team Challenge 2016](https://airtribune.com/ttt-team-challenge-2016/info/details__contacts)

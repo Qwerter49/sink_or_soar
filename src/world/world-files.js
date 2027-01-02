@@ -114,8 +114,8 @@
   const DOLOMITES = ['site-air.js', 'site-parts.js', 'dolomites-data.js', ...(SW.PHONE ? [] : ['dolomites-fine-data.js']), 'rio-props.js', 'dolomites-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'dolomites-torri.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'dolomites.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).dolomites) for (const site of ['rodella', 'cortina']) FILES_OF[site] = DOLOMITES; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Valle de Bravo (worlds/valle.js): a map of its own, with modules of the Jungfrau, the Rio and the Dolomites map. A phone does without the finer ground between the launch and the lake
-  const VALLE = ['site-air.js', 'site-parts.js', 'valle-data.js', ...(SW.PHONE ? [] : ['valle-fine-data.js']), 'rio-props.js', 'valle-ground.js', 'valle-houses.js', 'valle-bowl.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'valle.js'].map(f => FOLDER + f); // prettier-ignore
-  if ((SW.FEAT || {}).valle) FILES_OF.penon = VALLE; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
+  const VALLE = ['site-air.js', 'site-parts.js', 'valle-data.js', ...(SW.PHONE ? [] : ['valle-fine-data.js']), 'rio-props.js', 'valle-lake-data.js', 'valle-ground.js', 'valle-houses.js', 'valle-bowl.js', 'valle-lake.js', 'valle-shore.js', 'valle-air.js', 'valle-tasks.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'valle.js'].map(f => FOLDER + f); // prettier-ignore
+  if ((SW.FEAT || {}).valle) for (const site of ['penon', 'torre']) FILES_OF[site] = VALLE; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
   // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
   FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,
@@ -127,7 +127,7 @@
      a phone. */
   const EARLY = {
     'rock-face.js': { then: () => ['lookout', 'hensons'].includes(wanted) && SW.rockFace.ahead() },
-    'dolomites-rock.js': { then: () => ['rodella', 'cortina', 'penon'].includes(wanted) && SW.dolomitesRock.ahead() },
+    'dolomites-rock.js': { then: () => ['rodella', 'cortina', 'penon', 'torre'].includes(wanted) && SW.dolomitesRock.ahead() },
     'site-parts.js': {},
     'hills-ground.js': { needs: ['site-parts.js', 'open-data/hills-detail.js'] }
   };
