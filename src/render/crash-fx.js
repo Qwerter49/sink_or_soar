@@ -4,7 +4,10 @@
      tier 0  under ~20 mph into the ground : nothing breaks (the old whack / stop)
      tier 1  ~20-31 mph                    : one tube snaps, a downtube (side hits, whacks) or the base tube (dropping in, nose-in)
      tier 2  ~31-45 mph                    : the control frame is destroyed: both downtubes and the base tube
-     tier 3  ~45 mph and up                : everything: frame, a leading edge folds the wing over, the hang strap lets go and the pilot is thrown
+     tier 3  ~45 mph and up                : everything: frame, kingpost, both wings fold, a wingtip and some tubes tear off and fall on their own
+                                             (wreckAll), the hang strap lets go and the pilot is thrown
+   A glider that falls far and hits hard at the bottom (HARD) is wrecked like that too, but that is only drawn: the damage that counts is the first hit's.
+   The pilot's arms stay on in every crash: hands that can't hold the bar any more let go and swing loose (looseHand, drawn by glider-model.js poseArm).
    On
    ground to lie on no physics: every motion is a short canned curve. The wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
@@ -32,11 +35,14 @@ const CRASH = (() => {
     fold: null,
     fall: null,
     downAt: 0,
+    looseAt: -1, // s: when the hands let go; -1: they hold
+    all: false, // it is wrecked altogether (wreckAll)
+    hitY: 0, // m: how high the fall began
     cam: false,
     t: 0
   };
-  // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; geo: the player's own copy of the sail.
-  const C = { ...FRESH, broke: [], pieces: [], camInit: false, shake: 0, geo: null, cp: new V3(), cf: new V3() };
+  // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; bits: what has torn off; geo: the player's own copy of the sail.
+  const C = { ...FRESH, broke: [], pieces: [], bits: [], camInit: false, shake: 0, geo: null, cp: new V3(), cf: new V3() };
   const _a = new V3(),
     _b = new V3(),
     _c = new V3(),
@@ -96,7 +102,7 @@ const CRASH = (() => {
       } else piv.add(rod(new V3(), d, r, FRAME.mat));
       const ax = new V3().crossVectors(d.normalize(), bend).normalize();
       rig.add(piv);
-      C.pieces.push({ piv, ax, ang });
+      C.pieces.push({ piv, ax, ang, d: new V3().subVectors(M, end) });
     }
   }
   function updateParts() {
@@ -129,9 +135,10 @@ const CRASH = (() => {
       }
       return;
     }
-    down(-1);
-    down(1);
-    base();
+    // (what the first hit has snapped already stays as it is)
+    if (FRAME.dl.visible) down(-1);
+    if (FRAME.dr.visible) down(1);
+    if (FRAME.base.visible) base();
     FRAME.wires.visible = false;
     C.broke.push('both downtubes', 'base tube');
   }
@@ -142,8 +149,9 @@ const CRASH = (() => {
   function setupFold(hit) {
     const sd = sideOf(hit) || anySide();
     fold([
-      { sd, s0: 0.32 + Math.random() * 0.18, th: (105 + Math.random() * 40) * DEG },
-      { sd: -sd, s0: 0.55 + Math.random() * 0.15, th: (25 + Math.random() * 30) * DEG }
+      { sd, s0: 0.3 + Math.random() * 0.15, th: (100 + Math.random() * 40) * DEG },
+      { sd: -sd, s0: 0.5 + Math.random() * 0.1, th: (50 + Math.random() * 30) * DEG },
+      { sd: -sd, s0: 0.2 + Math.random() * 0.1, th: (25 + Math.random() * 25) * DEG }
     ]);
   }
   /* Where the leading edges break, from the tips in. sd: the side (1 right), s0: how far out (0 the keel .. 1 the tip), th: how far what is outside it folds
@@ -206,6 +214,141 @@ const CRASH = (() => {
       G.attributes.position.needsUpdate = true;
       G.computeVertexNormals();
     }
+  }
+
+  /* ---------- torn off (tier 3, and the bottom of a long fall) ---------- */
+  const HARD = { into: 9, drop: 20 }, // m/s into the ground after m of falling: that wrecks the whole glider
+    TORN = 0.7; // 0 the keel .. 1 the tip: where a wingtip tears off
+  // Something that falls on its own from now on. pts: its ends, in its own frame; air, k2: as render/crash-fall.js body; own: its shapes are its own
+  function letFall(mesh, pts, air, k2, own) {
+    const any = k => (Math.random() - 0.5) * k,
+      v = new V3().copy(C.fall ? C.fall.v : S.vel).multiplyScalar(0.55);
+    v.add(_a.set(any(6), 1.5 + Math.random() * 2.5, any(6)));
+    const fall = SW.crashFall.body({ pts, k2, air, most: 9 }).start(mesh.position, mesh.quaternion, v, _a.set(any(9), any(9), any(9)));
+    C.bits.push({ mesh, fall, own });
+  }
+  function bitsUpdate(dt) {
+    for (const { mesh, fall } of C.bits) {
+      fall.step(dt);
+      mesh.position.copy(fall.p);
+      mesh.quaternion.copy(fall.q);
+    }
+  }
+  // Takes what lies beyond TORN on side sd out of geo and returns it as a shape of its own, in metres round mid. flat: where geo's points were unfolded
+  function tipOf(geo, sd, flat, mid) {
+    const from = geo.index ? Array.from(geo.index.array) : Array.from({ length: geo.attributes.position.count }, (_, i) => i),
+      stays = [],
+      goes = [];
+    for (let i = 0; i < from.length; i += 3) {
+      const t = from.slice(i, i + 3);
+      (t.every(k => (flat[3 * k] / SG) * sd > TORN) ? goes : stays).push(...t);
+    }
+    if (!goes.length) return null;
+    geo.setIndex(stays);
+    const tip = geo.clone().setIndex(goes),
+      P = tip.attributes.position.array,
+      { x, y, z } = rig.scale;
+    for (let i = 0; i < P.length; i += 3) {
+      P[i] = flat[i] * x - mid.x;
+      P[i + 1] = flat[i + 1] * y - mid.y;
+      P[i + 2] = flat[i + 2] * z - mid.z;
+    }
+    return tip;
+  }
+  // From the glider's frame into the scene
+  const release = (o, at) => {
+    o.position.copy(at).add(rig.position).applyQuaternion(glider.quaternion).add(glider.position);
+    o.quaternion.copy(glider.quaternion);
+    scene.add(o);
+  };
+  // A wingtip, the kingpost and two halves of the tubes come off
+  function tearOff(hit) {
+    glider.updateMatrixWorld(true);
+    const sd = sideOf(hit) || C.fold.wings[0].sd,
+      mid = new V3(sd * 0.85 * SG * rig.scale.x, 0, 1.1 * rig.scale.z),
+      tip = new THREE.Group(),
+      shapes = [[C.geo, sailBase, sailMesh]];
+    if (C.frame) shapes.push([SW.airframe.mesh.geometry, C.frame.at, SW.airframe.mesh]);
+    for (const [geo, flat, like] of shapes) {
+      const part = tipOf(geo, sd, flat, mid);
+      if (!part) continue;
+      const m = new THREE.Mesh(part, like.material);
+      m.castShadow = true;
+      m.frustumCulled = false; // (its bounds are still the whole wing's)
+      tip.add(m);
+    }
+    release(tip, mid);
+    const x = 0.15 * SG * rig.scale.x;
+    letFall(tip, [new V3(-x, 0, -0.7), new V3(x, 0, 0.3), new V3(-x, 0, 0.5), new V3(0, 0.1, 0)], [8, 16, 13], 0.5, true);
+    if (FRAME.king.visible) {
+      FRAME.king.visible = false;
+      const post = new THREE.Group(),
+        top = new V3(0, KING_TOP.y - 0.12, 0);
+      post.add(rod(new V3(), top, 0.03, FRAME.mat));
+      release(post, _b.set(0, 0.12, KING_TOP.z * rig.scale.z));
+      letFall(post, [new V3(), top], [30, 30, 30], 0.12, true);
+    }
+    for (const i of [C.pieces.length - 1, 0]) {
+      const [p] = C.pieces.splice(i, 1);
+      if (!p) continue;
+      scene.attach(p.piv);
+      letFall(p.piv, [new V3(), p.d], [30, 30, 30], 0.15, false);
+    }
+  }
+  // All of it, once: at the first hit (tier 3), at the bottom of a long fall, or when a glider that broke in the air comes down
+  function wreckAll(hit) {
+    if (C.all) return;
+    C.all = true;
+    if (!C.fold) setupFold(hit);
+    tearOff(hit);
+  }
+
+  /* ---------- the pilot's arms ---------- */
+  const LOOSE_S = 0.25, // s: from the bar to hanging loose
+    ARM_R = 0.56, // m: from the shoulder to a loose hand (the whole arm is 0.65)
+    flop = { at: new V3(0, -1, 0), v: new V3() }, // the way loose arms are pulled, in the scene, late and swinging
+    afar = { position: new V3(), quaternion: new Q() };
+  // Your body as the arms need it, in the glider's frame: also when it has been thrown off
+  function pilotBody() {
+    if (body.parent === glider) return body;
+    const back = _sq.copy(glider.quaternion).conjugate();
+    afar.position.copy(body.position).sub(glider.position).applyQuaternion(back);
+    afar.quaternion.copy(back).multiply(body.quaternion);
+    return afar;
+  }
+  function letGo() {
+    if (!C.on || C.looseAt >= 0) return;
+    C.looseAt = C.t;
+    flop.at.set(0, -1, 0);
+    flop.v.copy(S.vel).multiplyScalar(0.3);
+  }
+  const looseNow = () => (C.on && C.looseAt >= 0 ? Math.min(1, (C.t - C.looseAt) / LOOSE_S + 0.01) : 0);
+  function armsUpdate(dt) {
+    if (C.looseAt < 0) return;
+    const F = C.thrown ? C.thrown.fall || (C.thrown.air ? C.thrown : null) : C.fall,
+      pull = _b.set(0, -1, 0);
+    if (F && !F.rest) pull.addScaledVector(F.v, -0.12); // (falling, they trail behind)
+    for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) {
+      const h = Math.min(1 / 120, left);
+      flop.v.addScaledVector(_c.subVectors(pull, flop.at), 40 * h).multiplyScalar(Math.exp(-4 * h));
+      flop.at.addScaledVector(flop.v, h);
+    }
+  }
+  /* Where the hand on side sd of the body b is once it has let go: out to the side, one arm up and one down, and from there the way they are pulled; never
+     in the ground. hand comes in as the place on the bar. All in the glider's frame. */
+  function looseHand(sd, b, shoulder, hand) {
+    const back = _sq.copy(glider.quaternion).conjugate(),
+      to = _a.set(sd * 0.8, -0.1, sd > 0 ? -0.55 : 0.5).applyQuaternion(b.quaternion);
+    to.addScaledVector(_b.copy(flop.at).applyQuaternion(back), 0.7).setLength(ARM_R).add(shoulder);
+    hand.lerp(to, U.smooth(0, 1, looseNow()));
+    const w = _b.copy(hand).applyQuaternion(glider.quaternion).add(glider.position),
+      under = E.groundAt(w.x, w.z) + 0.08 - w.y;
+    if (under > 0 && under < 1) {
+      w.y += under;
+      hand.copy(w.sub(glider.position).applyQuaternion(back));
+    }
+    const arm = _b.subVectors(hand, shoulder);
+    if (arm.length() > ARM_R * 1.1) hand.copy(shoulder).add(arm.setLength(ARM_R * 1.1)); // (an arm is as long as it is)
   }
 
   /* ---------- dust / leaves ---------- */
@@ -316,6 +459,8 @@ const CRASH = (() => {
     ).applyQuaternion(q);
     C.fall = SW.crashFall.glider(tier).start(p, q, v, _c);
     C.wreck = { p: C.fall.p, q: C.fall.q, k: 1 };
+    C.hitY = p.y;
+    letGo();
   }
   let loudAt = 0;
   // Something of the wreck struck or rubs along something at `at`, `into` m/s hard.
@@ -332,8 +477,20 @@ const CRASH = (() => {
     }
   }
   const leavesAt = at => puff(at, 0.2, 0x4f6b2f);
+  let bottom = false; // it has just hit the ground hard after a long fall
+  function wreckHits(at, into, along) {
+    bottom = bottom || (into > HARD.into && C.hitY - at.y > HARD.drop);
+    struckAt(at, into, along);
+  }
   function fallUpdate(dt) {
-    C.fall.step(dt, struckAt, leavesAt);
+    bottom = false;
+    C.fall.step(dt, wreckHits, leavesAt);
+    if (bottom && !C.all && SW.career.worst() >= 3) {
+      breakFrame(2, 0);
+      wreckAll(0);
+      for (const a of C.fall.pts) if (Math.abs(a.x) > 3) a.set(a.x * 0.6, 1.2, a.z * 0.7); // (the wings fold)
+      if (SW.audio.crunch) SW.audio.crunch(1, 4);
+    }
     if (C.fall.rest && !C.downAt) C.downAt = C.t;
   }
   function wreckUpdate(dt) {
@@ -394,14 +551,23 @@ const CRASH = (() => {
     }
     const level = Math.hypot(W.at.x, W.at.z),
       off = Math.min(Math.atan2(level, -W.at.y), SWING_MOST);
-    if (level < 1e-3) return;
-    _sq.setFromAxisAngle(_a.set(-W.at.z / level, 0, W.at.x / level), off);
-    body.quaternion.premultiply(_sq);
-    body.position.applyQuaternion(_sq);
-    if (strap && strap0) {
-      strap.position.copy(strap0.p).applyQuaternion(_sq);
-      strap.quaternion.copy(strap0.q).premultiply(_sq);
+    if (level > 1e-3) {
+      _sq.setFromAxisAngle(_a.set(-W.at.z / level, 0, W.at.x / level), off);
+      body.quaternion.premultiply(_sq);
+      body.position.applyQuaternion(_sq);
+      if (strap && strap0) {
+        strap.position.copy(strap0.p).applyQuaternion(_sq);
+        strap.quaternion.copy(strap0.q).premultiply(_sq);
+      }
     }
+    // on the ground the pilot lies on it, head, hips and feet
+    let up = 0;
+    for (const z of [-0.75, 0, 0.9]) {
+      _c.set(0, 0, z).applyQuaternion(body.quaternion).add(body.position).applyQuaternion(glider.quaternion).add(glider.position);
+      const under = E.groundAt(_c.x, _c.z) + 0.3 - _c.y;
+      if (under < 3) up = Math.max(up, under); // (more: beside a cliff, not under the ground)
+    }
+    if (up > 0) body.position.add(_a.set(0, up, 0).applyQuaternion(_sq.copy(glider.quaternion).conjugate()));
   }
   // A totaled glider's pilot: a short ballistic arc (fixed tumble), then a slide to a stop, lying on the ground.
   function throwStart() {
@@ -511,6 +677,8 @@ const CRASH = (() => {
     C.shake = 1;
     wreckStart(3, 0);
     swingStart(eff);
+    letGo();
+    wreckAll(0);
     puff(S.pos, 1);
     if (SW.audio.crunch) SW.audio.crunch(1, 3);
     showWhack(SW.career.worst() < SW.career.TOTAL ? 'CRASHED!' : 'TOTALED!');
@@ -531,6 +699,11 @@ const CRASH = (() => {
       tier = Math.min(Math.max(rolled, struck ? SW.launchTrouble.tier() : 0), SW.career.worst()),
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
+    if (!S.trouble) {
+      // (where the flight ended, not where it was last drawn: what comes off starts from there)
+      glider.position.copy(S.pos);
+      glider.quaternion.copy(S.q);
+    }
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
     if (tier >= 1) breakFrame(tier, hit);
     if (tier >= 3) setupFold(hit);
@@ -542,6 +715,8 @@ const CRASH = (() => {
       S.noseUp = 0;
       wreckStart(tier, hit, ground);
     }
+    if (tier >= 3) wreckAll(hit);
+    if (tier >= 2) letGo(); // (no bar left to hold)
     if (tier >= 3) throwStart();
     else swingStart(eff); // the pilot: thrown clear of a totaled glider, else a swing on the strap
     C.cam = settle || tier >= 3;
@@ -584,11 +759,12 @@ const CRASH = (() => {
     }
     swingUpdate(dt);
     throwUpdate(dt);
+    bitsUpdate(dt);
+    armsUpdate(dt);
   }
-  // After the pilot's arms are posed (updatePilot): a thrown pilot has let go of the bar and the strap.
+  // After the pilot's arms are posed (updatePilot): a thrown pilot has left the strap.
   function post() {
     if (!C.on || !C.thrown) return;
-    showArms(false);
     if (strap) strap.visible = false;
     body.visible = !(
       typeof camMode !== 'undefined' &&
@@ -596,6 +772,7 @@ const CRASH = (() => {
       !camOn() &&
       !['watch', 'replay', 'analysis'].includes(state)
     );
+    showArms(body.visible);
   }
   const camOn = () => C.on && C.cam && (state === 'crashed' || state === 'landed');
   // The crash camera: eases back to frame the wreck (and the thrown pilot), shaking with the impact; dragging looks around it.
@@ -642,6 +819,12 @@ const CRASH = (() => {
   function reset() {
     for (const p of C.pieces) rig.remove(p.piv);
     C.pieces = [];
+    for (const { mesh, own } of C.bits) {
+      scene.remove(mesh);
+      if (own) for (const m of mesh.children) m.geometry.dispose();
+    }
+    C.bits = [];
+    FRAME.king.visible = !TOPLESS[GL.key];
     FRAME.dl.visible = FRAME.dr.visible = FRAME.base.visible = FRAME.wires.visible = true;
     if (sailLocked) {
       sailMesh.geometry = sailGeo;
@@ -682,6 +865,17 @@ const CRASH = (() => {
     reset,
     get damage() {
       return C.on ? C.damage : '';
+    },
+    pilotBody,
+    letGo,
+    looseHand,
+    // how many pieces have come off
+    get bits() {
+      return C.bits.length;
+    },
+    // 0..1: how far the hands have come off the bar
+    get loose() {
+      return looseNow();
     },
     get wreck() {
       return C.wreck;
