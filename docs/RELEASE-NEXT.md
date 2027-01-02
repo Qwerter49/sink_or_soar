@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build 870 (for the next release):** a page opened before an update gets the new map files (`util/kept-files.js` `updated`) and could fail with "could not be built", as both Dolomites races did after Build 868. `ui/menus.js` now offers RELOAD. Test: `npm run kept-files`. Nothing to try by hand.
 - **Build 869 (for the next release, with 863):** FIELD OF VIEW is 90° unless picked (`render/gfx-options.js`). To try: PLAYTEST, "90° field of view from the start".
 - **Build 868 (stays on DEV):** two speed races on the Swiss map, the Lauberhorn and the Inferno, two sites behind `SW_FEATURES.speedRaces` (docs/JUNGFRAU.md, "The speed races"). Shared files: what all the races have in common moved from `dolomites-races.js` to `speed-course.js`; `jungfrau.js` can build a still world with a cleared lane (its four sites are as before); a ghost may be 600 s long (`race.js`, was 400). To try: PLAYTEST, "Speed race: Lauberhorn" and "Speed race: Inferno". Not flown by a person; not seen on a real phone or graphics card, nor on Max.
 - **Build 867 (stays on DEV, with 866):** brighter rings on Ultra and Max in the speed races (`BRIGHT` in `dolomites-races.js`). To try: PLAYTEST, "Speed race: The Notch". Not seen on a real graphics card.
