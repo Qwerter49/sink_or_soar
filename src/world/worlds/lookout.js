@@ -954,7 +954,11 @@
   }
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
-  const TGT = lzXZ(10, -5);
+  /* The spot of the landing field, where the real one is: its rings show in the grass on the USGS air photos of 2023 and 2025, and a landing recorded there by
+     GPS ends beside them. Put in by the buildings around it, as a point of the photo in lookout-lz.js, to some 5 m. The field there is straightened, so
+     in the map's own frame (degrees to metres) the same spot lies elsewhere: TGT_MAP, for flights recorded by GPS (modes/igc-file.js). */
+  const TGT = lzXZ(...SW.lookoutLZ.P(666, 615)),
+    TGT_MAP = { x: 48, z: -1602.5 };
   /* The older race (gates() gives the course down toward Cloudland instead where that is on: lookout-course.js): 12 gates, 7.3 km, along the most interesting route close to things:
      off the ramp and down past the Burkhalter Gap Rd cabins and treehouses, back up under the launch deck, along the brow houses, into the
      Burkhalter Gap notch, then north-east along the face in the ridge lift past the houses on the 2 km bend, across the cove and over the
@@ -1029,7 +1033,7 @@
   function build(api) {
     if (COURSE) COURSE.build(api);
     // landing spot (dev: skip to final): final up the field from its south end (runway 02 direction), 300 m out
-    SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 };
+    SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40, map: TGT_MAP };
     const { THREE, lin, add, addBox, gridH, rand } = api,
       {
         mat,
@@ -1717,7 +1721,7 @@
       lzP.position.set(LZC.x, LZY + 0.03, LZC.z);
       add(lzP, false, true);
     }
-    // Spot landing target near LZ center; windsock a little closer to the mountain.
+    // Spot landing target, where the real one is; windsock a little closer to the mountain.
     const rings = targetRings([11.43, 7.92, 4.4, 1.76], TGT.x, LZY, TGT.z); // 75 ft across
     // (not there on the first flights of a career: noTarget in modes/career.js. It does not appear under you as the last of them ends)
     api.onUpdate(() => {

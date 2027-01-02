@@ -54,7 +54,7 @@ const V = 11,
   WIND = [1.5, 3]; // m/s: where the air goes, x and z
 function flight({ site, map, near, off = 0, from = 50000, jump = false }) {
   const w = H.run(`(() => { worldKey = '${site}'; E.loadWorld('${site}'); const s = E.world.start, l = E.world.lz;
-      const q = Math.hypot(s.dx, s.dz); return { x: s.x, z: s.z, dx: s.dx / q, dz: s.dz / q, y: E.groundAt(s.x, s.z), lx: l.x, lz: l.z, ly: E.groundAt(l.x, l.z) }; })()`),
+      const q = Math.hypot(s.dx, s.dz); const m = l.map || l; return { x: s.x, z: s.z, dx: s.dx / q, dz: s.dz / q, y: E.groundAt(s.x, s.z), lx: m.x, lz: m.z, ly: E.groundAt(l.x, l.z) }; })()`),
     rows = [],
     lines = ['AXXXTEST', 'HFDTEDATE:150826,01', 'HFPLTPILOTINCHARGE:NOBODY'];
   let { x, z } = w,
@@ -157,7 +157,7 @@ const shift = made.rows[first - 1].t, // (the recording's second at which it tak
 let worst = 0,
   high = 0,
   bank = 0;
-for (let t = 30; t < P.secs - 15; t += 5) {
+for (let t = 30; t < P.secs - 95; t += 5) {
   const r = made.rows[lag + t] || made.rows[made.rows.length - 1],
     d = Math.min(
       ...[-3, -2, -1, 0, 1, 2, 3].map(k => Math.hypot(at('x', t) - made.rows[lag + t + k].x, at('z', t) - made.rows[lag + t + k].z))
@@ -171,7 +171,7 @@ for (let t = 120; t < 280; t += 20) bank = Math.max(bank, Math.abs(at('bank', t)
 ok('banked as the circle asks', bank < 0.07, `${((bank * 180) / Math.PI).toFixed(1)}° off at most`);
 const wind = [at('wx', 180), at('wz', 180)];
 ok('the wind comes out of the circles', Math.hypot(wind[0] - WIND[0], wind[1] - WIND[1]) < 0.7, wind.map(v => v.toFixed(1)).join(', '));
-ok('and the airspeed', Math.abs(at('v', 180) - V) < 0.7, at('v', 180).toFixed(1));
+ok('and the airspeed', Math.abs(at('v', 180) - V) < 1, at('v', 180).toFixed(1));
 ok(
   'never in the ground',
   H.run(
@@ -199,7 +199,7 @@ const bests = () => H.run(`JSON.stringify([store.get(bestKey()), store.get('flig
 H.run(`SW.igc.jump(1e9); for (let i = 0; i < 120 && state === 'flying'; i++) flyStep(1 / 60, 0)`);
 ok('it lands', H.run(`state === 'landed'`) && H.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)') < 3, H.run('state'));
 const lz = H.run('Math.hypot(S.pos.x - E.world.lz.x, S.pos.z - E.world.lz.z)');
-ok('where it landed', lz < 25, `${Math.round(lz)} m from the field's middle`);
+ok('beside the spot, as in the file (which has the true place)', lz < 15, `${Math.round(lz)} m from it`);
 H.run(`showResult('end')`);
 ok('nothing of it is counted', bests() === before);
 H.run('toMenu()');

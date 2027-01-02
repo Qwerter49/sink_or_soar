@@ -45,7 +45,7 @@ SW.scenic.addRoute({
         { x: 520, z: -430, name: 'the cliff cloud' }, // (east of the launch: the glide from here comes in well clear of the site's tall windsock)
         { x: 750, z: -1050, name: 'the valley cloud' }
       ],
-      field: { name: 'the landing field', x: 8, z: -1545, own: true }
+      field: { name: 'the landing field', x: 36, z: -1575, own: true }
     },
     {
       name: 'Along the valley',
@@ -102,7 +102,7 @@ SW.scenic.addRoute({
         { x: 330, z: -2480, name: 'the tall evening cloud', high: 110 },
         { x: -690, z: -1770, name: 'the small cloud by the tower', sight: 'tower', high: -130 }
       ],
-      field: { name: 'the landing field', x: 8, z: -1545, own: true }
+      field: { name: 'the landing field', x: 36, z: -1575, own: true }
     }
   ]
 });
