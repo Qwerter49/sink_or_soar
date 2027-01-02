@@ -175,6 +175,8 @@ Three things made the towers look like clay: ground from contour lines, one slop
   face 5 km off keeps its edges. Not on a phone.
 - **Drawing:** a picture of a dolomite wall (beds, clefts, black water streaks, ochre where pieces broke off), laid on steep ground from the side at 470, 113 and 21 m; stones on the screes. It multiplies the
   ground's own colour and works on Low, High, Ultra, Max and the phone. **Invented**; it is not each wall's real drawing. It replaces `jungfrau-rock.js` on this map. A worker makes it during the download.
+- **Pictures a shader may read:** 16 on Windows. Max's ground close by has 15 of its own, and the rock needs 2: its picture, and one with the slope maps of both areas (`together()`). So there the picture of loose stone
+  gives way to the one of rock (`patch()`). Up to Build 852 it had 18 and the ground was see-through on a real card, while the cloud's software drawing allows 32 and showed nothing. `tests/max-textures.cjs` counts them for every map.
 - **Hooks for it in the engine:** `world.dressGround(material, near)`, `undressGround()`, `shadowsDrawn(x, z)`. Worlds without them are drawn as before.
 
 ### The Cinque Torri

@@ -513,6 +513,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'max-near-ground',
+      group: 'world',
+      order: 3,
+      mins: 4,
+      max: true,
+      builds: 'Build 856',
+      chose:
+        'Close by on Max, loose stones in the Dolomites and at Valle de Bravo use the picture of solid rock: the graphics card had no room for one more.',
+      title: 'Max: the ground close by in the Dolomites',
+      do: 'Opens on Max at Col Rodella. Look at the ground round the launch, launch, and fly low over the slope and close to the Sassolungo. Then the same from El Peñón at Valle de Bravo.',
+      look: 'Is the ground solid everywhere, also right under you? Does it change in a way you notice as you come closer?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'dolomites-rock',
       group: 'world',
       order: 4,
