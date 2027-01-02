@@ -471,6 +471,7 @@
     if (SW.careerAlps) SW.careerAlps.reset();
     if (SW.careerRio) SW.careerRio.reset();
     if (SW.careerMoab) SW.careerMoab.reset();
+    if (SW.careerValle) SW.careerValle.reset();
     Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
   reset();
@@ -491,7 +492,7 @@
   }
   // m above sea level: the hour's, or the own one of a place you travel to
   const cloudbase = () =>
-    [SW.careerAlps, SW.careerRio, SW.careerMoab].some(t => t.isSite(E.world.key)) ? E.world.cloudBase : SW.day.now.base;
+    [SW.careerAlps, SW.careerRio, SW.careerMoab, SW.careerValle].some(t => t.isSite(E.world.key)) ? E.world.cloudBase : SW.day.now.base;
   function step(dt) {
     if (S.airT <= 0 || (SW.aerotow && SW.aerotow.on())) return; // (nothing on the cart or the rope counts)
     if (T.hour === null && SW.day.on) T.hour = SW.day.hour; // (when you left the ramp)
@@ -527,6 +528,7 @@
     SW.careerAlps.step();
     SW.careerRio.step();
     SW.careerMoab.step();
+    SW.careerValle.step();
     const to = target();
     if (to && Math.hypot(S.pos.x - to.x, S.pos.z - to.z) < BOX_NEAR && ++T.corner >= corners().length) {
       T.corner = 1; // (the last corner is the first of the next box)
@@ -604,6 +606,7 @@
       alps: SW.careerAlps.flown(), // over the Swiss Alps: what you flew past, and whose field you stand in
       rio: SW.careerRio.flown(), // the same in Rio
       moab: SW.careerMoab.flown(), // ...and in Moab
+      valle: SW.careerValle.flown(), // ...and at Valle de Bravo
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
@@ -623,6 +626,7 @@
         ...SW.careerAlps.all(),
         ...SW.careerRio.all(),
         ...SW.careerMoab.all(),
+        ...SW.careerValle.all(),
         ...EXTRA,
         ...GUIDED,
         ...SCHOOL,

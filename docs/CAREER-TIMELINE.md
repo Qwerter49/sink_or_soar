@@ -2,7 +2,7 @@
 
 Every dialog and card of career mode, for the three ways to start: a new pilot, I'M AN H2 and I'M SOARING RATED. Asked for by the owner on 2027-01-01; checked against the code at Build 809, the school's rows at Build 845. Keep it true: a new or moved card changes its row here.
 
-The words are in `src/ui/talk-words.js` (in the air: `flight()` there; rivals: `src/ui/rival-words.js`; boards: `src/ui/chalk-talk.js`). When a card is due: `CARDS`, `ALPS_CARDS`, `RIO_CARDS` in `src/modes/career.js`, and `src/modes/career-weather.js`. Where it waits: `SPOTS` in `src/ui/van-home.js`.
+The words are in `src/ui/talk-words.js` (in the air: `flight()` there; rivals: `src/ui/rival-words.js`; boards: `src/ui/chalk-talk.js`). When a card is due: `CARDS`, `ALPS_CARDS`, `RIO_CARDS`, `MOAB_CARDS`, `VALLE_CARDS` in `src/modes/career.js`, and `src/modes/career-weather.js`. Where it waits: `SPOTS` in `src/ui/van-home.js`.
 
 Rules for a new card (the owner): never a pile before a flight or on waking; one card, at the thing it is about or at the moment it matters; in the air small and without a pause.
 
@@ -70,16 +70,18 @@ Rules for a new card (the owner): never a pile before a flight or on waking; one
 
 ## Far away and far along
 
-| Who   | Card                            | When                                                                                                          | Where                 | What                                  | New pilot | H2  | Soaring rated |
-| ----- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------- | --------- | --- | ------------- |
-| Dusty | A postcard from Rio (DEV only)  | 5 flights on a Sport 3 or Gecko                                                                               | Van: WHERE TO FLY     | Bia invites you; $200.                | yes       | yes | yes           |
-| Bia   | Rio (DEV only)                  | Board on arrival, Christ Run once Rocinha is flown, and after it                                              | Chalk board and cards | Ramp, beach, and her big flight.      | yes       | yes | yes           |
-| Dusty | A postcard from Moab (DEV only) | The first flight on a Litespeed or T3, 8 on a Gecko or 16 on a Sport 3                                        | Van: WHERE TO FLY     | Cody invites you; $150. No Falcons.   | yes       | yes | yes           |
-| Cody  | Moab (DEV only)                 | Board on arrival, and after the flight to town                                                                | Chalk board and card  | The cliff, the two fields; well done. | yes       | yes | yes           |
-| Dusty | Hill instructor                 | 50 flights and 10 hours                                                                                       | Van: WORK             | Better pay for days and work.         | yes       | yes | yes           |
-| Greg  | A postcard from Switzerland     | 10 flights after your first Sport 3 or Gecko, and 5 at Henson’s Gap                                           | Van: WHERE TO FLY     | Lena invites you; $300.               | yes       | yes | yes           |
-| Lena  | The Swiss Alps                  | Board at each launch. Mürren: 2 Alpine tasks, Männlichen: 5, Schilthorn: 14 places, the Jungfrau Cup: 8 tasks | Chalk board and cards | The next launch, then the Cup.        | yes       | yes | yes           |
-| Greg  | Open class gliders              | 75 flights and 15 hours                                                                                       | Van: PHONE            | The Litespeed and T3 are for sale.    | yes       | yes | yes           |
+| Who    | Card                                      | When                                                                                                          | Where                 | What                                             | New pilot | H2  | Soaring rated |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------ | --------- | --- | ------------- |
+| Dusty  | A postcard from Rio (DEV only)            | 5 flights on a Sport 3 or Gecko                                                                               | Van: WHERE TO FLY     | Bia invites you; $200.                           | yes       | yes | yes           |
+| Bia    | Rio (DEV only)                            | Board on arrival, Christ Run once Rocinha is flown, and after it                                              | Chalk board and cards | Ramp, beach, and her big flight.                 | yes       | yes | yes           |
+| Dusty  | A postcard from Moab (DEV only)           | The first flight on a Litespeed or T3, 8 on a Gecko or 16 on a Sport 3                                        | Van: WHERE TO FLY     | Cody invites you; $150. No Falcons.              | yes       | yes | yes           |
+| Cody   | Moab (DEV only)                           | Board on arrival, and after the flight to town                                                                | Chalk board and card  | The cliff, the two fields; well done.            | yes       | yes | yes           |
+| Willie | A postcard from Valle de Bravo (DEV only) | 20 flights on anything above the Falcon and the Malibu                                                        | Van: WHERE TO FLY     | Lupe invites you; $250.                          | yes       | yes | yes           |
+| Lupe   | Valle de Bravo (DEV only)                 | Board on arrival, the El Peñón Classic Race after 5 tasks, and after the race                                 | Chalk board and cards | The thermal, the rock, the Piano; then the race. | yes       | yes | yes           |
+| Dusty  | Hill instructor                           | 50 flights and 10 hours                                                                                       | Van: WORK             | Better pay for days and work.                    | yes       | yes | yes           |
+| Greg   | A postcard from Switzerland               | 10 flights after your first Sport 3 or Gecko, and 5 at Henson’s Gap                                           | Van: WHERE TO FLY     | Lena invites you; $300.                          | yes       | yes | yes           |
+| Lena   | The Swiss Alps                            | Board at each launch. Mürren: 2 Alpine tasks, Männlichen: 5, Schilthorn: 14 places, the Jungfrau Cup: 8 tasks | Chalk board and cards | The next launch, then the Cup.                   | yes       | yes | yes           |
+| Greg   | Open class gliders                        | 75 flights and 15 hours                                                                                       | Van: PHONE            | The Litespeed and T3 are for sale.               | yes       | yes | yes           |
 
 ## What a rated start skips
 

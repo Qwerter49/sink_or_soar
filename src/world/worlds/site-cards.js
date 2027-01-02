@@ -96,12 +96,13 @@ SW.worldFileSizes = {
   "src/world/worlds/valle-lake-data.js": 7463,
   "src/world/worlds/valle-ground.js": 12146,
   "src/world/worlds/valle-houses.js": 80965,
-  "src/world/worlds/valle-bowl.js": 16997,
+  "src/world/worlds/valle-bowl.js": 16999,
   "src/world/worlds/valle-lake.js": 4588,
   "src/world/worlds/valle-shore.js": 16896,
-  "src/world/worlds/valle-air.js": 10765,
+  "src/world/worlds/valle-air.js": 11049,
   "src/world/worlds/valle-tasks.js": 5616,
-  "src/world/worlds/valle.js": 14895
+  "src/world/worlds/valle.js": 14989,
+  "src/world/worlds/valle-career.js": 3418
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
@@ -194,12 +195,13 @@ SW.fileMarks = {
   "src/world/worlds/valle-lake-data.js": "21rcrv7aiw6",
   "src/world/worlds/valle-ground.js": "20hzn7cyocw",
   "src/world/worlds/valle-houses.js": "1n6ir89y3bv",
-  "src/world/worlds/valle-bowl.js": "sqp1d6at86",
+  "src/world/worlds/valle-bowl.js": "1jbaff1yd14",
   "src/world/worlds/valle-lake.js": "1h1wyfkqa17",
   "src/world/worlds/valle-shore.js": "976laaedui",
-  "src/world/worlds/valle-air.js": "1ffjtdvqzo",
+  "src/world/worlds/valle-air.js": "9o67v7ds7g",
   "src/world/worlds/valle-tasks.js": "dyys2ma0b7",
-  "src/world/worlds/valle.js": "1zqmfir1pnj",
+  "src/world/worlds/valle.js": "9vrp0e7yag",
+  "src/world/worlds/valle-career.js": "1dp0rzon1g3",
   "src/world/worlds/jungfrau-photo-all.webp": "lvyu3eqzki",
   "src/world/worlds/jungfrau-photo-fly.webp": "1uxwp5w4dnt",
   "src/world/worlds/jungfrau-houses-data.js": "1s2h7p5fv0k",
