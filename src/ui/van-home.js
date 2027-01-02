@@ -6,7 +6,7 @@
      on()        is there a van to live in: a career day of daily flying or a Wingman Weekend, at a site that has one (setup.van in the world's file)
      inside()    are you in it?
      arrive()    you come to the set-up area (stand() in ui/setup-area.js): outside, unless you moved the van itself (stay())
-     wake()      the day is set up: the first time each day you wake up in it, and somebody may say one thing
+     wake()      the day is set up: the first time each day you wake up in it, your eyes open, and somebody may say one thing
      keeps(key)  does this career card wait in here?
      enter(), leave()   in and out, through a short fade
      stay()      the career is about to be set up anew, at another site: you are still in the van after that
@@ -109,7 +109,8 @@ SW.vanHome = (() => {
     OUT = 2.1, // m from its middle to where you stand when you step out
     TURN = 0.75, // rad: how far you look to either side
     RISE = 0.5, // m: how far you get up as a scene wakes you in it
-    EASE = 6; // 1/s: how fast you turn to what you use
+    EASE = 6, // 1/s: how fast you turn to what you use
+    WAKE_MS = 2600; // your eyes opening in the morning: must match #eyelids.waking in styles.css
   const wing = () => C.look().wings[C.look().fly] || {};
   const isTall = () => window.innerWidth < window.innerHeight,
     home = () => (isTall() ? TALL : HOME);
@@ -147,7 +148,21 @@ SW.vanHome = (() => {
     be(true);
     // (one page at the most as you wake up: the rest waits at the things in here)
     SW.talk.queue(T.morning(SW.careerUi.skipTo));
-    setTimeout(SW.talk.flush);
+    openEyes(SW.talk.flush);
+  }
+  // Your eyes open: a slow blink, as they closed on the dream (scenes/dream-flight.js). The movement is #eyelids.waking in styles.css
+  function openEyes(then) {
+    const lids = $('eyelids');
+    for (const lid of lids.children) lid.style.transform = ''; // (as the dream left them)
+    lids.hidden = false;
+    lids.classList.add('waking');
+    const open = () => {
+      lids.hidden = true;
+      lids.classList.remove('waking');
+      then();
+    };
+    // (counted from after the first picture in the van, which can take a while: the movement only starts once it is there)
+    setTimeout(() => setTimeout(open, WAKE_MS), 100);
   }
   const enter = () => {
     if (!on() || inside() || state !== 'setup' || SW.careerUi.open()) return;

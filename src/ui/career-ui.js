@@ -68,6 +68,8 @@ SW.careerUi = (() => {
     if (state === 'loading') return;
     if (!SW.pilot.name()) return PAGES.name(fly); // (once: before a new career, or the next flight of one that has none)
     if ((C.alpsOf().cup || {}).unread) return SW.careerAlpsUi.results(fly); // (a day of the Jungfrau Cup)
+    // The evening after the school's last flight: a few words from Dusty, and the night, before you wake up in your van
+    if (C.cards().includes('debrief')) return tell('debrief', () => (C.restPicks().length ? fly() : sleep(fly)));
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
     // (what waits at a thing in the van is told there: ui/van-home.js; and the daily one at the set-up area: entered)
@@ -219,8 +221,10 @@ SW.careerUi = (() => {
         $('btnAgain').textContent = word.button;
       } else if (word && word.passed) $('resTag').textContent = `TASK DONE \u00b7 ${$('resTag').textContent}`;
       if (word) say(word.note);
+      if (word && word.more) sayMore(word.more);
       beaten();
-      say(tally());
+      if (!f.real) sayMore(tally());
+      if (C.mountain(f.site) && !C.event()) brief();
       // (Dusty after each of the first ten mountain flights)
       if (C.mountain(f.site) && !C.event() && FF.air > 0 && C.look().flights <= 10)
         SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut()));
@@ -244,10 +248,27 @@ SW.careerUi = (() => {
   }
   const say = words =>
     ($('resSub').textContent = `${$('resSub').textContent.replace(' Those are all the lessons so far.', '')} ${words}`.trim());
+  // What can wait: behind DETAILS, except in an event, whose results are about it
+  const sayMore = words => (C.event() ? say(words) : ($('resMore').textContent = `${$('resMore').textContent} ${words}`.trim()));
+  /* The results of a flight on the mountain in two lines: how long, what happened and what it brought. The points, the tables and the rest wait
+     behind DETAILS (#result.brief in styles.css) */
+  function brief() {
+    if (FF.air > 0) {
+      sayMore(`${$('resTitle').textContent}.`);
+      $('resTitle').textContent = `${SW.fullDay.inAir(FF.air)} in the air`;
+    }
+    result.classList.add('brief');
+    $('btnResMore').hidden = false;
+  }
+  $('btnResMore').addEventListener('click', () => {
+    result.classList.remove('brief');
+    $('btnResMore').hidden = true;
+    $('btnAgain').focus();
+  });
   // Which of the day's other pilots you beat, on the results: at once for those who are down, and again when the rest have landed
   function beaten() {
     const won = SW.fullDay.beaten();
-    if (won.length) say(C.beat(won));
+    if (won.length) sayMore(C.beat(won));
   }
   const paid = () => `${C.paidFor() ? `${money(C.paidFor())} for the day.` : 'No flying, no pay for the day.'} ${planNews()}`.trim();
   // What the day's end did to your payment plan
@@ -332,7 +353,6 @@ SW.careerUi = (() => {
     const { day } = C.look(),
       { cup } = C.alpsOf();
     $('btnAgain').textContent = cup && cup.unread ? 'SEE THE STANDINGS' : C.restPicks().length ? 'GET SOME REST' : `DAY ${day}`;
-    say(tally());
     $('resTag').textContent = `DAY ${day - 1} OVER`;
   }
 

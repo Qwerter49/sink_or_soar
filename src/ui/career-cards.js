@@ -16,6 +16,7 @@ SW.careerCards = (() => {
     h1: 'TO THE BIG HILL',
     h2: 'TO THE MOUNTAIN',
     mountain: 'READY',
+    debrief: 'GOOD NIGHT',
     gift: 'NO WAY, THANKS',
     tow: 'THANKS, JORDAN',
     dayTasks: 'LET\u2019S SEE',

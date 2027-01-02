@@ -2,6 +2,7 @@
    before the lesson that needs it, what he thought of the flight, and the mountain. Willie runs the events, Roxy is your mentor in a Wingman Weekend,
    Joe leads the aerobatics crew, Greg flies cross-country, Jordan runs the aerotows. A page is one short screen of words: keep it under about 200 letters.
      SW.talkWords.brief(n, glider)  Dusty before lesson n of modes/lessons.js, the first time: pages, or []
+     SW.talkWords.heard(key), once(key)   was it said already? once(): true the first time, and then it was
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
      SW.talkWords.today(skipTo)     Dusty at the set-up area: a weather day of a new career, the first ridge soarable day, a glass-off
      SW.talkWords.morning(skipTo), radio(skipTo), outside(pick)   in the van: as you wake up, before the report, as you step out. One page each, mostly
@@ -23,60 +24,40 @@ SW.talkWords = (() => {
     dusty = (...t) => says('dusty', ...t);
 
   // Heard once: in the career's own save, or outside it in the game's store
+  const saved = () => SW.career.on() || !!store.get('career'),
+    others = () => (store.get('talk') || '').split(','),
+    heard = key => (saved() ? !!SW.career.look().seen[key] : others().includes(key));
   function once(key) {
-    const C = SW.career;
-    if (C.on() || store.get('career')) {
-      if (C.look().seen[key]) return false;
-      C.readCard(key);
-      return true;
-    }
-    const heard = (store.get('talk') || '').split(',');
-    if (heard.includes(key)) return false;
-    store.set('talk', [...heard, key].join(','));
+    if (heard(key)) return false;
+    if (saved()) SW.career.readCard(key);
+    else store.set('talk', [...others(), key].join(','));
     return true;
   }
 
   // By the lesson's number in modes/lessons.js LESSONS
-  const HI = "Heyyy, I'm Dusty. ";
+  // One short card before a lesson; how to do it he says as you fly it (HILL in ui/flight-talk.js). In career mode the card before it says it: TOLD
+  const HI = "Heyyy, I'm Dusty. ",
+    TOLD = ['welcome', 'h1'];
   const BRIEF = [
-    [
-      HI + "No rush, the hill's been here a while. The bar is your whole conversation with the glider.",
-      'Tap to run when you’re ready. If it says NOSE HIGH down there, hold the bar in till it quits complaining.',
-      'Pull it in and you speed up and drop the nose. Push it out and you slow down and the nose comes up. Gentle, man.',
-      'First one: run with the wings level and let her lift you. Just above the grass, push all the way out. That’s the flare. Land on your feet.'
-    ],
-    [
-      'Big hill! Breathe. The marker shows the barrel you want. Now, turning: you don’t twist the bar, you move your body toward where you wanna go. The wing banks, and then it turns.',
-      'To stop turning, shift back the other way till the wings are level. Today just go straight at the middle barrel. Tiny corrections, early.'
-    ],
-    [
-      'Turns now. A slow wing is a lazy wing, so pull in a touch first, then lean left. Level your wings when you’re pointed at the barrel, not after.',
-      'Ninety degrees to the left, past the trees. That’s a long turn, so start once you’re clear of them and keep that bit of speed on.',
-      'In a turn the wing works harder and sinks a bit more. Don’t push out to stop it. Just ride it, then level.'
-    ],
-    ['Ninety to the right. Get turning early, nice and smooth, and be level before you’re low. Wings level near the ground, always.'],
-    [
-      'The S turn. Left, hold it, then right. Rolling from one bank to the other takes a while, so it needs speed.',
-      'Pull in, lean left, count one, lean right. Level, then flare. It’s like dancing, man.'
-    ]
+    HI + 'First one: run, fly straight and land on your feet. I’ll talk you through it in the air.',
+    'Big hill! Breathe. Fly straight at the middle barrel, the one with the marker, and land before it.',
+    'Turns now. Ninety degrees to the left, past the trees, and land facing the barrel.',
+    'Ninety to the right this time. Get turning early, nice and smooth.',
+    'The S turn: left, hold it, then right, and land facing that barrel. It’s like dancing, man.'
   ];
   function brief(n) {
-    const pages = BRIEF[n] || [];
-    if (!pages.length) return [];
-    // (a new career met him the day before, at the set-up area)
-    const met = !n && SW.career.progress().seen.greatDay ? [pages[0].replace(HI, ''), ...pages.slice(1)] : pages;
-    return once(`brief:${SW.lessons.LESSONS[n].name}`) ? dusty(...met) : [];
+    if (!BRIEF[n] || !once(`brief:${SW.lessons.LESSONS[n].name}`)) return [];
+    return TOLD[n] && heard(TOLD[n]) ? [] : dusty(BRIEF[n]);
   }
   // Before a morning at school on the mountain (f: SW.career.next()): one short card
   function school(f) {
     if (!once(`school ${f.glider} ${f.upright ? 'upright' : 'prone'}`)) return [];
-    const wing = f.glider === 'alpha' ? 'Alpha' : 'Falcon';
     return dusty(
-      (f.upright
-        ? `This one’s on the ${wing}, upright, in the apron. `
-        : `This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks. ` +
-          (f.glider === 'alpha' ? 'I take you to the red house, and this time the approach is yours too. ' : '')) +
-        `Here’s the job: ${f.task}`
+      f.glider !== 'alpha'
+        ? 'Meet the Falcon! She’s quicker than the Alpha, so let her slow down before you flare. In the field, on your feet.'
+        : f.upright
+          ? 'The Alpha, upright, in the apron. Land in the field, on your feet.'
+          : 'The Alpha again, but prone. I take you to the red house, and this time the approach is yours too.'
     );
   }
   /* ---------- What he says as you fly your first mountain flights (ui/flight-talk.js picks the moment) ---------- */
@@ -106,6 +87,18 @@ SW.talkWords = (() => {
         leg: 2,
         text: `Final: into the wind, straight at the target. Under 50 ft, ${tap} to sit up. Just over the grass, push all the way out.`
       },
+      // At the training hills
+      hRun: { text: `Wings level, ${tap}, and keep running till she lifts you. Does it say NOSE HIGH? Hold the bar in.` },
+      hBar: { text: 'You’re flying! Bar in: faster. Bar out: slower. Gentle, man.' },
+      hFlare: { text: 'Just over the grass, push all the way out. Land on your feet!' },
+      hLean: { text: 'To turn, don’t twist the bar: move your body where you wanna go. Shift back, and she levels.' },
+      hDrift: { text: 'Straight at the barrel. Drifting off? A tiny lean back, early.' },
+      hSpeed: { text: 'A slow wing is a lazy wing. Before you lean left, pull in a touch.' },
+      hLeft: { text: 'Now left! She sinks more in a turn. Don’t push out, just ride it.' },
+      hLevel: { text: 'There’s your barrel. Wings level, then land.' },
+      hRight: { text: 'Turn right now. And be level before you’re low.' },
+      hFirst: { text: 'Pull in, lean left and hold it a second.' },
+      hThen: { text: 'Now right! Rolling over takes a while. Level, then flare.' },
       box: { text: 'Too high for downwind? Circle the field in a box first: windsock, houses, road, creek. Then follow the arrows.' }
     }[id];
   }
@@ -179,8 +172,7 @@ SW.talkWords = (() => {
       list = {
         welcome: () =>
           dusty(
-            'Morning! 7 AM, right on time. Yesterday was the ridge on a good day. Your career in free flight starts down here, on the grass.',
-            'Lessons cost money, but there’s work here. Do odd jobs, and lessons and rental gear are free. Save up for your own.'
+            'Morning! You start down here on the grass. Help out a bit, and lessons and gear are free. First one: run, fly straight, land on your feet. I’ll talk you through it in the air.'
           ),
         free: () =>
           dusty(
@@ -281,9 +273,16 @@ SW.talkWords = (() => {
         h1: () =>
           says(
             'dusty',
-            'Duuude. You launched, you flew straight, you landed on your feet. That’s an H1. Officially. I’m kinda emotional.',
-            'Next up is the big hill, where we learn to turn. Bring water.'
+            'Duuude. You landed on your feet. That’s an H1! Next, the big hill: straight at the middle barrel, the one with the marker, and land before it.'
           ),
+        // The evening after the school's last flight; you wake up in the van
+        debrief: () => {
+          const { flights, air } = C.look();
+          return dusty(
+            `That’s school done, dude! ${flights} mountain flights, ${SW.fullDay.inAir(air)} in the air, and every launch and landing was yours. I’m proud of you.`,
+            'There’s a van by launch for you to live in. From tomorrow you pick when you fly, and how often. Crash early tonight. Cya in the morning!'
+          );
+        },
         gift: () =>
           dusty(
             `The club had an old Falcon in the rafters, dude, and now it’s yours. Free. She’s bagged out, but she flies. The school’s Falcon stays too, and you can’t total that one.`
@@ -307,11 +306,7 @@ SW.talkWords = (() => {
           dusty(
             `Time to get a vario, man. It beeps when you’re going up, faster when it’s better. $${C.PRICE.vario} under the office porch, or $${C.PRICE.nav} for the one with a thermal assistant.`
           ),
-        h2: () =>
-          dusty(
-            'That’s your H2, friend. Novice pilot. Turns, speed, the whole enchilada.',
-            'Which means tomorrow... the mountain. Sleep good.'
-          ),
+        h2: () => dusty('That’s your H2, friend. Novice pilot! Which means tomorrow... the mountain. Sleep good.'),
         aero: () =>
           says(
             'joe',
@@ -662,6 +657,8 @@ SW.talkWords = (() => {
     return C.soloChoice() && s.flew && !s.seen.solo ? solo(pick) : [];
   }
   return {
+    heard,
+    once,
     cupOver,
     towLesson,
     morning,

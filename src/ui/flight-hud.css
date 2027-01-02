@@ -1954,8 +1954,13 @@ body.watching #hud #btnWatch {
   pointer-events: none;
 }
 .setupTag.ramp,
-.setupTag.van {
+.setupTag.van,
+.setupTag.place {
   pointer-events: auto;
+}
+/* (your gliders, the used ones and the gear: smaller than what you fly or live with) */
+.setupTag.place {
+  font-size: 15px;
 }
 /* (you may not launch now: a tap says why, and when) */
 .setupTag.shut {

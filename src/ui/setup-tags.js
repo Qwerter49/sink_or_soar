@@ -1,10 +1,12 @@
 /* Career mode at the set-up area: small paper tags on the things around you, in place of a box of words at the top and of buttons at the bottom.
    The windsock says the wind now and what is forecast for 2 PM; the ramp and your van each say what a press does. The windsock's tag shows while
    the sock is in the picture; the ramp's and the van's, which you press, wait at the side of the picture they are on when you look away.
+   PLACES: where your gliders, the used ones for sale and the gear are. A press takes you there. Each shows while it is in the picture and you are not
+   there yet; with none of them in it, and away from all, one tag at the side says which way they are.
      SW.setupTags.frame(on, now, later, go)  once a picture. on: show them; now(), later(): the words for the wind (ui/setup-area.js);
                                              go: { words, shut }, what the ramp's tag says and whether you may not launch: a press then says why
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: render/streamer.js (the sock), ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
+   Uses: render/streamer.js (the sock), ui/setup-walk.js, ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
      THREE (three.js r128, loaded from index.html). Used by: ui/setup-area.js. */
 'use strict';
 SW.setupTags = (() => {
@@ -24,14 +26,41 @@ SW.setupTags = (() => {
     van = tag('van', () => state === 'setup' && !SW.careerUi.open() && SW.vanHome.enter()),
     at = new V3(),
     seen = new V3();
+  /* name; at(setup): the spot { x, z, up (m over the ground) } its tag stands over; from: [m along the brow, m toward the road] from there to where a press
+     puts you, looking at it */
+  const NEAR = 7, // m: this close you see for yourself, and the tag goes
+    PLACES = [
+      {
+        name: 'Used gliders',
+        at: ({ sales }) => sales && { x: -46.6, z: sales.wall.z, up: 3.4 },
+        from: [0, 4]
+      },
+      { name: 'Gear', at: ({ sales }) => sales && { x: -39.9, z: sales.porch.rim + 9.5, up: 2.4 }, from: [0, 4.5] },
+      {
+        name: 'Your gliders',
+        at({ boxes }) {
+          const b = boxes && boxes[Math.floor(boxes.length / 2)];
+          return b && { x: b.x, z: b.z + b.half[1], up: b.high };
+        },
+        from: [4, 8]
+      }
+    ].map(p => ({ ...p, el: tag('place', () => goTo(p)) }));
+  function goTo({ at: where, from }) {
+    const p = where(E.world.setup);
+    if (state !== 'setup' || SW.careerUi.open() || !p) return;
+    const x = p.x + from[0],
+      z = p.z + from[1];
+    setupArea.fadeTo(() => setupWalk.put(x, z, Math.atan2(p.x - x, z - p.z)));
+  }
   const EDGE = 0.5, // of the picture's height: where a tag waits at the side
     RAMP_UP = 1.6; // m: the ramp's tag over the ground you launch from
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
   /* Put it over the world's point `at`. When that point is not in the picture: hidden, or with `waits` at the side it is on, with an arrow.
-     It goes below `under` (another tag's box) where they would cover each other. Returns its box, or null. */
-  function put(b, words, small, waits, under) {
+     It goes below the tags put up before it in this picture (`up`) where they would cover each other. */
+  let up = [];
+  function put(b, words, small, waits) {
     const side = seen.copy(at).applyMatrix4(camera.matrixWorldInverse).x;
     at.project(camera);
     const w = window.innerWidth,
@@ -40,7 +69,7 @@ SW.setupTags = (() => {
       y = ((1 - at.y) / 2) * h;
     const inside = at.z < 1 && x > 0 && x < w && y > 0 && y < h;
     b.hidden = !inside && !waits;
-    if (b.hidden) return null;
+    if (b.hidden) return;
     if (!inside) {
       x = side < 0 ? 0 : w;
       y = h * EDGE;
@@ -52,31 +81,54 @@ SW.setupTags = (() => {
       high = b.offsetHeight,
       left = clamp(x - wide / 2, 6, w - wide - 6);
     let top = clamp(y - high - 6, TOP, Math.max(TOP, h - FOOT));
-    if (under && left < under.left + under.wide && left + wide > under.left && top < under.top + under.high && top + high > under.top)
-      top = under.top + under.high + 6;
+    for (const o of up.sort((p, q) => p.top - q.top))
+      if (left < o.left + o.wide && left + wide > o.left && top < o.top + o.high && top + high > o.top) top = o.top + o.high + 6;
     b.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
-    return { left, top, wide, high };
+    up.push({ left, top, wide, high });
+  }
+  // Your gliders, the used ones and the gear
+  function places() {
+    let first = null, // the first that is there at all: it waits at the side for all of them
+      there = false; // you stand at one of them
+    for (const { name, at: where, el } of PLACES) {
+      const p = where(E.world.setup);
+      el.hidden = true;
+      if (!p) continue;
+      if (Math.hypot(p.x - setupWalk.at.x, p.z - setupWalk.at.z) < NEAR) {
+        there = true;
+        continue;
+      }
+      const over = () => at.set(p.x, E.groundAt(p.x, p.z) + p.up, p.z);
+      over();
+      put(el, name, '', false);
+      first = first || { el, over };
+    }
+    if (!first || there || PLACES.some(({ el }) => !el.hidden)) return;
+    first.over();
+    put(first.el, 'Gliders & gear', '', true);
   }
   // The small line of a tag you press: the controller's button, the keys, or a tap
   const how = (button, key, tap) => (pad.on ? button : coarseUI() ? tap : key);
   function frame(on, now, later, go) {
     if (!on || SW.careerUi.open()) {
-      sock.hidden = ramp.hidden = van.hidden = true;
+      for (const { el } of [{ el: sock }, { el: ramp }, { el: van }, ...PLACES]) el.hidden = true;
       return;
     }
+    up = [];
     camera.updateMatrixWorld();
     if (sockAt(at)) put(sock, now(), later().replace(/^ \u00b7 /, ''));
     else sock.hidden = true;
     const { start } = E.world;
     at.set(start.x, E.groundAt(start.x, start.z) + RAMP_UP, start.z);
     ramp.classList.toggle('shut', go.shut);
-    const why = how('A: why', 'Space or click: why', 'Tap to see why'),
-      box = put(ramp, go.words, go.shut ? why : how('A', 'Space or click', 'Tap to go'), true);
+    const why = how('A: why', 'Space or click: why', 'Tap to see why');
+    put(ramp, go.words, go.shut ? why : how('A', 'Space or click', 'Tap to go'), true);
     const v = SW.vanHome.on() && E.world.setup.van;
     if (v) {
       at.set(v.x, v.y + v.high, v.z);
-      put(van, 'Your van', how('B', 'V or click to go in', 'Tap to go in'), true, box);
+      put(van, 'Your van', how('B', 'V or click to go in', 'Tap to go in'), true);
     } else van.hidden = true;
+    places();
   }
   return { frame };
 })();

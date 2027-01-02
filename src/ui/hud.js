@@ -165,7 +165,8 @@ function fillHUD(dt) {
   const hills = worldKey === 'hills'; // no points there: how far from the launch instead
   el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : 'SCORE';
   el.score.textContent = fmtN(score.banked);
-  el.time.textContent = `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}`;
+  // (a flight that is no race: the time in the air, from leaving the ground)
+  el.time.textContent = racing() || xcMode() ? `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}` : airTime();
   el.spd.textContent = spdF(S.v);
   el.agl.textContent = Math.max(0, Math.round(lenF(S.agl)));
   el.alt.textContent = fmtN(lenF(S.pos.y));
@@ -319,17 +320,17 @@ function wingmanHud() {
   el.score.textContent = SW.wingman.yours().fly;
   updatePip();
   if (!onTask()) return;
-  el.time.textContent = el.gate.textContent;
+  el.time.textContent = airAndHour();
   el.gate.textContent = tp
     ? `${tp.isGoal ? 'GOAL' : `TP ${X.next + 1}/${X.points.length - 1}`} \u00b7 ${tp.name}`
     : 'TASK DONE \u00b7 LAND IT';
 }
-// Career mode: the flight's task and how far along it is (src/ui/career-ui.js), with the time of day on the line below.
+// Career mode: the flight's task and how far along it is (src/ui/career-ui.js), with the time in the air and the time of day under the score.
 function careerHud() {
   updatePip();
   const line = SW.careerUi.hud();
   if (!line) return;
-  el.time.textContent = el.gate.textContent;
+  el.time.textContent = airAndHour();
   el.gate.textContent = line;
 }
 function xcHud() {
@@ -366,8 +367,11 @@ function xcHud() {
   updateStallAndDanger();
   updatePip();
 }
+const airTime = () => `AIR ${fmt(ffOn() ? FF.air : S.airT).replace(/\.\d+$/, '')}`;
+// ...and the hour, on a whole day
+const airAndHour = () => `${airTime()}${SW.day.on ? ` \u00b7 ${SW.day.text(SW.day.hour)}` : ''}`;
 // Time in the air, height gained and distance, for the bottom bar.
-const ffSummary = () => `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)}`;
+const ffSummary = () => `${airTime()} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)}`;
 // The STALL warning (a full stall only) and the red screen edge near terrain (never on the ramp or just off it).
 function updateStallAndDanger() {
   const flying = state === 'flying';
