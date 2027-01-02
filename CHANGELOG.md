@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV only: the Dolomites, Valle de Bravo, Point of the Mountain, the Lime music set, Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build @@@: on Max graphics, sand, rock and bare earth right below you have their grain and stones again. They turned into one smooth blur within about 30 m of you, most of all at Moab, and on bare ground in Rio, the Dolomites, Valle de Bravo and Point of the Mountain.
 - Build 863: a much wider field of view. FIELD OF VIEW in GRAPHICS SETTINGS now goes up to 110°, where it stopped at 80°. It works in the chase view, the helmet view and when you watch another pilot.
 - Build 862: looking around with a controller’s right stick is smooth. A big move no longer jerks the view: it sets off softly, turns at an even pace and settles without overshooting. Small moves feel about as before.
 - Build 861: a glider that hits a cliff, a tree or a house up in the air no longer stops dead where it hit. It bounces off, tumbles down the wall, slides, and comes to rest where gravity takes it: at the foot of the cliff, on the slope, or hung up in a tree. You swing in your harness on the way down, a totaled glider drops you beside it, and the camera pans calmly after the wreck. The result waits until it lies still. A blown launch that goes over the edge falls on down the hill too.

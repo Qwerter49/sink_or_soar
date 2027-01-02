@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build @@@ (for the next release):** Max drew bare ground within 32 m in one flat colour on every map with `world.trueColours` (`NEAR` in `render/ultra/ground.js`); v1.2.0 has it at Moab and Rio. To try: PLAYTEST, "Max: bare ground right below you". Seen with the ground's shader alone, without a graphics card; not on a real one.
 - **Build 863 (for the next release):** FIELD OF VIEW goes up to 110° (`render/gfx-options.js`), and no view goes past 120° (`WIDEST` in `render/camera.js`). To try: PLAYTEST, "A much wider field of view".
 - **Build 862 (for the next release):** looking around with a controller is smooth: `padLook` in `render/camera.js` (160 deg/s at most, two eases of 13/s; it was one ease of 4.5/s after a jump of the target, 580 deg/s at once). Mouse and touch unchanged. To try: PLAYTEST, "Controller: looking around". Not tried with a real controller.
 - **Build 861 (for the next release, with 857 and 858):** the fall after a crash up in the air: new `render/crash-fall.js`, started in `crash-fx.js` (`fallStart`). Drawing only: what breaks, injuries, costs and `S.pos` are as the first hit left them; the result screen waits for the fall, 9 s at most, not in a race (`scoring.js` `resultAfter`). To try: PLAYTEST, "Hit a cliff: the glider falls". Not seen on a real phone or graphics card.
