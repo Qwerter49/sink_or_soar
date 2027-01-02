@@ -10,7 +10,7 @@ both launches to their fields). Pictures: `node tests/playtest/dolomites.cjs <fo
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build @@@, "The towns"; Max photos left out). 4 air, weather, tasks, test pilot.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 air, weather, tasks, test pilot.
 
 ## The data
 
@@ -143,7 +143,7 @@ ours, as are the heights of the nameless rocks. make-data.py takes TINITALY's lu
 
 Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,000 tiles on High where there were 800.
 
-## The towns (step 3, Build @@@)
+## The towns (step 3, Build 847)
 
 `tools/dolomites/fetch-osm.py` (a minute) writes `dolomites-town-data.js` from Overture Maps 2026-12-16 (OpenStreetMap), and `dolomites-towns.js` draws it. Run `npm run site-cards` after it.
 

@@ -134,7 +134,7 @@
     W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
     W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
     SW.rioSea.make(api, { coast: G.COAST, sand: SW.rioData.fineSand, sky: [W.skyGrad.hor, W.skyGrad.top] });
-    SW.rioMist.make(api, { top: MIST_TOP, show: () => sky() === 'clouds' });
+    SW.rioMist.make(api, { top: MIST_TOP, show: () => sky() === 'clouds', bank: () => sky() !== 'day' });
     L.draw(api);
     B.make(api, { height, sand: G.sand, coast: G.coast });
     const { mat, windsock, parkVan } = SW.siteParts.builder(api),
