@@ -112,6 +112,8 @@ async function main() {
   check('the SHOP card has new gliders, and no used ones and no gear', /New Sport 3|New Malibu/.test(shop) && !/Used (Malibu|Gecko)/.test(shop) && !/Warm jacket|Thermal assistant vario|Speed base tube:/.test(shop), shop); // prettier-ignore
   P.run('SW.careerUi.close()');
 
+  check('every piece for sale has its model', P.run(`Object.keys(SW.shopGear.pieces()).sort().join()`) === goods().map(g => g.id).sort().join()); // prettier-ignore
+
   // Presses at the set-up area: stand before the wall, press the button, buy with the card's own button
   await P.wait(1);
   P.run(`(() => { const s = E.world.setup.sales, a = setupWalk.at; a.x = -47.9; a.z = s.wall.z + 4.5; a.heading = 0; camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0; })()`); // prettier-ignore
@@ -126,6 +128,9 @@ async function main() {
   );
   P.run(`document.querySelector('#saleCard [data-sale="close"]').click()`);
   check('and goes back', P.run(`$('saleCard').hidden`));
+  P.run(`SW.setupShop.offer('good', 'tenax').go()`);
+  check('a press on a piece opens its card', /Tenax 4[\s\S]*BUY/.test(P.text('#saleCard')), P.text('#saleCard'));
+  check('the tags know how much there is', j('SW.setupShop.count()').goods === goods().filter(g => !g.own).length);
   check('no errors', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 }

@@ -308,6 +308,25 @@
       run: () => career('daily', s => (s.night = true))
     },
     {
+      id: 'shopGear',
+      group: 'career',
+      order: 8,
+      mins: 3,
+      phone: true,
+      builds: 'Build 875',
+      chose:
+        'The pod for sale is blue, the Libero black and orange, the Tenax red and carbon; in the air a harness still wears the colors you pick in the workshop. Price tags are yellow when you can buy, green when it is yours. The yellow tags pulse until you have been there once.',
+      title: 'Career: the gear for sale',
+      do: 'Follow the yellow tag to the gliders and gear. Look at the three harnesses, then open a few pieces and a poster. Once on Ultra or Max, look at the posters too.',
+      look: 'Did you notice at once that things are for sale? Can you tell the pods apart? Is it clear what you can buy? Does what you aim at light up, also with the controller?',
+      run: () =>
+        career('free', s => {
+          s.money = 1000;
+          s.kit = {};
+          store.set('saleSeen', '');
+        })
+    },
+    {
       id: 'max-150-brake',
       group: 'world',
       order: 90,

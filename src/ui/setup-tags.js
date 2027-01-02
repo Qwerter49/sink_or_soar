@@ -2,12 +2,13 @@
    The windsock says the wind now and what is forecast for 2 PM; the ramp and your van each say what a press does. The windsock's tag shows while
    the sock is in the picture; the ramp's and the van's, which you press, wait at the side of the picture they are on when you look away.
    PLACES: where your gliders, the used ones for sale and the gear are. A press takes you there. Each shows while it is in the picture and you are not
-   there yet; with none of them in it, and away from all, one tag at the side says which way they are.
+   there yet; with none of them in it, and away from all, one tag at the side says which way they are. What is for sale has yellow tags like the price
+   tags there, with how much there is and how much of it you can buy now; they pulse until you have been there once.
      SW.setupTags.frame(on, now, later, go)  once a picture. on: show them; now(), later(): the words for the wind (ui/setup-area.js);
                                              go: { words, shut }, what the ramp's tag says and whether you may not launch: a press then says why
      SW.setupTags.press()                    the controller's A: presses the tag in the middle of the picture (it is lit); false if none is
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: render/streamer.js (the sock), ui/setup-walk.js, ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
+   Uses: render/streamer.js (the sock), ui/setup-shop.js, ui/setup-walk.js, ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
      THREE (three.js r128, loaded from index.html). Used by: ui/setup-area.js. */
 'use strict';
 SW.setupTags = (() => {
@@ -33,10 +34,11 @@ SW.setupTags = (() => {
     PLACES = [
       {
         name: 'Used gliders',
+        sale: 0, // its place in SW.setupShop.count().can
         at: ({ sales }) => sales && { x: -46.6, z: sales.wall.z, up: 3.4 },
         from: [0, 4]
       },
-      { name: 'Gear', at: ({ sales }) => sales && { x: -39.9, z: sales.porch.rim + 9.5, up: 2.4 }, from: [0, 4.5] },
+      { name: 'Gear', sale: 1, at: ({ sales }) => sales && { x: -39.9, z: sales.porch.rim + 9.5, up: 2.4 }, from: [0.3, 2.4] },
       {
         name: 'Your gliders',
         at({ boxes }) {
@@ -45,7 +47,7 @@ SW.setupTags = (() => {
         },
         from: [4, 8]
       }
-    ].map(p => ({ ...p, el: tag('place', () => goTo(p)) }));
+    ].map(p => ({ ...p, el: tag(p.sale === undefined ? 'place' : 'place sale', () => goTo(p)) }));
   function goTo({ at: where, from }) {
     const p = where(E.world.setup);
     if (state !== 'setup' || SW.careerUi.open() || !p) return;
@@ -87,26 +89,35 @@ SW.setupTags = (() => {
     b.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
     up.push({ b, left, top, wide, high, inside });
   }
+  // The small line of a tag for what is sold: how much, and how much of it you can buy now
+  function forSale(sale) {
+    if (sale === undefined) return '';
+    const { ads, goods, can } = SW.setupShop.count();
+    return `${[ads, goods][sale]} for sale${can[sale] ? `, ${can[sale]} you can buy` : ''}`;
+  }
   // Your gliders, the used ones and the gear
   function places() {
+    const fresh = !store.get('saleSeen');
     let first = null, // the first that is there at all: it waits at the side for all of them
       there = false; // you stand at one of them
-    for (const { name, at: where, el } of PLACES) {
+    for (const { name, sale, at: where, el } of PLACES) {
       const p = where(E.world.setup);
       el.hidden = true;
+      el.classList.toggle('fresh', fresh);
       if (!p) continue;
       if (Math.hypot(p.x - setupWalk.at.x, p.z - setupWalk.at.z) < NEAR) {
         there = true;
+        if (fresh && sale !== undefined) store.set('saleSeen', 1);
         continue;
       }
       const over = () => at.set(p.x, E.groundAt(p.x, p.z) + p.up, p.z);
       over();
-      put(el, name, aimed === el ? 'A: go there' : '', false);
+      put(el, name, aimed === el ? 'A: go there' : forSale(sale), false);
       first = first || { el, over };
     }
     if (!first || there || PLACES.some(({ el }) => !el.hidden)) return;
     first.over();
-    put(first.el, 'Gliders & gear', '', true);
+    put(first.el, 'Gliders & gear', forSale(0) && 'For sale', true);
   }
   /* With a controller: the tag you look at, which A presses. None while the button at the bottom has something for A (ui/glider-boxes.js). */
   const AIM = [0.12, 0.35]; // how far from the middle it may be: of the picture's width and height

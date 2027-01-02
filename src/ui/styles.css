@@ -2653,6 +2653,13 @@ body.padOn #hud button[data-pad]:not([data-pad=''])::after {
   box-sizing: border-box;
   background: #cfd8dc;
 }
+#saleCard.gear .salePaper {
+  width: 300px;
+}
+#saleCard.gear img {
+  aspect-ratio: 1;
+  object-position: 50% 50%;
+}
 .saleFront img,
 .saleFront > i {
   margin-top: 8px;
