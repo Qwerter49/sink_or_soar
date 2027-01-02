@@ -7,7 +7,7 @@
 'use strict';
 SW.worldFileSizes = {
   "src/world/worlds/site-air.js": 45128,
-  "src/world/worlds/site-parts.js": 27297,
+  "src/world/worlds/site-parts.js": 27330,
   "src/world/worlds/tree-plan-data.js": 25617,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
@@ -30,7 +30,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 138503,
+  "src/world/worlds/lookout.js": 138844,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 12130,
   "src/world/worlds/hills.js": 14492,
@@ -118,7 +118,7 @@ SW.worldFileSizes = {
 };
 SW.fileMarks = {
   "src/world/worlds/site-air.js": "ttoba0usal",
-  "src/world/worlds/site-parts.js": "1askx08xnzs",
+  "src/world/worlds/site-parts.js": "27sf4kyi3bm",
   "src/world/worlds/tree-plan-data.js": "feinytrdex",
   "src/world/worlds/lookout-data.js": "11s3cxrhpl8",
   "src/world/worlds/region-data.js": "iur79zvndd",
@@ -141,7 +141,7 @@ SW.fileMarks = {
   "src/world/worlds/open-data/backs-detail.js": "yv4z7xjvfd",
   "src/world/worlds/open-data/backm-detail.js": "2670aft7z1o",
   "src/world/worlds/open-data/backn-detail.js": "23juwso1e4x",
-  "src/world/worlds/lookout.js": "8ym5iw848f",
+  "src/world/worlds/lookout.js": "e5h4v0xxl7",
   "src/world/worlds/open-data/hills-detail.js": "25nmp8xk9po",
   "src/world/worlds/hills-ground.js": "1kpg9rmdllv",
   "src/world/worlds/hills.js": "19m9rlwmb4h",
