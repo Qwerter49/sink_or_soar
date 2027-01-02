@@ -8,6 +8,7 @@
    The Cup: s.alps.cup while it is on. Each day has a launch and a course, and the best flight of the day counts (points). When the day ends
    (closeDay) the other pilots' day is worked out from their skill and the day's luck, drawn from the Cup's own seed. After DAYS days it is over:
    cup.over holds the words on it, and the Cup is put away once its results have been read (read).
+   The race of another trip (modes/career-valle.js) is flown by the same rules: entryWhy, raceFlight, closeRace, readRace, others, standings and score are for both.
 
    To change it: the numbers in RULE and CUP, the first flights in GUIDE, the tasks in TASKS, the other pilots in PILOTS. A task's key is saved: do not change it.
    Uses: util/util.js, modes/career-tasks.js; once the game runs: sim/flight-state.js (S), sim/free-score.js (FF), modes/xc.js, sim/day.js,
@@ -463,7 +464,8 @@
     ['Luca', 0.38]
   ];
   // Who flies: with the Tour (modes/tour.js) its six stars, then Lena and the best of the locals
-  const pilotsOf = cup => (cup.stars ? [...cup.stars, ...PILOTS.slice(0, PILOTS.length - cup.stars.length)] : PILOTS);
+  // (field: the race of another trip has its own)
+  const pilotsOf = cup => cup.field || (cup.stars ? [...cup.stars, ...PILOTS.slice(0, PILOTS.length - cup.stars.length)] : PILOTS);
   // The class you fly in is that of your glider
   const classOf = s => (GLIDERS[SW.career.WINGS[s.fly].GL].open ? 'open' : 'sport');
   const flyable = () => Object.keys(SITES).some(site => courseKeys(site).length), // are there courses at all?
@@ -472,22 +474,25 @@
   // For EVENTS: { why (you can't enter), sub }, or null before it is open
   function cupOffer(s) {
     if (!there(s) || of(s).cup || !cupOpen(s)) return null;
-    const w = s.wings[s.fly],
-      wait = cupIn(s);
     return {
       name: `${CUP.name}, ${classOf(s)} class`,
       price: CUP.entry,
       sub: `Three days, three launches, a course a day, noon to 4 PM. $${fmtN(CUP.prize[0])}, $${CUP.prize[1]} and $${CUP.prize[2]} for the first three${SW.tour && SW.tour.on() ? '. Counts for the Tour' : ''}`,
-      why: wait
-        ? `The next one is in ${wait} day${wait === 1 ? '' : 's'}.`
-        : !bigWing(s.fly)
-          ? 'You need a Sport 3 or better: take it in the SHOP.'
-          : w.broken || w.torn
-            ? 'Your glider is broken.'
-            : s.money < CUP.entry
-              ? `It costs $${CUP.entry} to enter.`
-              : ''
+      why: entryWhy(s, CUP.entry, cupIn(s))
     };
+  }
+  // Why you can't enter a race now, '' when you can. wait: days until the next one
+  function entryWhy(s, entry, wait) {
+    const w = s.wings[s.fly];
+    return wait
+      ? `The next one is in ${wait} day${wait === 1 ? '' : 's'}.`
+      : !bigWing(s.fly)
+        ? 'You need a Sport 3 or better: take it in the SHOP.'
+        : w.broken || w.torn
+          ? 'Your glider is broken.'
+          : s.money < entry
+            ? `It costs $${entry} to enter.`
+            : '';
   }
   // The launches of a Cup, by day: the main one first, then two of the others, the lower before the higher
   function cupSites(rand) {
@@ -547,16 +552,16 @@
   const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
     how = (made, time) => (time ? `goal in ${clock(time)}` : `${Math.round(100 * made)}% of the course`);
   // Your flight on a Cup day: kept when it is the best of the day. f: careerTasks.sum. Returns it in words
-  function cupFlight(s, f) {
-    const { cup } = of(s),
-      X = SW.xc,
+  const cupFlight = (s, f) => raceFlight(of(s).cup, CUP.name, f);
+  function raceFlight(cup, name, f) {
+    const X = SW.xc,
       raced = !!X.task && !!f.course,
       made = raced ? X.distance(S.pos) / X.total : Math.min(1, f.far / 15000),
       time = raced && X.reachedGoal ? Math.max(1, X.goalTime) : 0,
       pts = S.injured ? 0 : score({ made, time, ref: (raced && X.task.ref) || 1800, safe: f.landed }),
       better = !cup.best || pts > cup.best.pts;
     if (better) cup.best = { pts, what: how(made, time) };
-    return `${CUP.name}: ${pts} points, ${how(made, time)}.${better ? '' : ` Your best today stays ${cup.best.pts}.`}`;
+    return `${name}: ${pts} points, ${how(made, time)}.${better ? '' : ` Your best today stays ${cup.best.pts}.`}`;
   }
   /* The others' day: how good they are, how good the day is, and luck: [{ name, pts, what, made, time }]. src/modes/cup-pilots.js flies it for you to see */
   function others(cup, day) {
@@ -588,19 +593,21 @@
   }
   // A career day ends (career.js dayPasses): on a day of the Cup its results are written down, and after the last the prizes given
   function closeDay(s, earn = (q, pay) => (q.money += pay)) {
-    if (!cupOn(s)) return;
-    const a = of(s),
-      { cup } = a,
+    if (cupOn(s)) closeRace(s, of(s), CUP, earn);
+  }
+  // a: the trip's part of the save, with the race as a.cup; R: its days, prize, rec and rest
+  function closeRace(s, a, R, earn) {
+    const { cup } = a,
       mine = cup.best || { pts: 0, what: 'did not fly' };
     cup.days.push({ rows: [{ name: 'YOU', you: true, ...mine }, ...others(cup, cup.days.length)].sort((p, q) => q.pts - p.pts) });
     cup.best = null;
     cup.unread = true;
-    if (cup.days.length < CUP.days) return;
+    if (cup.days.length < R.days) return;
     const table = standings(cup),
       at = table.findIndex(r => r.you),
       scored = table[at].pts > 0,
-      prize = scored ? CUP.prize[at] || 0 : 0,
-      rec = scored ? CUP.rec[at] || CUP.rest : 0;
+      prize = scored ? R.prize[at] || 0 : 0,
+      rec = scored ? R.rec[at] || R.rest : 0;
     earn(s, prize); // (what is late on a payment plan comes out of it)
     s.xc += rec;
     a.cupEnd = s.day;
@@ -612,8 +619,8 @@
     cup.over = `${prize ? `You win $${fmtN(prize)}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}${points ? ` +${points} Tour points.` : ''}`;
   }
   // The day's results have been read
-  function read(s) {
-    const a = of(s);
+  const read = s => readRace(of(s));
+  function readRace(a) {
     if (!a.cup) return;
     a.cup.unread = false;
     if (a.cup.over) a.cup = null;
@@ -681,6 +688,12 @@
     cupOffer,
     cupOn,
     cupFlight,
+    entryWhy,
+    raceFlight,
+    closeRace,
+    readRace,
+    // (for its page of results: what tomorrow brings)
+    tomorrow: cup => SITES[cup.tasks[cup.days.length][0]].name,
     classOf,
     bigWing,
     enter,

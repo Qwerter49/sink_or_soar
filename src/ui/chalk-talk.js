@@ -15,7 +15,7 @@
      ['text', [x, z], words]           ['name', [x, z], words]  the name of a place, small
    close: the last page, { text, wind, along }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch; along = [dx, dz] the
      way of the final, where it is not straight into the wind.
-   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES, SW.moab.PLACES).
+   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES, SW.moab.PLACES, SW.valle.PLACES).
    A site without an entry gets a short talk of launch and landing field.
    Uses: ui/chalk-map.js, ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
 'use strict';
@@ -141,6 +141,44 @@ SW.chalk = (() => {
         ]
       ],
       close: { text: 'This is Kane Creek. Land into the wind, and watch for brush. Don’t chase the edge of the field.' }
+    },
+    penon: {
+      who: 'lupe',
+      points: [
+        [
+          '¡Hola! I’m Lupe, I teach at the school by the lake. Here you just run down the grass. South-west wind, straight in your face.',
+          ['launch'],
+          ['wind']
+        ],
+        [
+          'The house thermal stands over the bowl, straight out. Don’t turn left low: the spur there is higher than you are.',
+          ['thermal', [-161, 408], 'CLIMB HERE', true]
+        ],
+        [
+          'Then follow the sunny edge to the rock, a mile and a half to your right. Everybody here climbs at the rock and the cliffs beside it.',
+          [
+            'path',
+            [
+              [-161, 408],
+              [-1100, 560],
+              [-2050, 520]
+            ]
+          ],
+          ['thermal', [-2710, 164], 'THE ROCK']
+        ],
+        [
+          'You land at the Piano, big and flat, an easy glide. The lake is nine miles north over the woods. Not today!',
+          [
+            'path',
+            [
+              [-2050, 520],
+              [-1462, 2084]
+            ]
+          ],
+          ['field']
+        ]
+      ],
+      close: { text: 'This is the Piano. Land into the wind, feet on the straw. The tacos are at that corner, by the cars.' }
     },
     niederhorn: {
       who: 'lena',
@@ -638,7 +676,7 @@ SW.chalk = (() => {
     return stroke(`M${f1(u - l)} ${v - 4}v4h${f1(l)}v-4`, 'white') + words(u - l / 2, v - 6, text, 'white', 'middle');
   }
 
-  /* Names of peaks, villages and lakes on the Jungfrau and Rio maps, the most important first, where they lie clear of the marks, of each other and
+  /* Names of peaks, villages and lakes on the Jungfrau, Rio, Moab and Valle de Bravo maps, the most important first, where they lie clear of the marks, of each other and
      of the board's edge */
   function names(world, F, marks, said) {
     const places =
@@ -648,7 +686,9 @@ SW.chalk = (() => {
             ? SW.rio.PLACES
             : world.key === 'moab'
               ? SW.moab.PLACES
-              : [],
+              : world.key === 'penon'
+                ? SW.valle.PLACES
+                : [],
       taken = marks.flatMap(m => m.points).map(p => F.at(...p)),
       out = [];
     for (const { name, x, z } of [...places].sort((a, b) => a.rank - b.rank)) {

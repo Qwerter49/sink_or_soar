@@ -36,7 +36,7 @@
     ["^src/world/worlds/moab", ["moab", "career-moab", "wilson"]],
     ["^src/world/worlds/wilson", ["wilson"]],
     ["^src/world/worlds/rio", ["rio", "rio-task", "career-rio"]],
-    ["^src/world/worlds/valle", ["valle", "valle-tasks"]],
+    ["^src/world/worlds/valle", ["valle", "valle-tasks", "career-valle"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
   "seconds": {
@@ -54,6 +54,7 @@
     "career-link": 2,
     "career-rio": 12,
     "career-moab": 12,
+    "career-valle": 12,
     "chalk": 30,
     "check": 7,
     "cine-cam": 43,

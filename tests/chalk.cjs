@@ -1,7 +1,7 @@
 /* The chalk talks (src/ui/chalk-talk.js): a guru draws each new flying site of career mode, once, with a board for every point.
    Run: node tests/chalk.cjs   (about 15 s) */
 'use strict';
-global.SW_FEATURES = { jungfrau: true, hensonsCareer: true, alpsCareer: true, florida: true };
+global.SW_FEATURES = { jungfrau: true, hensonsCareer: true, alpsCareer: true, florida: true, valle: true };
 const H = require('./harness.cjs')(undefined, 1, true),
   { run } = H;
 let bad = H.errors.length;
@@ -17,6 +17,7 @@ const SITES = [
   ['murren', 'lena'],
   ['mannlichen', 'lena'],
   ['schilthorn', 'lena'],
+  ['penon', 'lupe'],
   ['paradise', 'bev']
 ];
 for (const [site, who] of SITES) {

@@ -6,7 +6,8 @@ plane ticket there, $300. Build out a career progression out there. With sport a
 
 Behind `SW_FEATURES.alpsCareer` (docs/DEV-ONLY.md). The rules are in `src/modes/career-alps.js`, the pages in `src/ui/career-alps-ui.js`, the
 flight in over the peaks in `src/scenes/alps-arrival.js`, the set-up areas and places in `src/world/worlds/jungfrau-career.js`. The map itself
-is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
+is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's. The Cup's scoring also runs the race at Valle de Bravo
+(docs/VALLE.md): a change in `raceFlight`, `closeRace` or `readRace` changes both.
 
 ## The way through it
 

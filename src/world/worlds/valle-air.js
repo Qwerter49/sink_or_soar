@@ -180,17 +180,24 @@
         c = j * n + i;
       return lerp(lerp(F[c], F[c + 1], u - i), lerp(F[c + n], F[c + n + 1], u - i), v - j);
     };
-    function glass(P) {
+    // How much of the glass-off there is: all of it in the evening picked in the menu; on a day with a clock (career mode) as the hour and the day have it (sim/day.js)
+    const glow = () => (evening() ? 1 : SW.day.on ? SW.day.now.glass : 0);
+    function glass(P, k) {
       const top = read(crest, P.x, P.z);
       const L =
-        EVENING.rise * read(warm, P.x, P.z) * smooth(top + EVENING.none, top + EVENING.full, P.y) * smooth(5, 60, P.y - height(P.x, P.z));
+        k *
+        EVENING.rise *
+        read(warm, P.x, P.z) *
+        smooth(top + EVENING.none, top + EVENING.full, P.y) *
+        smooth(5, 60, P.y - height(P.x, P.z));
       if (SW.liftDbg) SW.liftDbg.ridge += L; // (no thermal: src/sim/flight.js thermLift)
       return L;
     }
     // (in the evening the larger of the two: the slopes' own lift is part of the glass-off)
     const lift = P => {
-      const own = slopes.lift(P);
-      return evening() ? own + Math.max(0, glass(P) - Math.max(0, own)) : own;
+      const own = slopes.lift(P),
+        k = glow();
+      return k ? own + Math.max(0, glass(P, k) - Math.max(0, own)) : own;
     };
     api.setLift(lift);
     const therm = SW.jungfrauThermals.make(api, {
@@ -206,7 +213,7 @@
     return {
       info: slopes.info,
       heatAt: slopes.heatAt,
-      turb: P => (evening() ? EVENING.calm * (1 + slopes.turb(P)) - 1 : slopes.turb(P)),
+      turb: P => lerp(1, EVENING.calm, glow()) * (1 + slopes.turb(P)) - 1,
       lift,
       rivalThermals: therm.strongOnes,
       newFlight: therm.newFlight

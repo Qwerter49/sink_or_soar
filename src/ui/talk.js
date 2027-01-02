@@ -151,6 +151,21 @@ SW.talk = (() => {
             line('M46 76Q60 84 74 76', INK, 4)
         )
     },
+    lupe: {
+      name: 'Lupe',
+      role: 'Instructor, Valle de Bravo',
+      pitch: 275,
+      face: () =>
+        face(
+          '#a86c48',
+          '#2f6f8f',
+          filled('M32 50Q26 20 60 20T88 50L86 64H34Z', '#1f1613') + filled('M84 56Q98 70 92 102Q86 110 80 102Q86 80 78 66Z', '#1f1613'),
+          filled('M34 44Q34 18 60 18T86 44Q60 36 34 44Z', '#e8e2d2') +
+            filled('M30 44Q60 32 90 44Q60 52 30 44Z', '#c8452f') +
+            line('M42 52Q48 48 55 51M65 51Q72 48 78 52', INK) +
+            `<circle cx="88" cy="98" r="4" fill="#c8452f" stroke="${INK}" stroke-width="2"/>`
+        )
+    },
     bia: {
       name: 'Bia',
       role: 'Pilot from São Conrado, Rio',
