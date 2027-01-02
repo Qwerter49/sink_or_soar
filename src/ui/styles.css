@@ -3080,3 +3080,36 @@ body.bar2.coarse #h2R {
 #eyelids.opening div {
   transition: transform 0.7s ease-in-out;
 }
+/* Waking up in the van (src/ui/van-home.js WAKE_MS): shut, a first look, a blink, and open. --far: the way each lid goes */
+#eyelids.waking div {
+  --far: -100%;
+  animation: wakeUp 2.6s ease-in-out both;
+}
+#eyelids.waking div:last-child {
+  --far: 100%;
+}
+@keyframes wakeUp {
+  0%,
+  18% {
+    transform: translateY(0);
+  }
+  42% {
+    transform: translateY(calc(var(--far) * 0.4));
+  }
+  58% {
+    transform: translateY(calc(var(--far) * 0.08));
+  }
+  100% {
+    transform: translateY(var(--far));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #eyelids.waking {
+    display: none;
+  }
+}
+/* A flight on the mountain in career mode: what matters, and the rest behind DETAILS (src/ui/career-ui.js brief()) */
+#result.brief :is(#resMore, #resTable, #resParts, #resStats, #resBoard),
+#resMore:empty {
+  display: none;
+}

@@ -201,6 +201,9 @@ const PARTS = {
     check('prone on the Falcon', !P.run('SW.career.upright()') && A.now().state === 'ready');
     await A.end('firm');
     check('four mountain flights, two on each wing', A.save().flights === 4 && A.save().falconFlights === 2, A.save());
+    check('the results are short, the rest is behind DETAILS', P.run(`$('result').classList.contains('brief') && !$('btnResMore').hidden`));
+    P.run(`$('btnResMore').click()`);
+    check('...and DETAILS shows it', P.run(`!$('result').classList.contains('brief') && $('btnResMore').hidden`));
     const daily = await A.fly('#btnAgain');
     check('full day at four flights', daily.join() === 'gift,daily' && A.now().state === 'setup' && P.run('SW.day.on'), [daily, A.now()]);
     check(
@@ -946,7 +949,7 @@ const PARTS = {
       s.money,
       s.sponsorPaid
     ]);
-    check('...and says so', /Wills Wing pays you \$\d+/.test(P.text('#resSub')), P.text('#resSub'));
+    check('...and says so', /Wills Wing pays you \$\d+/.test(P.text('#resMore')), P.text('#resMore'));
   },
 
   async breakup() {
@@ -1452,7 +1455,7 @@ const PARTS = {
     P.run('FF.air = 40000');
     const xc = A.save().xc;
     await A.end('firm');
-    check('longer up than all five: recognition', A.save().xc >= xc + 15 && /You beat/.test(P.text('#resSub')), P.text('#resSub'));
+    check('longer up than all five: recognition', A.save().xc >= xc + 15 && /You beat/.test(P.text('#resMore')), P.text('#resMore'));
 
     await A.jump('free');
     P.run(`{ const s = SW.career.progress(); s.flights = SW.career.CREW_AT; store.set('career', JSON.stringify(s)); }`); // the crew flies with you later than Joe comes over
@@ -1513,7 +1516,7 @@ const PARTS = {
     await A.jump('six');
     check('you begin with 200', energy() === 200 && /ENERGY 200 of 200/.test(P.text('#careerEnergy')), P.text('#careerEnergy'));
     await flight(300);
-    check('a flight takes 10', energy() === 190 && /-10 energy, 190 left/.test(P.text('#resSub')), P.text('#resSub'));
+    check('a flight takes 10', energy() === 190 && /-10 energy, 190 left/.test(P.text('#resMore')), P.text('#resMore'));
     await A.fly('#btnAgain');
     await flight(1500);
     check('...and one more for every 10 minutes in the air', energy() === 178, energy());
@@ -1745,7 +1748,8 @@ const PARTS = {
       best = () =>
         P.run(`SW.day.start(12); ${HILLS}.map(([x, z]) => { let m = -9; for (let dx = -60; dx <= 60; dx += 20) for (let dz = -60; dz <= 60; dz += 20)
           m = Math.max(m, E.liftAt(new V3(x + dx, E.groundAt(x, z) + 120, z + dz))); return m; })`),
-      marked = () => P.run(`SW.worlds.lookout.rivalThermals(0).filter(q => ${HILLS}.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 8)).length`);
+      marked = () =>
+        P.run(`SW.worlds.lookout.rivalThermals(0).filter(q => ${HILLS}.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 8)).length`);
     const strong = best();
     check(
       '...with a thermal to circle in over each little hill',

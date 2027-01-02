@@ -211,6 +211,46 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'firstHills',
+      group: 'career',
+      order: 2,
+      mins: 3,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'Energy, points and sponsor pay are behind DETAILS on the results. What Dusty says in the air comes on your first try of a lesson only.',
+      title: 'First flights: one short card, the rest in the air',
+      do: 'Read the welcome card, fly the first lesson and land. Tap DETAILS on the results.',
+      look: 'Is one card enough before the flight? Do Dusty’s tips come when you need them, and are the results short enough?',
+      run: () => career('start')
+    },
+    {
+      id: 'firstProneAlpha',
+      group: 'career',
+      order: 4,
+      mins: 4,
+      phone: true,
+      builds: 'Build @@@',
+      chose: 'You get the Alpha at 340 ft instead of 400. The Falcon stays at 400 ft, to have height for the box pattern.',
+      title: 'First flights: the prone Alpha to the field',
+      do: 'Launch and go prone. Dusty flies to the red house; then the bar is yours. Fly the approach and land.',
+      look: 'Is the height right to land in the field? Does time go to 1× the moment you have the bar? Do you see your time in the air under the score?',
+      run: () => career('prone')
+    },
+    {
+      id: 'firstVanMorning',
+      group: 'career',
+      order: 6,
+      mins: 2,
+      phone: true,
+      builds: 'Build @@@',
+      chose: 'The eyes open every morning, with one blink, in two and a half seconds. A tap on a glider or gear tag takes you there.',
+      title: 'First flights: the debrief, the morning and the gliders',
+      do: 'Read what Dusty says after your last school flight and wake up in the van. Then go outside and tap the tags on the gliders and the gear.',
+      look: 'Does the change to the van feel natural now? Do the eyes open nicely? Do you find the used gliders and the gear at once?',
+      run: () => career('daily', s => (s.night = true))
+    },
+    {
       id: 'alps-max',
       group: 'world',
       order: 32,

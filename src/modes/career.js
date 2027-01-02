@@ -683,7 +683,7 @@
 
   /* The flight that was set up is over. state: 'landed', 'crashed'...; landKind: S.landKind (sim/landing.js, sim/hill-flight.js).
      lessonPassed: what the tutorial said about one of its own lessons.
-     Returns { passed, note, button }: what the results say, and for a lesson the words of the button that flies on. */
+     Returns { passed, note, more, button }: what the results say, what they keep behind DETAILS, and for a lesson the words of the button that flies on. */
   function judge(state, landKind, lessonPassed) {
     if (!current) return null;
     const s = read(),
@@ -803,7 +803,8 @@
     const f = SW.careerTasks.sum(state, landKind),
       tier = state === 'crashed' ? S.crashTier || 0 : 0,
       torn = state === 'crashed' && S.hitTree && tier < TOTAL ? tear : 0,
-      notes = [];
+      notes = [],
+      small = []; // what the results keep behind DETAILS
     tear = 0;
     const tasks = tasksOf(s),
       early = !!step.tasks || (!s.event && s.flights < LIMITS[0].flights),
@@ -815,7 +816,7 @@
     if (f.air > 0) {
       const takes = Math.min(s.energy, flightTakes(f.air));
       s.energy -= takes;
-      notes.push(`-${takes} energy, ${s.energy} left.`);
+      small.push(`-${takes} energy, ${s.energy} left.`);
       s.flew = s.day;
       Moab.count(s, current.glider); // (before Rio's: an older save's points come from that count)
       Rio.count(s, current.glider); // (before s.flights: what an older save has flown is worked out from it)
@@ -870,7 +871,7 @@
       if (pay) {
         earn(s, pay);
         s.sponsorPaid += pay;
-        notes.push(`${maker} pays you $${pay} for that flight.`);
+        small.push(`${maker} pays you $${pay} for that flight.`);
       }
     }
     if (step.tasks && !current.event) {
@@ -923,8 +924,8 @@
     if (toPlan > 0) notes.push(`$${toPlan} of your pay went to your payment plan.`);
     write(s);
     const seen = SW.discovery.words();
-    if (seen) notes.push(seen);
-    return { passed: done.length > 0, note: notes.join(' '), first, signed, suki, off: feetOff(f) };
+    if (seen) small.push(seen);
+    return { passed: done.length > 0, note: notes.join(' '), more: small.join(' '), first, signed, suki, off: feetOff(f) };
   }
   /* ---------- Discovery (src/modes/discovery.js) ---------- */
   const PHOTO_PAY = 5; // $ for the first photo of a place
@@ -1842,6 +1843,7 @@
     ['h1', s => s.step > 0 || s.lesson >= SMALL_HILL.length],
     ['h2', s => s.step > 0],
     ['mountain', s => s.step > 0],
+    ['debrief', s => daily(s) && !!SW.FEAT.vanHome && s.night && !s.seen.van && !s.seen.rated], // (Dusty, the evening after the school's last flight)
     ['gift', s => !!(s.wings.usedFalcon || {}).gift], // (your first glider, before the day is explained)
     ['daily', daily],
     ['dayTasks', newHere], // (Dusty on tasks...

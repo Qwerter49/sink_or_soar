@@ -922,6 +922,9 @@ function showDayTable(final) {
 }
 // The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
 function flightParts(on) {
+  result.classList.remove('brief'); // (career mode: only the main thing, and the rest behind DETAILS: ui/career-ui.js brief())
+  $('resMore').textContent = '';
+  $('btnResMore').hidden = true;
   $('resStats').hidden = $('btnAnalysis').hidden = !on;
   $('btnDayAnalysis').hidden = $('btnDayWeather').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
   if (on) return;

@@ -36,7 +36,9 @@ function check(what, ok, got) {
     SW.fullDay.forgetCareer();
     SW.careerUi.fly();`);
   await P.wait(60, "state === 'setup'");
-  await P.wait(2);
+  check('your eyes open as you wake up', P.run(`!$('eyelids').hidden && $('eyelids').classList.contains('waking') && !SW.careerUi.open()`));
+  await P.wait(3.5);
+  check('...and are open', P.run(`$('eyelids').hidden`));
   check('the day begins in the van', inside());
   const said = [];
   for (let i = 0; i < 8 && P.run('SW.careerUi.open()'); i++) {
@@ -113,6 +115,25 @@ function check(what, ok, got) {
     'the ramp and the van are tags in the scene, not buttons',
     P.run(`$('btnToRamp').hidden && $('btnToVan').hidden && ['ramp', 'van'].every(k => !document.querySelector('.setupTag.' + k).hidden)`)
   );
+  // Tags on your gliders, the used ones and the gear; away from them one at the side
+  const places = () =>
+    JSON.parse(
+      P.run(
+        `JSON.stringify([...document.querySelectorAll('.setupTag.place')].filter(b => !b.hidden).map(b => b.firstElementChild.textContent))`
+      )
+    );
+  check('the gliders and the gear are pointed out', places().length > 0, places());
+  for (const [i, name] of ['the used gliders', 'the gear', 'your gliders'].entries()) {
+    P.run(`document.querySelectorAll('.setupTag.place')[${i}].click()`);
+    await P.wait(1);
+    check(
+      `a press on the tag takes you to ${name}, where you can walk on`,
+      P.run(`setupWalk.free(setupWalk.at.x, setupWalk.at.z, setupWalk.at)`) && !places().includes('Gliders & gear'),
+      [P.run('JSON.stringify(setupWalk.at)'), places()]
+    );
+  }
+  P.run('SW.vanHome.stepOut()');
+  await P.wait(0.5);
   at = hour();
   await P.wait(10);
   check('the clock runs out here', hour() > at);
@@ -171,6 +192,26 @@ function check(what, ok, got) {
     }`)
   );
   check('a weather lesson: one card in the morning, one at the door, each once', pages.map(p => p.length).join() === '1,0,1,0', pages);
+  // The evening after the school's last flight: Dusty looks back on it, then you wake up in the van
+  P.run(`toMenu(); SW.career.dev.jump('daily');
+    { const s = SW.career.progress(); s.night = true; delete s.seen.van; delete s.seen.debrief; store.set('career', JSON.stringify(s)); }
+    SW.fullDay.forgetCareer();
+    SW.careerUi.fly();`);
+  await P.wait(1);
+  const eve = [P.text('#ccBody')];
+  check('the debrief comes before the night', P.run('SW.career.card()') === 'debrief' && /school done/.test(eve[0]), eve);
+  for (let i = 0; i < 4 && P.run(`SW.career.card() === 'debrief'`); i++) {
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(0.5);
+    eve.push(P.text('#ccBody'));
+  }
+  check(
+    '...and ends with "Cya in the morning!"',
+    eve.some(t => /Cya in the morning!/.test(t)),
+    eve
+  );
+  await P.wait(60, 'SW.vanHome.inside()');
+  check('then you wake up in the van, and it is not told again', inside() && !!s().seen.debrief && !s().night, s().seen);
   check('no errors', !P.errors.length, P.errors);
   console.log(failed ? `\n${failed} failed` : '\nall passed');
   process.exit(failed ? 1 : 0);

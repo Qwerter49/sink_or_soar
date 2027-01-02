@@ -73,7 +73,7 @@ module.exports = (H, check) => {
     const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
       speeds = r.speeds.map(s => s.to).join(),
       roof = r.kind === 'roof',
-      round = roof ? '20,5,2' : '20,5,2,1';
+      round = '20,5,2,1'; // (at 1x as soon as the pilot has the bar)
     check(
       r.first > 4.9 && r.first < 8 && speeds === round && r.jump < 0.16,
       `${name} smooth ${round.split(',').join('×, ')}× ${roof ? 'to the farmhouse' : 'round the pattern'} (${speeds}, largest step ${r.jump.toFixed(2)})`
@@ -82,7 +82,7 @@ module.exports = (H, check) => {
       r.state === 'flying' &&
         r.low > 5 &&
         r.released &&
-        r.simSpeed === (roof ? 2 : 1) &&
+        r.simSpeed === 1 &&
         r.manual &&
         Math.abs(r.bank) < 8 &&
         (roof ? r.roof < 90 && r.agl > 250 : r.agl > 40 && r.agl < 110 && r.dir < -0.95 && Math.abs(r.offset) < 20),
