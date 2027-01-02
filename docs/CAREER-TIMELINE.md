@@ -2,7 +2,7 @@
 
 Every dialog and card of career mode, for the three ways to start: a new pilot, I'M AN H2 and I'M SOARING RATED. Asked for by the owner on 2027-01-01; checked against the code at Build 809, the school's rows at Build 845. Keep it true: a new or moved card changes its row here.
 
-The words are in `src/ui/talk-words.js` (in the air: `flight()` there; rivals: `src/ui/rival-words.js`; boards: `src/ui/chalk-talk.js`). When a card is due: `CARDS`, `ALPS_CARDS`, `RIO_CARDS`, `MOAB_CARDS`, `VALLE_CARDS` in `src/modes/career.js`, and `src/modes/career-weather.js`. Where it waits: `SPOTS` in `src/ui/van-home.js`.
+The words are in `src/ui/talk-words.js` (in the air: `flight()` there; rivals: `src/ui/rival-words.js`; boards: `src/ui/chalk-talk.js`). When a card is due: `CARDS`, `ALPS_CARDS`, `RIO_CARDS`, `MOAB_CARDS`, `VALLE_CARDS`, `DOLO_CARDS` in `src/modes/career.js`, and `src/modes/career-weather.js`. Where it waits: `SPOTS` in `src/ui/van-home.js`.
 
 Rules for a new card (the owner): never a pile before a flight or on waking; one card, at the thing it is about or at the moment it matters; in the air small and without a pause.
 
@@ -78,6 +78,8 @@ Rules for a new card (the owner): never a pile before a flight or on waking; one
 | Cody   | Moab (DEV only)                           | Board on arrival, and after the flight to town                                                                | Chalk board and card  | The cliff, the two fields; well done.            | yes       | yes | yes           |
 | Willie | A postcard from Valle de Bravo (DEV only) | 20 flights on anything above the Falcon and the Malibu                                                        | Van: WHERE TO FLY     | Lupe invites you; $250.                          | yes       | yes | yes           |
 | Lupe   | Valle de Bravo (DEV only)                 | Board on arrival, the El Peñón Classic Race after 5 tasks, and after the race                                 | Chalk board and cards | The thermal, the rock, the Piano; then the race. | yes       | yes | yes           |
+| Greg   | A postcard from the Dolomites (DEV only)  | 30 flights on anything above the Falcon and the Malibu                                                        | Van: WHERE TO FLY     | Nives invites you; $300.                         | yes       | yes | yes           |
+| Nives  | The Dolomites (DEV only)                  | Board at each launch, the launch over Cortina after 5 tasks or the flight there, and after the Fassa tour     | Chalk board and cards | Thermal, sunny side, field; then Cortina.        | yes       | yes | yes           |
 | Dusty  | Hill instructor                           | 50 flights and 10 hours                                                                                       | Van: WORK             | Better pay for days and work.                    | yes       | yes | yes           |
 | Greg   | A postcard from Switzerland               | 10 flights after your first Sport 3 or Gecko, and 5 at Henson’s Gap                                           | Van: WHERE TO FLY     | Lena invites you; $300.                          | yes       | yes | yes           |
 | Lena   | The Swiss Alps                            | Board at each launch. Mürren: 2 Alpine tasks, Männlichen: 5, Schilthorn: 14 places, the Jungfrau Cup: 8 tasks | Chalk board and cards | The next launch, then the Cup.                   | yes       | yes | yes           |

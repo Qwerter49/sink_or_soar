@@ -1,6 +1,6 @@
 /* The flight in, the first morning of every trip in career mode. To Switzerland (docs/ALPS-TRIP.md): the camera comes over Grindelwald, passes the
    north face of the Eiger, the Mönch and the Jungfrau with their names, crosses Interlaken between its lakes and comes down behind the ramp on
-   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek round to the face of the cliff, and it ends there, looking at the launch from outside. To Valle de Bravo (docs/VALLE.md): from the Nevado de Toluca over the lake and the town, past Cerro Gordo and the rock to the launch at El Peñón. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
+   the Niederhorn. To Rio (docs/RIO.md): round the Sugarloaf, past the statue of Christ, over Leblon to the ramp at Pedra Bonita. To Moab (docs/MOAB.md): past the snowy La Sal Mountains, over the town and Kane Creek round to the face of the cliff, and it ends there, looking at the launch from outside. To Valle de Bravo (docs/VALLE.md): from the Nevado de Toluca over the lake and the town, past Cerro Gordo and the rock to the launch at El Peñón. To the Dolomites (docs/DOLOMITES.md): from Cortina past the Cinque Torri, the Marmolada and the Sella to Col Rodella. Nobody flies: state is 'show', and the frame loop calls frame() (app/main-loop.js).
      SW.alpsArrival.open(then)   play it on the map that is loaded; then: what comes after it, also when it is skipped
    The camera does some 1,000 m/s, far faster than the ground is otherwise built. So the ground is made ahead of it (prepare): what the picture a few seconds
    on needs is there before the camera is (tests/arrival-ground.cjs).
@@ -85,12 +85,30 @@ SW.alpsArrival = (() => {
     [28.5, 33, 'EL PEÑÓN', 'The Devil’s Rock'],
     [34.5, 38.5, 'THE LAUNCH', '7,690 ft, and the Piano 1,870 ft below']
   ];
+  const DOLOMITES = [
+    [0, [30500, 2900, -1200], [22620, 2900, -4600]],
+    [5, [25900, 2850, -1300], [22620, 2950, -4000]],
+    [9, [22900, 2750, 700], [21000, 2400, -1500]],
+    [17.5, [12600, 3350, 2600], [7320, 3150, 6840]],
+    [23, [7700, 3500, 3300], [5000, 2950, -400]],
+    [27.5, [3000, 2950, 1700], [2400, 2800, -2200]],
+    [32, [600, 2720, 800], [-1400, 2850, -2500]]
+  ];
+  const DOLOMITES_NAMES = [
+    [1, 5.4, 'TOFANA DI ROZES', '3,225 m · 10,581 ft, over Cortina d’Ampezzo'],
+    [7, 10.4, 'CINQUE TORRI', 'The Five Towers'],
+    [15, 20.5, 'MARMOLADA', '3,343 m · 10,968 ft, the Queen of the Dolomites'],
+    [25, 29, 'THE SELLA', 'The big walls over the pass'],
+    [30.5, 34, 'SASSOLUNGO', '3,181 m · 10,436 ft'],
+    [34.8, 38.5, 'COL RODELLA', '7,830 ft, and Campitello 3,200 ft below']
+  ];
   /* (noon: in the site's own light, as in free flight. The cliff at Antichrist looks north-west: it has no sun in the morning, and render/hill-shade.js, which takes a place
      for dark from its first shade on, leaves it dark in the afternoon too) */
   const WAYS = {
       rio: { path: RIO, names: RIO_NAMES, end: 29.5 },
       moab: { path: MOAB, names: MOAB_NAMES, end: 28, outside: true, noon: true },
-      penon: { path: VALLE, names: VALLE_NAMES, end: 38.5 }
+      penon: { path: VALLE, names: VALLE_NAMES, end: 38.5 },
+      rodella: { path: DOLOMITES, names: DOLOMITES_NAMES, end: 38.5 }
     },
     HOME = { path: ALPS, names: ALPS_NAMES, end: 28 }; // (every Swiss launch)
   const page = document.createElement('div');

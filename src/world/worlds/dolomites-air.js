@@ -1,12 +1,13 @@
 /* The winds of the Dolomites map (worlds/dolomites.js, docs/DOLOMITES.md, "The valley winds"): each valley has its own, blowing up it in the afternoon, and over them all a light
    north-west wind. Where two valley winds meet on a pass the air rises a little and is rough.
      profile(facing, launchY, up)   the wind profile of a launch (sim/wind.js): up its slope from `up` degrees at the launch and below it, the high wind from HIGH.from up
-     make({ height, start, profile, early })   once per world build; early: how far the valley winds have got, 0..1 of the afternoon's strength
+     make({ height, start, profile, early })   once per world build; early: how far the valley winds have got, 0..1 of the afternoon's strength (on a day with a clock, career
+       mode, they grow with the morning: GROWN)
        Returns { localWind(P, out, steady), wind(P, out, steady), lift(P), turb(P) }: world.localWind; the whole wind at a place, for jungfrau-air.js and
-       jungfrau-thermals.js; the rise (m/s) and the roughness where two winds meet
+       jungfrau-thermals.js; the rise (m/s) and the roughness where two winds meet, and on a career day the smooth lift of the evening (EVENING)
    The launch itself asks the profile alone (sim/launch.js), so localWind leaves it as it is round the launch (LAUNCH). Everything scales with the pick in the menu.
    To change a valley: VALLEYS. To change where two winds meet: MEET.
-   Uses: util/util.js (at load); sim/wind.js (in flight). Used by: worlds/dolomites.js, tests/dolomites.cjs. */
+   Uses: util/util.js (at load); sim/wind.js, sim/day.js (in flight). Used by: worlds/dolomites.js, tests/dolomites.cjs. */
 (function () {
   'use strict';
   const { smooth, clamp, lerp } = SW.util,
@@ -36,6 +37,13 @@
   /* Where two winds meet: a band across the pass, half m to each side of its line, long m along it. (dx, dz): the way one of them blows. rise: m/s at the most; rough: the most extra
      roughness (turbAt). Both grow with the wind up to `at` m/s in the valley. */
   const MEET = { half: 200, long: 1100, rise: 1, rough: 0.6, at: 3.5, top: 700, lines: [[118, -1373, 0, 1], [3907, -5954, 1, 0]] }; // prettier-ignore
+
+  /* On a day with a clock the valley winds begin at GROWN[0] and are all there at GROWN[1] (pilots: calm until 11, full from 13 on). The day's own wind (sim/day.js) rises and falls
+     on top of it, so that at 11 they have a bit over a quarter of the afternoon's strength. */
+  const GROWN = [9, 13];
+  /* The evening at Col Rodella, on a day with a clock: smooth lift in front of the Sassolungo until sunset, as pilots describe it. How strong is our guess. A band along the line, full
+     within wide[0] m of it and none at wide[1]; rise: m/s, up to top[0] m above the sea and none at top[1]. sim/day.js says when (glass). */
+  const EVENING = { line: [[-700, 450], [-1900, -800], [-3000, -1750]], wide: [350, 800], rise: 1.8, top: [2850, 3250] }; // prettier-ignore
 
   const launchFrom = (from, facing) => ((from - facing + 540) % 360) - 180; // degrees to the right of the way the launch faces, -180..180
   const profile = (facing, launchY, up) => ({
@@ -98,6 +106,7 @@
 
   function make({ height, start, profile: own, early = 1 }) {
     grid = grid || map(height);
+    const grown = () => (SW.day.on ? smooth(GROWN[0], GROWN[1], SW.day.hour) : early);
     const v = { x: 0, z: 0, k: 0, y: 0 }; // the valley wind at a place, as shares of the picked wind, how much of it there is, and the valley floor
     function valley(P) {
       v.k = 0;
@@ -118,7 +127,7 @@
       v.y = read(grid.y);
       v.k = k * smooth(Math.max(GONE, v.y + OVER), v.y + FULL, P.y);
       if (v.k <= 0) return v;
-      let more = early;
+      let more = grown();
       for (const [x, z] of PASSES) {
         const far = Math.hypot(P.x - x, P.z - z);
         if (far < SQUEEZE.wide)
@@ -174,15 +183,36 @@
             smooth(g + MEET.top, g + MEET.top * 0.5, P.y)
         );
       }
-      return most && most * early * clamp(SW.wind.picked(own.alt0) / MEET.at, 0, 1);
+      return most && most * grown() * clamp(SW.wind.picked(own.alt0) / MEET.at, 0, 1);
+    }
+    // The evening's lift at P, m/s
+    function evening(P) {
+      const k = SW.day.on ? SW.day.now.glass : 0;
+      if (!k || P.y > EVENING.top[1]) return 0;
+      let far = Infinity;
+      for (let i = 1; i < EVENING.line.length; i++) {
+        const [ax, az] = EVENING.line[i - 1],
+          [bx, bz] = EVENING.line[i],
+          t = clamp(((P.x - ax) * (bx - ax) + (P.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
+        far = Math.min(far, Math.hypot(P.x - lerp(ax, bx, t), P.z - lerp(az, bz, t)));
+      }
+      if (far >= EVENING.wide[1]) return 0;
+      const L =
+        k *
+        EVENING.rise *
+        smooth(EVENING.wide[1], EVENING.wide[0], far) *
+        smooth(EVENING.top[1], EVENING.top[0], P.y) *
+        smooth(5, 60, P.y - height(P.x, P.z));
+      if (SW.liftDbg) SW.liftDbg.ridge += L; // (no thermal: src/sim/flight.js thermLift)
+      return L;
     }
     return {
       localWind,
       wind,
       meeting,
-      lift: P => MEET.rise * meeting(P) * smooth(10, 80, P.y - height(P.x, P.z)),
+      lift: P => MEET.rise * meeting(P) * smooth(10, 80, P.y - height(P.x, P.z)) + evening(P),
       turb: P => MEET.rough * meeting(P)
     };
   }
-  SW.dolomitesAir = { VALLEYS, MEET, PASSES, HIGH, profile, make };
+  SW.dolomitesAir = { VALLEYS, MEET, PASSES, HIGH, EVENING, profile, make };
 })();

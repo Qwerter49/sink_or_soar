@@ -10,7 +10,7 @@
 
    SW.dolomitesRock.make(world, { maps, sun, tint, over, tall }): maps: height grids (DATA in dolomites-ground.js) to work the slopes out from; sun: unit vector to the sun; tint: the
      colour of ground in shadow (world.shadowTint); over: { top(x, z), box }: what else throws a shadow; tall: how many times the drawing is stretched upright (1: a dolomite wall with its beds; more: rock in upright grooves). Gives world.dressGround(material), which world/engine-world.js calls for the materials of the ground, and
-     world.undressGround(), when another world is loaded; world.shadowsDrawn(x, z), 0..1: how much of the sun's shadow there comes from here, so that the engine leaves out its own.
+     world.undressGround(), when another world is loaded; world.rockClock(), to be called every picture where the sun moves; world.shadowsDrawn(x, z), 0..1: how much of the sun's shadow there comes from here, so that the engine leaves out its own.
    .dress(material, own): the same look for a body (dolomites-torri.js). .ahead(): has the picture worked out by a worker while the map is on its way (world/world-files.js);
      without it the page draws it itself, about a second.
    To change: SIZES (m of wall that the picture covers), STEEP (which slopes wear it), DEEP (how strong it is).
@@ -254,7 +254,8 @@
     uDoB: { value: new THREE.Vector4(1e9, 1e9, 1, 1) },
     uDoSun: { value: new THREE.Vector3(0, 1, 0) },
     uDoTint: { value: new THREE.Vector3(1, 1, 1) },
-    uDoTall: { value: 1 }
+    uDoTall: { value: 1 },
+    uDoCast: { value: 1 } // how much of the map's own sun shadows is drawn
   };
   const f = (v, d = 2) => v.toFixed(d),
     look = (m, i) => `
@@ -264,7 +265,7 @@
     v *= mix(1.0, s.r * 1.992, ${f(DEEP[i])}); ${i < 2 ? `warm += ${f(i ? 0.35 : 0.65)} * s.g;` : ''} }`;
   /* vec3 doRock(p, n, c): what the ground's colour c at the place p is multiplied by. n: the normal of the drawn ground. (To be called outside of any branch.) */
   const GLSL = `
-uniform sampler2D tDoWall; uniform sampler2D tDoA; uniform sampler2D tDoB; uniform vec4 uDoA; uniform vec4 uDoB; uniform vec3 uDoSun; uniform vec3 uDoTint; uniform float uDoTall;
+uniform sampler2D tDoWall; uniform sampler2D tDoA; uniform sampler2D tDoB; uniform vec4 uDoA; uniform vec4 uDoB; uniform vec3 uDoSun; uniform vec3 uDoTint; uniform float uDoTall; uniform float uDoCast;
 float doEdge(vec2 p, vec4 m) { vec2 a = min(p - m.xy, m.xy + m.zw - p); return smoothstep(0.0, ${f(EDGE, 1)}, min(a.x, a.y)); }
 float doLit(vec3 n) { return 0.3 + 0.3 * n.y + ${f(SUN, 1)} * max(dot(n, uDoSun), 0.0); }
 vec3 doRock(vec3 p, vec3 n, vec3 c) {
@@ -275,7 +276,7 @@ vec3 doRock(vec3 p, vec3 n, vec3 c) {
   k = 0.0;
 #endif
   if (k > 0.0) { vec4 t = ka > kb ? a : b; vec3 m = vec3(t.r * 2.0 - 1.0, 0.0, t.g * 2.0 - 1.0); m.y = sqrt(max(0.004, 1.0 - dot(m, m)));
-    gain = mix(gain, mix(uDoTint, vec3(1.0), t.b) * clamp(doLit(m) / doLit(n), 0.2, 3.5), k); rib = (t.a - 0.5) * 2.0 * k; n = normalize(mix(n, m, k)); }
+    gain = mix(gain, mix(uDoTint, vec3(1.0), mix(1.0, t.b, uDoCast)) * clamp(doLit(m) / doLit(n), 0.2, 3.5), k); rib = (t.a - 0.5) * 2.0 * k; n = normalize(mix(n, m, k)); }
   float green = smoothstep(0.03, 0.16, (c.g - c.r) / max(c.g, 0.001)), steep = smoothstep(${f(STEEP[0])}, ${f(STEEP[1])}, n.y) * (1.0 - 0.75 * green);
   if (steep > 0.0) { // a wall
     vec2 w = n.xz * n.xz; w /= max(w.x + w.y, 1e-4); w = smoothstep(0.35, 0.65, w); w /= w.x + w.y;
@@ -349,6 +350,7 @@ vec3 doRock(vec3 p, vec3 n, vec3 c) {
         U.uDoSun.value.copy(sun);
         U.uDoTint.value.fromArray(tint);
         U.uDoTall.value = tall;
+        U.uDoCast.value = 1;
         ['A', 'B'].forEach((n, i) => {
           U['tDo' + n].value = made[i] || blank;
           if (maps[i]) U['uDo' + n].value.set(boxes[i].x0, boxes[i].z0, boxes[i].x1 - boxes[i].x0, boxes[i].z1 - boxes[i].z0);
@@ -357,6 +359,13 @@ vec3 doRock(vec3 p, vec3 n, vec3 c) {
         return dress(material, near);
       },
       undressGround: () => turn(false),
+      /* Once a picture, for a world whose sun moves (career mode). On a day with a clock the slopes take the light of the hour's sun, and render/hill-shade.js alone throws the hills'
+         shadows: the map's are those of the site's own hour. */
+      rockClock() {
+        const moves = SW.day.on;
+        U.uDoSun.value.copy(moves ? SW.engine.SUN_DIR : sun);
+        U.uDoCast.value = moves ? 0 : 1;
+      },
       shadowsDrawn(x, z) {
         let k = 0;
         for (const b of boxes) k = Math.max(k, smooth(0, EDGE, Math.min(x - b.x0, b.x1 - x, z - b.z0, b.z1 - z)));
