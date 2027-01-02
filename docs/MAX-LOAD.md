@@ -38,8 +38,35 @@ Loading a map, or starting a flight more than 1,500 m away, paints pictures of t
 - No change in Max since 29 December explains them. What changed is how much Max ran: it can be picked in the pause menu since Build 684, and there
   were many test and filming runs on 31 December and 1 January.
 - The card also failed on High, and at about 100 W and 65 °C while single pictures were filmed with pauses. The same failure was logged in December 2025.
-- Most likely: a weak card, or its power, that trips when the load jumps. Max has the biggest jumps and the longest high load, so it can set it off.
+- Most likely, as it looked then (see the 4070 below): a weak card, or its power, that trips when the load jumps. Max has the biggest jumps and the longest high load, so it can set it off.
   Gentler code may make it rarer. It can't be expected to stop it.
+
+## A second computer, and 150% (2027-01-02)
+A healthy-looking RTX 4070 ran Max easily, then lost its picture after RESOLUTION went to 150%: the computer seemed to run on, and plugging the
+HDMI cable in again did not help. The 980 Ti fails the same way, and the two computers share no screen, cable or outlet. So "one weak card" no longer
+explains it alone: what they share is the game's load (and NVIDIA's driver). The cause is still not proven. It needs the Windows log of the 4070's computer.
+
+Counted in the cloud on Build 852 (Max, no real card). Full-screen: million pixels painted in one picture, without the trees and ground.
+
+| Screen | Map | Auto | 150% | Times | Memory, Auto / 150% |
+|---|---|---|---|---|---|
+| 1920x1080 | Lookout | 15.7 | 35 | 2.2 | 1,239 / 1,459 MB |
+| 2560x1440 | Dolomites | 27.7 | 61.9 | 2.2 | 1,295 / 1,685 MB |
+| 3840x2160, Windows at 150% | Dolomites | 61.9 | 138.8 | 2.2 | 1,685 / 2,562 MB |
+| 3840x2160, Windows at 200% | Lookout | 35 | 138.9 | 4 | 1,457 / 2,641 MB |
+
+- **No brake:** a RESOLUTION picked by hand, 100% too, is never lowered (`scales()` in `src/render/ultra/post.js`). Auto goes down to 60% when the card is late.
+- 150% is 1.5 times the screen's own pixels each way, with no upper limit, while Auto stops at 1.5 for each of the page's. Hence the 4 times on the last line.
+- Not the memory (a 4070 has 12 GB), and no extra jump at the moment of the switch: the first pictures cost what the later ones do.
+- A brake takes load away. It is no proven cure: the 980 Ti failed on Auto, which has one.
+
+### The brake on 150% (Build 854)
+The coordinator's choice, for the owner to confirm. `brake()` in `src/render/ultra/post.js`, Ultra and Max only, and only for 150%:
+- **Down** when the card is busy for more than 75% of the time between two pictures (`BUSY`), even if no picture is late. Auto waits until they are
+  late. The first step takes about 65 pictures, a second at 60. At the lowest it draws what Auto starts at.
+- **Up** by 10 points after some 2 seconds under 46% (`ROOM`). A newly picked resolution starts in full.
+- So the first second at 150% is still full load, and a card that runs at 70% is left alone. Without the browser's timer for the card nothing brakes.
+- GRAPHICS SETTINGS says what it has come down to. Tested with a made-up card (`npm run graphics`, part brake), not on a real one.
 
 ## What is gentler since Build 828
 The owner picked changes 1 to 3 below (2027-01-01). Counted the same way, million pixels of full-screen work in the busiest frames:

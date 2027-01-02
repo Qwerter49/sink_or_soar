@@ -251,6 +251,19 @@
       run: () => career('daily', s => (s.night = true))
     },
     {
+      id: 'max-150-brake',
+      group: 'world',
+      order: 90,
+      mins: 4,
+      max: true,
+      builds: 'Build 854',
+      chose: 'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
+      title: '150% on Max: the brake',
+      do: 'SKIP THIS until we know why the screen went out. Later, with your other work saved: pause, GRAPHICS, RESOLUTION 150%, fly for a minute, then open GRAPHICS again.',
+      look: 'Does it stay smooth? If the card had too much to do, the page says how many percent are drawn. Can you see the picture change while you fly?',
+      run: ramp
+    },
+    {
       id: 'alps-max',
       group: 'world',
       order: 32,
@@ -410,6 +423,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'pom-steady-wind',
+      group: 'world',
+      order: 4,
+      mins: 5,
+      phone: true,
+      builds: 'Build 853',
+      chose:
+        'The wind is 14 mph on both sides, the middle of what the local club calls ideal for hang gliders. I found no wind record from the launch, so how few gusts it has (an eighth of Lookout’s in the morning, a fifth in the evening) and how strong the lift is are my choice. There is no Full day at the Point yet, so this is its only wind.',
+      title: 'Point of the Mountain: the steady wind',
+      do: 'Stand on the South Side for half a minute and feel how little the wing moves. Run whenever you like, fly back and forth along the edge, then land on the field below. Afterwards look at the menu: the site has one wind, and Lookout still has its choice.',
+      look: 'Is holding the glider here clearly calmer than at Lookout? Is the launch easy enough? Is the lift smooth and even, and about as high as you expect? Does the field let you down?',
+      saved: { world: 'pomsouth', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'made-pom-south',
       group: 'world',
       order: 4,
@@ -490,7 +518,7 @@
       order: 3,
       mins: 4,
       max: true,
-      builds: 'Build @@@',
+      builds: 'Build 856',
       chose:
         'Close by on Max, loose stones in the Dolomites and at Valle de Bravo use the picture of solid rock: the graphics card had no room for one more.',
       title: 'Max: the ground close by in the Dolomites',

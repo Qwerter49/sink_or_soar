@@ -22,7 +22,7 @@ sport2	Sport 2 manual	Sport 2 owner's manual	Wills Wing	http://www.delta-club-82
 alpha	Alpha	Alpha: specifications and manual of June 2020	Wills Wing	https://willswing.com/alpha
 t3	T3	T3 hang glider: specifications	Wills Wing	https://willswing.org/hang-gliders/t3-hang-glider
 moyesmalibu	Moyes, Malibu 2	Malibu 2 specifications	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/malibu2/specifications
-moyesgecko	Moyes, Gecko	Gecko specifications	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/gecko
+moyesgecko	Moyes, Gecko	Gecko specifications	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/gecko/specifications
 heineydive	Heiney, dives	Aerobatic hang gliding’s hidden hazard, 2008	John Heiney	http://www.johnheiney.com/articles/aerobatic_hg_hidden_hazzard/hidden_hazzard.htm
 heineystall	Heiney, stalls	The stall / spin conspiracy, 2007	John Heiney	http://www.johnheiney.com/articles/stall_spin_con/stall_spin.htm
 xclaunch	Cross Country, launch	Icaristics: launching a hang glider	Cross Country magazine	https://xcmag.com/?p=56
@@ -51,3 +51,43 @@ dhvvalley	Haas	Wenn die Alpen pumpen (valley winds), DHV-info 192	Lucian Haas, G
 dhvconv	Hahne	Konvergenzen als Aufwinde nutzen (using convergence), DHV-info 191	Torsten Hahne, German Hang Gliding and Paragliding Association (DHV)	https://dhv.de/fileadmin/user_upload/files/2015/Artikel_Sicherheit/Artikel_Meteo/2015_191_konvergenzen.pdf
 dhvfoehn	Schwaniz, foehn	Föhn, DHV-info 204	Volker Schwaniz, German Hang Gliding and Paragliding Association (DHV)	https://www.dhv.de/media/jahre/2024/07_wetter/Wetterwissen/DHVmagazin_Artikel/F%C3%B6hn/4_2017_204_foehn_ist_nicht_gleich_foehn.pdf
 dhvturb	Schwaniz, turbulence	Turbulenzen bei Thermik und beim Streckenfliegen, DHV-info 174	Volker Schwaniz, German Hang Gliding and Paragliding Association (DHV)	https://www.dhv.de/media/jahre/2024/07_wetter/Wetterwissen/DHVmagazin_Artikel/Thermik/17_2011_174_thermik_turbulenzen.pdf
+wwplacard	Wills Wing, placards	Hang glider placard specifications	Wills Wing	https://www.willswing.com/hang-glider-placard-specifications/
+wwkey	Wills Wing, key	Key to hang glider specifications	Wills Wing	https://willswing.com/key-to-hang-glider-specifications/
+falcon4	Falcon 4	The Falcon 4: specifications	Wills Wing	https://willswing.org/hang-gliders/falcon-4-hang-glider/
+falcontandem	Falcon 4 Tandem	Falcon 4 Tandem: specifications	Wills Wing	https://www.willswing.com/falcon-4-tandem/
+sport3	Sport 3	The Sport 3: specifications	Wills Wing	https://willswing.org/hang-gliders/sport-3-hang-glider/
+u2	U2	U2: specifications	Wills Wing	https://www.willswing.com/hang-gliders/u2/
+t3new	T3, changes	T3 competition hang glider: what is new	Wills Wing	https://www.willswing.com/t3/
+condor	Condor	Condor: specifications	Wills Wing	https://www.willswing.com/hang-gliders/condor/
+falconman	Falcon 3 manual	Falcon 3 owner's manual	Wills Wing	https://hffa.hu/wp-content/uploads/2015/04/falcon3.pdf
+t2man	T2 manual	T2 owner's manual	Wills Wing	https://hffa.hu/wp-content/uploads/2015/04/t2.pdf
+moyesrx	Moyes, Litespeed RX	Litespeed RX specifications	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/litespeed-rx/specifications
+moyesrxpro	Moyes, RX Pro	Litespeed RX Pro 2025	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/litespeed-rx
+litesport	Moyes, Litesport	Litesport specifications	Moyes Delta Gliders	https://www.moyes.com.au/products/hang-gliders/litesport/specifications
+pagen	Pagen	Wing loading effects, 2019	Dennis Pagen, USHPA Pilot	https://www.ushpa.org/page/wing-loading-article.aspx
+fai7	FAI classes	Sporting Code, Section 7, common part, 2020	World Air Sports Federation (FAI)	https://cia.fai.org/sites/default/files/civl/documents/sporting_code_s7_-_common_2020.pdf
+fai7a	FAI 7A	Sporting Code, Section 7A: cross-country, 2024	World Air Sports Federation (FAI)	https://www.fai.org/sites/default/files/civl/documents/sporting_code_s7_a_-_cross_country_2024.pdf
+helmetfai	FAI helmets	Helmets in first category events	FAI Hang Gliding and Paragliding Commission (CIVL)	https://www-2025.fai.org/node/24500
+helmetxc	Cross Country, helmets	How to choose a free flight helmet, 2022	Charlie King, Cross Country magazine	https://xcmag.com/gear-guide/how-to-choose-a-free-flight-helmet/
+eaze	Moyes, Eaze	Eaze harness	Moyes Delta Gliders	https://moyes.com.au/28-harnesses/eaze
+contour	Moyes, Contour	Contour harness	Moyes Delta Gliders	https://moyes.com.au/products/harnesses/contour
+matrix	Moyes, Matrix	Matrix Race and Matrix harnesses	Moyes Delta Gliders	https://moyes.com.au/products/harnesses/matrix
+flylite	FlyLite 3	FlyLite 3 cocoon harness	Wills Wing	https://willswing.com/harnesses/flylite-3/
+z5	Z5	Z5 harness	Wills Wing	https://willswing.com/harnesses/z5/
+covert	Covert	Covert harness	Wills Wing	https://www.willswing.com/harnesses/covert/
+libero	Libero	Libero harness	Woody Valley	https://www.woodyvalley.com/en/libero/
+liberoxc	Cross Country, Libero	Woody Valley Libero: lightest hang gliding harness ever, 2019	Cross Country magazine	https://xcmag.com/news/woody-valley-libero-lightest-hg-harness-ever/
+tenax	Tenax 4	Tenax 4 harness	Woody Valley	https://www.woodyvalley.com/en/tenax-4/
+tenaxman	Tenax 4 manual	Tenax 4 manual (in German), certificate 03-0134-18	Woody Valley, published by the DHV	https://service.dhv.de/dbfiles/tmo/betriebsanweisungen/B_03-0134-18.pdf
+tenaxshop	Lookout shop	Woody Valley Tenax 4, shop page	Lookout Mountain Flight Park	https://flylookout.com/store/Woody-Valley-Tenax-4-p690554656
+redharness	Red	Harness adjustments	"Red", a pilot's own web pages	https://user.xmission.com/~red/19indexHARNESSADJUSTMENTS.htm
+lara	LARA	LARA reserve parachutes	Wills Wing	https://willswing.com/lara/
+nzreserve	NZHGPA reserves	Reserve Packing Manual TM51, 2023	New Zealand Hang Gliding and Paragliding Association	https://nzhgpa.org.nz/wp-content/uploads/2023/02/TM51-Reserve-Packing-Manual.pdf
+variowiki	Wikipedia, vario	Variometer	Wikipedia contributors	https://en.wikipedia.org/wiki/Variometer
+wwacc	Wills Wing, accessories	Accessories	Wills Wing	https://www.willswing.com/accessories/
+blade	Blade	Naviter Blade review, 2020	Luke Nicol, Cross Country magazine	https://xcmag.com/magazine-articles/paraglider-reviews/naviter-blade-review
+f6030	Flytec 6030	Flytec 6030 (past model)	Flybubble	https://flybubble.com/flytec-6030
+altair	AltAIR	Hang glider base tube instrument mounts, 2017	Cross Country magazine	https://xcmag.com/news/hang-glider-base-tube-instrument-mounts/
+assistant	Naviter, thermals	Thermal assistant	Naviter	https://kb.naviter.com/en/kb/thermal-assistant/
+dragonfly	Wikipedia, Dragonfly	Bailey-Moyes Dragonfly	Wikipedia contributors	https://en.wikipedia.org/wiki/Bailey-Moyes_Dragonfly
+dragontales	Tillman and Colletti	Dragonfly tales, 2007	Tracy Tillman and Lisa Colletti, Hang Gliding & Paragliding magazine	https://www.ushpa.org/page/dragonfly-tales-tails-tips-tricks-and-treats

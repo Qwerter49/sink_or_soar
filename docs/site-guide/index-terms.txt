@@ -11,6 +11,7 @@ Competition tasks = Classic Race|Nationals|[Cc]hampionship
 Crops = \b[Cc]rops?\b
 Crosswind = [Cc]rosswind
 Dust devils = [Dd]ust devil
+Dragonfly (tug) = Dragonfly
 Falcon (glider) = Falcon
 Fog = \b[Ff]og\b
 Gap winds = [Gg]ap wind

@@ -39,7 +39,8 @@
         face: 150, // degrees: the way the slope faces
         field: 0, // of `fields`: where a flight goes
         sun: [80, 24], // 8:15 on a July morning: direction and height, degrees
-        wind: { from: 165, low: 7, high: 8 }, // degrees, and mph at the field and the launch: how they compare, the menu sets how strong it is
+        wind: { from: 160, low: 7, high: 8, steady: { mph: 14, gusts: 0.12 } }, // degrees; mph at the field and the launch: how they compare; the one wind it has (docs/MAP-MAKER.md, "The wind at the Point")
+        ridge: 1.3, // a good 200 ft over the launch in front of the edge, and out of it over the field
         cloudBase: 3600, // m
         thermals: { count: 110, strong: 0.6, reach: 900 }, // (they only begin after about 10)
         blurb:
@@ -52,7 +53,8 @@
         field: 2,
         fields: [1, 2], // (only for the tool's report)
         sun: [285, 17], // 7:15 in the evening
-        wind: { from: 328, low: 7, high: 8 },
+        wind: { from: 328, low: 7, high: 8, steady: { mph: 14, gusts: 0.2 } },
+        ridge: 1.6, // some 300 ft over the bench: enough to move back to Steep Mountain
         cloudBase: 3900,
         thermals: { count: 150, strong: 0.85, reach: 1500 },
         blurb:

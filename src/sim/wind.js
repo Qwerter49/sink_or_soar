@@ -16,6 +16,8 @@
      In a Full day the wind pick is the average from 2 to 4 PM, and every other hour has its own share of it (src/sim/day-wind.js).
      windAt(y, out, false, ahead) = the wind that will blow `ahead` seconds from now (launchWindIn, src/sim/launch.js).
      A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height.
+     A world with  world.steadyWind = { mph, gusts }  (Point of the Mountain) has one wind outside a Full day: mph at launch as it is felt, and the share of the
+     ordinary swells, gusts, swings and bumps that it has. Nothing is picked there: it counts as level STEADY (windRow, wind.gustK). How steady the air is at a launch: launchAir, sim/launch.js.
      The profile ends at alt1. Over the clouds of a world with a cloud base the wind picks up again (ALOFT), as fast as it did on average from
      the valley to cloud base (wind.shear()): that is what makes the side lift by the clouds (src/world/cloud-air.js). */
 const MPH = 0.44704;
@@ -31,6 +33,12 @@ const WLEVELS = [
      (-32%), 10 mph -> 8.0 (-20%), 5 mph -> 4.7 (-7%); under ~3.5 mph unchanged. Applied to the whole profile in windAt (so ridge lift,
      drift and the launch wind all follow). */
 const windEase = sp => (sp > 0 ? sp * Math.min(1, 0.75 * Math.pow(sp / (15 * MPH), -0.2)) : sp);
+// What mph a level needs, so that windEase leaves `felt` mph of it (over 3.5 mph)
+const windBeforeEase = felt => Math.pow(felt / (0.75 * Math.pow(15, 0.2)), 1.25);
+const STEADY = 3; // the level that a steady wind counts as, for all that goes by level (thermals, how the glider stands on launch)
+// The row of a site's one steady wind, or null. site: a world or its card in the menu
+const steadyRow = site =>
+  site && site.steadyWind ? { ...WLEVELS[STEADY], name: 'Steady', mph: windBeforeEase(site.steadyWind.mph) } : null;
 const storedW = store.get('windLevel');
 let wlev = storedW !== null && WLEVELS[+storedW] ? +storedW : store.get('wind') === '0' ? 0 : 2;
 const wind = (SW.wind = { x: 0, z: 0, speed: 0, from: 0, level: wlev, on: wlev > 0, t: 0 });
@@ -39,12 +47,25 @@ const wind = (SW.wind = { x: 0, z: 0, speed: 0, from: 0, level: wlev, on: wlev >
      turns the whole column by dayOff); the launch cycles still come straight up the slope now and then (launch.js). DAYX, per level
      None..Very strong: the chance of a cross day, and the most it swings (deg). */
 const DAYX = { p: [0, 0.2, 0.3, 0.45, 0.55], max: [0, 15, 22, 32, 40] };
+// The site's one steady wind is blowing
+const steadyOn = () => !!(E.world && E.world.steadyWind) && wind.level === STEADY && !SW.day.on;
+let sRow = null,
+  sFor = null;
+// The row of the wind that blows now
+function windRow() {
+  if (!steadyOn()) return WLEVELS[wind.level];
+  if (sFor !== E.world) sRow = steadyRow((sFor = E.world));
+  return sRow;
+}
+// The share of the ordinary swells, gusts, swings and bumps that this wind has: 1, but for a steady wind. (The rotor behind a hill is as rough as ever)
+wind.gustK = () => (steadyOn() ? E.world.steadyWind.gusts : 1);
 wind.dayCross = 0;
 wind.dayOff = 0; // dayOff: what windAt actually adds (see there)
 wind.rollDay = lv => {
   const r = Math.random;
   wind.dayCross = !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
   if (E.world && E.world.rollDay) wind.dayCross = E.world.rollDay(wind.dayCross); // (a site whose wind comes from several ways: worlds/florida.js)
+  if (E.world && E.world.steadyWind) wind.dayCross = 0;
   wind.dayOff = wind.dayCross;
   return wind.dayCross;
 };
@@ -63,7 +84,7 @@ const ALOFT = { from: 150, most: 1200 }; // m over midday's cloud base where the
 const _wh = new V3();
 /* The steady speed (m/s) that the wind pick has at height y at midday, by the world's wind profile. */
 wind.picked = y => {
-  const L = WLEVELS[wind.level],
+  const L = windRow(),
     prof = E.world && E.world.wind;
   if (!prof || !L.mph) return windEase(L.mph * MPH);
   const mph = at => lerp(prof.mph0, prof.mph1, clamp((at - prof.alt0) / (prof.alt1 - prof.alt0), 0, 1)),
@@ -74,7 +95,7 @@ wind.picked = y => {
 wind.shear = () => {
   const w = E.world,
     prof = w && w.wind,
-    L = WLEVELS[wind.level];
+    L = windRow();
   if (!prof || !w.cloudBase || !L.mph) return 0;
   const ya = launchAlt(),
     f = clamp(((ya === null ? prof.alt0 : ya) - prof.alt0) / (prof.alt1 - prof.alt0), 0, 1),
@@ -86,7 +107,7 @@ function windAt(y, out, steady, ahead = 0) {
   out = out || {};
   const prof = E.world && E.world.wind,
     st = E.world && E.world.start,
-    L = WLEVELS[wind.level];
+    L = windRow();
   const h = st && (st.dx || st.dz) ? _wh.set(st.dx, 0, st.dz).normalize() : S.heading; // the wind is set relative to the world's start heading (not the pilot's: the dev final turned the wind with it)
   let sp = 0,
     from = 0;
@@ -115,7 +136,7 @@ function windAt(y, out, steady, ahead = 0) {
     if (!steady) {
       // the wind ebbs and flows: ~40 s swells, ~24 s and ~9 s gusts, a slow swing in direction; higher air lags a little
       const p = wind.t + ahead - y * 0.03,
-        swell = SW.dayWind.swell(); // (1, but for the calm hours of a Full day)
+        swell = SW.dayWind.swell() * wind.gustK(); // (1, but for the calm hours of a Full day and a steady wind)
       sp *= Math.max(
         0.15,
         1 + swell * L.cyc * (0.55 * Math.sin(p * 0.153 + 1.1) + 0.3 * Math.sin(p * 0.265 + 2.4) + 0.15 * Math.sin(p * 0.68 + 0.3))
@@ -151,16 +172,16 @@ const _gp = new V3();
 // Everyday chop is 30% of full strength; the rest only arrives as rare, slow-building gust fronts (0..1), and only in High wind and up.
 function gustFront() {
   const g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2);
-  return wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
+  return wind.level >= 3 ? wind.gustK() * U.smooth(0.55, 0.93, g) : 0;
 }
 wind.ground = (x, y, z, out) => {
   out = windHere(_gp.set(x, y, z), out);
-  const L = WLEVELS[wind.level];
+  const L = windRow();
   if (!L.turb) return out;
   const t = wind.t + x * 0.011 + z * 0.007,
     burst = gustFront(),
     tw = E.world && E.world.turbAt ? E.world.turbAt(_gp.set(x, y, z)) : 0;
-  const I = (1 + tw) * L.turb * (0.3 + 0.7 * burst) * (0.7 + (0.3 * out.speed) / Math.max(L.mph * MPH, 1)) * SW.day.now.gusts;
+  const I = (wind.gustK() + tw) * L.turb * (0.3 + 0.7 * burst) * (0.7 + (0.3 * out.speed) / Math.max(L.mph * MPH, 1)) * SW.day.now.gusts;
   out.x += I * 1.2 * tn(4, t);
   out.z += I * 1.2 * tn(5, t);
   out.speed = Math.hypot(out.x, out.z);
@@ -178,14 +199,14 @@ const tn = (k, t) =>
 const hiWindK = () => (wind.level >= 3 && GL.hiWindK ? GL.hiWindK : 1);
 const turb = { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 };
 function turbulence() {
-  const L = WLEVELS[wind.level],
+  const L = windRow(),
     t = wind.t + S.pos.x * 0.011 + S.pos.z * 0.007;
   const burst = gustFront();
   turb.burst = burst;
   if (SW.ridgeLift) SW.ridgeLift.rot = 0; // (turbAt sets it again where there is rotor)
   const tw = E.world && E.world.turbAt ? E.world.turbAt(S.pos) : 0; // a world can make some air rougher (Lookout: the rotor behind the brow)
   turb.I =
-    (1 + tw) *
+    (wind.gustK() + tw) *
     L.turb *
     (0.3 + 0.7 * burst) *
     (0.5 + 0.5 * U.smooth(300, 25, S.agl)) *

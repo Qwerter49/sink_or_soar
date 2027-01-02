@@ -91,7 +91,7 @@
     const big = t * 0.29 + LW.ph[2],
       small = t * 0.62 + LW.ph[0],
       part = (at, sharp) => Math.pow(Math.max(0, Math.sin(at)), sharp) * sideOf(Math.floor(at / (2 * Math.PI)));
-    return clamp(part(big, 10) + 0.55 * part(small, 8), -1, 1) * SW.day.now.gusts;
+    return clamp(part(big, 10) + 0.55 * part(small, 8), -1, 1) * SW.day.now.gusts * wind.gustK();
   }
   function sway() {
     const t = wind.t,
