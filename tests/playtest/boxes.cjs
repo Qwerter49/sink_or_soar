@@ -23,7 +23,7 @@ async function main() {
   const shot = (name, view) => (!wanted.length || wanted.includes(name.split('-')[0])) && P.shot(name, view);
   if (P.errors.length) console.log('Scripts that failed to load:\n' + P.errors.join('\n'));
   P.tick(0.5);
-  for (const button of ['CUSTOM FLIGHT', 'Lookout', 'NEXT', 'Daily flying', 'NEXT', '#btnFly']) await P.click(button);
+  for (const button of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'NEXT', 'Daily flying', 'NEXT', '#btnFly']) await P.click(button);
   P.tick(1);
   P.run(`SW.careerUi.close(); SW.fullDay.setHour(${hour})`); // (the weather report)
   P.tick(0.5);

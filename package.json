@@ -26,6 +26,7 @@
     "ground-effect": "node tests/ground-effect.cjs",
     "free-highlights": "node tests/free-highlights.cjs",
     "stalls": "node tests/stalls.cjs",
+    "regions": "node tests/regions.cjs",
     "race-course": "node tests/race-course.cjs",
     "speed-races": "node tests/speed-races.cjs",
     "cliff": "node tests/cliff.cjs",

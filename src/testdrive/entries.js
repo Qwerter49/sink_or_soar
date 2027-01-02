@@ -217,6 +217,19 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'regions',
+      mins: 2,
+      phone: true,
+      builds: 'Build 874',
+      chose:
+        'Seven regions: Tennessee & Georgia, Utah, Florida, Swiss Alps, Dolomites, Rio de Janeiro and Valle de Bravo. The speed races stand with the launches of their region. Rio and Florida have one launch each, so they go straight on to the kind of flight.',
+      title: 'Custom flight by region',
+      do: 'GO opens the regions. Open the Swiss Alps, press BACK, open Utah and pick a launch. Then press BACK twice and pick Rio. On a phone, hold it upright and sideways.',
+      look: 'Do you find a place faster than before? Are these the right regions and names? Does everything fit on one page?',
+      saved: { world: 'lookout', mode: 'free' },
+      run: () => $('btnSim').click()
+    },
+    {
       id: 'grounded-buy',
       group: 'career',
       order: 8,

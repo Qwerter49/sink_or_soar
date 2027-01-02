@@ -15,7 +15,7 @@ The owner's goal is a map for every hang gliding site in the world, one after th
 2. Write the recipe (below). Copy `made/pointmtn.js`.
 3. `tmp/maps/v/bin/python tools/mapmaker/make.py <map>` (its header says how to set it up once). The first run takes about 3 minutes, a later one 1 to 2, because downloads are kept. It reports what to check:
    how steep the run is, where a poor glide straight out meets the ground, the glide to each field and how level the fields are.
-4. One line each: `MADE` in `world-files.js`; the switch in `index.html` and in `tools/make-site-cards.cjs`; the menu picture in `card-rack.css`; docs/DEV-ONLY.md; the changelog and the test list. Then `npm run site-cards`.
+4. One line each: `MADE` in `world-files.js`; the switch in `index.html` and in `tools/make-site-cards.cjs`; the menu picture in `card-rack.css`; its region in `REGIONS` (`ui/menus.js`; a new region needs a picture too); docs/DEV-ONLY.md; the changelog and the test list. Then `npm run site-cards`.
 5. `node tests/made.cjs <map>`, then the pictures. Change `ridge` and `thermals` until the site flies as pilots describe it.
 
 ## The recipe

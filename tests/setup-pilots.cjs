@@ -57,7 +57,7 @@ function page() {
 const PARTS = {
   async daily() {
     const { P, j, read, words, listen, spots } = page();
-    for (const button of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying']) await P.click(button);
+    for (const button of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'Daily flying']) await P.click(button);
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await read();

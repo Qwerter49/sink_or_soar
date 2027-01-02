@@ -21,7 +21,7 @@ async function main() {
   const say = where => console.log(`\n${where}: ${P.run('state')}\n${P.screenText('#setup, #hud, #count, #result').replace(/\n/g, ' | ')}`);
   if (P.errors.length) console.log('Scripts that failed to load:\n' + P.errors.join('\n'));
   P.tick(0.5);
-  for (const button of ['CUSTOM FLIGHT', 'NEXT', 'FREE FLIGHT', 'NEXT']) await P.click(button);
+  for (const button of ['CUSTOM FLIGHT', 'NEXT', 'NEXT', 'FREE FLIGHT', 'NEXT']) await P.click(button);
   console.log('Last page of the menu:\n' + P.screenText('[data-page=gear], #stepBar').replace(/\n/g, ' | '));
   await P.click(`[data-glider=${glider}]`);
   await P.click('#btnFly');

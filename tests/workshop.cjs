@@ -334,7 +334,7 @@ const PARTS = {
   async shop() {
     const P = open(),
       A = hands(P);
-    for (const button of ['CUSTOM FLIGHT', 'Lookout', 'Daily flying', '#btnFly']) await P.click(button);
+    for (const button of ['CUSTOM FLIGHT', 'Tennessee', 'Lookout', 'Daily flying', '#btnFly']) await P.click(button);
     await P.wait(60, "state === 'setup'");
     P.run('SW.careerUi.close()');
     // `ahead` m beside its door, looking at it

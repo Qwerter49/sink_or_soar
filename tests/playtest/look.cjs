@@ -43,6 +43,7 @@ async function freeFlight(P, gliderName) {
   P.tick(0.5);
   await P.click('CUSTOM FLIGHT');
   await P.click('NEXT');
+  await P.click('NEXT');
   await P.click('FREE FLIGHT');
   await P.click('NEXT');
   if (gliderName) await P.click(gliderName);

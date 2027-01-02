@@ -73,7 +73,9 @@ const PARTS = {
     check('every site has a picture in Custom Flight', !blank.length, blank.join(' '));
 
     await P.click('CUSTOM FLIGHT');
-    check('site page: both sites', P.shows('Lookout') && P.shows('Henson'));
+    check('first the regions, no sites yet', P.shows('Tennessee') && P.shows('Swiss Alps') && !P.shows('Lookout'));
+    await P.click('Tennessee');
+    check('site page: both sites', P.shows('Lookout') && P.shows('Henson') && !P.shows('Niederhorn'));
     await P.click('Henson');
     check(
       'picking a site goes on to the flight type',
@@ -86,7 +88,7 @@ const PARTS = {
     check('open class tasks', /Plateau tour/.test(P.text('#tasks')), P.text('#tasks'));
     await P.click('Plateau tour');
     check('last page: the class\u2019s glider and LAUNCH', /Litespeed/.test(P.text('#gliders')) && P.shows('#btnFly'));
-    for (let i = 0; i < 4; i++) await P.click('#btnStepBack');
+    for (let i = 0; i < 5; i++) await P.click('#btnStepBack');
     check('BACK leads home, and FLY AGAIN shows the new pick', P.run('menuPg') === 'home' && /Plateau tour/.test(P.text('#btnFlyLast')));
 
     await P.click('#btnComp');
@@ -238,6 +240,7 @@ const PARTS = {
     await quitToMenu(P);
 
     await P.click('CUSTOM FLIGHT');
+    await P.click('Tennessee');
     await P.click('Henson');
     await P.click('Free flight');
     await P.click('#btnFly');

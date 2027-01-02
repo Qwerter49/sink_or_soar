@@ -89,16 +89,69 @@ const MODES = [
   { key: 'comps', name: 'Sport competition' },
   { key: 'comp', name: 'Open competition' }
 ];
-const drawWorlds = () =>
+/* Custom flight asks for the part of the world first, then for the site in it. A new site goes in the list of its region here; tests/regions.cjs
+   says when one is missing (until then it stands as a region of its own). A region with one site is that site: picking it picks both.
+   place: the region's small line, before what it offers. Its picture is beside the sites' in card-rack.css ([data-region]).
+   The Arcade's page has no #regions: there the sites stay one row. */
+const REGIONS = [
+  { key: 'southeast', name: 'Tennessee & Georgia', place: 'USA', sites: ['lookout', 'hensons', 'hills'] },
+  { key: 'utah', name: 'Utah', place: 'USA', sites: ['moab', 'wilson', 'pomsouth', 'pomnorth'] },
+  { key: 'florida', name: 'Florida', place: 'USA', sites: ['paradise'] },
+  { key: 'alps', name: 'Swiss Alps', place: '', sites: ['niederhorn', 'murren', 'schilthorn', 'mannlichen', 'lauberhorn', 'inferno'] },
+  { key: 'dolomites', name: 'Dolomites', place: 'Italy', sites: ['rodella', 'cortina', 'saslong', 'notch'] },
+  { key: 'rio', name: 'Rio de Janeiro', place: 'Brazil', sites: ['rio'] },
+  { key: 'valle', name: 'Valle de Bravo', place: 'Mexico', sites: ['penon', 'torre'] }
+];
+// The regions this build has sites in, each with those sites (some maps are on DEV only).
+function regionList() {
+  const list = REGIONS.map(r => ({ ...r, sites: r.sites.filter(k => SW.worlds[k]) })).filter(r => r.sites.length);
+  const placed = new Set(list.flatMap(r => r.sites));
+  for (const w of Object.values(SW.worlds)) if (!placed.has(w.key)) list.push({ key: w.key, name: w.name, place: '', sites: [w.key] });
+  return list;
+}
+const regionOf = k => regionList().find(r => r.sites.includes(k));
+let regionKey = null; // the region whose sites the site page shows; the picked site's own unless the player is looking round
+const regionNow = () => regionList().find(r => r.key === regionKey) || regionOf(worldKey);
+// "Italy · 2 launches, 2 races", or the name of the one launch there is
+function regionSub(r) {
+  const many = (n, word) => (n ? [`${n} ${word}${n > 1 ? (word.endsWith('ch') ? 'es' : 's') : ''}`] : []),
+    races = r.sites.filter(k => (SW.worlds[k].only || []).join() === 'race').length,
+    has =
+      r.sites.length === 1 ? SW.worlds[r.sites[0]].name : [...many(r.sites.length - races, 'launch'), ...many(races, 'race')].join(', ');
+  return [r.place, has].filter(Boolean).join(' · ');
+}
+function drawWorlds() {
+  const regions = $('regions') && regionList(),
+    here = regions && regionNow(),
+    sites = regions ? here.sites.map(k => SW.worlds[k]) : Object.values(SW.worlds);
+  if (regions) {
+    radioGroup(
+      $('regions'),
+      regions.map(r => ({ key: r.key, name: r.name, sub: regionSub(r) })),
+      'region',
+      here.key,
+      k => {
+        regionKey = k;
+        const { sites } = regionNow();
+        if (sites.length === 1 && sites[0] !== worldKey) switchWorld(sites[0]);
+        else drawWorlds();
+      }
+    );
+    $('worldTag').textContent = here.name.toUpperCase();
+    $('siteInfo').hidden = !here.sites.includes(worldKey); // (it describes the picked site)
+  }
+  // (a site's small line starts with its region on other screens; here that is said already)
+  const sub = w => (here && w.sub.startsWith(here.name + ' · ') ? w.sub.slice(here.name.length + 3) : w.sub);
   radioGroup(
     $('worlds'),
-    Object.values(SW.worlds).map(w => ({ key: w.key, name: w.name, sub: w.sub })),
+    sites.map(w => ({ key: w.key, name: w.name, sub: sub(w) })),
     'world',
     worldKey,
     k => {
       if (k !== worldKey) switchWorld(k);
     }
   );
+}
 drawWorlds();
 let quality = SW.gfx.levels().includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality();
 // High was the best look before there was Ultra: a computer that saved High starts on Ultra once (never over a level picked in DEV).
@@ -616,6 +669,7 @@ function fallbackMode() {
 function switchWorld(k) {
   const moved = (k === 'hills') !== (worldKey === 'hills');
   worldKey = k;
+  regionKey = null;
   store.set('world', k);
   if (E.world && k === E.world.key) {
     SW.menuWorld = null;
@@ -1127,8 +1181,8 @@ function showResult(kind, lost) {
 }
 
 /* ---------- Menu as steps ----------
-     Home (USA / EUROPE cards) -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
-     LAUNCH only appears on the last step; picking an option on Site, Type or Task moves on by itself. Settings and Competition are pages of
+     Home -> Region -> [Site, where the region has more than one] -> Flight type -> [Task, cross-country only] -> Glider and wind.
+     LAUNCH only appears on the last step; picking an option on Region, Site, Type or Task moves on by itself. Settings and Competition are pages of
      their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
   day: 'One day at Lookout from dawn to dusk, with its own wind, sun and thermals. Fly as often as you like and see what the day adds up to.',
@@ -1138,7 +1192,10 @@ const TYPE_HELP = {
 };
 let menuPg = 'home';
 // (the Daily comp and the Wingman Weekend come from the competition page and have the last page only)
-const stepList = () => (SW.fullDay.comp() ? ['gear'] : ['site', 'type', ...(classes() && xcMode() ? ['task'] : []), 'gear']);
+const stepList = () =>
+  SW.fullDay.comp()
+    ? ['gear']
+    : ['region', ...(regionNow().sites.length > 1 ? ['site'] : []), 'type', ...(classes() && xcMode() ? ['task'] : []), 'gear'];
 // The step n steps on from the page shown; undefined past either end, and on a page that is no step.
 const stepFrom = n => {
   const st = stepList(),
@@ -1161,11 +1218,11 @@ function menuSync() {
   $('stepBar').hidden = !(inStep || menuPg === 'settings' || menuPg === 'comp');
   $('btnFly').hidden = !(inStep && !stepFrom(1));
   $('btnCompGo').hidden = menuPg !== 'comp'; // (the competition's start sits where LAUNCH does)
-  $('btnStepNext').hidden = !stepFrom(1); // NEXT only on a step that has one after it
+  $('btnStepNext').hidden = !stepFrom(1) || (menuPg === 'site' && !regionNow().sites.includes(worldKey)); // NEXT only on a step that has one after it, and a site picked
   if (menuPg !== 'comp') $('btnCompEnd').hidden = true; // (refreshComp shows it on the competition page while one is under way)
   $('btnStepBack').textContent = menuPg === 'settings' ? 'DONE' : 'BACK';
   $('stepDots').textContent = inStep && st.length > 1 ? `STEP ${i + 1} OF ${st.length}` : '';
-  ['type', 'task', 'gear'].forEach(k => {
+  ['region', 'type', 'task', 'gear'].forEach(k => {
     const e = document.querySelector(`#menuCard [data-page=${k}] .eyebrow`),
       j = st.indexOf(k);
     if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
@@ -1193,7 +1250,7 @@ function hasFlown() {
   }
   return false;
 }
-/* Auto-advance: picking an option on Site, Flight type or Task moves straight to the next step (Class and the Glider/Wind step stay put). LAUNCH only shows on the last step. */
+/* Auto-advance: picking an option on Region, Site, Flight type or Task moves straight to the next step (Class and the Glider/Wind step stay put). LAUNCH only shows on the last step. */
 $('menuCard').addEventListener(
   'click',
   e => {
@@ -1201,7 +1258,7 @@ $('menuCard').addEventListener(
     if (!b) return;
     const from = menuPg,
       box = b.parentElement && b.parentElement.id;
-    if (!(from === 'site' || from === 'type' || (from === 'task' && box === 'tasks'))) return;
+    if (!(from === 'region' || from === 'site' || from === 'type' || (from === 'task' && box === 'tasks'))) return;
     setTimeout(() => {
       const next = stepFrom(1);
       if (menuPg === from && next) menuPage(next);
@@ -1430,7 +1487,9 @@ refreshComp();
 $('btnSim').addEventListener('click', () => {
   if (isComp()) pickMode(lastIn(xcCls) || 'free');
   if (SW.fullDay.comp()) pickTop('free');
-  menuPage('site');
+  regionKey = null;
+  drawWorlds();
+  menuPage('region');
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
 $('btnWorkshop').addEventListener('click', () => SW.workshop.open()); // (the garage where you set up your glider: src/workshop/door.js)
