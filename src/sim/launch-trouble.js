@@ -497,12 +497,15 @@ SW.launchTrouble = (() => {
       S.pos.y = M.y + M.up * soft * smooth(0, 1, t);
       return;
     }
-    M.vy = Math.max(-9, M.vy - 0.85 * G * dt);
-    S.pos.y += M.vy * dt;
+    if (!M.down) {
+      M.vy = Math.max(-9, M.vy - 0.85 * G * dt);
+      S.pos.y += M.vy * dt;
+    }
     const low = tipLow(T.side);
-    if (low < TIP.touch) {
+    if (M.down || low < TIP.touch) {
       // the tip is down: the rest comes down round it
       M.down = true;
+      S.pos.y -= clamp(low, -20 * dt, 20 * dt);
       S.v = Math.max(S.v, -M.vy);
       putTip(tipAt(T.side));
     }
