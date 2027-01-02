@@ -327,7 +327,7 @@ It must not change: a clean launch at any site, the golden flights, the Arcade, 
 | `src/audio/audio.js` | Scrape, sail thunder, snap |
 | `tests/playtest/` | One picture strip per outcome, both sites |
 
-**Build B as built (DEV Build @@@).** `src/render/launch-fall.js` reads `S.trouble` every picture and changes only what is drawn; its numbers are in
+**Build B as built (DEV Build 858).** `src/render/launch-fall.js` reads `S.trouble` every picture and changes only what is drawn; its numbers are in
 `ROCK`, `SLACK`, `PILOT`, `END` and `CAM` at its top. `tests/launch-fall.cjs` checks that it leaves the physics alone.
 
 | Part | How |
