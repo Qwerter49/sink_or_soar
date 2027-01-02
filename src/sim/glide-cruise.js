@@ -452,7 +452,7 @@
       slow = -1;
       calm = 0;
     },
-    text: () => `${to ? `CLOUD ${dist1(Math.max(0, to.d))} AHEAD` : 'BEST GLIDE'} · TAP TO STOP`
+    text: () => `${to ? `CLOUD ${dist1(Math.max(0, to.d))} AHEAD` : 'BEST GLIDE'} · ${tapWord()} TO STOP`
   };
   SW.cruise = { CRUISE, AIM, ahead: { track, untilLow, plain, V }, fly: () => fly, on: () => SW.autopilot.is(cruise), to: () => to };
   SW.autopilot.modes.push(cruise);

@@ -1,6 +1,6 @@
 {
   "helpers": ["harness.cjs", "page.cjs"],
-  "browser": ["move", "scenic", "calm-sound", "golden-sound"],
+  "browser": ["move", "pad-menus", "scenic", "calm-sound", "golden-sound"],
   "slow": {
     "florida-tasks": "over 5 minutes, and Florida is not in the game for now",
     "easy-soaring/ride-falcon": "2 of its rides end before the top of the thermal, one picked at 10x and one at 20x",

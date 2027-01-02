@@ -50,7 +50,7 @@ SW.vario = (() => {
       slack: 0.04, // (worn triggers do not come back all the way to 0, or reach 1)
       full: 0.96,
       quick: 14, // 1/s: how closely the head follows. Up: snappier; down: calmer (at 14 it is about 0.15 s behind a moving trigger)
-      turn: 1.8 // the head turns a little ahead of the zoom, so that the instrument moves evenly to the middle of the view (1: with it; more: earlier)
+      turn: 2 // the head turns a little ahead of the zoom, so that the instrument moves evenly to the middle of the view (1: with it; more: earlier)
     },
     AMBER = 0xd98a1a; // 0xrrggbb: the bumper
 

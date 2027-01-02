@@ -1977,6 +1977,11 @@ body.watching #hud #btnWatch {
     box-shadow: 0 0 0 6px rgba(255, 210, 62, 0.55);
   }
 }
+/* (the one that the controller's A presses) */
+.setupTag.aimed {
+  outline: 3px solid var(--golden);
+  outline-offset: 2px;
+}
 /* (you may not launch now: a tap says why, and when) */
 .setupTag.shut {
   background: #8f2d1f;

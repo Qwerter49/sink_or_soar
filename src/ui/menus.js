@@ -676,6 +676,14 @@ function ensureWorld(cb, onBack) {
     console.error(e);
     SW.menuWorld = worldKey; // still to be built
     SW.xc.preview(SW.worlds[worldKey]);
+    // This page is older than the map files it just got: trying again can't help, a new page does. The site, mode and glider picked are saved
+    if (SW.keptFile.updated)
+      return loadingScreen.failed(
+        'The game was updated while this page was open. Reload to fly with the new version.',
+        () => location.reload(),
+        back,
+        'RELOAD'
+      );
     loadingScreen.failed(
       e.why === 'download'
         ? 'The map did not finish downloading. Check your signal and try again; what has arrived is kept.'

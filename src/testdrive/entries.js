@@ -67,6 +67,12 @@
         }
       );
   }
+  // Caught above the ridge without a parachute, on a Falcon with a broken tube, and with so much money
+  function grounded(s, money) {
+    read(s, ...ALL_CARDS);
+    Object.assign(s, { money, grounded: true, plan: null, kit: {}, fly: 'usedFalcon', boxes: ['usedFalcon'] });
+    s.wings = { school: { h: 0, broken: 0 }, usedFalcon: { h: 30, broken: 1 } };
+  }
   // The shop, with money in the bank and no card in the way
   const shop = (patch, stage = 'free') =>
     career(
@@ -210,6 +216,44 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'grounded-buy',
+      group: 'career',
+      order: 8,
+      mins: 2,
+      phone: true,
+      builds: 'Build 872',
+      chose:
+        'The list covers all that stops you at once: repairs, the parachute and, from noon to 5 PM, your own midday gear. Repairs also show when another of your gliders could fly for free.',
+      title: 'Grounded: buy all you need with one press',
+      do: 'You are grounded and your Falcon has a broken tube. Press the ramp, read the card, press BUY IT ALL, then TO THE RAMP.',
+      look: 'Is it clear why you can’t fly and what each thing is for? Does one press settle all of it?',
+      run: () =>
+        career(
+          'free',
+          s => grounded(s, 600),
+          () => SW.day.start(10)
+        )
+    },
+    {
+      id: 'grounded-short',
+      group: 'career',
+      order: 9,
+      mins: 2,
+      phone: true,
+      builds: 'Build 872',
+      chose:
+        'Without the money for all of it you can pay half of the gear now and the rest by the day, as in the shop; repairs are always paid in full. With less than that the card says how many hours of work you are short, and opens WORK.',
+      title: 'Grounded, and short of money',
+      do: 'You need $200 of repairs and gear and have $140. Press the ramp and read the card. Press GET IT ALL, or BACK.',
+      look: 'Is it clear what you pay now and later? Would you rather work for it first?',
+      run: () =>
+        career(
+          'free',
+          s => grounded(s, 140),
+          () => SW.day.start(10)
+        )
+    },
     {
       id: 'firstHills',
       group: 'career',
@@ -647,6 +691,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'padMenus',
+      group: 'flying',
+      mins: 4,
+      builds: 'Build 871',
+      chose:
+        'At the set-up area Y now always goes to the ramp, and A does too while you look at nothing you can use. While your glider still has to be set up, A does its next step. A also presses a tag in the middle of the picture, such as GEAR. D-pad left no longer sets 2x. In menus D-pad left and right only turn pages where there are pages to turn. The small caps use the names of an Xbox controller.',
+      title: 'Controller: menus and buttons',
+      do: 'With a controller, in the shop: move about with the stick, turn the pages with LT and RT and with the D-pad, and go back with B. Then look at the gear, a glider and a pilot and press A, and press Y for the ramp. In flight, press D-pad up and down.',
+      look: 'Is it always clear what you are on, and which button does what? Does the stick stay on the page? Does A do what you expect at the set-up area? Are the speed steps right? Are the small caps good, or too many?',
+      saved: { world: 'lookout' },
+      run: () => shop()
+    },
+    {
       id: 'padLook',
       group: 'flying',
       mins: 2,
@@ -855,6 +912,18 @@
       title: 'A much wider field of view',
       do: 'SETTINGS, then GRAPHICS SETTINGS: press + on FIELD OF VIEW up to 110°. Fly, switch between the chase view and the helmet view, and try 90° and 100° too.',
       look: 'Is it wide enough? Do the edges of the picture look too bent, or do you see into or through your own body or glider in the helmet view?',
+      run: () => {}
+    },
+    {
+      id: 'view90',
+      mins: 2,
+      phone: true,
+      builds: 'Build 869',
+      chose:
+        'Everyone now starts at a 90° field of view, on phones and computers. Anyone who picked another value keeps it. The helmet view is wider than the number says, about 105°, as it always was.',
+      title: '90° field of view from the start',
+      do: 'SETTINGS, then GRAPHICS SETTINGS: does FIELD OF VIEW say 90°? Then fly with the chase view and the helmet view, on your phone too.',
+      look: 'Is 90° right? Is the glider still big enough in the chase view, and does the game run as smoothly as before?',
       run: () => {}
     }
   ];

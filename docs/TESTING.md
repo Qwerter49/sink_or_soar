@@ -72,7 +72,7 @@ wait for the tests.
 | `npm test -- career -- energy` | one test, with what it takes after its name |
 | `npm run test:quick` | syntax, `smoke` (the page loads, every glider launches), `controls` (the golden flights): under half a minute |
 | `npm run test:all` | everything that runs in Node |
-| `npm run test:browser` | the four that need a real browser (Playwright): `move`, `scenic`, `calm-sound`, `golden-sound` |
+| `npm run test:browser` | the five that need a real browser (Playwright): `move`, `pad-menus`, `scenic`, `calm-sound`, `golden-sound` |
 | `npm run test:map` | works out again which test covers which file |
 
 `-- --list` only shows what would run, `-- --since=<commit>` compares with another commit than `origin/dev`.

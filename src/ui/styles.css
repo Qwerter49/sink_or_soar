@@ -2180,6 +2180,39 @@ body.bar2.coarse #h2R {
   outline: 3px solid var(--warn) !important;
   outline-offset: 3px;
 }
+:is(.opt, .swatch).padFocus {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* The controller's buttons, on what they press: in menus (padCaps) and on the flight display (data-pad) */
+.padCap,
+body.padOn #hud button[data-pad]:not([data-pad=''])::after {
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 11px;
+  background: #1a1714;
+  color: #fff;
+  font: 800 12px/18px system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.padCap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 98;
+}
+.padCap[hidden] {
+  display: none;
+}
+body.padOn #hud button[data-pad]:not([data-pad=''])::after {
+  content: attr(data-pad);
+  position: absolute;
+  right: -5px;
+  bottom: -8px;
+}
 /* Competition page */
 .compPage {
   justify-content: flex-start;

@@ -85,7 +85,7 @@ const snapCamera = () => {
   chaseSnap = true;
 };
 // A view's own field of view (deg) with the player's FIELD OF VIEW added (render/gfx-options.js): for the views from your glider and from another
-// pilot's (modes/spectate.js). The reel, the crash and the analysis keep their own framing.
+// pilot's (modes/spectate.js). The reel, the crash, the analysis and the fly-in to a trip keep their own framing.
 const WIDEST = 120; // deg: more would bend the edges of the picture out of shape
 const widened = fov => Math.min(WIDEST, fov + SW.gfxOptions.get('fov'));
 // Ease the camera's field of view toward fov (deg); at once with snap.

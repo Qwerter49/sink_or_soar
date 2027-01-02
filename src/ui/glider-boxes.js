@@ -7,7 +7,7 @@
    the ramp (`setup.glider` in world/worlds/lookout.js), ready to go. A competition day may bind you to one glider: the others can still be set up.
    What stands there is kept with the day (SW.fullDay.setUp) and is back in the boxes the next morning.
 
-   How to press: a click or tap on the box or the glider itself, from as far as FAR; or the button at the bottom of the screen, G, and Y on the
+   How to press: a click or tap on the box or the glider itself, from as far as FAR; or the button at the bottom of the screen, G, and A on the
    controller for what is in the middle of the view within REACH.
    The shop past the boxes is pressed the same way: it opens the workshop, where you set up your glider (src/workshop/door.js).
 
@@ -343,6 +343,16 @@ const gliderBoxes = (() => {
     held = false, // it is on the button: that goes on being about the same thing
     target = null;
   const press = () => use(target);
+  // Is there something to press, on the button at the bottom?
+  const offers = () => !chip.hidden && !chip.disabled;
+  // The controller's A: what the button says, or the next line of the pilot who talks. False if it is free for something else
+  function take() {
+    if (!here()) return false;
+    if (SW.setupPilots.talking() && !(target && target.what === 'pilot')) return (SW.setupPilots.next(), true);
+    if (!offers()) return false;
+    press();
+    return true;
+  }
   canvas.addEventListener('pointermove', e => (mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null));
   canvas.addEventListener('pointerleave', () => (mouse = null));
   chip.addEventListener('pointerenter', e => (held = e.pointerType === 'mouse'));
@@ -368,7 +378,7 @@ const gliderBoxes = (() => {
     const { words, name, go } = offer(target);
     write(chipDo, words);
     write(chipWhat, name);
-    write(chipKey, !go ? '' : pad.on ? 'Y' : coarseUI() ? '' : 'G');
+    write(chipKey, !go ? '' : pad.on ? 'A' : coarseUI() ? '' : 'G');
     chip.disabled = !go;
   }
 
@@ -388,5 +398,5 @@ const gliderBoxes = (() => {
     move(state === 'setup' ? dt : 0);
     draw();
   }
-  return { arrive, spot, standing, present, way, sizeOf, frame, tap, press, pointed, offer, holds: () => holds, out };
+  return { arrive, spot, standing, present, way, sizeOf, frame, tap, press, offers, take, pointed, offer, holds: () => holds, out };
 })();

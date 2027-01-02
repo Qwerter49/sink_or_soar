@@ -78,7 +78,7 @@
       level: l => (l === 'max' ? 60 : 0) // (Max: a faster screen would keep the graphics card at full load all the time)
     },
     brightness: { name: 'BRIGHTNESS', player: true, from: 60, to: 140, step: 10, level: () => 100 }, // %
-    fov: { name: 'FIELD OF VIEW', player: true, from: -20, to: 50, step: 5, level: () => 0 }, // degrees more than the game's own
+    fov: { name: 'FIELD OF VIEW', player: true, from: -20, to: 50, step: 5, level: () => 30 }, // degrees more than the game's own: 90 in the chase cam unless picked
     ao: { name: 'Ambient occlusion', at: isUltra, level: () => true },
     glow: { name: 'Glow', at: l => isUltra(l) || (l === 'high' && !!window.SW_GFX_FX), level: () => true },
     beams: { name: 'Sunbeams', at: isUltra, level: () => true },

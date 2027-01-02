@@ -6,6 +6,7 @@
    tags there, with how much there is and how much of it you can buy now; they pulse until you have been there once.
      SW.setupTags.frame(on, now, later, go)  once a picture. on: show them; now(), later(): the words for the wind (ui/setup-area.js);
                                              go: { words, shut }, what the ramp's tag says and whether you may not launch: a press then says why
+     SW.setupTags.press()                    the controller's A: presses the tag in the middle of the picture (it is lit); false if none is
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: render/streamer.js (the sock), ui/setup-shop.js, ui/setup-walk.js, ui/van-home.js, ui/career-ui.js, ui/setup-area.js, input/devices.js, app/shared.js, world/engine-world.js,
      THREE (three.js r128, loaded from index.html). Used by: ui/setup-area.js. */
@@ -86,7 +87,7 @@ SW.setupTags = (() => {
     for (const o of up.sort((p, q) => p.top - q.top))
       if (left < o.left + o.wide && left + wide > o.left && top < o.top + o.high && top + high > o.top) top = o.top + o.high + 6;
     b.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
-    up.push({ left, top, wide, high });
+    up.push({ b, left, top, wide, high, inside });
   }
   // The small line of a tag for what is sold: how much, and how much of it you can buy now
   function forSale(sale) {
@@ -111,17 +112,43 @@ SW.setupTags = (() => {
       }
       const over = () => at.set(p.x, E.groundAt(p.x, p.z) + p.up, p.z);
       over();
-      put(el, name, forSale(sale), false);
+      put(el, name, aimed === el ? 'A: go there' : forSale(sale), false);
       first = first || { el, over };
     }
     if (!first || there || PLACES.some(({ el }) => !el.hidden)) return;
     first.over();
     put(first.el, 'Gliders & gear', forSale(0) && 'For sale', true);
   }
+  /* With a controller: the tag you look at, which A presses. None while the button at the bottom has something for A (ui/glider-boxes.js). */
+  const AIM = [0.12, 0.35]; // how far from the middle it may be: of the picture's width and height
+  let aimed = null;
+  function aim() {
+    const w = window.innerWidth,
+      h = window.innerHeight;
+    let near = Infinity,
+      now = null;
+    if (pad.on && !gliderBoxes.offers())
+      for (const t of up) {
+        const x = Math.abs(t.left + t.wide / 2 - w / 2) / w,
+          y = Math.abs(t.top + t.high / 2 - h / 2) / h;
+        if (t.inside && t.b !== sock && x < AIM[0] && y < AIM[1] && x < near) [near, now] = [x, t.b];
+      }
+    if (now === aimed) return;
+    if (aimed) aimed.classList.remove('aimed');
+    if (now) now.classList.add('aimed');
+    aimed = now;
+  }
+  function press() {
+    if (!aimed || aimed.hidden) return false;
+    aimed.click();
+    return true;
+  }
   // The small line of a tag you press: the controller's button, the keys, or a tap
   const how = (button, key, tap) => (pad.on ? button : coarseUI() ? tap : key);
   function frame(on, now, later, go) {
     if (!on || SW.careerUi.open()) {
+      up = [];
+      aim();
       for (const { el } of [{ el: sock }, { el: ramp }, { el: van }, ...PLACES]) el.hidden = true;
       return;
     }
@@ -132,14 +159,16 @@ SW.setupTags = (() => {
     const { start } = E.world;
     at.set(start.x, E.groundAt(start.x, start.z) + RAMP_UP, start.z);
     ramp.classList.toggle('shut', go.shut);
-    const why = how('A: why', 'Space or click: why', 'Tap to see why');
-    put(ramp, go.words, go.shut ? why : how('A', 'Space or click', 'Tap to go'), true);
+    const button = gliderBoxes.offers() || (aimed && aimed !== ramp) ? 'Y' : 'A', // (A is for what you look at)
+      why = how(`${button}: why`, 'Space or click: why', 'Tap to see why');
+    put(ramp, go.words, go.shut ? why : how(button, 'Space or click', 'Tap to go'), true);
     const v = SW.vanHome.on() && E.world.setup.van;
     if (v) {
       at.set(v.x, v.y + v.high, v.z);
-      put(van, 'Your van', how('B', 'V or click to go in', 'Tap to go in'), true);
+      put(van, 'Your van', how(aimed === van ? 'A' : 'B', 'V or click to go in', 'Tap to go in'), true);
     } else van.hidden = true;
     places();
+    aim();
   }
-  return { frame };
+  return { frame, press };
 })();

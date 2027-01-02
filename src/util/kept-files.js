@@ -7,10 +7,11 @@
    Every copy is checked against its mark. When one doesn't match (the web server was still sending the old file in the minute after an update),
    the file is asked for under a second address, which no cache on the way knows yet, so a wrong copy is never what a device goes on using.
      SW.keptFile(file, { signal, onBytes })  the file's bytes (a Uint8Array). signal: gives it up; onBytes(n): called for every n bytes that come
+     SW.keptFile.updated                     true once the server had only another copy: the game was updated after this page was opened (ui/menus.js)
      SW.fileMark(bytes)                      the mark of a file's content, also used by the tool
    A file without a mark (a page that doesn't load site-cards.js) is fetched as the others are.
    `npm run check` fails when a marked file changed and its mark did not: run `npm run site-cards` then.
-   Uses: util/util.js (SW.fresh), world/worlds/site-cards.js. Used by: world/world-files.js, audio/music.js, render/ultra/alps.js,
+   Uses: util/util.js (SW.fresh), world/worlds/site-cards.js. Used by: world/world-files.js, ui/menus.js, audio/music.js, render/ultra/alps.js,
      render/ultra/alps-towns.js, tools/file-marks.cjs. Test: npm run kept-files. */
 (function () {
   'use strict';
@@ -65,6 +66,7 @@
       bytes = await bytesOf(address, cache, on);
       if (SW.fileMark(bytes) === mark) return bytes;
     }
+    SW.keptFile.updated = true;
     console.warn(`${file} is not the one this build was made with`);
     return bytes;
   };

@@ -3,7 +3,7 @@
    second and its fastest, that a short push is a small roll, that full stick still gives a full turn, that the glider comes back when the stick is
    let go, that a throw to the other side is no snap, that 2x to 20x are held to the same bar, that a wingover still starts (and no loop instead),
    that time does not run faster by itself while the stick is held,
-   and that the right stick turns the view without a jerk.
+   that D-pad up and down step the sim speed one at a time, and that the right stick turns the view without a jerk.
    Run: npm run controller
    What it can't show: how it feels in the hand. Uses: harness.cjs. */
 'use strict';
@@ -71,6 +71,9 @@ const speeds = x =>
     SW.tryouts.set('idle', false); SW.autopilot.stop(); most`);
 check(speeds(0.4) === 1, 'time does not speed up by itself while the stick is held');
 check(speeds(0) > 1, 'with the stick let go it does');
+// D-pad up and down: one sim speed at a time, and no further than the ends
+const steps = H.run(`flying('falcon'); SW.setSimSpeed(1); [12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 14, 15].map(i => { btn[i].pressed = true; padTick(); btn[i].pressed = false; padTick(); return litSpeed; }).join()`);
+check(steps === '2,5,10,20,20,10,5,2,1,1,1,1', `D-pad up five times, down five times, left and right: ${steps}`);
 // The right stick looks around: a throw to the stop sweeps the view at an even pace with no jerk, and a small push still gets there soon
 H.run(`flying('falcon'); var glance = (x, y, s) => { axs[0] = axs[1] = 0; axs[2] = x; axs[3] = y; var o = { most: 0, jerk: 0, half: 0, over: 0, at: 0 }, last = camLook.yawS, v = 0;
     for (let i = 1; i <= s * 60; i++) { padTick(); updateLook(DT); const nv = (camLook.yawS - last) / DEG / DT; o.most = Math.max(o.most, Math.abs(nv));

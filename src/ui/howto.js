@@ -22,7 +22,8 @@
   const PAD = [
     'Left stick flies the bar, right stick looks around. X: camera. Start: pause.',
     'A runs, goes prone or upright, and flares. In flight hold A for 2x, B for 5x, Y for 10x. Tap Y for the monkey bar.',
-    'LB / RB: VG out or on. LT / RT in the helmet cam: look at the vario. D-pad: 2x, 5x, 10x.',
+    'LB / RB: VG out or on. LT / RT in the helmet cam: look at the vario. D-pad up / down: time faster or slower, a step at a time.',
+    'Menus: stick or D-pad picks, A presses, B goes back, LT / RT or D-pad left / right turns the page.',
     'TWIN STICK (SETTINGS): each stick is one hand on the bar. Both sideways turns, both down pulls in, both up pushes out.'
   ];
   const padOn = () => {
@@ -32,6 +33,8 @@
       return false;
     }
   };
+  // The words for the way you play: a controller, touch, or the keys
+  const say = (onPad, onTouch, onKeys) => (padOn() ? onPad : touch() ? onTouch : onKeys);
   const BAR2 = [
     'TWO-HAND BAR (dev option): each hand holds one side. Keys: W / S left hand, Up / Down right hand.',
     'On a phone with TOUCH: left thumb on the left half, right thumb on the right half.',
@@ -44,8 +47,8 @@
       'launch',
       'LAUNCH',
       () => [
-        `${touch() ? 'Tap' : 'Press Space or click'} to run. Pull in a little and keep the nose level.`,
-        `In the air, ${touch() ? 'tap' : 'Space or click'} again to go prone and glide cleaner.`,
+        `${say('Press A', 'Tap', 'Press Space or click')} to run. Pull in a little and keep the nose level.`,
+        `In the air, ${say('press A', 'tap', 'Space or click')} again to go prone and glide cleaner.`,
         'A bad launch lets you try again.'
       ]
     ],
@@ -63,7 +66,7 @@
       'landing',
       'LANDING',
       () => [
-        `Low over the field, ${touch() ? 'tap' : 'press Space'} to sit upright.`,
+        `Low over the field, ${say('press A', 'tap', 'press Space')} to sit upright.`,
         'Come in fast, faster in wind. Level off just over the grass and let the speed bleed off.',
         'Push out hard just before touchdown (flare). The tape on the side shows your height.',
         'Too fast, too early or too late is a crash.'
@@ -74,8 +77,8 @@
       'FULL DAYS',
       () => [
         'Daily flying is under CUSTOM FLIGHT; the Daily comp and the Wingman Weekend are under COMPETITION.',
-        `You start at the set-up area. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} to wait, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go.`,
-        `${touch() ? 'Tap' : 'Click'} a storage box to set up its glider. You fly the last one you ${touch() ? 'tapped' : 'clicked'}.`,
+        `You start at the set-up area. ${say('Hold X', 'Hold SPEED UP THE DAY', 'Hold F')} to wait, ${say('press Y', 'tap TO THE RAMP', 'press Space')} to go.`,
+        `${say('Face', 'Tap', 'Click')} a storage box ${say('and press A ', '', '')}to set up its glider. You fly the last one you ${say('set up', 'tapped', 'clicked')}.`,
         'After a landing you are back on top in an hour, or 4 with a broken tube. An injury or a tree ends the day.',
         'Daily comp: 5 days. Most airtime and most height over launch are worth 1,000 each, every day.',
         'Wingman Weekend: 3 days, best flight of each counts, up to 100: 60 for flying, 40 for a bullseye.'

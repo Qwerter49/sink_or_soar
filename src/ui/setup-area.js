@@ -144,10 +144,12 @@ const setupArea = (() => {
       if (SW.aerotow.start(SW.career.TOWS[i])) SW.career.takeOff(i);
     });
   };
+  // Is it something that the card at the ramp button can put right (the glider, no parachute)? i: the tow asked about, null for the ramp
+  const fixable = i => ['wing', 'grounded'].includes((SW.career.blocked(i) || {}).kind);
   // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
-    if (SW.career.timeShut() || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
+    if (SW.career.timeShut() || fixable(0) || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
@@ -571,7 +573,7 @@ const setupArea = (() => {
       .join(' \u00b7 ');
   }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
-  const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
+  const hints = () => (pad.on ? ['HOLD X', gliderBoxes.offers() ? 'Y' : 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -612,7 +614,7 @@ const setupArea = (() => {
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;
-    towBtn.disabled = !shut && !!SW.career.stop(0);
+    towBtn.disabled = !shut && !!SW.career.stop(0) && !fixable(0);
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
     rampBtn.classList.toggle('shut', !!no);
     const words =
@@ -661,14 +663,15 @@ const setupArea = (() => {
   });
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
   document.addEventListener('visibilitychange', () => held.clear());
-  // The controller here: A to the ramp, hold X, B (twice) ends the day (with the van: B goes into it), Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
+  // The controller here: A for what you look at (the button at the bottom, a tag in the middle of the picture), else to the ramp; Y to the ramp in any case; hold X; B (twice) ends the day (with the van: B goes into it).
+  // pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
     hold('pad', down(2));
-    if (pressed[0]) ramp();
+    if (pressed[0]) gliderBoxes.take() || SW.setupTags.press() || ramp();
     if (pressed[5]) toTow();
     // (where you live in the van, B goes in: the day is ended in there)
     if (pressed[1]) SW.setupShop.close() || (SW.vanHome.on() ? SW.vanHome.enter() : askEnd());
-    if (pressed[3]) gliderBoxes.press();
+    if (pressed[3]) ramp();
   }
   return {
     enter,
