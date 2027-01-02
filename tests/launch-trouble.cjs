@@ -24,6 +24,7 @@ if (!SITE) {
     var LT = SW.launchTrouble, LS = SW.launchStance, slow = 0;
     var steady = () => { input.pitch = Math.min(1, LS.need()); slow += (clamp(-S.lB / 6, -1, 1) - slow) * 0.12; input.roll = slow; };
     var still = () => { input.pitch = input.roll = 0; };
+    var out = () => { input.pitch = -0.6; input.roll = 0; };
     var level = () => { axes(); input.roll = clamp(-1.6 * Math.atan2(-_r.y, _u.y), -1, 1); input.pitch = S.airT < 0.8 ? LS.need() : 0; };
     var ready = (w, clock = 5, bar = steady) => { store.set('windLevel', String(w)); resetRun(); state = 'ready'; slow = 0; wind.t = clock; for (let i = 0; i < 150; i++) { bar(); flyStep(1 / 60, 0); } };
     // Flies what has been started for \`most\` s in the air: the kinds and phases it went through, the biggest step in one frame, how deep the tip was under the ground
@@ -90,9 +91,11 @@ if (!SITE) {
   } else {
     const good = get(`(ready(2), startLaunch(), watch(() => (state === 'launch' ? steady() : level())))`);
     check(`a few steps and off: ${good.run.toFixed(1)} m of run, never more than ${good.low.toFixed(1)} m under the launch`, good.end === 'flying' && !good.kinds.length && good.run < 4 && good.low < 2, good); // prettier-ignore
-    const hands = get(`(ready(2, 5, still), startLaunch(), watch(still))`);
-    check('the nose left high: a hop, and set down on the grass unhurt', hands.end === 'crashed' && hands.tier === 0 && !hands.hurt && hands.low < 5, hands); // prettier-ignore
-    const saved = get(`(ready(2, 5, still), startLaunch(), watch(() => (state === 'flying' && S.trouble && S.trouble.phase === 'air' ? ((input.pitch = 0.55), (input.roll = 0)) : state === 'launch' ? still() : level())))`); // prettier-ignore
+    const none = get(`(ready(2, 5, still), startLaunch(), watch(still))`);
+    check('with the hands off it flies too', none.end === 'flying' && none.low < 2, none);
+    const hands = get(`(ready(2, 5, out), startLaunch(), watch(out))`);
+    check('the bar pushed out: a hop, and set down on the grass unhurt', hands.end === 'crashed' && hands.tier === 0 && !hands.hurt && hands.low < 5, hands); // prettier-ignore
+    const saved = get(`(ready(2, 5, out), startLaunch(), watch(() => (state === 'flying' && S.trouble && S.trouble.phase === 'air' ? ((input.pitch = 0.55), (input.roll = 0)) : state === 'launch' ? out() : level())))`); // prettier-ignore
     check('...and pulled in at once it flies', saved.end === 'flying', saved);
     for (const kind of ['W4', 'W3', 'N4']) {
       const o = get(`play('${kind}', 1, 0.6)`);

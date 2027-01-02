@@ -81,7 +81,9 @@
 
   /* ---------- The nose ---------- */
   const windy = () => (staysUpright() ? smooth(0.12, 0.4, steadyWK()) : 0); // 0 .. 1: how much of the hills' medium wind there is
-  const lift = q => lerp(NOSE.floats[0], NOSE.floats[1], Math.min(1, steadyWK())) + NOSE.hills * windy() + NOSE.run * Math.min(q, 1.3);
+  // (start.floats: a site's share of it. In smooth wind up a grass slope the nose nearly stays put by itself)
+  const lift = q =>
+    (lerp(NOSE.floats[0], NOSE.floats[1], Math.min(1, steadyWK())) + NOSE.hills * windy() + NOSE.run * Math.min(q, 1.3)) * ((E.world && E.world.start.floats) || 1);
   const bar = pitch => (pitch > 0 ? NOSE.bar : lerp(NOSE.push[0], NOSE.push[1], Math.min(1, launchWK()))) * pitch;
   const air = () => (clamp((state === 'launch' ? S.v : 0) + LW.head, 0, 30) / 17) ** 2;
   const need = () => (lift(state === 'ready' ? 0 : air()) - (state === 'flying' ? NOSE.hills * windy() : 0)) / NOSE.bar;
