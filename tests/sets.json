@@ -25,6 +25,7 @@
     ["^tools/moab/", ["moab", "wilson"]],
     ["^tools/dolomites/", ["dolomites"]],
     ["^tools/valle/", ["valle"]],
+    ["^tools/mapmaker/", ["made"]],
     ["^tools/(land|side-by-side)", ["land"]],
     ["^tools/", []],
     ["^tests/golden/controls\\.json", ["controls"]],
@@ -36,6 +37,7 @@
     ["^src/world/worlds/moab", ["moab", "career-moab", "wilson"]],
     ["^src/world/worlds/wilson", ["wilson"]],
     ["^src/world/worlds/rio", ["rio", "rio-task", "career-rio"]],
+    ["^src/world/worlds/made", ["made"]],
     ["^src/world/worlds/valle", ["valle", "valle-tasks", "career-valle"]],
     ["^index\\.html$", ["phone-menu", "whats-new", "dev-site", "great-day", "career-link", "dev-switches"]]
   ],
@@ -75,6 +77,7 @@
     "dolomites": 45,
     "dolomites-tasks": 60,
     "valle": 30,
+    "made": 25,
     "valle-tasks": 80,
     "dev-switches": 142,
     "discovery": 12,

@@ -5,21 +5,22 @@
 
    Everything is cut into squares, so that only what is in the picture is drawn, and far off only what is large enough to be seen.
 
-   SW.dolomitesTowns:
+   SW.townsOf(D, near): the same for any map's houses, roads, lifts and falls, D being data like SW.dolomitesTownData (made maps: made-site.js).
+     near: how far off houses, roads and lifts are still drawn, as a share of SEEN (1 unless given). It returns
      clear(x, z)          0 where a house stands .. 1 (no woods among the houses)
-     make(api, { height, keep }) builds it all; height(x, z): the drawn ground, m; keep(x, z): false where nothing may stand (the launches, the fields). Returns the numbers of what was built
-   Uses: util/util.js, world/worlds/dolomites-town-data.js, THREE. Used by: world/worlds/dolomites.js. */
-(function () {
+     make(api, { height, keep, walls, roofs }) builds it all (walls, roofs: lists of colours, optional); height(x, z): the drawn ground, m; keep(x, z): false where nothing may stand (the launches, the fields). Returns the numbers of what was built
+   Uses: util/util.js, THREE. Used by: world/worlds/dolomites.js, made-site.js. */
+SW.townsOf = function (D, near) {
   'use strict';
   const U = SW.util,
     { hash, clamp } = U,
-    D = SW.dolomitesTownData,
     PHONE = SW.PHONE,
     SQUARE = 1500, // m
     SEEN = PHONE
       ? { houses: 7000, detail: 250, shade: 100, roads: 3500, lanes: 1800, lifts: 4000, falls: 7000 }
-      : { houses: 16000, detail: 700, shade: 300, roads: 9000, lanes: 4500, lifts: 9000, falls: 14000 }, // m
-    TINY = 1 / 900, // a house smaller than this share of its distance is not drawn
+      : { houses: 16000, detail: 700, shade: 300, roads: 9000, lanes: 4500, lifts: 9000, falls: 14000 }; // m
+  for (const k of ['houses', 'roads', 'lanes', 'lifts']) SEEN[k] *= near || 1;
+  const TINY = 1 / 900, // a house smaller than this share of its distance is not drawn
     CELL = 16; // m: of the grid that says where houses stand
 
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
@@ -273,10 +274,10 @@
         q,
         K.plain,
         q.homes,
-        h => [h.x, h.y, h.z, h.w, h.h, h.d, h.kind === 3 ? pick(WOOD, h.own) : h.kind === 1 ? 0xefe8d8 : pick(WALLS, h.own)],
+        h => [h.x, h.y, h.z, h.w, h.h, h.d, h.kind === 3 ? pick(WOOD, h.own) : h.kind === 1 ? 0xefe8d8 : pick(o.walls || WALLS, h.own)],
         SEEN.houses
       );
-      many(q, K.roof, q.homes, h => [h.x, h.y + h.h, h.z, h.w, h.rise, h.d, pick(ROOFS, (h.own * 13) % 1)], SEEN.houses);
+      many(q, K.roof, q.homes, h => [h.x, h.y + h.h, h.z, h.w, h.rise, h.d, pick(o.roofs || ROOFS, (h.own * 13) % 1)], SEEN.houses);
       body.solid = true;
       // Close by, the walls have windows: one mesh for each number of storeys
       const rows = [1, 2, 3, 4].map(s => q.homes.filter(h => h.kind !== 3 && clamp(Math.round((h.h - 1) / 2.8), 1, 4) === s));
@@ -286,7 +287,7 @@
           q,
           K.near[s],
           list,
-          h => [h.x, h.y, h.z, h.w + 0.06, h.h - 0.02, h.d + 0.06, h.kind === 1 ? 0xefe8d8 : pick(WALLS, h.own)],
+          h => [h.x, h.y, h.z, h.w + 0.06, h.h - 0.02, h.d + 0.06, h.kind === 1 ? 0xefe8d8 : pick(o.walls || WALLS, h.own)],
           SEEN.detail
         );
         d.sizes = null;
@@ -615,5 +616,5 @@
     };
   }
 
-  SW.dolomitesTowns = { clear, make };
-})();
+  return { clear, make };
+};

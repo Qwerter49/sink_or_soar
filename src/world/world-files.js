@@ -119,6 +119,14 @@
   // Valle de Bravo (worlds/valle.js): a map of its own, with modules of the Jungfrau, the Rio and the Dolomites map. A phone does without the finer ground between the launch and the lake
   const VALLE = ['site-air.js', 'site-parts.js', 'valle-data.js', ...(SW.PHONE ? [] : ['valle-fine-data.js']), 'rio-props.js', 'valle-lake-data.js', 'valle-ground.js', 'valle-houses.js', 'valle-bowl.js', 'valle-lake.js', 'valle-shore.js', 'valle-air.js', 'valle-tasks.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'valle.js', 'valle-career.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).valle) for (const site of ['penon', 'torre']) FILES_OF[site] = VALLE; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
+  /* The maps that the map maker made (docs/MAP-MAKER.md), each behind a switch of its own name: map: its sites. The recipe made/<map>.js comes last; the scripts
+     before it are the same for all of them. A phone does without the finer ground */
+  const MADE = { pointmtn: ['pomsouth', 'pomnorth'] };
+  for (const [map, sites] of Object.entries(MADE)) {
+    if (!(SW.FEAT || {})[map]) continue;
+    const files = [`made/${map}-data.js`, ...(SW.PHONE ? [] : [`made/${map}-fine-data.js`]), 'site-air.js', 'site-parts.js', 'rio-props.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'jungfrau-labels.js', 'dolomites-towns.js', 'made-ground.js', 'made-site.js', `made/${map}.js`]; // prettier-ignore
+    for (const site of sites) FILES_OF[site] = files.map(f => FOLDER + f);
+  }
   // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
   FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,

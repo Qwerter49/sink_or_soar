@@ -12,6 +12,7 @@
   const U = SW.util,
     { smooth, lerp } = U,
     G = SW.dolomitesGround,
+    TOWNS = SW.townsOf(SW.dolomitesTownData),
     K = G.KIND;
 
   /* ---------- 1. Places ---------- */
@@ -130,7 +131,7 @@
         smooth(90, 170, Math.hypot(x - start.x, z - start.z)) *
         smooth(60, 120, Math.hypot(x - start.x - 140 * start.dx, z - start.z - 140 * start.dz));
     for (const F of FIELDS) k *= smooth(F.r + 70, F.r + 130, Math.hypot(x - F.x, z - F.z));
-    return k * SW.dolomitesTowns.clear(x, z); // (nor among the houses)
+    return k * TOWNS.clear(x, z); // (nor among the houses)
   };
   // A place to land: open ground that is not too steep, and no town
   const meadow = (x, z) =>
@@ -230,7 +231,7 @@
       api.onUpdate(W.rockClock);
       SW.jungfrauLabels.make(api, { places: PLACES, height: G.height });
       // Houses, roads, lifts and waterfalls. The fields and the launches stay open: what the map has there is left out
-      W.towns = SW.dolomitesTowns.make(api, {
+      W.towns = TOWNS.make(api, {
         height: G.height,
         keep: (x, z) =>
           FIELDS.every(F => Math.hypot(x - F.x, z - F.z) > F.r + 40) &&

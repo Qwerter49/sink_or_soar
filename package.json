@@ -53,6 +53,7 @@
     "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",
     "wing-shape": "node tests/wing-shape.cjs",
+    "made": "node tests/made.cjs",
     "hills": "node tests/hills.cjs",
     "lessons": "node tests/lessons.cjs && node tests/lessons.cjs falcon",
     "tilt-lessons": "node tests/tilt-lessons.cjs",

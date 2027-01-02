@@ -3,19 +3,32 @@
    below 50 ft, and the flare.
    fly(run, shot, climb): climb 0: straight to the field. run(code) runs code in the game's own scope, shot(name) takes a picture (or does nothing). The site must be built, and no key held.
    Returns { ok, text, kind, x, z, highest, time, lowest }; ok: it landed on its feet, on open ground within 250 m of the target.
-   fly() stands alone, because dolomites.cjs sends its text into the page. Used by: tests/playtest/dolomites.cjs, tests/dolomites.cjs. */
+   fly() stands alone, because dolomites.cjs sends its text into the page. Used by: tests/playtest/dolomites.cjs, tests/dolomites.cjs, and those of Valle de Bravo and of the made maps (made.cjs). */
 'use strict';
 function fly(run, shot, climb = 450) {
   run(`globalThis.PILOT_CLIMB = ${climb}`);
   run(`globalThis.DOLO_PILOT = (() => {
     resetRun();
-    const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : 44, // m: from here the final may begin
+    // On a map of the map maker: back and forth over the 300 m of the hill that lift best 30 m over the launch. [m out from the launch, m to its right]
+    function alongHill() {
+      const s = E.world.start, V = new THREE.Vector3(), y = E.world.height(s.x, s.z) + 30,
+        rows = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => [20, 50, 80, 110, 140, 170, 200, 230].map(u => ({ u, v: 100 * k, w: E.world.air().lift(V.set(s.x + s.dx * u - s.dz * 100 * k, y, s.z + s.dz * u + s.dx * 100 * k)) })).sort((a, b) => b.w - a.w)[0]),
+        [a, b] = rows.slice(3).map((b, i) => [rows[i], b]).sort((p, q) => Math.min(q[0].w, q[1].w) - Math.min(p[0].w, p[1].w))[0];
+      return [[a.u, a.v], [a.u + 50, a.v + 40], [b.u, b.v], [b.u + 50, b.v - 40]];
+    }
+    const LZ = E.world.lz, CLIMB = PILOT_CLIMB, ST = E.world.start, along = (x, z) => (x - ST.x) * ST.dx + (z - ST.z) * ST.dz, DT = 1 / 60, LOW = E.world.key === 'rodella' ? 55 : E.world.made ? 50 : 44, // m: from here the final may begin
       w = wind.level ? wind.meanAt({ x: LZ.x, y: E.world.height(LZ.x, LZ.z) + 20, z: LZ.z }, { x: 0, z: 0, speed: 0 }) : { x: 1, z: 1, speed: 1.414 }, n = Math.hypot(w.x, w.z) || 1,
       UP = globalThis.PILOT_UP || { x: -w.x / n, z: -w.z / n }, // the way of the final: into the wind, or the way a field asks for (tests/valle.cjs)
-      BEATS = (E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way)
+      BEATS = (E.world.made ? alongHill() : E.world.key === 'penon' ? [[190, -40], [330, 0], [190, 200], [330, 160]] : [[110, -190], [230, -150], [110, 190], [230, 150]]).map(([u, v]) => [ST.x + ST.dx * u - ST.dz * v, ST.z + ST.dz * u + ST.dx * v]), // along the slope and back, turning away from it (left of El Peñón's launch a spur stands in the way; on a map of the map maker close along the hill)
       OVER_WATER = globalThis.PILOT_OVER_WATER, // for a small field that is reached over water (Valle de Bravo's lake): { back: m before the field to circle at, glide: the final's, turn: m of height that the turn to it takes, aim: m before the target where it ends }
       FIELD_Y = E.world.height(LZ.x, LZ.z),
       HOLD = OVER_WATER ? { x: LZ.x - UP.x * OVER_WATER.back, z: LZ.z - UP.z * OVER_WATER.back } : E.world.key === 'rodella' ? { x: LZ.x + 160, z: LZ.z } : { x: LZ.x - UP.x * 130, z: LZ.z - UP.z * 130 }; // it circles here, downwind of the field (at Campitello along the meadows, clear of the wooded slope)
+    // A field at the foot of the slope, with the wind blowing toward the hill: it circles beside the field instead, lower, and turns in from there
+    const BESIDE = E.world.made && E.world.height(HOLD.x, HOLD.z) > FIELD_Y + 10;
+    if (BESIDE) {
+      const [side] = [1, -1].map(k => ({ x: LZ.x - UP.x * 70 - UP.z * 150 * k, z: LZ.z - UP.z * 70 + UP.x * 150 * k })).sort((a, b) => E.world.height(a.x, a.z) - E.world.height(b.x, b.z));
+      Object.assign(HOLD, side);
+    }
     const o = { LZ, phase: 'launch', beat: 0, highest: 0, time: 0, lowest: 1e9 };
     state = 'ready';
     for (let n = 0; n < 60 * 90; n++) { wind.t += DT; E.update(DT, 0); updateLaunchWind(DT); if (n > 30 && launchWindGrade()[1]) break; } // (it waits for a good cycle, as the game tells a player to)
@@ -59,7 +72,7 @@ function fly(run, shot, climb = 450) {
         if (OVER_WATER) {
           // (from 100 m up it flies away from the field beside the line of its final, and turns back as soon as the way home is a glide and no longer a dive)
           if (P.y - FIELD_Y < 100 && S.vdir.x * UP.x + S.vdir.z * UP.z < -0.8) o.phase = 'away';
-        } else if (h < LOW && ahead < -100 && S.vdir.x * UP.x + S.vdir.z * UP.z > 0.5 && off < 1) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
+        } else if ((E.world.made ? P.y - FIELD_Y : h) < (BESIDE ? 34 : LOW) && ahead < (BESIDE ? -60 : -100) && S.vdir.x * UP.x + S.vdir.z * UP.z > 0.5 && off < 1) { o.phase = 'final'; o.from = [Math.round(ahead), Math.round(h)]; }
       } else if (o.phase === 'away') {
         const over = Math.sign(side || 1) * 70 - side; // m to the line it flies along
         head(-UP.x * 80 - UP.z * over, -UP.z * 80 + UP.x * over, 0.7);

@@ -747,8 +747,9 @@ SW.chalk = (() => {
   /* Names of peaks, villages and lakes on the Jungfrau, Rio, Moab, Valle de Bravo and Dolomites maps, the most important first, where they lie clear of the marks, of each other and
      of the board's edge */
   function names(world, F, marks, said) {
-    const places =
-        world.feature === 'jungfrau' && SW.jungfrau
+    const places = world.made
+        ? world.places
+        : world.feature === 'jungfrau' && SW.jungfrau
           ? SW.jungfrau.PLACES
           : world.key === 'rio'
             ? SW.rio.PLACES

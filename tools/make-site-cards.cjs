@@ -30,11 +30,12 @@ function makeCards(H) {
     'rodella',
     'cortina',
     'penon',
-    'torre'
+    'torre',
+    ...H.run('Object.keys(SW.worlds).filter(k => SW.worlds[k].made)') // (made by the map maker: docs/MAP-MAKER.md)
   ]) {
     const w = H.run(`SW.worlds.${key}`);
     if (!w) continue; // (a site behind a switch that is off on this page)
-    const { name, sub, tag, blurb, credit, only, feature, towOnly, gliders, cloudBase } = w,
+    const { name, sub, tag, blurb, credit, only, feature, made, towOnly, gliders, cloudBase } = w,
       race = H.run('SW.race.on && SW.race.CARD') === w.race ? undefined : w.race; // (Lookout's own race: run-state.js puts it on the card, where it is on)
     H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
     const card = (cards[key] = {
@@ -46,6 +47,7 @@ function makeCards(H) {
       credit,
       only,
       feature,
+      made,
       towOnly,
       gliders,
       cloudBase,
@@ -72,7 +74,7 @@ const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util
 for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
 
 if (require.main === module) {
-  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true, dolomites: true, valle: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
+  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true, dolomites: true, valle: true, pointmtn: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
