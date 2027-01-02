@@ -337,7 +337,15 @@
           return { x, y, z, nx: way.x, ny: climb, nz: way.z, r };
         })
       );
-    let shown = -1;
+    // Ultra and Max turn light above white into glow, so there the rings and balls are as many times brighter (at 1 they look painted)
+    const BRIGHT = 4,
+      shiny = [gold, thin.wait, thin.next, wide.wait, wide.next, ...lamps.map(l => l.children[0].material)].map(m => [m, m.color.clone()]);
+    let shown = -1,
+      bright = 1;
+    function shine(to) {
+      bright = to;
+      for (const [m, color] of shiny) m.color.copy(color).multiplyScalar(to);
+    }
     function show() {
       shown = nextGate;
       rings.forEach((R, i) => {
@@ -361,8 +369,10 @@
     api.onUpdate(dt => {
       if (!group.visible) return;
       if (shown !== nextGate) show();
+      const hdr = ['ultra', 'max'].includes(SW.gfx.level());
+      if (bright !== (hdr ? BRIGHT : 1)) shine(hdr ? BRIGHT : 1);
       if (!hoops) return;
-      FX.u.gain.value = ['ultra', 'max'].includes(SW.gfx.level()) ? FX.tune.hdrGain : 1; // (as golden/fx/stage.js does)
+      FX.u.gain.value = hdr ? FX.tune.hdrGain : 1; // (as golden/fx/stage.js does)
       FX.frame(dt, api.camera, E.renderer);
       hoops.update(dt);
     });

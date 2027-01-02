@@ -6,6 +6,7 @@ The version or build in play is shown on the main menu. The live game has versio
 
 v1.2.0 holds DEV Build 833 and the WHAT'S NEW line of Build 834. Still on DEV only: the Dolomites and their speed races, Valle de Bravo, Point of the Mountain, the Lime music set, Florida, the Cloudland run, Scenic Route, the rougher fall out of a thermal, and the playtest list (docs/DEV-ONLY.md).
 
+- Build 867 (DEV only): on Ultra and Max the rings and the gold balls of the speed races shine as they do on High.
 - Build 866 (DEV only): two speed races in the Dolomites, for topless gliders only. Saslong is the short one: two miles down the World Cup ski run above Selva, between blue and red flag poles in a lane through the woods. The Notch is the long one: run off between the towers of the Sassolungo, drop from one glowing ring to the next through the gap in the rock, then down through the woods between the flags, 3.4 miles and 3,900 ft in all. The fastest time wins. Flying close to the ground or the rock takes seconds off, a missed gate adds 5. There are medals, a ghost of your best run, and R starts again.
 - Build 864: on Max graphics, sand, rock and bare earth right below you have their grain and stones again. They turned into one smooth blur within about 30 m of you, most of all at Moab, and on bare ground in Rio, the Dolomites, Valle de Bravo and Point of the Mountain.
 - Build 863: a much wider field of view. FIELD OF VIEW in GRAPHICS SETTINGS now goes up to 110°, where it stopped at 80°. It works in the chase view, the helmet view and when you watch another pilot.

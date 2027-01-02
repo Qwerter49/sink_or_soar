@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build 867 (stays on DEV, with 866):** brighter rings on Ultra and Max in the speed races (`BRIGHT` in `dolomites-races.js`). To try: PLAYTEST, "Speed race: The Notch". Not seen on a real graphics card.
 - **Build 866 (stays on DEV):** two speed races in the Dolomites, Saslong and The Notch, two sites behind `SW_FEATURES.speedRaces` (docs/DOLOMITES.md, "The speed races"). Shared files: `race.js` knows races for time (the Cloudland run is as before), `menus.js` and `hud.js` show a time where such a race has one, a site can have a race and no free flight, `engine-world.js` takes a gate's direction and leaves its drawing to the site (`way`, `own`). To try: PLAYTEST, "Speed race: Saslong" and "Speed race: The Notch". Not flown by a person; not seen on a real phone or graphics card.
 - **Build 864 (for the next release):** Max drew bare ground within 32 m in one flat colour on every map with `world.trueColours` (`NEAR` in `render/ultra/ground.js`); v1.2.0 has it at Moab and Rio. To try: PLAYTEST, "Max: bare ground right below you". Seen with the ground's shader alone, without a graphics card; not on a real one.
 - **Build 863 (for the next release):** FIELD OF VIEW goes up to 110° (`render/gfx-options.js`), and no view goes past 120° (`WIDEST` in `render/camera.js`). To try: PLAYTEST, "A much wider field of view".
