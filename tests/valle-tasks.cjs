@@ -10,7 +10,7 @@
    Uses: tests/harness.cjs, tests/playtest/pilot-task.js. */
 'use strict';
 const KEYS = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xco', 'xcp', 'xcs', 'xcr', 'xct'],
-  SKIES = 4,
+  SKIES = 12, // (the two long sport class tasks, xs4 and xs5, get the pilot home on 5 and 4 of 16 skies: with 4 skies, one time in four none was good)
   args = process.argv.slice(2),
   at = args.indexOf('--wind'),
   wind = at < 0 ? '2' : args[at + 1],
@@ -49,7 +49,7 @@ if (!task) {
   for (let sky = 0; sky < SKIES && (args.includes('--all') || !home); sky++) {
     const r = JSON.parse(
       H.run(
-        `(${flyTask})('penon', '${task}', '${craft}', ${wind}, ${JSON.stringify(PLAN)}, ${args.includes('--trace')}, ${KEYS.indexOf(task) * SKIES + sky})`
+        `(${flyTask})('penon', '${task}', '${craft}', ${wind}, ${JSON.stringify(PLAN)}, ${args.includes('--trace')}, ${KEYS.indexOf(task) * 4 + sky})`
       )
     );
     if (r.ok) home++;

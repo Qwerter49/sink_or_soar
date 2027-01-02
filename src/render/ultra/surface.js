@@ -173,7 +173,8 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
           );
       };
     }
-    if (kind === 'cliff') {
+    if (kind === 'cliff' && !src.polygonOffset) {
+      // (a sheet that lies on the ground has its depth from uNearer, above)
       const plain = m.onBeforeCompile;
       m.onBeforeCompile = (sh, r) => {
         plain(sh, r);

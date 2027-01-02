@@ -1,7 +1,7 @@
 /* A simple pilot for cross-country tasks over mountains, in Node: it shows that a task can be flown. How it decides, and what it does not do, is
    in the header of tests/jungfrau-tasks.cjs, which it was written for. It works on every map whose thermals are worlds/jungfrau-thermals.js.
    PLAN: the numbers it counts on. flyTask: its text runs in the game's page (H.run), so it uses nothing of this file; returns a JSON string.
-   Used by: tests/jungfrau-tasks.cjs, tests/rio-task.cjs. */
+   Used by: tests/jungfrau-tasks.cjs, rio-task.cjs, valle-tasks.cjs, dolomites-tasks.cjs. */
 'use strict';
 const PLAN = {
   glide: 0.75, // of the glider's best glide: what the pilot counts on in still air, with sink on the way
@@ -22,7 +22,9 @@ const PLAN = {
 function flyTask(site, key, glider, windLevel, PLAN, trace, flight) {
   // This flight's own chance and its own hour on the weather's clock (the thermals' cycles run on it)
   let chance = (flight * 2654435761 + 12345) >>> 0;
+  const forIds = Math.random; // (the harness's: it knows the ids that three.js draws for new objects)
   Math.random = () => {
+    if (/generateUUID/.test(new Error().stack)) return forIds(); // (so that an object more or less in the game does not change this flight's sky)
     chance = (chance + 0x6d2b79f5) >>> 0;
     let t = chance;
     t = Math.imul(t ^ (t >>> 15), t | 1);

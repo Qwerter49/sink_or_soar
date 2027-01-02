@@ -84,7 +84,7 @@ one failure, run that test by itself (`node tests/<name>.cjs`), not the set.
 
 `npm test` looks at each changed file:
 
-1. a rule in `tests/sets.json`, where one fits (documents need none, `src/render/ultra/` has nothing that can run without a graphics card);
+1. a rule in `tests/sets.json`, where one fits (documents need none, of `src/render/ultra/` only the count of pictures per shader runs without a graphics card, `tests/max-textures.cjs`);
 2. otherwise `tests/map.json`: the tests in which code of that file ran, beyond what runs when a page just loads;
 3. a script in neither, such as new code or map data, can change anything: everything.
 
