@@ -51,7 +51,10 @@ SW.hillFlight = (() => {
     S.agl = 0;
     S.launchG = g;
     // From about level to a little nose down, never as far as on a ramp
-    const att = lerp(standAtt(), -6 + 0.5 * S.lA, U.smooth(0, st.runLen * 0.8, S.runD));
+    // (elsewhere the wind has the wing flying after a few steps, and it leaves with the nose where it is)
+    const att = hill
+      ? lerp(standAtt(), -6 + 0.5 * S.lA, U.smooth(0, st.runLen * 0.8, S.runD))
+      : lerp(standAtt(), -8 + 0.7 * S.lA, U.smooth(0, 2, S.runD));
     S.runAtt = att;
     setAttitude(att * DEG, headYaw(), -S.lB * DEG);
     /* In wind the wing would fly after two steps, on the flat top. Pulled in it cuts through instead: you run on down the slope and leave it with speed
@@ -69,7 +72,7 @@ SW.hillFlight = (() => {
     // the path follows the hill for a moment, a little flatter than it
     const down = clamp(slope * 0.2, 1 * DEG, 20 * DEG);
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(down)).setY(-Math.sin(down)).normalize();
-    setAttitude(-down, headYaw(), -0.6 * S.lB * DEG);
+    setAttitude(hill ? -down : att * DEG, headYaw(), -0.6 * S.lB * DEG);
     if (!hill && SW.launchTrouble.leave()) return;
     showFlash('AIRBORNE', 'trick');
     beep(1040, 0.2, 0.14);
