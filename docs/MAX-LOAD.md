@@ -71,7 +71,7 @@ The coordinator's choice, for the owner to confirm. `brake()` in `src/render/ult
 - **Down** when the card is busy for more than 75% of the time between two pictures (`BUSY`), even if no picture is late. Auto waits until they are
   late. The first step takes about 65 pictures, a second at 60. At the lowest it draws what Auto starts at.
 - **Up** by 10 points after some 2 seconds under 46% (`ROOM`). A newly picked resolution starts in full.
-- **At once (Build @@@):** three pictures in a row of 100 ms or more (`CRAWL`), on 150% and on Auto: straight to the lowest. If 150% still crawls there,
+- **At once (Build 859):** three pictures in a row of 100 ms or more (`CRAWL`), on 150% and on Auto: straight to the lowest. If 150% still crawls there,
   on to the lowest of Auto. Before, the brake needed 65 pictures, 20 seconds at 3 a second, and Auto left out every picture over 200 ms, so it never
   came down at all on a card that slow.
 - So the first second at 150% is still full load, and a card that runs at 70% is left alone. Without the browser's timer for the card nothing brakes.

@@ -256,7 +256,7 @@
       order: 90,
       mins: 4,
       max: true,
-      builds: 'Builds 854, @@@',
+      builds: 'Builds 854, 859',
       chose:
         'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, and no softer than Auto can get.',
       title: '150% on Max: the brake',
