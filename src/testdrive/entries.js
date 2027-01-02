@@ -752,6 +752,18 @@
       do: 'Tap SOUND: is MIX picked? Set FLIGHT MUSIC to OFF, fly from Lookout and land. Then pause a flight, open SOUND and switch it back on. Pick CLASSIC and reload.',
       look: 'Is it quiet in the air apart from the wind and vario, with music still in the menu and at set-up? Does the music come back when you switch it on? Is CLASSIC still picked after reloading?',
       run: () => {}
+    },
+    {
+      id: 'widerView',
+      mins: 2,
+      phone: true,
+      builds: 'Build 863',
+      chose:
+        'You asked for higher field of view settings. FIELD OF VIEW now goes up to 110° (it stopped at 80°), in 5° steps, and no view ever goes past 120°. Nothing changes unless you pick it.',
+      title: 'A much wider field of view',
+      do: 'SETTINGS, then GRAPHICS SETTINGS: press + on FIELD OF VIEW up to 110°. Fly, switch between the chase view and the helmet view, and try 90° and 100° too.',
+      look: 'Is it wide enough? Do the edges of the picture look too bent, or do you see into or through your own body or glider in the helmet view?',
+      run: () => {}
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);

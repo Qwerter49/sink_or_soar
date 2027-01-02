@@ -122,6 +122,8 @@ const PARTS = {
     const before = fov();
     P.run(`${O}.set('fov', 15); for (let i = 0; i < 300; i++) updateCamera(1 / 60)`);
     check('FIELD OF VIEW adds to the camera', Math.abs(fov() - before - 15) < 0.2, [before, fov()]);
+    P.run(`${O}.set('fov', 50); for (let i = 0; i < 300; i++) updateCamera(1 / 60)`);
+    check('and goes up to 50 degrees more', Math.abs(fov() - before - 50) < 0.2, [before, fov()]);
     check('no errors', !P.errors.length, P.errors);
   },
 

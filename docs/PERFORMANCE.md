@@ -45,7 +45,7 @@ SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. LEVEL at the top of
 | --- | --- | --- |
 | Frame rate | No limit, 30, 60, 120 | The most pictures a second (`pictureDue`, src/app/main-loop.js). The flight is worked out at every tick of the screen as before, so the limit changes nothing about the flying. Not picked by hand it is 60 on Max and No limit on the others (Build 828) |
 | Brightness | 60 to 140% | Ultra and Max: the exposure. Below them: the page's own filter over the picture |
-| Field of view | 40 to 80 degrees, 60 as built | Added to what each camera has; the widening with speed stays |
+| Field of view | 40 to 110 degrees, 60 as built (no view goes past 120) | Added to what each camera has; the widening with speed stays |
 
 **With the game's own steps down:** while one of the first table is picked by hand, the game leaves the level alone. When a flight runs slowly it says so once and the page says what helps most. With only the player's own settings changed it steps down as above; with a frame rate limit, it counts as slow only what is under 85% of the limit too.
 
