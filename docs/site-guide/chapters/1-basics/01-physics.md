@@ -58,11 +58,11 @@ Wills Wing's figures for flight computers. They are estimates for a pilot at 130
 | U2, Fusion | 23 mph, 176 ft/min | 44 mph, 530 ft/min | 11.5 to 1 |
 | Talon (topless) | 24 mph, 176 ft/min | 47 mph, 530 ft/min | 12.0 to 1 |
 
-Published figures for other gliders in our notes:
+Published figures for other gliders in our notes. The Alpha sinks least at 17 mph. {alpha}
 
 | Glider | Area, span | Stall | Never exceed | Best glide | Pilot weight |
 | --- | --- | --- | --- | --- | --- |
-| Alpha 235, a training glider {alpha} | 235 sq ft, 32.9 ft | Not published; least sink at 17 mph | 45 mph | Not published | |
+| Alpha 235, a training glider {alpha} | 235 sq ft, 32.9 ft | Not published | 45 mph | Not published | |
 | Moyes Malibu 2 166 {moyesmalibu} | 15.4 m², 9.2 m | 22 km/h | 85 km/h | 9.5 to 1 at 38 km/h | 60 to 110 kg |
 | Moyes Gecko 155 {moyesgecko} | 14.4 m², 9.66 m | 32 km/h | 85 km/h in the manual | 13 to 1 at 40 km/h | 55 to 86 kg |
 | Wills Wing T3 144 {t3} | 13.4 m², 10.0 m | 34 km/h | 85 km/h | Not published | 73 to 107 kg |
