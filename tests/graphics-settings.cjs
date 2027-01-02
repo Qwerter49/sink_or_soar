@@ -3,6 +3,7 @@
      phoneAuto         a phone's Auto resolution: starts at 100%, what counts as slow and what doesn't; phoneKept, phoneWeek: what a later visit starts at
      slow              a slow computer: the level steps down by itself, but not over settings picked by hand, and a limit is not taken for slowness
      ready             Max paints its big pictures a piece in each frame: how they are shared out, and that nobody flies meanwhile
+     brake             150% on Ultra and Max goes down when the graphics card is too busy, and other picks don't
      flight            the same flight, step by step, with and without a frame rate limit
    Run: npm run graphics. The parts run side by side, each in a process of its own, because a page needs the whole global scope. Needs three (npm install).
    What it can't show: the pictures (tests/playtest/graphics.cjs draws them), the page's layout (src/dev/hud-sizes.html) and real frame rates. */
@@ -229,6 +230,49 @@ const PARTS = {
     check('no errors', !P.errors.length, P.errors);
   },
 
+  async brake() {
+    const P = openPage({ phone: false, saved: { gfx: 'high', gfxUltra: '1' } }),
+      source = f => require('fs').readFileSync(require('path').join(__dirname, '../src/render/ultra', f), 'utf8');
+    check('launches', await launched(P), P.errors);
+    P.run(source('core.js'));
+    P.run('SW.ultra.pass = () => ({ uniforms: {} });');
+    P.run(source('post.js'));
+    /* A card that needs full ms for the whole picked resolution, for s seconds: a picture every 1000 / fps ms, or as often as it can.
+       pixels: the screen's own to one of the page's, which Auto's 1.5 at the most depends on. Gives the lowest share drawn, and the last. */
+    P.run(`SW.gfx.level = () => 'max';
+      var card = (pick, full, s, fps = 60, pixels = 1, from = 1) => {
+        SW.gfxOptions.get = key => (key === 'resolution' ? pick : key === 'fps' ? fps : true);
+        SW.gfx.autoRatio = () => Math.min(1.5, pixels);
+        SW.engine.renderer.getPixelRatio = () => (pick === 'auto' ? Math.min(1.5, pixels) : pick * pixels);
+        SW.ultra.scale = from; SW.ultra.gpuMs = 0;
+        let low = 1;
+        for (let t = 0; t < s * 1000; ) {
+          const ms = full * SW.ultra.drawnShare() ** 2, frame = Math.max(1000 / fps, ms);
+          SW.ultra.adapt(ms, frame);
+          low = Math.min(low, SW.ultra.drawnShare());
+          t += frame;
+        }
+        return [low, SW.ultra.drawnShare()].map(x => +x.toFixed(2)).join(' ');
+      };`);
+    const card = (...a) => P.run(`card(${a.map(x => JSON.stringify(x)).join(', ')})`),
+      is = (what, got, want) => check(what, got === want, got);
+    is('150% stays in full on a card that has room', card(1.5, 9, 30), '1 1');
+    const busy = card(1.5, 15, 60).split(' ');
+    check(
+      'a card at 90% of its time draws less, also when no picture is late, and it settles',
+      busy[0] === busy[1] && busy[0] > 0.67 && busy[0] < 1,
+      busy
+    );
+    is('a card that is far too slow comes down to the pixels of Auto', card(1.5, 80, 30), '0.67 0.67');
+    is('on a screen with 2 x 2 pixels to one too', card(1.5, 200, 60, 60, 2), '0.5 0.5');
+    is('with room again it goes back up', card(1.5, 6, 40, 60, 1, 0.67).split(' ')[1], '1');
+    is('a limit of 30 gives the card twice the time', card(1.5, 20, 30, 30), '1 1');
+    is('100% stays as picked', card(1, 80, 30), '1 1');
+    is('Auto stays in full while no picture is late', card('auto', 15, 30), '1 1');
+    is('and goes down to 60% on a slow card', card('auto', 80, 60), '0.6 0.6');
+    check('no errors', !P.errors.length, P.errors);
+  },
+
   /* One flight for each limit and screen: launch, prone, turns, pulling in and pushing out, with the same chance numbers. What is drawn takes
      its chance numbers from another list, since fewer pictures would take fewer of them. */
   async flight(limit, screen) {
@@ -276,7 +320,7 @@ if (part) {
       [0, 75],
       [30, 75]
     ]; // limit, the screen's own rate
-    const pages = ['phone', 'phoneAuto', 'phoneKept', 'phoneWeek', 'computer', 'slow', 'ready'],
+    const pages = ['phone', 'phoneAuto', 'phoneKept', 'phoneWeek', 'computer', 'slow', 'ready', 'brake'],
       [flights, results] = await Promise.all([
         Promise.all(FLIGHTS.map(([limit, screen]) => start('flight', limit, screen))),
         Promise.all(pages.map(name => start(name)))

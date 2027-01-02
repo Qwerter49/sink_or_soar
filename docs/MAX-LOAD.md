@@ -58,7 +58,15 @@ Counted in the cloud on Build 852 (Max, no real card). Full-screen: million pixe
 - **No brake:** a RESOLUTION picked by hand, 100% too, is never lowered (`scales()` in `src/render/ultra/post.js`). Auto goes down to 60% when the card is late.
 - 150% is 1.5 times the screen's own pixels each way, with no upper limit, while Auto stops at 1.5 for each of the page's. Hence the 4 times on the last line.
 - Not the memory (a 4070 has 12 GB), and no extra jump at the moment of the switch: the first pictures cost what the later ones do.
-- A brake would take load away. It is no proven cure: the 980 Ti failed on Auto, which has one.
+- A brake takes load away. It is no proven cure: the 980 Ti failed on Auto, which has one.
+
+### The brake on 150% (Build 854)
+The coordinator's choice, for the owner to confirm. `brake()` in `src/render/ultra/post.js`, Ultra and Max only, and only for 150%:
+- **Down** when the card is busy for more than 75% of the time between two pictures (`BUSY`), even if no picture is late. Auto waits until they are
+  late. The first step takes about 65 pictures, a second at 60. At the lowest it draws what Auto starts at.
+- **Up** by 10 points after some 2 seconds under 46% (`ROOM`). A newly picked resolution starts in full.
+- So the first second at 150% is still full load, and a card that runs at 70% is left alone. Without the browser's timer for the card nothing brakes.
+- GRAPHICS SETTINGS says what it has come down to. Tested with a made-up card (`npm run graphics`, part brake), not on a real one.
 
 ## What is gentler since Build 828
 The owner picked changes 1 to 3 below (2027-01-01). Counted the same way, million pixels of full-screen work in the busiest frames:
