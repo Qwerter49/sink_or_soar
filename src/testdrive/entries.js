@@ -370,7 +370,7 @@
       order: 4,
       mins: 15,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 849',
       chose:
         'The wind at Col Rodella and in the Val di Fassa follows what pilots report. The strength of the winds at Cortina, Corvara and Arabba is a guess, and so is the light north-west wind over the peaks. At Cortina it is 11 in the morning, so the valley winds are only starting. No hang gliding competition was found here: the Fassa tour comes from a magazine’s guide, the other tasks are our own. You fly without other pilots.',
       title: 'The Dolomites: valley winds and tasks',

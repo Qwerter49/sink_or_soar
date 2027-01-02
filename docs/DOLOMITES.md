@@ -1,4 +1,4 @@
-# The Dolomites map (DEV only, all 4 steps, since Build @@@)
+# The Dolomites map (DEV only, all 4 steps, since Build 849)
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
@@ -10,7 +10,7 @@ both launches to their fields), `node tests/dolomites-tasks.cjs` (every task). P
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 valley winds, tasks (done, Build @@@, "The valley winds", "The tasks"). Next, in a thread of its own: the career trip.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 valley winds, tasks (done, Build 849, "The valley winds", "The tasks"). Next, in a thread of its own: the career trip.
 
 ## The data
 
@@ -88,7 +88,7 @@ side still gives 1.7 m/s from the sun.
 
 ### The valley winds
 
-Built in Build @@@ (`dolomites-air.js`), through `world.localWind`, which Valle de Bravo brought (docs/VALLE.md, "The air").
+Built in Build 849 (`dolomites-air.js`), through `world.localWind`, which Valle de Bravo brought (docs/VALLE.md, "The air").
 
 - **Each valley** has a line along its floor (`VALLEYS`), and its wind blows along that line, so it turns with the valley. Full strength within 1.4 km of the line and up to 400 m over the floor; gone at 3.4 km, and
   from 2,800 m up (over a pass 700 m above it). Two valleys' winds mix over about 500 m.
@@ -127,7 +127,7 @@ Built in Build @@@ (`dolomites-air.js`), through `world.localWind`, which Valle 
   it first has to climb about 150 m: straight out it ends in the woods at Pocol.
 - **Colours:** meadows and woods are drawn greener than the September picture (up to 30%), and the Marmolada's glacier whiter.
 
-## The tasks (step 4, Build @@@)
+## The tasks (step 4, Build 849)
 
 `dolomites-tasks.js`. No hang gliding competition was found inside this map. The Fassa tour is the round of Cross Country Magazine's guide; the others are **ours**, over places that pilots fly to. Flown alone.
 
