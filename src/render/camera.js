@@ -327,6 +327,31 @@ function updateCamera(dt, moved = dt) {
      view angles (yawS/pitS): the input is first squeezed through a soft limit (it slows into its end stop), then eased toward. */
 const LOOK = { chase: { yaw: 150 * DEG, up: 85 * DEG, down: 60 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
 const softLim = (v, lo, hi) => (v >= 0 ? hi * Math.tanh(v / hi) : lo * Math.tanh(v / lo));
+/* A controller's stick can be thrown from the middle to the stop in one frame, which a mouse or a finger can't. Its view goes in three steps:
+     an aim point that moves no faster than speed (rad/s, yaw and pitch together, so a diagonal goes straight), then two plain eases of k (1/s)
+     each, so it starts and stops softly and never passes where the stick points. */
+const PAD_LOOK = { speed: 160 * DEG, k: 13 };
+const stickView = { y: 0, p: 0, y1: 0, p1: 0, atY: 0, atP: 0 }; // the aim point, the first ease, and the view as it was left
+function padLook(ty, tp, dt) {
+  const v = stickView;
+  // Somebody else moved the view (a mouse, a new flight): carry on from there.
+  if (camLook.yawS !== v.atY || camLook.pitS !== v.atP) {
+    v.y = v.y1 = camLook.yawS;
+    v.p = v.p1 = camLook.pitS;
+  }
+  const dy = ty - v.y,
+    dp = tp - v.p,
+    go = Math.min(1, (PAD_LOOK.speed * dt) / (Math.hypot(dy, dp) || 1)),
+    k = 1 - Math.exp(-dt * PAD_LOOK.k);
+  v.y += dy * go;
+  v.p += dp * go;
+  v.y1 += (v.y - v.y1) * k;
+  v.p1 += (v.p - v.p1) * k;
+  camLook.yawS += (v.y1 - camLook.yawS) * k;
+  camLook.pitS += (v.p1 - camLook.pitS) * k;
+  v.atY = camLook.yawS;
+  v.atP = camLook.pitS;
+}
 // L: how far the view turns (as in LOOK). back: how fast it eases back when let go (1/s; 0 = it stays).
 function updateLook(dt, L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'], back = 2) {
   if (camLook.id === null && !camLook.mouse) {
@@ -335,6 +360,7 @@ function updateLook(dt, L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'], bac
   } // let go and the view eases back
   const ty = softLim(camLook.yaw * L.yaw * 1.25, L.yaw, L.yaw),
     tp = softLim(camLook.pit * (camLook.pit >= 0 ? L.up : L.down) * 1.25, L.down, L.up);
+  if (camLook.pad) return padLook(ty, tp, dt);
   const k = 1 - Math.exp(-dt * 4.5); // (a little softer: smoother sweeps)
   camLook.yawS += (ty - camLook.yawS) * k;
   camLook.pitS += (tp - camLook.pitS) * k;
