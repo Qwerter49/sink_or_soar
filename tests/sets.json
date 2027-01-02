@@ -13,7 +13,8 @@
       []
     ],
     ["\\.css$", []],
-    ["^src/render/ultra/", ["graphics-settings"]],
+    ["^src/render/ultra/", ["graphics-settings", "max-textures"]],
+    ["^src/world/worlds/dolomites-rock", ["max-textures", "dolomites", "valle"]],
     ["^src/golden/", ["golden-courses", "golden-fx"]],
     ["^src/scenic/", ["scenic-fx"]],
     ["^src/workshop/", ["workshop"]],
@@ -124,6 +125,7 @@
     "lessons": 16,
     "levelling": 16,
     "loops": 30,
+    "max-textures": 65,
     "monkey-bar": 27,
     "mountain-guide": 8,
     "move": 1,
