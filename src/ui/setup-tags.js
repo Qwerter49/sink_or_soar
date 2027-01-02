@@ -38,7 +38,7 @@ SW.setupTags = (() => {
         at: ({ sales }) => sales && { x: -46.6, z: sales.wall.z, up: 3.4 },
         from: [0, 4]
       },
-      { name: 'Gear', sale: 1, at: ({ sales }) => sales && { x: -39.9, z: sales.porch.rim + 9.5, up: 2.4 }, from: [0.5, 2.4] },
+      { name: 'Gear', sale: 1, at: ({ sales }) => sales && { x: -39.9, z: sales.porch.rim + 9.5, up: 2.4 }, from: [0.3, 2.4] },
       {
         name: 'Your gliders',
         at({ boxes }) {
