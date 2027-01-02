@@ -40,7 +40,7 @@ SW.race = (() => {
     COURSE = 1,
     HZ = 5,
     N = 8, // numbers in a sample
-    MOST = 400, // s: a run longer than this is no ghost
+    MOST = 600, // s: a run longer than this is no ghost
     // Flying close, in a race for time: OFF s for every 100 m flown FULL m or less from anything, less and less (by the square) out to NONE m. By the way
     // flown and not by the clock, so that nobody gains by flying slowly. A stretch is over after GAP s farther away.
     OFF = 1,

@@ -73,7 +73,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | Golden Hour | `golden/` | docs/GOLDEN-HOUR.md |
 | Scenic Route (DEV only) | `scenic/`, `audio/calm-sound.js` | docs/SCENIC-ROUTE.md |
 | Cloudland race (DEV only) | `modes/race.js`, `world/worlds/lookout-course.js` | |
-| Speed races in the Dolomites: Saslong, the Notch (DEV only) | `world/worlds/dolomites-races.js`, `modes/race.js` (races for time) | docs/DOLOMITES.md, "The speed races" |
+| Speed races (DEV only): Saslong, the Notch in the Dolomites; Lauberhorn, Inferno in the Swiss Alps | `world/worlds/speed-course.js` (what they share), `dolomites-races.js`, `jungfrau-races.js` (the courses), `modes/race.js` (races for time) | docs/DOLOMITES.md and docs/JUNGFRAU.md, "The speed races" |
 | Hosting, downloads, saves on the device | `util/kept-files.js`, `services/save-room.js`, `services/clip-store.js`, `tools/domain/` | [HOSTING-AND-STORAGE.md](HOSTING-AND-STORAGE.md) |
 | Putting a build on dev | `tools/land.mjs`, `tools/side-by-side.mjs` for trial flights | [TESTING.md](TESTING.md) |
 | Publishing | `tools/join-files.mjs`, `.github/workflows/pages.yml` | the script's header |

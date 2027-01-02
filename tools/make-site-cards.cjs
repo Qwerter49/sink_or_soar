@@ -31,6 +31,8 @@ function makeCards(H) {
     'cortina',
     'saslong',
     'notch',
+    'lauberhorn',
+    'inferno',
     'penon',
     'torre',
     ...H.run('Object.keys(SW.worlds).filter(k => SW.worlds[k].made)') // (made by the map maker: docs/MAP-MAKER.md)

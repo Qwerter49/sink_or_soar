@@ -574,6 +574,12 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 #menu [data-world='notch'] {
   --site: url(pictures/rack-notch.svg);
 }
+#menu [data-world='lauberhorn'] {
+  --site: url(pictures/rack-lauberhorn.svg);
+}
+#menu [data-world='inferno'] {
+  --site: url(pictures/rack-inferno.svg);
+}
 #menu [data-world='penon'] {
   --site: url(pictures/rack-penon.svg);
 }

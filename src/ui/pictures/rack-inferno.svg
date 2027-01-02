@@ -1,0 +1,14 @@
+<!-- Inferno: from the top of the Schilthorn down to the valley through the rings, site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="200" cy="28" r="18" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M70 70L128 46 152 58 190 40 240 62V120H70Z"/>
+ <path fill="#181613" d="M0 0H20L44 20 62 46 92 62 118 90 168 104 240 112V120H0Z"/>
+ <path fill="#dfa54e" d="M24 6L42 24 58 50 88 66 112 94 164 108 240 116V120H150L96 104 74 76 44 58 32 28Z"/>
+ <path fill="#efe6cf" d="M20 0L34 11 24 14 14 8 4 14 0 0Z"/>
+ <g fill="none" stroke="#ffc857"><ellipse cx="84" cy="34" rx="9" ry="13" stroke-width="3.6"/><ellipse cx="128" cy="62" rx="7" ry="10" stroke-width="3"/><ellipse cx="164" cy="82" rx="5" ry="7.5" stroke-width="2.4"/></g>
+ <path d="M196 108V92M214 110V94" stroke="#efe6cf" stroke-width="2.2"/><path fill="#2b4a7c" d="M196 92h-8v10h8Z"/><path fill="#8c2a1f" d="M214 94h8v10h-8Z"/>
+ <g transform="translate(26 -2) rotate(14) scale(.72)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

@@ -1,4 +1,4 @@
-/* The speed races of the Dolomites (src/world/worlds/dolomites-races.js, src/modes/race.js): each builds on the computer's and the phone's map, stands in calm air, every
+/* The speed races (src/world/worlds/dolomites-races.js, jungfrau-races.js, src/modes/race.js): each builds on the computer's and the phone's map, stands in calm air, every
    gate is free of trees, houses and rock, and the simulated pilot (speed-pilot.js) gets from the run on foot to the finish through all of them on both topless
    gliders, and no other glider may start. Then what wins: the time, the seconds off for flying close, a missed gate, the medal, the best and the ghost.
    Run: node tests/speed-races.cjs                          all of it, each race and build in a process of its own
@@ -11,15 +11,14 @@ const fs = require('fs'),
   path = require('path'),
   args = process.argv.slice(2),
   key = args.find(a => !a.startsWith('--')),
-  phone = args.includes('--phone');
+  phone = args.includes('--phone'),
+  RACES = ['saslong', 'notch', 'lauberhorn', 'inferno'];
 if (!key) {
   const { spawn } = require('child_process'),
     run = (...a) => new Promise(done => spawn(process.execPath, [__filename, ...a], { stdio: 'inherit' }).on('exit', done));
-  Promise.all([run('saslong'), run('notch'), run('saslong', '--phone'), run('notch', '--phone')]).then(codes =>
-    process.exit(codes.some(c => c) ? 1 : 0)
-  );
+  Promise.all([...RACES.flatMap(r => [run(r), run(r, '--phone')])]).then(codes => process.exit(codes.some(c => c) ? 1 : 0));
 } else {
-  global.SW_FEATURES = { dolomites: true, speedRaces: true }; // (behind DEV switches: docs/DEV-ONLY.md)
+  global.SW_FEATURES = { dolomites: true, jungfrau: true, speedRaces: true }; // (behind DEV switches: docs/DEV-ONLY.md)
   if (phone) global.SW_PROFILE = 'phone';
   const H = require('./harness.cjs')(undefined, 1, true),
     run = H.run;
@@ -70,14 +69,15 @@ if (!key) {
       run('bestWords(getBest()) + SW.race.best(getBest())') === run(`fmt(${res.best})`) + ' GOLD medal.',
       'the menu says the best as a time'
     );
-    // Higher up, and past one gate: 5 s more, fewer off, no new best
+    // Higher up, and past one gate: 5 s more for it, fewer off, no new best
     run(`SPEEDER.start('t3', 11); SPEEDER.fly(() => nextGate === 4)`);
     const words = run('SW.race.gate(3)');
     check(/^ {2}[-+]\d+\.\d s$/.test(words), `the time against the ghost at a gate:${words}`);
     const slow =
       run(`globalThis.was = [E.gates[4].halfW, E.gates[4].r]; E.gates[4].halfW = E.gates[4].r = 1e-3; SPEEDER.fly(); [E.gates[4].halfW, E.gates[4].r] = was;
-      showResult('finish'); ({ penalty, hits, state, time: SW.race.time(), sum: elapsed + 5 - SW.race.close(), off: SW.race.close(), best: getBest() })`);
-    check(slow.penalty === 5 && slow.hits === r.n - 1 && Math.abs(slow.time - slow.sum) < 1e-6, 'a missed gate costs 5 s');
+      showResult('finish'); ({ penalty, hits, state, time: SW.race.time(), sum: elapsed + penalty - SW.race.close(), off: SW.race.close(), best: getBest() })`);
+    const missed = r.n - slow.hits; // (that one, and any that it flew over, 4 m higher up)
+    check(missed > 0 && slow.penalty === 5 * missed && Math.abs(slow.time - slow.sum) < 1e-6, 'a missed gate costs 5 s');
     check(
       slow.off < r.off && slow.time > res.best && slow.best === res.best,
       `higher up fewer seconds come off (${slow.off.toFixed(1)}), and ${slow.time.toFixed(1)} s is no new best`

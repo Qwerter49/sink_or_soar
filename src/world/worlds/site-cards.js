@@ -55,8 +55,10 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-villages.js": 4454,
   "src/world/worlds/jungfrau-labels.js": 10387,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
-  "src/world/worlds/jungfrau.js": 50293,
+  "src/world/worlds/jungfrau.js": 51007,
   "src/world/worlds/jungfrau-career.js": 5956,
+  "src/world/worlds/speed-course.js": 13740,
+  "src/world/worlds/jungfrau-races.js": 17868,
   "src/world/worlds/florida-data.js": 1424715,
   "src/world/worlds/florida-lakes-data.js": 531053,
   "src/world/worlds/florida-lakes.js": 12981,
@@ -95,7 +97,7 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-tasks.js": 3522,
   "src/world/worlds/dolomites.js": 19323,
   "src/world/worlds/dolomites-career.js": 4343,
-  "src/world/worlds/dolomites-races.js": 24750,
+  "src/world/worlds/dolomites-races.js": 12558,
   "src/world/worlds/valle-data.js": 1812657,
   "src/world/worlds/valle-fine-data.js": 2078573,
   "src/world/worlds/valle-lake-data.js": 7463,
@@ -164,8 +166,10 @@ SW.fileMarks = {
   "src/world/worlds/jungfrau-villages.js": "v0dxe82exo",
   "src/world/worlds/jungfrau-labels.js": "ti9l70dles",
   "src/world/worlds/jungfrau-rivers-data.js": "1p0w4o75enw",
-  "src/world/worlds/jungfrau.js": "fhi8qqm2q7",
+  "src/world/worlds/jungfrau.js": "1tqk6e1ejt9",
   "src/world/worlds/jungfrau-career.js": "17yqpswyz6o",
+  "src/world/worlds/speed-course.js": "n7gryw8t4b",
+  "src/world/worlds/jungfrau-races.js": "idyawr58jp",
   "src/world/worlds/florida-data.js": "25urznhayz0",
   "src/world/worlds/florida-lakes-data.js": "6rfg3yll6y",
   "src/world/worlds/florida-lakes.js": "1tuwczms9r0",
@@ -204,7 +208,7 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-tasks.js": "6paiac283v",
   "src/world/worlds/dolomites.js": "1sel1247160",
   "src/world/worlds/dolomites-career.js": "1j4f3x2t4i0",
-  "src/world/worlds/dolomites-races.js": "13qnnstxf38",
+  "src/world/worlds/dolomites-races.js": "7bry3o0ffz",
   "src/world/worlds/valle-data.js": "1q8xtr62ol4",
   "src/world/worlds/valle-fine-data.js": "99yrpmkwda",
   "src/world/worlds/valle-lake-data.js": "21rcrv7aiw6",
@@ -521,6 +525,40 @@ Object.assign(SW.worlds, {
     "cloudBase": 3700,
     "race": {"name":"The Notch race","sub":"30 gates, 3.4 miles","help":"The fastest time wins. Every stretch flown close to the ground or the rock takes seconds off, a missed gate adds 5. R starts again.","medals":[235,208,191]},
     "start": {"x":-1326,"z":-2048},
+    "xcTasks": {
+
+    }
+  },
+  lauberhorn: {
+    "key": "lauberhorn",
+    "name": "Lauberhorn",
+    "sub": "Speed race · 2.3 mi · 3,410 ft down",
+    "tag": "SWISS ALPS · SPEED RACE",
+    "blurb": "The longest downhill of the ski World Cup, in summer and by hang glider. Start above Kleine Scheidegg with the Jungfrau straight ahead, stay down between the flag poles and go through the small rings over the jumps, all the way to the finish at Wengen: 2.3 miles, 3,410 ft down. Topless gliders only.",
+    "credit": "Mountains, air photos, buildings: © swisstopo · Land cover: ESA WorldCover 2021 · Ski runs: © OpenStreetMap contributors",
+    "only": ["race"],
+    "feature": "speedRaces",
+    "gliders": ["t3","rx"],
+    "cloudBase": 4600,
+    "race": {"name":"Lauberhorn race","sub":"28 gates, 2.3 miles","help":"The fastest time wins. Every stretch flown close to the ground or the rock takes seconds off, a missed gate adds 5. R starts again.","medals":[157,135,120]},
+    "start": {"x":-1040.9,"z":466.7},
+    "xcTasks": {
+
+    }
+  },
+  inferno: {
+    "key": "inferno",
+    "name": "Inferno",
+    "sub": "Speed race · 6.8 mi · 7,050 ft down",
+    "tag": "SWISS ALPS · SPEED RACE",
+    "blurb": "The mountain of the Inferno, the biggest amateur ski race in the world. Run off the top of the Schilthorn, 9,720 ft up, hug the ridge, carry your speed from ring to ring, dive past Mürren into the woods and race between the flags to the finish above Lauterbrunnen: 6.8 miles, 7,050 ft down. Topless gliders only.",
+    "credit": "Mountains, air photos, buildings: © swisstopo · Land cover: ESA WorldCover 2021 · Ski runs: © OpenStreetMap contributors",
+    "only": ["race"],
+    "feature": "speedRaces",
+    "gliders": ["t3","rx"],
+    "cloudBase": 4600,
+    "race": {"name":"Inferno race","sub":"62 gates, 6.8 miles","help":"The fastest time wins. Every stretch flown close to the ground or the rock takes seconds off, a missed gate adds 5. R starts again.","medals":[450,405,380]},
+    "start": {"x":-9588,"z":3714},
     "xcTasks": {
 
     }

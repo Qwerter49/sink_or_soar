@@ -797,6 +797,36 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'speed-lauberhorn',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 868',
+      chose:
+        'The short race in the Swiss Alps: the real World Cup downhill above Wengen, on the summer map, with the rules of the Dolomites races. Four small rings stand over the jumps. Gold at 2:00, silver at 2:15, bronze at 2:37: a simulated pilot made 1:55.',
+      title: 'Speed race: Lauberhorn',
+      do: 'This starts on the meadow above Kleine Scheidegg. Run off, stay low between the blue and red flags, go through the small rings over the jumps, and on to the finish at Wengen.',
+      look: 'Is it harder than Saslong, and is that good? Are the small rings fair? Can you see the next flags after each jump? Are the medals right?',
+      saved: { world: 'lauberhorn', mode: 'race' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'speed-inferno',
+      group: 'world',
+      order: 4,
+      mins: 10,
+      phone: true,
+      builds: 'Build 868',
+      chose:
+        'The long race: 6.8 miles from the top of the Schilthorn to Lauterbrunnen, about 4:35 of your time at 150% speed. Near the top it keeps to the ridge beside the ski run, because the run itself is too flat to fly low. Gold at 6:20, silver at 6:45, bronze at 7:30 on the race clock.',
+      title: 'Speed race: Inferno',
+      do: 'Run off the top of the Schilthorn, hug the ridge, keep your speed through the rings down the high valley, then dive past Mürren and race between the flags in the woods.',
+      look: 'Is it too long? Do you reach the rings of the high valley without running out of height? Is the last part through the woods exciting?',
+      saved: { world: 'inferno', mode: 'race' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'widerView',
       mins: 2,
       phone: true,

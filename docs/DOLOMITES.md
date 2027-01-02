@@ -203,7 +203,7 @@ The owner (2027-01-02) wanted the Arcade's races back "to a higher level": an ex
 rings like Golden Hour's in the air, long and short races, hard, topless gliders only. Mock-ups of six races first; then the owner's picks: the summer map first and snow later as a second
 look, Saslong and the Notch first, and "time, minus seconds for flying close".
 
-**Files:** `dolomites-races.js` (the two courses as data, their lane, flags, rings, finish), `modes/race.js` (the rules of a race for time). Each race is a site of its own on this map
+**Files:** `dolomites-races.js` (the two courses as data), `speed-course.js` (lane, flags, rings, finish, for every map's races), `modes/race.js` (the rules of a race for time). Each race is a site of its own on this map
 (`saslong`, `notch`) with nothing but the race (`only`, `gliders`), behind `SW_FEATURES.speedRaces` (needs `dolomites` too). Test: `npm run speed-races`. Pictures: `node tests/playtest/speed.cjs <folder> saslong|notch [gate ...]`.
 
 | Race | Length | Down | Gates | Test pilot (7 m up, T3) | Bronze, silver, gold |
