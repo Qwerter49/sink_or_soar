@@ -144,10 +144,12 @@ const setupArea = (() => {
       if (SW.aerotow.start(SW.career.TOWS[i])) SW.career.takeOff(i);
     });
   };
+  // Is it something that the card at the ramp button can put right (the glider, no parachute)? i: the tow asked about, null for the ramp
+  const fixable = i => ['wing', 'grounded'].includes((SW.career.blocked(i) || {}).kind);
   // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
   const toTow = () => {
     if (SW.careerUi.open() || SW.vanHome.inside() || !SW.career.towOpen()) return;
-    if (SW.career.timeShut() || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
+    if (SW.career.timeShut() || fixable(0) || (SW.fullDay.towDay() && SW.career.stop())) return SW.careerUi.page('hours');
     SW.careerUi.page('tow');
   };
   // TO THE RAMP, which on a north or south day of a career is the tug too
@@ -612,7 +614,7 @@ const setupArea = (() => {
     const towDay = SW.fullDay.towDay(),
       towing = SW.career.towOpen();
     towBtn.hidden = !towing || towDay;
-    towBtn.disabled = !shut && !!SW.career.stop(0);
+    towBtn.disabled = !shut && !!SW.career.stop(0) && !fixable(0);
     write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
     rampBtn.classList.toggle('shut', !!no);
     const words =

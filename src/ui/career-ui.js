@@ -479,7 +479,7 @@ SW.careerUi = (() => {
       strong: `Too windy ${till}`,
       tired: 'Too tired to fly',
       wing: 'Your glider can\u2019t fly',
-      grounded: 'You are grounded',
+      grounded: 'Grounded: no parachute',
       money: 'No money for a tow'
     }[kind];
   }
@@ -741,6 +741,95 @@ SW.careerUi = (() => {
     if (box.classList.contains('typing')) e.preventDefault();
   });
 
+  /* Why you are kept on the ground, when money or another glider of yours ends it: the reason, what you need, and one button for all of it.
+     no: SW.career.blocked(), bill: SW.career.needs(), at: the hour from which you may launch without buying anything, or null */
+  function billPage(no, bill, at) {
+    const s = C.look(),
+      { items, total, short, plan, other } = bill,
+      mine = s.fly === 'school' ? C.WINGS.school.name : `Your ${C.WINGS[s.fly].name}`,
+      from = at && SW.day.text(at),
+      noon = SW.day.text(C.MIDDAY[0]),
+      five = SW.day.text(C.MIDDAY[1]),
+      wreck = s.wings[s.fly].broken >= C.TOTAL,
+      whole = !items.some(i => ['fix', 'patch', 'sail'].includes(i.id)),
+      chute = 'flew above the ridge without a parachute, so you are grounded until you have one.',
+      why = {
+        grounded: `You ${chute}`,
+        wing: wreck
+          ? `${mine} is destroyed and can\u2019t be mended.`
+          : whole
+            ? no.words.split('. ')[0] + '.'
+            : `${mine} is damaged. Nobody launches on a damaged glider.`,
+        hours: `From ${noon} to ${five} the air is rough, and you may launch only with all your own gear. You don\u2019t have all of it yet.`,
+        tired: no.words
+      }[no.kind],
+      also = s.grounded && no.kind !== 'grounded' ? ` You also ${chute}` : no.kind === 'tired' ? ' You need this too before you fly:' : '',
+      wage = C.wage(),
+      hours = Math.ceil(short / wage),
+      earn = C.offHours() && C.canWork(1),
+      pays = short
+        ? ` All of it costs ${money(total)}, so you are ${money(short)} short. ` +
+          (plan
+            ? `You can pay ${planWords(plan)}.`
+            : earn
+              ? `That is ${hours} hour${hours > 1 ? 's' : ''} of work.`
+              : C.offHours()
+                ? 'Get some rest, then work for it.'
+                : '')
+        : '',
+      wait = at ? `It costs nothing to wait: from ${from} you may launch as you are.` : '',
+      get = onPlan => () => {
+        if (!C.getNeeds(onPlan)) return;
+        refit();
+        SW.feedback.play('go', 2);
+        // (the next thing in the way, the wind perhaps, or off you go)
+        if (C.blocked() || C.warned()) {
+          PAGES.hours();
+          $('ccBody').insertAdjacentHTML('afterbegin', `<p class="lede"><b>Done: you have all you need.</b> Only this is left:</p>`);
+          return;
+        }
+        show({
+          tag: 'READY TO FLY',
+          title: 'You can fly again',
+          goal: `You have ${money(C.look().money)}.`,
+          html: `<p class="lede">That\u2019s everything: nothing keeps you on the ground now.</p>${items.map(i => line(i.name, '', '<em>\u2713</em>')).join('')}`,
+          buttons: [
+            ['BACK', close, true],
+            ['TO THE RAMP', () => (close(), setupArea.toRamp())]
+          ]
+        });
+      },
+      main = !short
+        ? [
+            total ? `BUY IT ALL \u00b7 ${money(total)}` : items[0].id === 'take' ? items[0].name.toUpperCase() : 'FIX IT \u00b7 FREE',
+            get(false)
+          ]
+        : plan
+          ? [`GET IT ALL \u00b7 ${money(plan.now)} NOW`, get(true)]
+          : earn
+            ? ['WORK', PAGES.work]
+            : SW.vanHome.on()
+              ? ['TO THE VAN', () => (close(), SW.vanHome.enter())]
+              : null;
+    show({
+      tag: 'NOT READY TO FLY',
+      title: no.kind === 'grounded' ? 'You are grounded' : no.kind === 'hours' ? 'Midday takes your own gear' : launchWords(no, at),
+      goal: `You have ${money(s.money)}.${pays}`, // (beside the list, so that it is in sight on a phone too)
+      html:
+        `<p class="lede">${why}${also}</p>` +
+        items.map(i => line(i.name, i.why, `<em>${i.price ? money(i.price) : 'FREE'}</em>`, 'on')).join('') +
+        (wait ? `<p class="fine">${wait}</p>` : ''),
+      buttons: [
+        ['BACK', close, true],
+        ...(other && !s.grounded
+          ? [[`FLY ${C.WINGS[other].name.toUpperCase()}`, () => (C.flyWith(other), refit(), C.blocked() ? PAGES.hours() : close()), true]]
+          : []),
+        ...(at ? [[`REST UNTIL ${from}`, () => restTill(at), true]] : []),
+        ...(main ? [main] : [])
+      ]
+    });
+  }
+
   const PAGES = {
     // Who are you? then: where to go once the name is kept. BACK keeps none
     name(then, first) {
@@ -888,7 +977,10 @@ SW.careerUi = (() => {
             ...(at ? [[`REST UNTIL ${from}`, () => restTill(at)]] : van ? [toVan] : [])
           ]
         });
-      // (the clock doesn't help: a tired pilot, a broken glider, no parachute)
+      // What money can do about it: all of it on one card, for one press
+      const bill = no.kind !== 'money' && C.needs();
+      if (bill && bill.items.length) return billPage(no, bill, at);
+      // (the clock doesn't help: a tired pilot, no glider for this cliff)
       if (!['hours', 'wind', 'behind'].includes(no.kind))
         return show({
           tag: 'NOT READY TO FLY',
@@ -898,10 +990,9 @@ SW.careerUi = (() => {
           buttons: [['BACK', close, true], ...(van ? [toVan] : C.offHours() && no.kind !== 'tired' ? [['SHOP', PAGES.shop]] : [])]
         });
       const mph = Math.ceil(SW.dayWind.atLaunch({}).speed / 0.44704),
-        gear = (C.timeShut() || {}).gear,
         flight = `On flight ${s.flights + 1} you`,
         why = {
-          hours: gear ? 'Midday air takes all your own gear.' : `${flight} are rated for the calmer hours.`,
+          hours: `${flight} are rated for the calmer hours.`,
           wind: now && `The wind is ${mph} mph. ${flight} may launch in up to ${now.wind} mph.`,
           behind: 'The wind blows from behind, down the mountain.'
         }[no.kind],

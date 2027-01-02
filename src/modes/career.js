@@ -927,7 +927,9 @@
       if (lost) notes.push(`-${lost} XC recognition.`);
       if (SW.career.noChute(f.over)) {
         s.grounded = true;
-        notes.push('You were seen flying over the ridge without a parachute. You are grounded until you buy one.');
+        notes.push(
+          `You were seen flying above the ridge without a parachute, so you are grounded until you have one ($${chuteCost(s)}). Go to launch and you can buy it right there.`
+        );
       }
       const school = tasks.filter(t => !FIRST_AERO.includes(t.key)); // (the wingovers on top can wait: no 'not yet' for them)
       if (!step.tasks && !s.event && !abroad(s) && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
@@ -979,6 +981,8 @@
 
   /* ---------- May you launch? ---------- */
   const lent = () => !!(SW.careerWeather.today() || {}).reserve; // the school's parachute, on some weather days
+  // $ until you have a parachute: it goes on a harness of your own
+  const chuteCost = s => (s.kit.pod ? 0 : PRICE.pod) + PRICE.chute;
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
   /* Is it the hour that keeps you on the ground? { words, gear: it is your gear that is missing for midday }, or null. The evening, from
@@ -1074,7 +1078,7 @@
       );
     if (current.event) return null;
     if (s.grounded)
-      return no('grounded', s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.');
+      return no('grounded', `Grounded: you flew above the ridge without a parachute. Get one ($${chuteCost(s)}), and you can fly again.`);
     const shut = hoursShut(s, hour);
     if (shut) return no('hours', shut.words);
     // (a north or south day: the mountain is shut whatever it blows, and the tug flies from the landing field)
@@ -1552,6 +1556,72 @@
       }
       return true;
     });
+  /* ---------- All you need to fly now, in one go ----------
+     What money or another glider of yours can do about blocked(): { items: [{ id, k (the glider), name, why, price }], total ($), mends ($ of it for
+     repairs), short ($ you lack), plan (the terms, when you lack the money for all but can pay that way: repairs in full, half of the rest), other (a glider in one piece
+     that you could fly instead of a damaged one, for nothing, or '') }.
+     id: 'take' (fly glider k), 'ad:' and a poster's id, or one of shop(). It covers everything at once, so that no second thing stops you at the ramp: a
+     glider in one piece that may fly here, the parachute if you are grounded and, in the midday hours, all your own gear. */
+  function needs() {
+    const s = look(),
+      midday = !current.event && !!(hoursShut(s, SW.day.hour) || {}).gear,
+      fits = k => owns(s, k) && goesHere(s, k) && !(midday && k === 'school'),
+      mend = k => fixPrice(s, k) + tearPrice(s, k),
+      spare = yours(s)
+        .filter(k => fits(k) && mayFly(s, k))
+        .sort((a, b) => mend(a) - mend(b) || WINGS[b].price - WINGS[a].price),
+      items = [],
+      add = (id, name, why, price = 0, k = '') => items.push({ id, k, name, why, price });
+    const k = fits(s.fly) ? s.fly : spare[0] || (fits('school') && mayFly(s, 'school') ? 'school' : ''),
+      w = s.wings[k];
+    if (k && k !== s.fly)
+      add(
+        'take',
+        `Take ${k === 'school' ? 'the school\u2019s Falcon' : `your ${WINGS[k].name}`}`,
+        'In place of the one you have now',
+        0,
+        k
+      );
+    if (!k && midday && goesHere(s, 'falcon')) {
+      const [ad] = ads()
+        .filter(a => WINGS[a.k].GL === 'falcon' && !a.why)
+        .sort((a, b) => a.price - b.price);
+      if (ad) add(`ad:${ad.id}`, ad.name, 'Midday takes a glider of your own', ad.price, ad.k);
+      else if (!notYet(s, 'falcon')) add('falcon', 'New Falcon', 'Midday takes a glider of your own', WINGS.falcon.price, 'falcon');
+    }
+    if (w && w.broken) add('fix', `Fix the ${WINGS[k].name.replace('The school', 'school')}`, `${BROKEN[w.broken]}`, fixPrice(s, k), k);
+    if (w && w.torn) add(w.torn < 3 ? 'patch' : 'sail', w.torn < 3 ? 'Patch the sail' : 'New sail', TEARS[w.torn], tearPrice(s, k), k);
+    const mends = items.reduce((sum, i) => sum + (i.id === 'fix' || i.id === 'patch' ? i.price : 0), 0),
+      chute = s.grounded && !s.kit.chute;
+    if (!s.kit.pod && (chute || midday))
+      add('pod', 'Pod harness', chute ? 'The parachute goes on a harness of your own' : 'Your own, for midday', PRICE.pod);
+    if (!s.kit.helmet && midday) add('helmet', 'Full face helmet', 'For the rough air of midday', PRICE.helmet);
+    if (!s.kit.chute && (chute || midday))
+      add('chute', 'Parachute', chute ? 'Then you are not grounded any more' : 'For the rough air of midday', PRICE.chute);
+    const whole = q => q !== s.fly && !s.wings[q].broken && !s.wings[q].torn,
+      other = k === s.fly && mend(k) ? spare.find(whole) || (fits('school') && mayFly(s, 'school') && whole('school') ? 'school' : '') : '';
+    const total = items.reduce((sum, i) => sum + i.price, 0),
+      short = total ? Math.max(0, total - s.money) : 0, // (what is free you get with money owed, too)
+      terms = short && plansOn() && !s.plan && total - mends > 1 ? planTerms(total - mends) : null;
+    return { items, total, mends, short, other, plan: terms && s.money >= mends + terms.now ? { ...terms, now: mends + terms.now } : null };
+  }
+  // Gets all of needs(), onPlan: on one payment plan. All or nothing: returns whether you did
+  function getNeeds(onPlan) {
+    const { items, short, plan } = needs(),
+      before = read();
+    if (!items.length || (onPlan ? !plan : short)) return false;
+    if (onPlan) change(s => (s.money += plan.rest)); // (lent for the moment, so that each can be paid)
+    const got = items.every(({ id, k }) => (id === 'take' ? flyWith(k) : id.startsWith('ad:') ? buyAd(id.slice(3)) : buy(id)));
+    if (!got) {
+      write(before);
+      return false;
+    }
+    if (onPlan) {
+      const wing = items.find(i => i.id === 'falcon' || i.id === 'sail' || i.id.startsWith('ad:'));
+      change(s => startPlan(s, 'Flying gear', wing ? wing.k : '', plan));
+    }
+    return true;
+  }
   // Sell glider k; if you fly it you go on with the best one you have left, or the school's. Returns what you got for it
   function sell(k) {
     return change(s => {
@@ -2368,6 +2438,8 @@
     buy,
     ads,
     buyAd,
+    needs,
+    getNeeds,
     planTerms,
     payOff,
     FOOD,
