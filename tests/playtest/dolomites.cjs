@@ -31,7 +31,10 @@ const VIEWS = {
   vajolet: [-10900, 2700, 3300, -9900, 2700, 3800, 55], // the Vajolet towers from the west
   parete: [6000, 3050, 9700, 7900, 2850, 7000, 60], // the south wall of the Marmolada
   pelmo: [26000, 2600, 3000, 29110, 2700, 8400, 50],
-  high: [-2000, 4200, 9500, 3000, 2000, -2000, 70] // all of the western half
+  high: [-2000, 4200, 9500, 3000, 2000, -2000, 70], // all of the western half
+  canazei: [1700, 1750, 2700, 900, 1460, 2000, 65], // the town, its church and its roads
+  pordoi: [4900, 2500, 1700, 4200, 2200, 700, 65], // the hairpins and lifts of the Pordoi Pass
+  pisciadu: [6100, 2450, -5350, 5380, 2300, -4780, 55] // the highest waterfall
 };
 
 // In the page: a picture from a fixed place

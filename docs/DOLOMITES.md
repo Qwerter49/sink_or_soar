@@ -10,7 +10,7 @@ both launches to their fields). Pictures: `node tests/playtest/dolomites.cjs <fo
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls, Max photos. 4 air, weather, tasks, test pilot.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 air, weather, tasks, test pilot.
 
 ## The data
 
@@ -143,10 +143,20 @@ ours, as are the heights of the nameless rocks. make-data.py takes TINITALY's lu
 
 Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,000 tiles on High where there were 800.
 
+## The towns (step 3, Build 847)
+
+`tools/dolomites/fetch-osm.py` (a minute) writes `dolomites-town-data.js` from Overture Maps 2026-12-16 (OpenStreetMap), and `dolomites-towns.js` draws it. Run `npm run site-cards` after it.
+
+- **Real:** 31,003 houses by their outlines (storeys from their height where given, about half; else from their size), 171 churches and chapels, the roads from residential up with bridges (tunnels left out), 257 cable cars, chair and drag lifts by their lines, and where the waterfalls are.
+- **Made up:** colors, windows, towers, pylon heights. A waterfall falls down this ground's own cliff near its point: of 68 points 26 have one of 14 m or more, the others are not drawn.
+- **Left out:** whatever stands within the landing fields (their radius and 40 m more) or within 90 m of a launch. Paths, tracks and streams.
+- **Solid:** houses, church towers, pylons and the lifts' stations. Not the cables: a wire cannot be seen in time.
+- **Cost:** squares of 1.5 km, drawn only in the picture and in reach; far off only large houses; windows within 700 m (250 on a phone). A phone draws the 12,000 largest houses and downloads about 0.35 MB more (0.5 MB unpacked).
+
 ### Still rough
 
 - Cortina's side (Tofane, Averau, Pelmo, Civetta) has TINITALY's softer shapes under the new drawing: no open laser survey. The glacier is only a colour.
-- Towns are plain houses where the land cover says built up; no roads, lifts, huts or waterfalls (step 3).
+- No air photos on Max (the terms of the Veneto side's pictures are not checked). Churches are all one shape.
 - One wind for the whole map (step 4). No tasks. Not seen on a real phone or graphics card.
 
 Not found in any source: measured valley winds at Cortina, how cloud base rises through the day, climb rates on the Cortina side.

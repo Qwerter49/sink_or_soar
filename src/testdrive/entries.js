@@ -352,6 +352,21 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'dolomites-towns',
+      group: 'world',
+      order: 4,
+      mins: 5,
+      phone: true,
+      builds: 'Build 847',
+      chose:
+        'Houses, roads, lifts and waterfalls are where OpenStreetMap has them; their colors, windows, church towers and pylon heights are made up. Nothing stands on the landing fields or at the launches. Pylons and houses are solid, the cables are not. No air photos on Max yet.',
+      title: 'The Dolomites: towns, roads, lifts and waterfalls',
+      do: 'Launch from Col Rodella and glide down the valley over Campitello and Canazei. Land at Campitello. Then launch again and fly north-east over the Sella Pass to the waterfall on the far north side of the Sella.',
+      look: 'Do the towns, roads and lifts help you find your way? Does anything float, sink into the ground or stand where it should not? Does it still run smoothly, and is it still quick to load on your phone?',
+      saved: { world: 'rodella', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'florida-lakes',
       group: 'world',
       order: 5,
