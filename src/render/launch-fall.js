@@ -167,7 +167,8 @@ SW.launchFall = (() => {
       turnAbout(g, _q.setFromAxisAngle(ACROSS, -over), _a.set(0, -0.3, -END.nose));
       g.quaternion.multiply(_q.setFromAxisAngle(ALONG, -side * END.leans * RAD * k));
     }
-    if (down && T.kind === 'N4' && K.t < END.bounce[1] && !CRASH.wreck) g.position.y += END.bounce[0] * Math.sin((K.t / END.bounce[1]) * Math.PI);
+    if (down && T.kind === 'N4' && K.t < END.bounce[1] && !CRASH.wreck)
+      g.position.y += END.bounce[0] * Math.sin((K.t / END.bounce[1]) * Math.PI);
 
     /* The sail. */
     const loose = down || saved ? 0 : T.kind === 'N1' ? (K.t < 1.2 ? 1 : 0) : T.kind === 'N2' ? (air && K.t > 0.9 ? 1 : 0.3) : 1,
@@ -266,7 +267,11 @@ SW.launchFall = (() => {
   }
   const turned = () => -(camLook.yawS || 0);
   function place(az, el, far) {
-    return spot.set(aim.x + Math.sin(az + turned()) * far * Math.cos(el), aim.y + far * Math.sin(el), aim.z + Math.cos(az + turned()) * far * Math.cos(el));
+    return spot.set(
+      aim.x + Math.sin(az + turned()) * far * Math.cos(el),
+      aim.y + far * Math.sin(el),
+      aim.z + Math.cos(az + turned()) * far * Math.cos(el)
+    );
   }
   // Clear of the ground and the trees, there and on the way to the glider (as render/breakup-cam.js)
   function free() {
@@ -295,7 +300,7 @@ SW.launchFall = (() => {
     const to = Math.atan2(-way.x, -way.z) + side * CAM.round,
       far = CAM.far[T.kind] || CAM.far[T.was] || 20,
       k = smooth(CAM.stays, CAM.stays + CAM.ease, K.cam),
-      az = start.az + k * ((((to - start.az) % 6.2832) + 9.4248) % 6.2832 - 3.1416); // (the short way round)
+      az = start.az + k * (((((to - start.az) % 6.2832) + 9.4248) % 6.2832) - 3.1416); // (the short way round)
     let el = CAM.high;
     while (place(to, el, far) && !free() && el < CAM.most) el += 7 * RAD;
     high = ease(high, el, dt, 2);
@@ -303,7 +308,9 @@ SW.launchFall = (() => {
     spot.y = Math.max(spot.y, E.groundAt(spot.x, spot.z) + 2);
     if (T.phase === 'saved') {
       // back to behind the glider, where the chase view picks it up
-      _a.copy(S.pos).addScaledVector(S.vdir, -10.5).setY(S.pos.y + 2.8);
+      _a.copy(S.pos)
+        .addScaledVector(S.vdir, -10.5)
+        .setY(S.pos.y + 2.8);
       spot.lerp(_a, smooth(0, CAM.back, K.camBack));
     }
     camera.up.set(0, 1, 0);
