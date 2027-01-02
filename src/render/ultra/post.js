@@ -9,7 +9,8 @@
    Speed: SW.ultra.scale (MIN_SCALE..1) is the share of the full resolution the scene is drawn at. adapt() lowers it when frames come late and
    the graphics chip needs longer than BUDGET ms, and raises it again when there is room, so a slower card loses a little sharpness instead of
    frames. Both are asked, as a card that has little to do slows itself down to save power: its times go up while every frame is still on time.
-   A RESOLUTION picked by hand is kept as it is, and a FRAME RATE limit gives the card more time (pace, adapt).
+   A RESOLUTION picked by hand is kept as it is, and a FRAME RATE limit gives the card more time (pace, adapt). Only 150% has a brake of its own (brake):
+   it goes down when the card is busy for more than BUSY of the time, also while every frame is on time, but never under what Auto starts at.
    The player can switch off the contact shading, the sunbeams, the glow, the 4 samples a pixel and the film's grain and dark corners, and set the
    brightness (render/gfx-options.js). What is off is not drawn, and a plain white or black picture stands in for it.
    Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
@@ -25,6 +26,8 @@
     LATE = 17.6, // ms from one frame to the next, on average: longer is under 57 frames a second
     OPT = SW.gfxOptions,
     MIN_SCALE = 0.6,
+    BUSY = 0.75, // of the time from one picture to the next: what 150% may keep the graphics chip at work
+    ROOM = 0.46, // and under this it may go up again (a step up is at most 1.35 times the pixels)
     LEVELS = 6; // sizes of glow
   const D = {
     tDepth: { value: null },
@@ -65,10 +68,23 @@
     T = null;
   }
   const size = new THREE.Vector2(),
-    scales = () => OPT.get('resolution') === 'auto'; // may the resolution go down by itself? Not one picked by hand
+    scales = () => OPT.get('resolution') === 'auto', // may the resolution go down by itself? Not one picked by hand,
+    braked = () => OPT.get('resolution') > 1; // but for 150%
+  // The share of the picked resolution that is drawn now.
+  X.drawnShare = () => (scales() || braked() ? X.scale : 1);
+  let picked = null;
+  // A newly picked resolution starts in full.
+  function newPick() {
+    const now = OPT.get('resolution');
+    if (picked !== null && now !== picked) {
+      X.scale = 1;
+      X.gpuMs = slow = since = 0;
+    }
+    picked = now;
+  }
   function targets() {
     E.renderer.getDrawingBufferSize(size);
-    const scale = scales() ? X.scale : 1,
+    const scale = X.drawnShare(),
       w = Math.round(size.x * scale),
       h = Math.round(size.y * scale),
       samples = X.max ? X.lens.SAMPLES : OPT.get('aa') ? 4 : 1;
@@ -208,15 +224,29 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     lastDraw = now;
     if (d < 200) gap = gap ? gap * 0.95 + d * 0.05 : d; // (longer: the game stood still)
   }
-  function adapt(ms) {
+  // ms: what the graphics chip took for a picture; frame: from one picture to the next (the tests give their own)
+  const adapt = (X.adapt = (ms, frame = gap) => {
     X.gpuMs = X.gpuMs ? X.gpuMs * 0.9 + ms * 0.1 : ms;
-    if (++since < 45 || X.fixed || !scales()) return; // (let a change settle)
+    if (++since < 45 || X.fixed) return; // (let a change settle)
+    if (braked()) return brake(frame);
+    if (!scales()) return;
     // with a limit of 30 frames a second each may take twice as long as with 60
     const longer = Math.max(1, 60 / (OPT.get('fps') || 60)),
       budget = BUDGET * longer,
       late = LATE * longer;
-    slow = X.gpuMs > budget && gap > late ? slow + 1 : X.gpuMs < budget * (gap > late ? 0.62 : 0.8) ? slow - 1 : 0;
+    slow = X.gpuMs > budget && frame > late ? slow + 1 : X.gpuMs < budget * (frame > late ? 0.62 : 0.8) ? slow - 1 : 0;
     if (slow > 20 && X.scale > MIN_SCALE) X.scale = Math.max(MIN_SCALE, Math.min(X.scale - 0.1, X.scale * Math.sqrt(budget / X.gpuMs)));
+    else if (slow < -120 && X.scale < 1) X.scale = Math.min(1, X.scale + 0.1);
+    else return;
+    slow = since = 0;
+    X.gpuMs = 0;
+  });
+  function brake(frame) {
+    const least = SW.gfx.autoRatio() / E.renderer.getPixelRatio(), // (so that it draws what Auto starts at)
+      every = Math.min(frame, 1000 / (OPT.get('fps') || 60)), // ms a picture should take; a card that is late already has to come down to this
+      busy = X.gpuMs / frame;
+    slow = busy > BUSY ? Math.max(slow, 0) + 1 : busy < ROOM ? Math.min(slow, 0) - 1 : 0;
+    if (slow > 20 && X.scale > least) X.scale = Math.max(least, Math.min(X.scale - 0.1, X.scale * Math.sqrt((BUSY * every) / X.gpuMs)));
     else if (slow < -120 && X.scale < 1) X.scale = Math.min(1, X.scale + 0.1);
     else return;
     slow = since = 0;
@@ -227,7 +257,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       const q = waiting.shift(),
         ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
       gl.deleteQuery(q);
-      if (ms > 0 && ms < 200) adapt(ms);
+      if (ms > 0 && (ms < 200 || braked())) adapt(Math.min(ms, 200));
     }
   }
 
@@ -237,6 +267,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     X.makeTextures();
     X.work.finish(); // (nothing is left when the frame loop draws: X.prepare in core.js)
     materials();
+    newPick();
     targets();
     pace();
     readTimers(gl);

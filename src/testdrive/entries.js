@@ -251,6 +251,19 @@
       run: () => career('daily', s => (s.night = true))
     },
     {
+      id: 'max-150-brake',
+      group: 'world',
+      order: 90,
+      mins: 4,
+      max: true,
+      builds: 'Build @@@',
+      chose: 'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
+      title: '150% on Max: the brake',
+      do: 'SKIP THIS until we know why the screen went out. Later, with your other work saved: pause, GRAPHICS, RESOLUTION 150%, fly for a minute, then open GRAPHICS again.',
+      look: 'Does it stay smooth? If the card had too much to do, the page says how many percent are drawn. Can you see the picture change while you fly?',
+      run: ramp
+    },
+    {
       id: 'alps-max',
       group: 'world',
       order: 32,

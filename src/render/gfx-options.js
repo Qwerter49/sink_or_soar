@@ -33,7 +33,8 @@
        at        f(level) -> is there anything to set on this level (left out: always) */
   const OPTIONS = {
     /* Pixels drawn, against those the screen has. auto: what the level draws (render/gfx.js autoRatio). Two go lower by themselves: Ultra and Max
-       when the graphics card is late (render/ultra/post.js), and a phone when a flight runs slowly (phoneAuto, below). A number holds it there. */
+       when the graphics card is late (render/ultra/post.js), and a phone when a flight runs slowly (phoneAuto, below). A number holds it there, but for
+       150% on Ultra and Max, which goes down when the card is too busy. */
     resolution: {
       name: 'RESOLUTION',
       choices: [
