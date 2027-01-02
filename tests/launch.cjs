@@ -123,7 +123,7 @@ if (PART) {
     out.minutes = Array.from({ length: 8 }, () => H.run('stand(steady).level')); // (one minute depends on the gusts that it happens to get)
     if (level === 0) Object.assign(out, { view: H.run('viewSteps()'), sinks: H.run('sinks()') });
     out.good = H.run('launches(steady, steady, after, true, 40)');
-    out.none = H.run('launches(none, none, none)');
+    out.none = H.run('launches(none, none, none, false, 200)'); // (they are cheap, and 20 of them miss the real share by 10% and more)
     out.letGo = H.run('launches(steady, none, none, true)');
     out.late = H.run('launches(none, steady, after)');
     out.cross = H.run('launches(steady, steady, after, false, 60)'); // (which gusts 20 of them meet is luck)
