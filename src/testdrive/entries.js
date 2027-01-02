@@ -615,6 +615,20 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'crashFall',
+      group: 'flying',
+      mins: 3,
+      phone: true,
+      builds: 'Build 861',
+      chose:
+        'What breaks is still decided by the first hit, so a long fall adds no damage and costs nothing more. A glider that gets caught in a tree stays there. The result comes when the wreck lies still, or after 9 seconds on a very long fall. In a race it comes at once, as before. The camera always films from outside, also if you fly in the helmet view.',
+      title: 'Hit a cliff: the glider falls',
+      do: 'Launch at Lookout, turn along the ridge and fly into the cliff face, well below the top. Then fly into a treetop, and blow a launch so that the glider goes over the edge.',
+      look: 'Does the glider come off the wall and fall the way you expect, or is it too slow, too fast or too wild? Does it come to rest somewhere that makes sense? Is the camera calm, and can you see the glider all the way down?',
+      saved: { world: 'lookout', mode: 'free', windLevel: '1' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'launchFall',
       group: 'flying',
       mins: 4,

@@ -86,7 +86,18 @@ function checkGates() {
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. Broken in the air: src/sim/breakup.js
      sets S.injured, as the parachute decides. */
-const SAFE_CRASH = ['breakup', 'whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail', 'launch-trip', 'launch-dive'];
+const SAFE_CRASH = [
+  'breakup',
+  'whack',
+  'belly',
+  'downtube',
+  'launch-pop',
+  'launch-nose',
+  'launch-wing',
+  'launch-tail',
+  'launch-trip',
+  'launch-dive'
+];
 const SAFE_OUT = ['ground', 'balloon', 'lawndart']; // ...and in career mode no landing out does
 const youInjured = () =>
   S.injured ||
@@ -139,10 +150,18 @@ function canLand() {
 }
 /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
      decides your placing), right away and a slice a frame (SW.rivals.flyOut), so the game never freezes. */
+const FALL_MS = 9000;
 function resultAfter(kind, ms, lost) {
   SW.flightLog.down(kind);
   const t0 = performance.now(),
-    go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
+    /* A wreck that falls down a cliff is watched to the ground first, FALL_MS at most (src/render/crash-fall.js). In a race you want to go again.
+         waited: if you have started again meanwhile, there is nothing to show. */
+    show = waited => {
+      if (waited && state !== 'crashed' && state !== 'paused' && !WATCH.on) return;
+      if (kind === 'crash' && CRASH.falling && !SW.race.here() && performance.now() - t0 < FALL_MS) setTimeout(show, 100, true);
+      else showResult(kind, lost);
+    },
+    go = () => setTimeout(show, Math.max(0, ms - (performance.now() - t0)));
   if (ffOn() && xcMode() && SW.xc.task && !SW.xc.solo()) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
   else go(); // (bounded: at most ~1.5 s, or the animation's own time)
 }

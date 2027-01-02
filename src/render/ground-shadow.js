@@ -92,7 +92,7 @@ function leanOfGround(p) {
   return slope.y > 0.8 ? lean.setFromUnitVectors(up, slope) : lean.identity(); // (by a wall or over an edge: level, as it was)
 }
 function updateGroundShadow() {
-  const on = !['menu', 'loading'].includes(state) && !(SW.setupStages && SW.setupStages.hides()) && !(SW.gfx && SW.gfx.quality === 'off');
+  const on = !['menu', 'loading'].includes(state) && !CRASH.fell && !(SW.setupStages && SW.setupStages.hides()) && !(SW.gfx && SW.gfx.quality === 'off');
   const { mS, mB } = gShadow,
     p = shadowUnder(S.pos);
   const h = Math.max(0, S.pos.y - 2.7 - p.y + 0.08); // height of the pilot's feet above the shadow

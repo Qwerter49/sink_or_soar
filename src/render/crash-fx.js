@@ -5,13 +5,14 @@
      tier 1  ~20-31 mph                    : one tube snaps, a downtube (side hits, whacks) or the base tube (dropping in, nose-in)
      tier 2  ~31-45 mph                    : the control frame is destroyed: both downtubes and the base tube
      tier 3  ~45 mph and up                : everything: frame, a leading edge folds the wing over, the hang strap lets go and the pilot is thrown
-   No physics: every
-   motion is a short canned curve. On the ground the wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
+   On
+   ground to lie on no physics: every motion is a short canned curve. The wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
-   In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
+   Anywhere else (a cliff, a steep slope, a tree, a house, a cable) the wreck falls from where it hit until it comes to rest, and a thrown pilot falls
+   beside it: render/crash-fall.js, started in fallStart. The crash camera frames the wreck (and a thrown pilot).
    A glider that breaks in the air (src/sim/breakup.js) is folded here as well: foldInAir() folds both wings up over the pilot, landFolded(soft) puts it down.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, sim/flight-state.js, render/glider-model.js, audio/sound-engine.js, util/util.js, app/run-state.js, ui/hud.js,
+   Uses: app/shared.js, sim/flight-state.js, render/crash-fall.js, render/glider-model.js, audio/sound-engine.js, util/util.js, app/run-state.js, ui/hud.js,
      render/camera.js, input/input-state.js, THREE (three.js r128, loaded from index.html).
    Used by: app/run-state.js, sim/landing.js, sim/scoring.js, sim/breakup.js, render/camera.js, ui/menus.js, modes/highlights.js, app/main-loop.js.
 */
@@ -20,7 +21,20 @@ const CRASH = (() => {
   const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
   const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly', 'downtube'];
   // What every crash starts from (reset puts these back).
-  const FRESH = { on: false, tier: 0, eff: 0, damage: '', wreck: null, thrown: null, swing: null, fold: null, cam: false, t: 0 };
+  const FRESH = {
+    on: false,
+    tier: 0,
+    eff: 0,
+    damage: '',
+    wreck: null,
+    thrown: null,
+    swing: null,
+    fold: null,
+    fall: null,
+    downAt: 0,
+    cam: false,
+    t: 0
+  };
   // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; geo: the player's own copy of the sail.
   const C = { ...FRESH, broke: [], pieces: [], camInit: false, shake: 0, geo: null, cp: new V3(), cf: new V3() };
   const _a = new V3(),
@@ -259,7 +273,7 @@ const CRASH = (() => {
   const ease = k => 1 - (1 - k) ** 3;
   let strap0 = null;
   // The wreck on the ground: slides along its track and settles nose-in, rolled onto the wingtip that hit (or a random one), in ~0.7 s.
-  function wreckStart(tier, hit) {
+  function wreckStart(tier, hit, ground = true) {
     const yaw = Math.atan2(-S.vdir.x, -S.vdir.z),
       hl = Math.hypot(S.vel.x, S.vel.z),
       side = sideOf(hit) || anySide();
@@ -268,6 +282,7 @@ const CRASH = (() => {
       dz = hl > 0.1 ? S.vel.z / hl : -Math.cos(yaw);
     const x1 = S.pos.x + dx * slide,
       z1 = S.pos.z + dz * slide;
+    if (!ground || !SW.crashFall.lies(S.pos, _a.set(x1, 0, z1))) return fallStart(tier, side);
     _e.set((tier >= 2 ? -24 : -16) * DEG, yaw + side * (8 + Math.random() * 10) * DEG, side * (tier >= 3 ? 38 : 24) * DEG, 'YXZ');
     C.wreck = {
       p0: S.pos.clone(),
@@ -281,8 +296,49 @@ const CRASH = (() => {
     };
     SW.launchFall.wreck(C.wreck); // (a launch that went wrong: from the pose its fall ended in, src/render/launch-fall.js)
   }
+  /* Up in the air, or where it is too steep to lie: the wreck bounces off what it hit and falls (render/crash-fall.js). side: the wing that hit. */
+  function fallStart(tier, side) {
+    const T = S.trouble, // (a launch that went wrong falls on from the pose it is drawn in)
+      p = T ? glider.position : S.pos,
+      q = T ? glider.quaternion : S.q,
+      away = SW.crashFall.out(p, _b),
+      v = _a.copy(S.vel),
+      into = -v.dot(away),
+      hard = clamp(into, 0, 25);
+    if (into > 0) v.addScaledVector(away, into * 1.15); // off the wall, not through it
+    v.addScaledVector(away, 1.5);
+    v.y = Math.min(v.y, 1);
+    // it turns about the wing that hit and nose down, more after a hard hit
+    _c.set(
+      -0.5 - 0.8 * Math.random() - 0.04 * hard,
+      side * (0.6 + 0.04 * hard),
+      -side * (0.3 + 0.6 * Math.random() + 0.04 * hard)
+    ).applyQuaternion(q);
+    C.fall = SW.crashFall.glider(tier).start(p, q, v, _c);
+    C.wreck = { p: C.fall.p, q: C.fall.q, k: 1 };
+  }
+  let loudAt = 0;
+  // Something of the wreck struck or rubs along something at `at`, `into` m/s hard.
+  function struckAt(at, into, along) {
+    if (C.t < loudAt) return;
+    if (into > 2.5) {
+      loudAt = C.t + 0.3;
+      puff(at, Math.min(0.8, into / 14));
+      if (SW.audio.crunch) SW.audio.crunch(Math.min(0.8, into / 16), into > 7 ? 1 : 0);
+    } else if (along > 2) {
+      loudAt = C.t + 0.18;
+      puff(at, 0.05);
+      if (SW.audio.scrape) SW.audio.scrape(0.5);
+    }
+  }
+  const leavesAt = at => puff(at, 0.2, 0x4f6b2f);
+  function fallUpdate(dt) {
+    C.fall.step(dt, struckAt, leavesAt);
+    if (C.fall.rest && !C.downAt) C.downAt = C.t;
+  }
   function wreckUpdate(dt) {
     const W = C.wreck;
+    if (C.fall) return fallUpdate(dt);
     if (!W || W.k >= 1) return;
     W.k = Math.min(1, W.k + dt / W.dur);
     const k = ease(W.k);
@@ -305,6 +361,7 @@ const CRASH = (() => {
     const W = C.swing;
     if (!W) return;
     W.t += dt;
+    if (C.fall) return dangle(dt);
     const a = W.amp * Math.exp(-W.t * 1.6) * Math.sin(W.t * 4.5);
     _sq.setFromAxisAngle(W.ax, -a);
     body.quaternion.premultiply(_sq);
@@ -319,6 +376,31 @@ const CRASH = (() => {
       body.getWorldPosition(_c);
       const lift = E.groundAt(_c.x, _c.z) + 0.32 - _c.y;
       if (lift > 0) body.position.add(_a.set(0, lift, 0).applyQuaternion(_sq.copy(glider.quaternion).conjugate()));
+    }
+  }
+  /* The clipped-in pilot of a falling glider: hangs from the strap toward where down is now, late and swinging; on a glider that lies on its back the
+     sail is in the way (SWING_MOST). */
+  const SWING_MOST = 78 * DEG;
+  function dangle(dt) {
+    const W = C.swing,
+      inv = _sq.copy(glider.quaternion).conjugate(),
+      down = _b.set(0, -1, 0).applyQuaternion(inv);
+    W.at ||= new V3(0, -1, 0);
+    W.go ||= new V3();
+    for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) {
+      const h = Math.min(1 / 120, left);
+      W.go.addScaledVector(_c.subVectors(down, W.at), 14 * h).multiplyScalar(Math.exp(-2.5 * h));
+      W.at.addScaledVector(W.go, h);
+    }
+    const level = Math.hypot(W.at.x, W.at.z),
+      off = Math.min(Math.atan2(level, -W.at.y), SWING_MOST);
+    if (level < 1e-3) return;
+    _sq.setFromAxisAngle(_a.set(-W.at.z / level, 0, W.at.x / level), off);
+    body.quaternion.premultiply(_sq);
+    body.position.applyQuaternion(_sq);
+    if (strap && strap0) {
+      strap.position.copy(strap0.p).applyQuaternion(_sq);
+      strap.quaternion.copy(strap0.q).premultiply(_sq);
     }
   }
   // A totaled glider's pilot: a short ballistic arc (fixed tumble), then a slide to a stop, lying on the ground.
@@ -342,11 +424,24 @@ const CRASH = (() => {
       t: 0,
       rest: new Q().setFromEuler(_e.set(0, yaw + (Math.random() - 0.5), anySide() * 80 * DEG, 'YXZ'))
     };
+    if (!C.fall) return;
+    // beside the falling glider: off the wall with it, a little ahead
+    const T = C.thrown;
+    T.v.copy(C.fall.v).multiplyScalar(0.8).y += 2;
+    T.fall = SW.crashFall.pilot().start(p, q, T.v, _a.copy(T.ax).multiplyScalar(T.spin * 0.5));
   }
   function throwUpdate(dt) {
     const T = C.thrown;
     if (!T) return;
     T.t += dt;
+    if (T.fall) {
+      T.fall.step(dt, struckAt, leavesAt);
+      T.p.copy(T.fall.p);
+      T.q.copy(T.fall.q);
+      body.position.copy(T.p);
+      body.quaternion.copy(T.q);
+      return;
+    }
     if (T.air) {
       T.v.y -= G * dt;
       T.p.addScaledVector(T.v, dt);
@@ -424,7 +519,11 @@ const CRASH = (() => {
   /* ---------- start / update / reset ---------- */
   function start() {
     const struck = SW.launchTrouble.struck(); // what a blown launch ended on, '' if it costs nothing (src/sim/launch-trouble.js)
-    if (C.on || !(S.airT > 0) || (/^launch/.test(crashCause) && !struck)) return 0;
+    if (C.on || !(S.airT > 0)) return 0;
+    if (/^launch/.test(crashCause) && !struck) {
+      fallFree();
+      return 0;
+    }
     const cause = struck || crashCause,
       eff = impact(cause),
       // (at the training hills never more than a bent downtube: src/sim/hill-flight.js. In career mode a tree always breaks something: src/modes/career.js)
@@ -436,11 +535,12 @@ const CRASH = (() => {
     if (tier >= 1) breakFrame(tier, hit);
     if (tier >= 3) setupFold(hit);
     // On the ground the wreck slides and settles; the whack and the lawn dart keep their own nose-in animation unless the frame went too.
-    const settle = ground && (tier >= 2 || !['whack', 'lawndart'].includes(cause));
+    const lies = ground && SW.crashFall.lies(S.pos, S.pos),
+      settle = !lies || tier >= 2 || !['whack', 'lawndart'].includes(cause);
     if (settle) {
       S.landAnim = null;
       S.noseUp = 0;
-      wreckStart(tier, hit);
+      wreckStart(tier, hit, ground);
     }
     if (tier >= 3) throwStart();
     else swingStart(eff); // the pilot: thrown clear of a totaled glider, else a swing on the strap
@@ -459,6 +559,16 @@ const CRASH = (() => {
     else if (cause === 'downtube') showFlash('BENT DOWNTUBE!', 'bad');
     else if (tier >= 1) showFlash(tier === 2 ? 'CONTROL FRAME DESTROYED' : `${C.broke[0].toUpperCase()} SNAPPED`, 'bad');
     return tier;
+  }
+  /* A launch that is lost and breaks nothing: nothing is said, but off the launch it falls on all the same. (At the launch itself it stays, as
+     render/launch-fall.js has it.) */
+  function fallFree() {
+    if (SW.crashFall.lies(S.pos, S.pos)) return;
+    Object.assign(C, { on: true, tier: 0, eff: impact('ground'), broke: [], t: 0, shake: 0.3, camInit: false, cam: true });
+    wreckStart(0, S.hitProbe || 0);
+    swingStart(C.eff);
+    puff(S.pos, 0.4);
+    if (SW.audio.crunch) SW.audio.crunch(0.4, 0);
   }
   // Every frame, after the flight pose (main-loop.js): the wreck and the thrown pilot replace the glider's and the pilot's pose.
   function step(dt) {
@@ -490,6 +600,7 @@ const CRASH = (() => {
   const camOn = () => C.on && C.cam && (state === 'crashed' || state === 'landed');
   // The crash camera: eases back to frame the wreck (and the thrown pilot), shaking with the impact; dragging looks around it.
   function camera3(dt) {
+    if (C.fall) return SW.crashFall.view(dt, C.fall, camera);
     const W = C.wreck ? C.wreck.p : S.pos;
     _a.copy(W);
     let span = 0;
@@ -556,6 +667,7 @@ const CRASH = (() => {
     }
     Object.assign(C, FRESH);
     C.broke = [];
+    loudAt = 0;
     if (!warm) prewarm();
   }
   return {
@@ -573,6 +685,14 @@ const CRASH = (() => {
     },
     get wreck() {
       return C.wreck;
+    },
+    // It is still on its way down, or has just come to rest (the result waits for it: src/sim/scoring.js)
+    get falling() {
+      return !!C.fall && !(C.downAt && C.t > C.downAt + 1.2);
+    },
+    // s from the hit until it lay still; 0: it did not fall (modes/highlights.js)
+    get fell() {
+      return C.fall ? C.downAt || C.t : 0;
     },
     get swinging() {
       return !!C.swing;

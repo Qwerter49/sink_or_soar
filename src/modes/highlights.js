@@ -326,7 +326,12 @@ function hlPick() {
   let end = null;
   const last = HL.marks[HL.marks.length - 1];
   if (HL.crash && last && last.kind === 'crash')
-    end = { a: Math.max(t0, HL.crash.t - 5), b: HL.crash.t + (HL.crash.anim ? 4.5 : 1.5), kind: 'crash', items: [last] };
+    end = {
+      a: Math.max(t0, HL.crash.t - 5),
+      b: HL.crash.t + (HL.crash.anim ? Math.max(4.5, Math.min(9, CRASH.fell + 1.5)) : 1.5),
+      kind: 'crash',
+      items: [last]
+    };
   else if (last && last.kind === 'land' && hlGood(last))
     end = { a: Math.max(t0, last.t - 6), b: Math.min(t1, last.t + 4), kind: 'land', items: [last] };
   if (end) {
@@ -523,7 +528,7 @@ function hlStop(done) {
   if (HL.crash && HL.crash.anim) {
     // put the wreck back as the crash left it
     if (!HL.blooper) hlBlooperStart();
-    for (let k = 0; k < 360 && CRASH.t < 6; k++) CRASH.step(1 / 60);
+    for (let k = 0; k < 1800 && (CRASH.t < 6 || CRASH.falling); k++) CRASH.step(1 / 60); // (to the end of a long fall too)
   }
   HL.reel = null;
   HL.blooper = false;

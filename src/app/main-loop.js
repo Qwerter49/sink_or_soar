@@ -13,7 +13,7 @@
 'use strict';
 /* ---------- Main loop ---------- */
 function updateSun() {
-  const fp = state === 'watch' ? watchFocus() : state === 'replay' ? glider.position : S.pos;
+  const fp = state === 'watch' ? watchFocus() : state === 'replay' || (state === 'crashed' && CRASH.fell) ? glider.position : S.pos;
   sun.target.position.copy(fp);
   sun.position.copy(fp).addScaledVector(SUN_DIR, 800);
   sun.target.updateMatrixWorld();

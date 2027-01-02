@@ -75,6 +75,10 @@ for (const speed of [10, 20]) {
   check(!low, `${speed}x: the bar all the way out does not stall`);
 }
 
+// A crash draws numbers for what breaks and how it falls: from elsewhere, so that a change there does not give the rides below other thermals
+H.run(`const crashStart = CRASH.start;
+CRASH.start = () => { const real = Math.random; Math.random = () => 0.5; try { return crashStart(); } finally { Math.random = real; } };`);
+
 /* Toward the ridge from over the valley, with the bar at p. The speed must drop with seconds to spare; then a pilot who needs a second to see it turns
    round. Without the pilot it is a crash, so that the test means something. */
 H.run(`const atRidge = (speed, p, x, saves) => {
@@ -175,6 +179,8 @@ check(!H.run(`held(5, ['ArrowRight'], 0, 2)`).steps.length, '5x: a held turn kee
 H.run(`pad.was = 20; held(10, [], 1, 2)`);
 check(H.run('pad.was') === 5, 'after a step down, letting go of a held speed button does not go faster');
 
+// (which thermals the rides below get: some draws hold a weak or dying one, which says nothing about 10x and 20x. Try other numbers if that happens)
+H.run('for (let i = 0; i < 3; i++) Math.random()');
 /* Circles a strong thermal at 1x for 20 s, then picks speed. hands from then on: held (a key toward the turn), taps (0.1 s of it, two or three a second),
    stick (all the way over), widen (one short tap against the turn, then taps toward it), leave (a key against it for 0.4 s, then nothing), off (nothing),
    enter (held, but the circle at 1x is left out: the turn itself starts at that speed).
