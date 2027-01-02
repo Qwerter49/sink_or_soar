@@ -824,17 +824,20 @@
       const c = centers[i],
         prev = i ? centers[i - 1] : start,
         next = centers[i + 1] || c.clone().add(new V3(c.x - prev.x, 0, c.z - prev.z));
-      const dir = new V3(next.x - prev.x, 0, next.z - prev.z).normalize();
+      const dir = (d.way ? new V3(d.way.x, 0, d.way.z) : new V3(next.x - prev.x, 0, next.z - prev.z)).normalize(); // (way: the course knows its own)
       const right = new V3(-dir.z, 0, dir.x);
       const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
       const g = { type: d.type, pos: c, dir, right, mat, prevS: -1, state: 'todo', last: i === defs.length - 1, meshes: [] };
       if (d.type === 'ring') {
         g.r = d.r;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(d.r, 1.2, 10, 48), mat);
-        ring.position.copy(c);
-        ring.lookAt(c.clone().add(dir));
-        gateGroup.add(ring);
-        g.meshes.push(ring);
+        // (own: the world draws this gate itself: dolomites-races.js)
+        if (!d.own) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(d.r, 1.2, 10, 48), mat);
+          ring.position.copy(c);
+          ring.lookAt(c.clone().add(dir));
+          gateGroup.add(ring);
+          g.meshes.push(ring);
+        }
         corridor.push({ ax: prev.x, az: prev.z, bx: c.x, bz: c.z, r: d.r + 6 });
       } else {
         g.halfW = d.width / 2;
@@ -844,6 +847,8 @@
             const px = c.x + right.x * g.halfW * sd,
               pz = c.z + right.z * g.halfW * sd,
               py = gridH(px, pz);
+            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', true);
+            if (d.own) continue;
             const pole = new THREE.Mesh(poleGeo, poleMat);
             pole.scale.set(1, d.h, 1);
             pole.position.set(px, py - 0.5, pz);
@@ -855,7 +860,6 @@
             panel.rotation.y = Math.atan2(dir.x, dir.z);
             gateGroup.add(panel);
             g.meshes.push(panel);
-            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', true);
             addBox(
               px - right.x * 1.7 * sd,
               pz - right.z * 1.7 * sd,

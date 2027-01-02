@@ -116,6 +116,8 @@
   // The Dolomites (worlds/dolomites.js): one map for its two sites, with modules of the Jungfrau and the Rio map. A phone does without the fine ground of the big walls
   const DOLOMITES = ['site-air.js', 'site-parts.js', 'dolomites-data.js', ...(SW.PHONE ? [] : ['dolomites-fine-data.js']), 'rio-props.js', 'dolomites-ground.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'dolomites-torri.js', 'dolomites-town-data.js', 'dolomites-towns.js', 'dolomites-air.js', 'dolomites-tasks.js', 'jungfrau-labels.js', 'dolomites.js', 'dolomites-career.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).dolomites) for (const site of ['rodella', 'cortina']) FILES_OF[site] = DOLOMITES; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
+  // ...and its speed races (worlds/dolomites-races.js), each a site of its own on the same map
+  if ((SW.FEAT || {}).dolomites && SW.FEAT.speedRaces) for (const site of ['saslong', 'notch']) FILES_OF[site] = [...DOLOMITES, FOLDER + 'dolomites-races.js'];
   // Valle de Bravo (worlds/valle.js): a map of its own, with modules of the Jungfrau, the Rio and the Dolomites map. A phone does without the finer ground between the launch and the lake
   const VALLE = ['site-air.js', 'site-parts.js', 'valle-data.js', ...(SW.PHONE ? [] : ['valle-fine-data.js']), 'rio-props.js', 'valle-lake-data.js', 'valle-ground.js', 'valle-houses.js', 'valle-bowl.js', 'valle-lake.js', 'valle-shore.js', 'valle-air.js', 'valle-tasks.js', 'jungfrau-air.js', 'jungfrau-thermals.js', 'dolomites-rock.js', 'jungfrau-villages.js', 'jungfrau-labels.js', 'valle.js', 'valle-career.js'].map(f => FOLDER + f); // prettier-ignore
   if ((SW.FEAT || {}).valle) for (const site of ['penon', 'torre']) FILES_OF[site] = VALLE; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
@@ -138,7 +140,7 @@
      a phone. */
   const EARLY = {
     'rock-face.js': { then: () => ['lookout', 'hensons'].includes(wanted) && SW.rockFace.ahead() },
-    'dolomites-rock.js': { then: () => ['rodella', 'cortina', 'penon', 'torre'].includes(wanted) && SW.dolomitesRock.ahead() },
+    'dolomites-rock.js': { then: () => ['rodella', 'cortina', 'saslong', 'notch', 'penon', 'torre'].includes(wanted) && SW.dolomitesRock.ahead() },
     'site-parts.js': {},
     'hills-ground.js': { needs: ['site-parts.js', 'open-data/hills-detail.js'] }
   };

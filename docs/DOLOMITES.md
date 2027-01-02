@@ -197,6 +197,29 @@ Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,
 - **Solid:** houses, church towers, pylons and the lifts' stations. Not the cables: a wire cannot be seen in time.
 - **Cost:** squares of 1.5 km, drawn only in the picture and in reach; far off only large houses; windows within 700 m (250 on a phone). A phone draws the 12,000 largest houses and downloads about 0.35 MB more (0.5 MB unpacked).
 
+## The speed races (Build 866, two of six)
+
+The owner (2027-01-02) wanted the Arcade's races back "to a higher level": an expansive speed flying proximity course on the ski slopes, flag poles as checkpoints on the ground, big glowing
+rings like Golden Hour's in the air, long and short races, hard, topless gliders only. Mock-ups of six races first; then the owner's picks: the summer map first and snow later as a second
+look, Saslong and the Notch first, and "time, minus seconds for flying close".
+
+**Files:** `dolomites-races.js` (the two courses as data, their lane, flags, rings, finish), `modes/race.js` (the rules of a race for time). Each race is a site of its own on this map
+(`saslong`, `notch`) with nothing but the race (`only`, `gliders`), behind `SW_FEATURES.speedRaces` (needs `dolomites` too). Test: `npm run speed-races`. Pictures: `node tests/playtest/speed.cjs <folder> saslong|notch [gate ...]`.
+
+| Race | Length | Down | Gates | Test pilot (7 m up, T3) | Bronze, silver, gold |
+| --- | --- | --- | --- | --- | --- |
+| Saslong | 3.2 km | 830 m | 23 pairs of flags, finish | 119.6 s, 24.4 off: 95.2 | 130, 112, 100 s |
+| The Notch | 5.4 km | 1,200 m | 19 pairs of flags, 10 rings, finish | 209.2 s, 23.8 off: 185.4 | 235, 208, 191 s |
+
+- **The lines** follow real ski runs (Overture `land_use`, class downhill, © OpenStreetMap), moved aside by up to 30 m where a lift's pylon stood within 13 m. A line sinks at 0.1 to 0.5, which both gliders can
+  hold. Gates 26 m wide and 15 m high, 130 m apart; rings 32 to 40 m across.
+- **The woods:** the map has forest on the real runs, so a lane 34 m wide is cleared and its ground made green where the line is low. Only in the world of a race: free flight's woods are as they were.
+- **Why closeness counts:** the T3 and the Litespeed RX both top out at 27.7 m/s on these slopes, so clean runs end within a second of each other. 1 s comes off for every 100 m flown 5 m or less from
+  ground, trees or rock, less by the square out to 30 m (`OFF`, `FULL`, `NONE` in `modes/race.js`). It goes by the metre, so flying slowly gains nothing. At 11 m up the test pilot gets 17 s on Saslong instead of 24.
+- **Still air:** no wind, slope lift, thermals or gusts in a race (`still`), the same for everyone. 150% speed like the Cloudland run.
+- **Next:** Stratofana, Gran Risa, Tofana to Cortina and the Marmolada with the Sottoguda gorge (their lines are made, but not in the game). First the owner flies these two. Two things to mend for them: the lift chairs
+  on the Stratofana are not solid, and a road is drawn up the gorge's wall.
+
 ### Still rough
 
 - Cortina's side (Tofane, Averau, Pelmo, Civetta) has TINITALY's softer shapes under the new drawing: no open laser survey. The glacier is only a colour.

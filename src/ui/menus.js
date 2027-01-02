@@ -209,7 +209,9 @@ const lastIn = c => {
 };
 const modeList = () => {
   // the top row
-  const rows = [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }];
+  const rows = modeOK('free')
+    ? [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }]
+    : []; // (a speed race is nothing else)
   if (modeOK('trick')) rows.push({ key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' });
   if (worldKey === 'lookout') rows.splice(1, 0, { key: 'day', name: DAY_NAMES.day, sub: 'sunrise to sunset, as many flights as you like' });
   if (modeOK('race')) {
@@ -559,6 +561,7 @@ const bestKey = () =>
 function bestSuffix(m, tow, day, world = worldKey) {
   const t = ((SW.worlds[world] || {}).xcTasks || {})[m];
   if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
+  if (m === 'race' && SW.race.timed(world)) return '.time1'; // (seconds: the lowest is the best)
   if (m === 'race' && SW.race.on) return '.course1'; // (the course down toward Cloudland)
   return (
     (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') +
@@ -567,6 +570,9 @@ function bestSuffix(m, tow, day, world = worldKey) {
     (day ? '.day' : '')
   );
 }
+// A result in words: points, or the time of a race for time (src/modes/race.js)
+const timedRace = () => mode === 'race' && SW.race.timed();
+const bestWords = b => (timedRace() ? fmt(b) : `${fmtN(b)} points`);
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
   return isFinite(b) ? b : null;
@@ -593,7 +599,7 @@ function refreshMenu() {
   drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
   $('launchPick').hidden = !SW.towChoice();
-  $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.${mode === 'race' ? SW.race.best(b) : ''}` : '';
+  $('bestMenu').textContent = b ? `Your best here: ${bestWords(b)}.${mode === 'race' ? SW.race.best(b) : ''}` : '';
   drawWinds();
   drawSkies();
   drawWorlds();
@@ -601,10 +607,10 @@ function refreshMenu() {
 }
 /* Picking a site (switchWorld) only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
    SW.menuWorld: the picked site while it is not the one that is built. On phones that is also so at start-up, when none is. */
-// Go to free flight when the site picked has no race, task or competition of the saved kind.
+// Go to free flight, or to the race of a site that has nothing else, when the site picked has no race, task or competition of the saved kind.
 function fallbackMode() {
   if (modeOK(mode)) return;
-  mode = 'free';
+  mode = modeOK('free') ? 'free' : 'race';
   store.set('mode', mode);
 }
 function switchWorld(k) {
@@ -988,7 +994,14 @@ function showResult(kind, lost) {
   } else {
     const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * (E.world.timePoints || 30))) : 0;
     final = Math.round(score.banked + timeBonus);
-    if (kind === 'finish') {
+    if (timedRace()) final = kind === 'finish' ? Math.round(SW.race.time() * 100) / 100 : 0;
+    if (kind === 'finish' && timedRace()) {
+      const off = SW.race.close(),
+        missed = list.length - hits;
+      tag = 'FINISH';
+      sub =
+        `Flown in ${fmt(elapsed)}, minus ${off.toFixed(1)} s for flying close${missed ? `, plus ${penalty} s for ${missed} missed gate${missed > 1 ? 's' : ''}` : ''}. ${missed ? '' : 'Every gate.'}`.trim();
+    } else if (kind === 'finish') {
       tag = 'FINISH';
       sub = `Style ${fmtN(score.banked)} + time bonus ${fmtN(timeBonus)}. ${hits === list.length ? 'Every gate.' : `${list.length - hits} gate${list.length - hits > 1 ? 's' : ''} missed.`}`;
     } else if (kind === 'end') {
@@ -996,7 +1009,7 @@ function showResult(kind, lost) {
       sub = 'Landed it safely. Points banked.';
     } else if (kind === 'landed') {
       tag = 'LANDED';
-      sub = 'You landed before the finish. Race scores count only when you finish.';
+      sub = `You landed before the finish. ${timedRace() ? 'A time counts' : 'Race scores count'} only when you finish.`;
     } else {
       tag = 'CRASHED';
       sub = lost > 0 ? `${why} Unbanked combo of ${fmtN(lost)} lost.` : why;
@@ -1029,7 +1042,7 @@ function showResult(kind, lost) {
   if (flown && flown.note) sub = `${sub} ${flown.note}`;
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
-  const isBest = counts && final > 0 && (best === null || final > best);
+  const isBest = counts && final > 0 && (best === null || (timedRace() ? final < best : final > best));
   if (isBest) {
     store.set(bestKey(), final);
     store.set(
@@ -1049,7 +1062,14 @@ function showResult(kind, lost) {
   $('resSub').textContent = sub;
   $('resSub').style.whiteSpace = freestyle() ? 'pre-line' : '';
   $('resTitle').textContent =
-    $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
+    $('resTitle').dataset.day ||
+    ($('resTitle').dataset.comp
+      ? `${fmtN(+$('resTitle').dataset.comp)} day pts`
+      : timedRace()
+        ? final
+          ? fmt(final)
+          : 'No time'
+        : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
   if (hills) $('resTitle').textContent = hills.title;
   const lesson = hills && SW.lessons.judge(kind); // a lesson: passed, or try again (src/modes/lessons.js)
   if (hills) {
@@ -1072,10 +1092,10 @@ function showResult(kind, lost) {
   // only the numbers that mean something for this flight
   $('resGates').parentElement.hidden = !(racing() || xcMode() || hills);
   $('resBest').parentElement.hidden = $('btnResBoard').hidden = !!hills;
-  $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !(racing() || freestyle());
-  $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
+  $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !((racing() && !timedRace()) || freestyle());
+  $('resTimeL').textContent = racing() ? (timedRace() ? 'FLOWN IN' : 'TIME') : 'AIRTIME';
   $('resGatesL').textContent = hills ? 'FROM LAUNCH' : racing() ? 'GATES' : 'TURNPOINTS';
-  $('resTime').textContent = flown ? SW.fullDay.inAir(FF.air) : fmt(total); // (a day of daily flying counts from leaving the ramp, as its table does; `total` has the launch run in it)
+  $('resTime').textContent = flown ? SW.fullDay.inAir(FF.air) : fmt(timedRace() ? elapsed : total); // (a day of daily flying counts from leaving the ramp, as its table does; `total` has the launch run in it)
   $('resGates').textContent = hills
     ? hills.far
     : racing()
@@ -1086,7 +1106,7 @@ function showResult(kind, lost) {
   $('resTop').textContent = `${spdF(S.maxV)} ${spdU()}`;
   $('resLoops').textContent = score.loops;
   $('resRolls').textContent = score.rolls;
-  $('resBest').textContent = best ? fmtN(best) : '-';
+  $('resBest').textContent = best ? (timedRace() ? fmt(best) : fmtN(best)) : '-';
   // What the table or the title has said already gets no box of its own
   $('resTime').parentElement.hidden = !!partsRows && partsRows.some(([name]) => name === 'Airtime');
   if (isBest) $('resBest').parentElement.hidden = true;
@@ -1143,7 +1163,10 @@ function menuSync() {
     if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
   });
   $('typeHelp').textContent =
-    (topOf(mode) === 'xc' && onlyTask() && onlyTask().help) || TYPE_HELP[topOf(mode)] || (mode === 'race' && SW.race.CARD.help) || '';
+    (topOf(mode) === 'xc' && onlyTask() && onlyTask().help) ||
+    TYPE_HELP[topOf(mode)] ||
+    (mode === 'race' && (menuSite().race || {}).help) ||
+    '';
   const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? (steadyRow(SW.worlds[worldKey]) || WLEVELS[wind.level]).name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)

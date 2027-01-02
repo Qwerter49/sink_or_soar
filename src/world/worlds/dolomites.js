@@ -95,12 +95,15 @@
       front: [[25600, -4460]]
     }
   };
-  for (const S of Object.values(SITES)) {
+  // The way off the launch, its height and its wind profile
+  function ready(S) {
     const a = (S.start.bearing * Math.PI) / 180;
     Object.assign(S.start, { dx: Math.sin(a), dz: -Math.cos(a) });
     S.y = G.height(S.start.x, S.start.z);
     S.wind = SW.dolomitesAir.profile(S.start.bearing, S.y, S.up);
+    return S;
   }
+  Object.values(SITES).forEach(ready);
   /* Thermals: two fields side by side, because one draws from a fixed number. strong: the autumn's climbs of 2 to 5 m/s. REACH: m, how far over its ground a thermal climbs
      at the most, so that those from the valley floor end in clear air and the clouds stand over the high ground.
      house: where pilots find them, and the sunlit feet of the big walls. */
@@ -195,11 +198,13 @@
     CELL = SW.PHONE ? 20 : 10, // m: the finest ground beyond the launch, but for the towers (tileFiner)
     snap = (v, from) => from + Math.round((v - from) / 40) * 40; // to a corner of the streamed ground's cells, so that the two meet without a gap
 
+  /* key: its name in SW.worlds. S: what differs (SITES). For a race (dolomites-races.js) also: still: no lift and no gusts anywhere; keep(x, z): false where no
+     house may stand; cars(x, z): nor a lift's cabin; build(api): what it adds; more: fields of the world that it has its own way. */
   function world(key, S) {
     const NEAR = { x: snap(S.start.x, G.WIDE.x0), z: snap(S.start.z, G.WIDE.z0) },
       az = (S.sun.az * Math.PI) / 180,
       up = (S.sun.elev * Math.PI) / 180,
-      tasks = SW.dolomitesTasks.make(key, SITES),
+      tasks = SITES[key] === S ? SW.dolomitesTasks.make(key, SITES) : {},
       feet = m => (Math.round(m / 0.3048 / 10) * 10).toLocaleString('en-US');
     let air = null, // this build's air (jungfrau-air.js)
       winds = null; // and its winds (dolomites-air.js)
@@ -214,14 +219,16 @@
         wind: winds.wind,
         cover: (x, z) => 1 - 0.35 * G.share(K.trees, x, z) - 0.9 * G.share(K.snow, x, z) - G.share(K.water, x, z) // (woods warm less, snow throws the light back)
       });
-      api.setLift(P => air.lift(P));
-      api.setLift(P => winds.lift(P));
+      if (!S.still) {
+        api.setLift(P => air.lift(P));
+        api.setLift(P => winds.lift(P));
+      }
       const sky = { base: S.base, reach: REACH, strong: STRONG, height: G.height, warmth: air.heatAt, water: G.isWater, wind: winds.wind },
         mine = E => S.front.filter(([x]) => x > E.box.x0 && x < E.box.x1),
         west = SW.jungfrauThermals.make(api, { ...sky, ...WEST, front: mine(WEST) }),
         east = SW.jungfrauThermals.make(api, { ...sky, ...EAST, front: mine(EAST), shadows: west.shadows });
-      api.setLift(P => west.lift(P) + east.lift(P));
-      W.rivalThermals = t => west.strongOnes(t).concat(east.strongOnes(t)); // (the birds circle in them, and the glide help finds them)
+      if (!S.still) api.setLift(P => west.lift(P) + east.lift(P));
+      W.rivalThermals = t => (S.still ? [] : west.strongOnes(t).concat(east.strongOnes(t))); // (the birds circle in them, and the glide help finds them)
       // (made anew at every build, because world/cloud-detail.js wraps it)
       W.newFlight = () => {
         west.newFlight();
@@ -235,9 +242,12 @@
         height: G.height,
         keep: (x, z) =>
           FIELDS.every(F => Math.hypot(x - F.x, z - F.z) > F.r + 40) &&
-          Object.values(SITES).every(s => Math.hypot(x - s.start.x, z - s.start.z) > 90)
+          Object.values(SITES).every(s => Math.hypot(x - s.start.x, z - s.start.z) > 90) &&
+          (!S.keep || S.keep(x, z)),
+        cars: S.cars
       });
       SW.dolomitesTorri.draw(api, G.height);
+      if (S.build) S.build(api);
     }
     /* The drawn ground. At its border the fine ground round the launch takes the shape of the streamed ground's cells, or the sky would show between the two.
        Everywhere else it is the survey's (G.height). */
@@ -309,7 +319,7 @@
       landable: meadow,
       openField: meadow,
       clearing: (x, z) => Math.hypot(x - S.start.x, z - S.start.z) < 70, // no trees round the launch
-      turbAt: P => (air ? air.turb(P) + winds.turb(P) : 0),
+      turbAt: P => (air && !S.still ? air.turb(P) + winds.turb(P) : 0),
       localWind: (P, out) => (winds ? winds.localWind(P, out) : out),
       height,
       color: G.color,
@@ -320,7 +330,8 @@
       canopy: G.canopy,
       canopyCol: G.canopyCol,
       canopyH: 14, // m: spruce and larch
-      build
+      build,
+      ...S.more
     };
     W.air = () => air;
     SW.dolomitesRock.make(W, { maps: G.MAPS, sun: new THREE.Vector3(...W.sun), tint: W.shadowTint, over: SW.dolomitesTorri });
@@ -328,5 +339,5 @@
   }
   for (const [key, S] of Object.entries(SITES)) SW.worlds[key] = world(key, S);
   // For the tests, the tools and the next steps (docs/DOLOMITES.md)
-  SW.dolomites = { PLACES, SITES, FIELDS };
+  SW.dolomites = { PLACES, SITES, FIELDS, world: (key, S) => world(key, ready(S)) }; // (world: for dolomites-races.js)
 })();

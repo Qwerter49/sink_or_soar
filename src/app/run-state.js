@@ -17,7 +17,7 @@ let landed = false,
   crashCause = '',
   atSetup = false; // standing at the set-up area of a Full day (src/ui/setup-area.js), also while a menu lies over it
 const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
-if (SW.race.on) SW.worlds.lookout.race = SW.race.CARD; // (on the menu's card of the site too, before its map is loaded)
+if (SW.race.CARD) SW.worlds.lookout.race = SW.race.CARD; // (on the menu's card of the site too, before its map is loaded)
 const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',

@@ -90,11 +90,12 @@ SW.worldFileSizes = {
   "src/world/worlds/dolomites-rock.js": 21173,
   "src/world/worlds/dolomites-torri.js": 8550,
   "src/world/worlds/dolomites-town-data.js": 516844,
-  "src/world/worlds/dolomites-towns.js": 24722,
+  "src/world/worlds/dolomites-towns.js": 24848,
   "src/world/worlds/dolomites-air.js": 12122,
   "src/world/worlds/dolomites-tasks.js": 3522,
-  "src/world/worlds/dolomites.js": 18646,
+  "src/world/worlds/dolomites.js": 19323,
   "src/world/worlds/dolomites-career.js": 4343,
+  "src/world/worlds/dolomites-races.js": 24217,
   "src/world/worlds/valle-data.js": 1812657,
   "src/world/worlds/valle-fine-data.js": 2078573,
   "src/world/worlds/valle-lake-data.js": 7463,
@@ -198,11 +199,12 @@ SW.fileMarks = {
   "src/world/worlds/dolomites-rock.js": "1z46mnimdl2",
   "src/world/worlds/dolomites-torri.js": "gkk9ill1sf",
   "src/world/worlds/dolomites-town-data.js": "270wvlwmzgj",
-  "src/world/worlds/dolomites-towns.js": "1r9dbfucaau",
+  "src/world/worlds/dolomites-towns.js": "1bdoaw7fz7d",
   "src/world/worlds/dolomites-air.js": "2alwop07gat",
   "src/world/worlds/dolomites-tasks.js": "6paiac283v",
-  "src/world/worlds/dolomites.js": "1d3t4kjjpid",
+  "src/world/worlds/dolomites.js": "1sel1247160",
   "src/world/worlds/dolomites-career.js": "1j4f3x2t4i0",
+  "src/world/worlds/dolomites-races.js": "1ch42mv5f6a",
   "src/world/worlds/valle-data.js": "1q8xtr62ol4",
   "src/world/worlds/valle-fine-data.js": "99yrpmkwda",
   "src/world/worlds/valle-lake-data.js": "21rcrv7aiw6",
@@ -487,6 +489,40 @@ Object.assign(SW.worlds, {
     "xcTasks": {
       "xc": {"name":"Duca d’Aosta: Tofana and the towers","short":"Tofana and the towers","cls":"sport","sub":"The south wall of the Tofana di Rozes, the Cinque Torri, 11 km","solo":true,"ref":1500,"tps":[{"x":22620,"z":-3700,"r":500,"name":"TOFANA SOUTH WALL"},{"x":22700,"z":-1460,"r":500,"name":"CINQUE TORRI"}],"goal":{"x":28841,"z":-2771,"r":200,"name":"CAMPO DI SOTTO GOAL"}},
       "xco": {"name":"Duca d’Aosta: Civetta and back","short":"Civetta and back","cls":"open","sub":"The Cinque Torri, the Civetta, 35 km","solo":true,"ref":5400,"tps":[{"x":22700,"z":-1460,"r":500,"name":"CINQUE TORRI"},{"x":22860,"z":12860,"r":800,"name":"CIVETTA"}],"goal":{"x":28841,"z":-2771,"r":200,"name":"CAMPO DI SOTTO GOAL"}}
+    }
+  },
+  saslong: {
+    "key": "saslong",
+    "name": "Saslong",
+    "sub": "Speed race · 2.0 mi · 2,730 ft down",
+    "tag": "DOLOMITES · SPEED RACE",
+    "blurb": "The World Cup downhill above Selva, in summer and by hang glider. Start under the top of Ciampinoi, stay down in the lane through the woods and keep the flag poles on both sides of you: two miles, 2,700 ft down. Topless gliders only.",
+    "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors",
+    "only": ["race"],
+    "feature": "speedRaces",
+    "gliders": ["t3","rx"],
+    "cloudBase": 3700,
+    "race": {"name":"Saslong race","sub":"24 gates, 2.0 miles","help":"The fastest time wins. Every stretch flown close to the ground or the rock takes seconds off, a missed gate adds 5. R starts again.","medals":[130,112,100]},
+    "start": {"x":-226,"z":-4767},
+    "xcTasks": {
+
+    }
+  },
+  notch: {
+    "key": "notch",
+    "name": "The Notch",
+    "sub": "Speed race · 3.4 mi · 3,950 ft down",
+    "tag": "DOLOMITES · SPEED RACE",
+    "blurb": "Start between the towers of the Sassolungo, 8,800 ft up. Drop through the gap in the rock from ring to ring, out over the valley, then down into the woods and between the flags to the finish above Ortisei: 3.4 miles, 3,900 ft down. Topless gliders only.",
+    "credit": "Ground: TINITALY 1.1 (INGV), Provincia autonoma di Trento, Provincia autonoma di Bolzano · Colors: contains modified Copernicus Sentinel data 2025 · Land cover: ESA WorldCover 2021 · Houses, roads, lifts, waterfalls and the Cinque Torri: © OpenStreetMap contributors",
+    "only": ["race"],
+    "feature": "speedRaces",
+    "gliders": ["t3","rx"],
+    "cloudBase": 3700,
+    "race": {"name":"The Notch race","sub":"30 gates, 3.4 miles","help":"The fastest time wins. Every stretch flown close to the ground or the rock takes seconds off, a missed gate adds 5. R starts again.","medals":[235,208,191]},
+    "start": {"x":-1326,"z":-2048},
+    "xcTasks": {
+
     }
   },
   penon: {

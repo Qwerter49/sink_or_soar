@@ -1,0 +1,14 @@
+<!-- The Notch: the gap between the towers of the Sassolungo with a ring in it, site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="120" cy="40" r="26" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 120V40L24 18 40 30 58 4 78 22 88 54 108 92V120ZM240 120V30L214 10 196 24 178 2 160 30 152 58 132 92V120Z"/>
+ <path fill="#181613" d="M0 120V62L26 44 34 78 52 120ZM58 4L78 22 88 54 108 92 84 84 66 50ZM178 2L160 30 152 58 132 92 158 82 174 46ZM240 120V54L216 40 208 76 190 120Z"/>
+ <path fill="#efe6cf" d="M58 4l-9 14 9-3 7 5ZM178 2l-6 14 8-2 8 4Z"/>
+ <path fill="#dfa54e" d="M0 112Q70 94 120 92T240 110V120H0Z"/>
+ <circle cx="120" cy="62" r="21" fill="none" stroke="#dfa54e" stroke-width="5"/>
+ <circle cx="120" cy="62" r="21" fill="none" stroke="#efe6cf" stroke-width="1.6"/>
+ <g transform="translate(95 54) scale(.72) rotate(4)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

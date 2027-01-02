@@ -163,10 +163,15 @@ function updateHUD(dt) {
 }
 function fillHUD(dt) {
   const hills = worldKey === 'hills'; // no points there: how far from the launch instead
-  el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : 'SCORE';
-  el.score.textContent = fmtN(score.banked);
+  const timed = racing() && SW.race.timed(); // a race for time (src/modes/race.js)
+  el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : timed ? 'RACE TIME' : 'SCORE';
+  el.score.textContent = timed ? fmt(SW.race.time()) : fmtN(score.banked);
   // (a flight that is no race: the time in the air, from leaving the ground)
-  el.time.textContent = racing() || xcMode() ? `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}` : airTime();
+  el.time.textContent = timed
+    ? `CLOSE -${SW.race.close().toFixed(1)} s${penalty ? ` · MISSED +${penalty} s` : ''}`
+    : racing() || xcMode()
+      ? `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}`
+      : airTime();
   el.spd.textContent = spdF(S.v);
   el.agl.textContent = Math.max(0, Math.round(lenF(S.agl)));
   el.alt.textContent = fmtN(lenF(S.pos.y));
@@ -247,7 +252,11 @@ function fillHUD(dt) {
   } else if (freestyle()) {
     [el.comboLab.textContent, el.comboPts.textContent] = fsHud();
   } // (src/modes/freestyle.js)
-  else if (score.combo > 0) {
+  else if (timed) {
+    const now = SW.race.stretch();
+    el.comboLab.textContent = now ? 'FLYING CLOSE' : 'FLY CLOSE: TIME OFF';
+    el.comboPts.textContent = now ? `-${now.toFixed(1)} s` : '';
+  } else if (score.combo > 0) {
     el.comboLab.textContent = `PROXIMITY ×${score.mult.toFixed(1)}`;
     el.comboPts.textContent = `+${fmtN(score.combo)}`;
   } else {
@@ -275,6 +284,7 @@ function fillHUD(dt) {
             : [0xe2231a, 0.9];
     g.mat.color.setHex(color);
     g.mat.opacity = opacity;
+    if (!g.meshes.length) return; // (the world draws it itself)
     if (g.type === 'ring') g.meshes[0].scale.setScalar(sc);
     else for (const m of g.meshes) m.scale.set(3 * sc, 3.4 * sc, 1);
   });

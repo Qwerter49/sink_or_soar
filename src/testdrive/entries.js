@@ -767,6 +767,36 @@
       run: () => {}
     },
     {
+      id: 'speed-saslong',
+      group: 'world',
+      order: 4,
+      mins: 6,
+      phone: true,
+      builds: 'Build 866',
+      chose:
+        'The short race, on the summer map. The time is the clock, plus 5 s for a missed gate, minus 1 s for every 100 m flown within 16 ft of anything, less when you are higher, nothing over 100 ft. Calm air, 150% speed. Gold at 1:40, silver at 1:52, bronze at 2:10: these marks come from a simulated pilot who made 1:35.',
+      title: 'Speed race: Saslong',
+      do: 'This starts on the T3 under the top of Ciampinoi. Run off, dive into the lane and stay low between the blue and red flags to the finish. Then press R (AGAIN on a phone) and race your ghost.',
+      look: 'Is it hard enough, or too hard? Can you see the next flags in time? Is it fun to stay low, and do the seconds off feel fair? Are the medals right?',
+      saved: { world: 'saslong', mode: 'race' },
+      run: () => world(beginCountdown)
+    },
+    {
+      id: 'speed-notch',
+      group: 'world',
+      order: 4,
+      mins: 8,
+      phone: true,
+      builds: 'Build 866',
+      chose:
+        'The long race. Rings where the way is in the air, flags where it is low. Gold at 3:11, silver at 3:28, bronze at 3:55. The other four races of the mock-ups come after you have flown these two; snow comes later.',
+      title: 'Speed race: The Notch',
+      do: 'Run off between the towers of the Sassolungo, fly through the glowing rings down the gap and out over the valley, then get low between the flags in the woods.',
+      look: 'Do the rings glow enough, by day and against the rock? Is the gap exciting? Is the middle part too easy? Is the landing of the last ring into the woods clear?',
+      saved: { world: 'notch', mode: 'race' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'widerView',
       mins: 2,
       phone: true,

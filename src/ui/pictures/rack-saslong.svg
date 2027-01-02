@@ -1,0 +1,14 @@
+<!-- Saslong: the ski run through the woods with its flags, site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="196" cy="30" r="20" fill="#8c2a1f"/>
+ <path fill="#a88755" d="M0 64L40 40 66 48 92 22 104 34 118 18 138 46 170 36 240 66V120H0Z"/>
+ <path fill="#181613" d="M0 70L60 52 104 46 84 120H0ZM240 72L176 52 126 46 176 120H240Z"/>
+ <path fill="#dfa54e" d="M104 46H126Q132 66 152 84T196 120H62Q96 92 104 46Z"/>
+ <path d="M108 64V46M128 64V46M92 98V66M154 98V66" stroke="#efe6cf" stroke-width="2.4"/>
+ <path fill="#2b4a7c" d="M108 46h-7v12h7ZM92 66H79v22h13Z"/>
+ <path fill="#8c2a1f" d="M128 46h7v12h-7ZM154 66h13v22h-13Z"/>
+ <g transform="translate(88 70) rotate(-4)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

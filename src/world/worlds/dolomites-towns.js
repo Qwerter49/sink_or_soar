@@ -8,7 +8,7 @@
    SW.townsOf(D, near): the same for any map's houses, roads, lifts and falls, D being data like SW.dolomitesTownData (made maps: made-site.js).
      near: how far off houses, roads and lifts are still drawn, as a share of SEEN (1 unless given). It returns
      clear(x, z)          0 where a house stands .. 1 (no woods among the houses)
-     make(api, { height, keep, walls, roofs }) builds it all (walls, roofs: lists of colours, optional); height(x, z): the drawn ground, m; keep(x, z): false where nothing may stand (the launches, the fields). Returns the numbers of what was built
+     make(api, { height, keep, walls, roofs }) builds it all (walls, roofs: lists of colours, optional); height(x, z): the drawn ground, m; keep(x, z): false where nothing may stand (the launches, the fields); cars(x, z), optional: false where no cabin or chair may hang (a race's line). Returns the numbers of what was built
    Uses: util/util.js, THREE. Used by: world/worlds/dolomites.js, made-site.js. */
 SW.townsOf = function (D, near) {
   'use strict';
@@ -362,7 +362,7 @@ SW.townsOf = function (D, near) {
       q.build = false;
     };
 
-    const lifts = makeLifts(api, K, H, o.keep),
+    const lifts = makeLifts(api, K, H, o.keep, o.cars || (() => true)),
       falls = makeFalls(api, K, H);
 
     const eye = K.uEye.value,
@@ -416,7 +416,7 @@ SW.townsOf = function (D, near) {
     { tall: 7, wide: 0.4, cars: 0 } // drag lift
   ];
   // Pylons (solid), the two cables with their cars or chairs (not solid: a wire cannot be seen in time), and a house at each end
-  function makeLifts(api, K, H, may) {
+  function makeLifts(api, K, H, may, carAt) {
     const L = shorts(D.lifts),
       out = [],
       m4 = new THREE.Matrix4(),
@@ -481,7 +481,7 @@ SW.townsOf = function (D, near) {
           if (!T.cars) continue;
           for (let s = T.cars - ((run + (e > 0 ? T.cars / 2 : 0)) % T.cars); s < long; s += T.cars) {
             const [x, y, z, rot] = at(s / long);
-            cars.push([x, y - T.car[1] - 1.2, z, T.car[2], T.car[1], T.car[0], rot]);
+            if (carAt(x, z)) cars.push([x, y - T.car[1] - 1.2, z, T.car[2], T.car[1], T.car[0], rot]);
           }
         }
         run += long;

@@ -29,6 +29,8 @@ function makeCards(H) {
     'wilson',
     'rodella',
     'cortina',
+    'saslong',
+    'notch',
     'penon',
     'torre',
     ...H.run('Object.keys(SW.worlds).filter(k => SW.worlds[k].made)') // (made by the map maker: docs/MAP-MAKER.md)
@@ -75,7 +77,16 @@ const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util
 for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
 
 if (require.main === module) {
-  global.SW_FEATURES = { florida: true, jungfrau: true, rio: true, moab: true, dolomites: true, valle: true, pointmtn: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
+  global.SW_FEATURES = {
+    florida: true,
+    jungfrau: true,
+    rio: true,
+    moab: true,
+    dolomites: true,
+    speedRaces: true,
+    valle: true,
+    pointmtn: true
+  }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');

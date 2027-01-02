@@ -23,6 +23,7 @@ function updateScore(dt) {
     score.outT = 0;
     return;
   }
+  if (SW.race.timed()) return SW.race.near(dt); // a race for time: flying close takes seconds off (src/modes/race.js)
   if (prox < ZONE) {
     const c = 1 - Math.max(0, prox) / ZONE;
     score.combo += 140 * c * c * (S.v / 22) * score.mult * dt;
@@ -68,7 +69,7 @@ function checkGates() {
       g.state = 'hit';
       hits++;
       score.banked += 200;
-      showFlash(`GATE ${nextGate + 1}  +200${SW.race.gate(nextGate)}`, false);
+      showFlash(`GATE ${nextGate + 1}${SW.race.timed() ? '' : '  +200'}${SW.race.gate(nextGate)}`, false);
       beep(880, 0.08, 0.13);
     } else {
       g.state = 'miss';

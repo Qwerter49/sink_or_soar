@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: v1.2.0 (
 
 ## Waiting on DEV
 
+- **Build 866 (stays on DEV):** two speed races in the Dolomites, Saslong and The Notch, two sites behind `SW_FEATURES.speedRaces` (docs/DOLOMITES.md, "The speed races"). Shared files: `race.js` knows races for time (the Cloudland run is as before), `menus.js` and `hud.js` show a time where such a race has one, a site can have a race and no free flight, `engine-world.js` takes a gate's direction and leaves its drawing to the site (`way`, `own`). To try: PLAYTEST, "Speed race: Saslong" and "Speed race: The Notch". Not flown by a person; not seen on a real phone or graphics card.
 - **Build 864 (for the next release):** Max drew bare ground within 32 m in one flat colour on every map with `world.trueColours` (`NEAR` in `render/ultra/ground.js`); v1.2.0 has it at Moab and Rio. To try: PLAYTEST, "Max: bare ground right below you". Seen with the ground's shader alone, without a graphics card; not on a real one.
 - **Build 863 (for the next release):** FIELD OF VIEW goes up to 110° (`render/gfx-options.js`), and no view goes past 120° (`WIDEST` in `render/camera.js`). To try: PLAYTEST, "A much wider field of view".
 - **Build 862 (for the next release):** looking around with a controller is smooth: `padLook` in `render/camera.js` (160 deg/s at most, two eases of 13/s; it was one ease of 4.5/s after a jump of the target, 580 deg/s at once). Mouse and touch unchanged. To try: PLAYTEST, "Controller: looking around". Not tried with a real controller.
@@ -39,7 +40,7 @@ file's notes there.
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, valle, pointmtn, raceCourse, scenic, summitDrop, musicLime), no test menu and no `src/audio/music/lime/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` as it is there now, without what docs/DEV-ONLY.md holds back (thermalFallout, florida, dolomites, speedRaces, valle, pointmtn, raceCourse, scenic, summitDrop, musicLime), no test menu and no `src/audio/music/lime/` and none of Scenic Route's files (one command: docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, the version as a string in `src/app/version.js` (`n: '1.1.0'`: a plain number there switches dev mode on for everybody). Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
