@@ -59,7 +59,7 @@ Start-up: `index.html` (load order and the `SW_FEATURES` switches, near the end)
 | --- | --- | --- |
 | Glider and pilot model | `render/glider-model.js`, `render/pilot-pose.js`, `render/airframe.js`, `render/sails.js` | docs/PILOT-POSE.md, docs/ASSETS.md, docs/GECKO.md, MALIBU.md, T3.md |
 | Workshop | `workshop/`, `config/glider-setup.js`, `render/sail-paint.js`, `render/sail-layouts.js` | |
-| Cameras | `render/camera.js`, `render/*-cam.js` | |
+| Cameras | `render/camera.js`, `render/*-cam.js`, fast turns and their blur `render/turn-view.js` | docs/TURN-VIEW.md |
 | Graphics levels and settings | `render/gfx.js`, `render/gfx-options.js`, `render/ultra/` (Ultra and Max) | docs/PERFORMANCE.md, docs/MAX-PLAN.md, docs/MAX-LOAD.md (what Max asks of the card), docs/REFACTOR-PLAN.md (what runs badly, ranked) |
 | Clouds | `render/cloud-*.js`, `world/cloud-*.js`, `render/glory.js` | docs/CLOUDS.md |
 | Instrument and VG rope | `render/vario.js`, `render/vario-screen.js`, `render/vg-rope.js` | docs/VARIO.md |

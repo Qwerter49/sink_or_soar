@@ -5,7 +5,7 @@
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, sim/breakup.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, modes/clips.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
-     audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
+     audio/audio.js, render/streamer.js, render/turn-view.js, render/gfx.js, render/gfx-options.js,
      ui/menus.js, ui/setup-area.js, workshop/door.js, scenes/great-day.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
@@ -372,6 +372,7 @@ function drawPicture(t, dt) {
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
   if (SW.scenic) SW.scenic.frame(dt, gdt, t / 1000); // Scenic Route: its rules, its camera and its screens (src/scenic/rules.js)
+  SW.turnView.see(dt); // how fast the view turns, for the blur at its edges (src/render/turn-view.js)
   if (SW.gfx.prepare()) return; // (Max is not ready to draw yet)
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();

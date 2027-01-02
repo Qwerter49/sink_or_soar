@@ -236,7 +236,7 @@ const SCENES = {
       line('FRAME RATE', choice(['No limit', '30', '60', '120'].map(word))) +
       line('BRIGHTNESS', number('100%')) +
       line('FIELD OF VIEW', number('60\u00b0'));
-    p.q('#gfxEffects').innerHTML = ['Anti-aliasing', 'Dark corners']
+    p.q('#gfxEffects').innerHTML = ['Anti-aliasing', 'Dark corners', 'Blur in fast turns']
       .map(name => `<label class="toggle"><input type="checkbox" checked><span>${name}</span></label>`)
       .join('');
     p.show('btnGfxReload').put('gfxNote', 'Anti-aliasing changes when the game loads again, which ends this flight.');

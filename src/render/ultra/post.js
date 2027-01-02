@@ -14,7 +14,7 @@
    A card that crawls (CRAWL) gets the lowest at once, on Auto and on 150%: at 3 pictures a second the patient way would take 20 seconds.
    The player can switch off the contact shading, the sunbeams, the glow, the 4 samples a pixel and the film's grain and dark corners, and set the
    brightness (render/gfx-options.js). What is off is not drawn, and a plain white or black picture stands in for it.
-   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
+   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, render/turn-view.js, THREE. Used by: render/gfx.js (SW.ultra.render).
 */
 (function () {
   'use strict';
@@ -54,6 +54,14 @@
   };
   const WHITE = plain(255),
     BLACK = plain(0);
+  /* The edges of the view in a fast turn (render/turn-view.js): the picture at this pixel, smeared along the way it moves. edge: how much of it is.
+     No pass of its own: the last one of Ultra and of Max looks 8 times at the edges and, when there is no turn, once as ever. */
+  Object.defineProperty(X, 'SMEAR', {
+    get: () => `${SW.turnView.GLSL}vec3 smeared(sampler2D t, inout float edge) { if (uTurn.w > 0.0) { vec3 m = smear(vUv); edge = m.z;
+  if (edge > 0.01) { vec3 c = vec3(0.0); float o = smearAt(gl_FragCoord.xy); for (int i = 0; i < 8; i++) c += min(textureLod(t, vUv + m.xy * ((float(i) + o) / 8.0 - 0.5), 0.0).rgb, 12.0); return c / 8.0; } }
+  return texture2D(t, vUv).rgb; }
+`
+  });
   let T = null,
     M = null;
   const target = (w, h, o = {}) =>
@@ -182,21 +190,21 @@ void main() { vec3 c = s(vec2(0)) * 0.25 + (s(vec2(1, 1)) + s(vec2(-1, 1)) + s(v
       ),
       film: X.pass(
         `uniform sampler2D t; uniform sampler2D tGlow; uniform float uExp; uniform float uFinish; uniform vec2 uPx; uniform vec2 uOut; uniform float uTime;
-vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
+${X.SMEAR}vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
   c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + 0.4298 * a + 0.1191 * c - 0.00232;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(1.4)); l = pow(max(l, 0.0), 1.4); c = max(mix(vec3(l), c, 1.3), 0.0) * 1.12;
   return mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c; }
 vec3 at(vec2 o) { return film(texture2D(t, vUv + o * uPx).rgb * uExp); }
-void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055; c = film(c * uExp);
+void main() { float edge = 0.0; vec3 c = smeared(t, edge) + texture2D(tGlow, vUv).rgb * 0.055; c = film(c * uExp);
   vec3 a = at(vec2(0, 1)), b = at(vec2(0, -1)), d = at(vec2(1, 0)), e = at(vec2(-1, 0)); // sharpen where there is room between the neighbours
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
-  c = clamp(c + (4.0 * c - a - b - d - e) * 0.13, lo, hi);
+  c = clamp(c + (4.0 * c - a - b - d - e) * 0.13 * (1.0 - edge), lo, hi);
   vec2 v = vUv - 0.5; c *= 1.0 - 0.3 * uFinish * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0))); // (uFinish: 1, or 0 with "Dark corners and film grain" off)
   c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.014 * uFinish;
   gl_FragColor = vec4(c, 1.0); }`,
-        { t: { value: null }, tGlow: { value: null }, uExp: { value: 1 }, uFinish: { value: 1 }, uPx: px, uOut: out, uTime: X.SHARED.uTime }
+        { ...SW.turnView.uniforms, t: { value: null }, tGlow: { value: null }, uExp: { value: 1 }, uFinish: { value: 1 }, uPx: px, uOut: out, uTime: X.SHARED.uTime }
       )
     };
   }

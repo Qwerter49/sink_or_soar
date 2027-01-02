@@ -2,7 +2,7 @@
    patterns blended by slope and colour, projected from three sides so cliffs never stretch, with
    per-pixel bump lighting), a post-processing chain (bloom, colour grade, vignette) and the
    High / Low quality setting. Everything is generated in code: no image downloads.
-   Uses: world/engine-world.js, util/util.js, render/cloud-shade.js, render/gfx-options.js (not in the Arcade, which loads this file too),
+   Uses: world/engine-world.js, util/util.js, render/cloud-shade.js, render/gfx-options.js and turn-view.js (not in the Arcade, which loads this file too),
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js, world/grass.js, render/glider-model.js, app/run-state.js, render/ground-shadow.js, ui/menus.js,
      dev/dev-screen.js, app/main-loop.js.
@@ -249,9 +249,10 @@ void main() {
     if (E.completeView) E.completeView(); // what is in front of the camera and not built yet (src/world/engine-world.js; the Arcade has none)
     if (SW.glory) SW.glory.frame(); // where the glider's shadow and its rings fall on the clouds (src/render/glory.js; the Arcade has none)
     if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
-    if (SW.ultra && SW.ultra.on) SW.ultra.render();
-    else if (X.quality === 'high' && composer) composer.render();
+    if (SW.ultra && SW.ultra.on) return SW.ultra.render();
+    if (X.quality === 'high' && composer) composer.render();
     else E.renderer.render(scene, camera);
+    if (SW.turnView) SW.turnView.over(); // soft edges in a fast turn (src/render/turn-view.js; the Arcade has none)
   };
   /* The separate settings (render/gfx-options.js). own(name, plain): the player's pick, or what the level has; the Arcade has no such settings and
      always gets plain. */
