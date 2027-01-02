@@ -6,16 +6,17 @@ The west brow of Lookout Mountain, from the south-western edge of the map past C
 
 - The mile either side of launch is made by hand (`lookout.js`, `lookout-launch.js`). Its shape was checked against the lidar and fits; the whole launch stands some 33 m farther into the mountain than the real one.
 - From 1.0 to 9.3 miles north-east (Covenant College, Point Park) and 1.0 to 7.5 miles south-west, the ground is the real one: a cross-section every 8 m from USGS 1 m lidar, on average 0.3 m off it.
-- The mouth of Cloudland Canyon (3.6 to 4 miles south-west), the walls inside the canyon and the east side of Point Park are not part of it. They have the 8 m and 10 m ground of the rest of the map.
+- The mouth of Cloudland Canyon (3.6 to 4 miles south-west) and the walls inside the canyon are not part of it. They have the 8 m and 10 m ground of the rest of the map.
+- From 8.9 miles north-east to the tip, both sides have newer and finer sections, the east cliff among them: docs/POINT-PARK.md.
 
 ## What the lidar said (2026-12-31)
 
-| | Real | The game before |
-| --- | --- | --- |
-| Share of the brow with rock over 8 m high | 91% | 51% |
-| Height of the main wall | 20 m in the middle, over 40 m on a tenth of it, 79 m at most, 5 miles north-east | |
-| Where the edge is | 87 m in front of the game's old line in the middle, 34 to 229 m for most | an evened-out line |
-| Shape | often two or three walls over each other with wooded shelves between | one wall |
+|                                           | Real                                                                             | The game before    |
+| ----------------------------------------- | -------------------------------------------------------------------------------- | ------------------ |
+| Share of the brow with rock over 8 m high | 91%                                                                              | 51%                |
+| Height of the main wall                   | 20 m in the middle, over 40 m on a tenth of it, 79 m at most, 5 miles north-east |                    |
+| Where the edge is                         | 87 m in front of the game's old line in the middle, 34 to 229 m for most         | an evened-out line |
+| Shape                                     | often two or three walls over each other with wooded shelves between             | one wall           |
 
 ## How it works
 

@@ -45,7 +45,9 @@ const r = H.run(`(() => {
       const over = P[v * 3 + 1] - E.groundAt(P[v * 3], P[v * 3 + 2]);
       out.n++;
       if (over > 0.6) out.front++;
-      if (E.groundAt(P[v * 3], P[v * 3 + 2] - 6) > P[v * 3 + 1] + 1.5) out.back++;
+      // (the ground 6 m out into the valley. Point Park's east cliff looks the other way: at the town either side will do)
+      const out6 = d => E.groundAt(P[v * 3], P[v * 3 + 2] + d) > P[v * 3 + 1] + 1.5;
+      if (out6(-6) && (P[v * 3] < 14200 || out6(6))) out.back++;
     }
   });
   // deck: flat pieces of four corners across the ramp
