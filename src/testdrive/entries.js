@@ -802,7 +802,7 @@
       order: 4,
       mins: 6,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 868',
       chose:
         'The short race in the Swiss Alps: the real World Cup downhill above Wengen, on the summer map, with the rules of the Dolomites races. Four small rings stand over the jumps. Gold at 2:00, silver at 2:15, bronze at 2:37: a simulated pilot made 1:55.',
       title: 'Speed race: Lauberhorn',
@@ -817,7 +817,7 @@
       order: 4,
       mins: 10,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 868',
       chose:
         'The long race: 6.8 miles from the top of the Schilthorn to Lauterbrunnen, about 4:35 of your time at 150% speed. Near the top it keeps to the ridge beside the ski run, because the run itself is too flat to fly low. Gold at 6:20, silver at 6:45, bronze at 7:30 on the race clock.',
       title: 'Speed race: Inferno',
