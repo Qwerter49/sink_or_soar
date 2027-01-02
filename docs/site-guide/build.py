@@ -8,7 +8,7 @@ import markdown, pypdf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'flying-site-guide.pdf'))
-DATE = '1 January 2027'
+DATE = '2 January 2027'
 
 # Folder in chapters/, name of the part, title, what it holds. The front part has no title page.
 PARTS = [
@@ -17,7 +17,8 @@ PARTS = [
     ('2-weather', 'Part Two', 'Weather', 'Thermals, clouds, ridge lift, venturi, valley winds, convergence, foehn, wave and storms.'),
     ('3-soaring', 'Part Three', 'Soaring and going further', 'Staying up on ridges and in thermals, cross-country, landing out, and the limits of advanced flying.'),
     ('4-aerotow', 'Part Four', 'Aerotowing', 'The gear, the tow step by step, what to do when it goes wrong, and the signals.'),
-    ('5-sites', 'Part Five', 'Site guides', 'Current warnings, then each site: launches, landing fields, places where you must not land, weather, seasons, events and real competition tasks.'),
+    ('5-gear', 'Part Five', 'Gliders and gear', 'Choosing a glider, models and their figures, harnesses, the parachute, helmet and instruments, setting up and care.'),
+    ('6-sites', 'Part Six', 'Site guides', 'Current warnings, then each site: launches, landing fields, places where you must not land, weather, seasons, events and real competition tasks.'),
 ]
 
 # One entry per appendix: file, title, source page, reference launches for the "near" table and the chart.
@@ -272,7 +273,7 @@ def main():
     sections.append(('glossary', 'Glossary', '<h1 id="glossary">Glossary</h1><dl>' + ''.join(f'<dt>{html.escape(t)}</dt><dd>{html.escape(d)}</dd>' for t, d in terms) + '</dl>'))
     rows = ''.join(f'<tr><td>[{html.escape(s)}]</td><td><a href="{html.escape(u)}">{html.escape(t)}</a></td><td>{html.escape(a)}</td></tr>'
                    for s, t, a, u in sorted((SOURCES[k] for k in cited), key=lambda s: [x.zfill(2) for x in plain(s[0]).split()]))
-    sections.append(('sources', 'Sources', '<h1 id="sources">Sources</h1><p>The sources named in square brackets in Parts One to Four. Sources for the sites stand at the end of each site’s chapter. '
+    sections.append(('sources', 'Sources', '<h1 id="sources">Sources</h1><p>The sources named in square brackets in Parts One to Five. Sources for the sites stand at the end of each site’s chapter. '
                      f'Web pages were read on or shortly before {DATE}; each title is a link.</p><table class="sources"><thead><tr><th>Short name</th><th>Title</th><th>Written or published by</th></tr></thead><tbody>{rows}</tbody></table>'))
     sections.append(('thanks', 'Special thanks', to_html(read('credits.md')).replace('<h1>', '<h1 id="thanks">', 1)))
     contents += [('glossary', 'Glossary', 1), ('sources', 'Sources', 1), ('thanks', 'Special thanks', 1), ('index', 'Index', 1)]

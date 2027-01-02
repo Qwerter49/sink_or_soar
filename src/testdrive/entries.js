@@ -415,7 +415,7 @@
       order: 4,
       mins: 5,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 853',
       chose:
         'The wind is 14 mph on both sides, the middle of what the local club calls ideal for hang gliders. I found no wind record from the launch, so how few gusts it has (an eighth of Lookout’s in the morning, a fifth in the evening) and how strong the lift is are my choice. There is no Full day at the Point yet, so this is its only wind.',
       title: 'Point of the Mountain: the steady wind',

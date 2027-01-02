@@ -27,9 +27,13 @@ The Federal Aviation Administration, for the Glider Flying Handbook. The Bureau 
 | **John Heiney** | Articles on stalls, spins and fast dives, and the story of Craig Pirazzi |
 | **Bill Heaner** | The three steps away from the hill, as John Heiney tells them |
 | **Jay Rebbeck** | Speed to fly |
+| **Dennis Pagen** | Wing loading |
+| **Tracy Tillman** and **Lisa Colletti** | The Dragonfly tug |
+| **Luke Nicol** | The review of the Naviter Blade |
+| **"Red"** | Advice on fitting a harness |
 | **Patrick Laverty** | The golden rules of cross-country flying |
 | **Honza Rejmanek** | Mountain gap winds |
-| **Charlie King** and **Ed Ewing**, *Cross Country* magazine | Site guides to Rio, Florida, Col Rodella and Valle de Bravo |
+| **Charlie King** and **Ed Ewing**, *Cross Country* magazine | Site guides to Rio, Florida, Col Rodella and Valle de Bravo, and the helmet guide |
 | **Marko Hrgetic** | The insider's view of Valle de Bravo |
 | **Damien Mitchell** and **Kitty Hawk Kites** | Accounts of flying at El Peñón |
 | **Lucas Ridley** | The story of the repeated milk run from Lookout |
@@ -59,7 +63,9 @@ The Federal Aviation Administration, for the Glider Flying Handbook. The Bureau 
 
 ## Makers
 
-**Wills Wing** (Falcon, Alpha, Sport 2, Sport 3, T3) and **Moyes Delta Gliders** (Malibu, Gecko), for manuals, limits and figures that anyone can read.
+**Wills Wing** (gliders, harnesses, the LARA parachute), **Moyes Delta Gliders** (gliders, harnesses), **Woody Valley** (Libero, Tenax 4), **Naviter** (Blade, thermal assistant) and **Flytec** (6030), for manuals, limits and figures that anyone can read.
+
+Harness designers named by their makers: **Jeff Shapiro, Dustin Martin** and **Steve Pearson** for the Covert, and **Alex Ploner** and **Christian Ciech**, who tested the Tenax 4. **Bob Bailey** and **Bill Moyes**, for the Dragonfly.
 
 ## Maps, pictures and ground data
 

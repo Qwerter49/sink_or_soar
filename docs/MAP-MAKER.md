@@ -72,7 +72,7 @@ Two sites, `pomsouth` (8:15 on a July morning, south wind) and `pomnorth` (7:15 
 
 ### The wind at the Point
 
-One wind on each side, and no choice in the menu (since DEV Build @@@). What we found, 2 January 2027:
+One wind on each side, and no choice in the menu (since DEV Build 853). What we found, 2 January 2027:
 
 - **How strong:** the club gives hang gliders [12 to 16 mph as ideal and 25 as the most](https://www.uhgpga.org/pom-south-side), on [both sides](https://www.uhgpga.org/pom-north-side). The game has 14 mph at launch.
 - **From where:** the South Side flies from 160 to 200 degrees, the North Side from north to north-west. The game has 160 (the slope faces 150, so nearly straight in) and 328.
