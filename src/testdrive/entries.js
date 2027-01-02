@@ -220,7 +220,7 @@
       id: 'realSpot',
       mins: 2,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 879',
       chose:
         'The target stands where its rings show on air photos of 2023 and 2025, about 8 m east of where your recorded flight stopped. That is about 40 m from the old place, and right to some 5 m. The windsock did not move.',
       title: 'Lookout: the real landing spot',
