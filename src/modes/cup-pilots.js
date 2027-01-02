@@ -1,4 +1,4 @@
-/* The other pilots of the Jungfrau Cup in the air (career mode, src/modes/career-alps.js). The map has no ramp for them to queue at, so they are up when you
+/* The other pilots of the Jungfrau Cup and of the El Peñón Classic Race in the air (career mode, src/modes/career-alps.js, career-valle.js). The map has no ramp for them to queue at, so they are up when you
    launch, as at a big comp: circling in the lift by launch until the climb window ends. Then they set out and fly the day's course.
    How each one's day ends is known before (SW.careerAlps.others: goal and the time, or how far). They are flown to fit it, not simulated like the pilots of
    src/modes/rivals.js: glide toward the next turnpoint, circle up in a thermal of the map when the ground or the glide ahead asks for it, a little
@@ -7,7 +7,7 @@
      frame(dt)   once a picture, dt in s of flight
      list        the pilots while they fly: [{ name, pos, how: 'wait' | 'glide' | 'climb' | 'land' | 'down', next }]
    To change how they fly: FLY.
-   Uses: util/util.js; once the game runs: modes/career.js, modes/career-alps.js, modes/rivals.js, modes/xc.js, world/engine-world.js, world/cloud-base.js.
+   Uses: util/util.js; once the game runs: modes/career.js, modes/career-alps.js, modes/career-valle.js, modes/rivals.js, modes/xc.js, world/engine-world.js, world/cloud-base.js.
    Used by: app/main-loop.js. Test: tests/career-alps.cjs. */
 (function () {
   'use strict';
@@ -102,9 +102,11 @@
     p.look = 0;
   }
 
+  // The trip whose race is on (its rules), or undefined
+  const race = s => [SW.careerAlps, SW.careerValle].find(t => t.cupOn(s));
   function begin() {
     const s = SW.career.look(),
-      { cup } = SW.careerAlps.of(s),
+      { cup } = race(s).of(s),
       R = SW.rivals,
       st = S0(),
       top = ground(st.x, st.z),
@@ -295,16 +297,10 @@
 
   // Is this a flight of the Cup, and the first of the day? (kept until the flight is left: your result is written down when you land)
   const wanted = () => {
-    if (
-      !SW.FEAT.alpsCareer ||
-      atSetup ||
-      ['menu', 'loading', 'analysis', 'replay', 'show'].includes(state) ||
-      !SW.career.on() ||
-      !SW.day.on
-    )
-      return false;
-    const s = SW.career.look();
-    return SW.careerAlps.cupOn(s) && SW.careerAlps.isSite(SW.engine.world.key) && !!SW.xc.task && (on || !SW.careerAlps.of(s).cup.best);
+    if (atSetup || ['menu', 'loading', 'analysis', 'replay', 'show'].includes(state) || !SW.career.on() || !SW.day.on) return false;
+    const s = SW.career.look(),
+      trip = race(s);
+    return !!trip && trip.isSite(SW.engine.world.key) && !!SW.xc.task && (on || !trip.of(s).cup.best);
   };
   function frame(dt) {
     if (!wanted()) return stop();

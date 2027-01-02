@@ -5,7 +5,7 @@
 //   after     when the scene is over, the rest round the launch is built as always
 // Usage: npm install, then: node tests/arrival-ground.cjs [world ...]
 'use strict';
-global.SW_FEATURES = { jungfrau: true, rio: true, moab: true }; // (behind DEV switches: docs/DEV-ONLY.md)
+global.SW_FEATURES = { jungfrau: true, rio: true, moab: true, valle: true }; // (behind DEV switches: docs/DEV-ONLY.md)
 const PIECE = 10, // ms: what a piece takes on the slowed phone of docs/HOSTING-AND-STORAGE.md
   WAIT = 1300;
 const H = require('./page.cjs').open({ phone: true });
@@ -55,7 +55,7 @@ H.run(`
     return out;
   }`);
 (async () => {
-  for (const key of process.argv[2] ? process.argv.slice(2) : ['moab', 'rio', 'niederhorn']) {
+  for (const key of process.argv[2] ? process.argv.slice(2) : ['moab', 'rio', 'penon', 'niederhorn']) {
     H.run(`arrived = false; if (worldKey !== '${key}') switchWorld('${key}'); ensureWorld(() => (arrived = true))`);
     for (let i = 0; i < 60 && !H.run('arrived'); i++) await H.wait(0.5);
     const r = H.run(`flyIn()`);

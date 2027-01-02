@@ -41,7 +41,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone valle talk_penon valleRace'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -275,6 +275,34 @@
       do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
       look: 'The flight stands still for a second or two after picking Max, then goes on. The far ground sharpens in the first second of a flight: is that in your way? Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
       run: ramp
+    },
+    {
+      id: 'valle-career',
+      group: 'career',
+      order: 30,
+      mins: 8,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'Willie brings the postcard after 20 flights on anything above the Falcon and the Malibu. The ticket is $250, there and back. Lupe, who teaches there, is made up. You always start from El Peñón; La Torre stays in free flight.',
+      title: 'Career: the trip to Valle de Bravo',
+      do: 'This starts with the postcard waiting in your van. Open WHERE TO FLY, buy the ticket, watch the flight in, listen to Lupe at the board, then go outside and launch. Fly to the points the game shows you and land at the Piano.',
+      look: 'Does the trip feel like a big deal? Is the flight in good to watch, with the rock, the lake and the launch? Does Lupe’s talk help in the air? Are 20 flights and $250 right?',
+      run: () => career('valle')
+    },
+    {
+      id: 'valle-race',
+      group: 'career',
+      order: 30,
+      mins: 20,
+      phone: true,
+      builds: 'Build @@@',
+      chose:
+        'Three days, each task longer than the last, with tasks of the real race of 2024. Your best flight of the day counts. It costs $100 to enter and pays $1,200, $600 and $300. The ten other pilots are made up. It opens after five tasks there, and comes again a week after it ends.',
+      title: 'Career: the El Peñón Classic Race',
+      do: 'Listen to Lupe, open EVENTS and enter. Launch between 12 and 4 pm, climb, and fly as far round the task as you can. Land, look at the standings, and sleep for the next day.',
+      look: 'Is the first day a fair start? Do the other pilots give you somebody to race? Do the standings make sense after a flight that ended short of goal? Is the prize worth it?',
+      run: () => career('valleRace')
     },
     {
       id: 'valle-evening',

@@ -1,4 +1,4 @@
-# The Valle de Bravo map (DEV only, steps 1 to 4 of 5, since Build 836)
+# The Valle de Bravo map (DEV only, all five steps, since Build 836)
 
 The owner (2027-01-01): "The next big project should be Valle de Bravo Mexico, Wills wings headquarters", then picked the focus "Launch bowl and lake shore". The research with its
 sources: https://claude.ai/artifact/1RJEKHFaZZphxFdxzZQb2x. This file holds what is built, the data, and what the next steps need.
@@ -10,7 +10,7 @@ Pictures: `node tests/playtest/valle.cjs <folder> [view ...] [--phone] [--sky ev
 **Frame:** metres, x east, z south, 0,0 at 19.06162 N, 100.09058 W, the race's launch point. The square: x -19000 to 17000, z -21000 to 15000; the far ground reaches the Nevado de Toluca, 34 km east.
 
 **Steps:** 1 ground, launch, both fields, the day (done). 2 the launch bowl: the rock and the Wall, the launch itself, the Piano, the village (done, Build 840). 3 the lake shore: the field, Santa María, roofs, water, La
-Torre as a second launch (done, Build 844). 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build 843). 5 the career trip with the El Peñón Classic Race.
+Torre as a second launch (done, Build 844). 4 the air and the tasks: wind by place, thermals at their real spots, the evening's glass-off, ten tasks (done, Build 843). 5 the career trip with the El Peñón Classic Race (done, Build @@@).
 
 ## The data
 
@@ -141,7 +141,27 @@ touch, are 1 km here, with their edge where the shortest way touches the real on
 - A good time in a race task is the winner's of that day. The test pilot (Sport 3, or Litespeed RX in the open class; Medium wind) climbs to the top of every thermal and glides slowly, so it takes twice as long.
 - It gets home on most skies, not on all: most often it lands short of the lake, where the air sinks behind the ridge. Leave the last climb with a glide of 7 to 1 in hand, as the race pilots did.
 - Left out: task 5 (82 km, turns outside the map), and the sport class's tasks 2 to 5, whose sheets were not read.
-- You fly them alone: the other pilots line up at a ramp that points north.
+- In free flight you fly them alone: the other pilots line up at a ramp that points north. In the career's race they are in the air with you.
+
+## In career mode (step 5, Build @@@)
+
+A trip like the ones to Rio and Moab (docs/RIO.md, docs/MOAB.md), behind the map's own switch, with a race like the Jungfrau Cup (docs/ALPS-TRIP.md). The rules are in `src/modes/career-valle.js`, the pages in
+`src/ui/career-valle-ui.js`, set-up area, van and places in `src/world/worlds/valle-career.js`, the flight in in `src/scenes/alps-arrival.js` (`WAYS.penon`).
+
+1. **The invitation** comes after 20 flights on anything above the Falcon and the Malibu (`RULE.after`); the goal line counts the last five. Willie, who runs the comps, brings Lupe's postcard. In older saves the
+   flights are estimated as for Rio.
+2. **The ticket:** $250, there and back.
+3. **The flight in** passes the Nevado de Toluca, the lake and the town, Cerro Gordo and the rock, and comes to the launch from behind.
+4. **Lupe** is the guru there: a chalk talk of four points and the Piano close up, three points in the air on the first flight (`GUIDE`), the card about the race, and a word after it.
+5. **The work there:** nine tasks, and the map's ten courses (`COURSES`; the long ones open one after another and want a Sport 3 or better). Fifteen places to find.
+6. **The race** (`CUP`) opens after five tasks, one of them a course. Three days, a task a day, each longer than the last: in the sport class To the lake or Round the mesa, then the real tasks 6 and 1; on a Litespeed or T3 the open class: real tasks 6 and 3, then 2, 4 or 1.
+   Launch from 12:00 to 16:00, the best flight of the day counts. $100 to enter; $1,200, $600 and $300, and 250, 150 and 100 recognition; 40 for everybody else. It comes again after seven days. It is no part of the Tour.
+
+- **The evening's glass-off** works on career days too: `glow()` in valle-air.js follows the clock there. About 2.3 m/s of rise at 18:50 and next to nothing at 14:00, on a day with sun.
+- **Shared with the Jungfrau Cup:** career-alps.js scores both races (`entryWhy`, `raceFlight`, `closeRace`, `readRace`, `tomorrow`). `cupOn(s)` in career.js asks the place you are at.
+- **Made up:** Lupe and every other pilot, the race of three days (the real one lasts a week), its entry and prizes. Real: the race's name and its tasks.
+- **Not in the career:** La Torre. Every number here is Claude's; the owner may change any.
+- Test: `node tests/career-valle.cjs`, from the invitation to the flight home with a whole race.
 
 ### Still rough
 

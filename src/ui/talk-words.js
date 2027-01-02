@@ -203,6 +203,25 @@ SW.talkWords = (() => {
           card.html = SW.careerMoabUi.POSTCARD;
           return [first, card, last];
         },
+        valle: () => {
+          const [first, card, last] = says(
+            'willie',
+            'This one came to the meet office, but it’s for you. Lupe teaches in Valle de Bravo, Mexico, and reads our results.',
+            '“Winter at home? Here it is thermals and pine woods. Fly with us, and if you are quick, race with us. Lupe”',
+            `That’s the ${SW.careerValle.CUP.name}, the big one of the winter. The ticket is $${SW.careerValle.RULE.price}, there and back: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerValleUi.POSTCARD;
+          return [first, card, last];
+        },
+        valleRace: () => {
+          const { CUP } = SW.careerValle;
+          return says(
+            'lupe',
+            `Now you know our air. So: the ${CUP.name}! Three days from this launch, a task a day, each longer than the last. Your best flight of the day counts.`,
+            `Eleven of us fly it. Greg, Bia and Cody are coming too. $${CUP.entry} to enter, $${fmtN(CUP.prize[0])} for the winner. On a Litespeed or a T3 you fly the open class.`,
+            'Get high before you leave a climb, and keep height for the last ridge before the lake. Enter under EVENTS.'
+          );
+        },
         moabDone: () =>
           says(
             'cody',
@@ -636,6 +655,18 @@ SW.talkWords = (() => {
       `Stay as long as you like. The next Cup is in a week. When you miss your own hills, the way home is under SITE.`
     );
   }
+  // ...and of the El Peñón Classic Race
+  function raceOver(place) {
+    return says(
+      'lupe',
+      place === 1
+        ? 'You won the Classic! On our mountain! Here the winner buys the tacos, so bring your money.'
+        : place <= 3
+          ? 'On the podium of the Classic. My students will ask me how you did that, and I will tell them you listened to me.'
+          : 'Three days, three tasks, and you are still smiling. That is how everybody here started.',
+      'Stay as long as you like. The next race is in a week, and the way home is under SITE.'
+    );
+  }
   /* ---------- In the van (ui/van-home.js) ---------- */
   // As you wake up in it: one page, if there is anything
   function morning(skipTo) {
@@ -660,6 +691,7 @@ SW.talkWords = (() => {
     heard,
     once,
     cupOver,
+    raceOver,
     towLesson,
     morning,
     radio,

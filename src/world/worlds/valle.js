@@ -91,13 +91,14 @@
     (!G.isWater(x, z) && G.canopy(x, z) < 0.3 && G.slope(x, z, 8) < 0.25 && (G.open.clear(x, z) < 1 || G.share(K.built, x, z) < 0.5)); // (round the fields "built" is a track or a wall, and no house stands there)
 
   // On the Piano the rings of the target, a windsock and somebody who has just landed (the lake field: valle-shore.js)
-  function furnish(api) {
-    const { mat, windsock, targetRings } = SW.siteParts.builder(api),
+  function furnish(api, setup) {
+    const { mat, windsock, targetRings, parkVan } = SW.siteParts.builder(api),
       P = SW.rioProps,
       S = P.pile(),
       rand = U.makeRand(2102),
       put = (x, z, turn) => S.at(x, api.drawnH(x, z) - 0.03, z, turn),
       [x, z] = [PIANO.x + 58, PIANO.z + 24];
+    if (setup) parkVan(setup.van, 0.05); // (yours: valle-career.js)
     targetRings([12, 8, 4], PIANO.x, G.height(PIANO.x, PIANO.z), PIANO.z);
     windsock(PIANO.x + 45, PIANO.z - 30, mat(0xd8d6d0));
     put(x, z, 2.6);
@@ -144,7 +145,7 @@
       });
       W.rivalThermals = air.rivalThermals; // (the birds circle in them, and the glide help finds them)
       W.newFlight = air.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
-      furnish(api);
+      furnish(api, W.setup);
       BOWL.build(api, { height: G.height, field: PIANO });
       SHORE.build(api, { height: G.height, level: LAKE_LEVEL });
       SW.valleLake.build(api, [SKY.hor, SKY.top]);
