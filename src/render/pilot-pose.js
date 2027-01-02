@@ -113,6 +113,13 @@ SW.pilotPose = (() => {
   // Pushed flat by the ground: the torso's lean, how high the shoulders are over the ground and how far ahead of the glider's middle (m), and a leg that
   // trails on the grass (the thigh's swing, the knee's bend)
   const DRAG = { lean: 80 * DEG, high: 0.44, ahead: 0.72, legs: [-62 * DEG, 4 * DEG] };
+  /* A launch that goes wrong (render/launch-fall.js). */
+  const TROUBLE = {
+    lean: 30 * DEG, // a stumble: how much farther the torso pitches forward...
+    drop: 0.3, // ...and m that the shoulders come down, over a knee that nearly touches
+    pedal: { hz: 2.4, thigh: [10 * DEG, 32 * DEG], knee: [50 * DEG, 30 * DEG] } // legs that run on in the air: strides a second, [middle, swing]
+  };
+  const CALM = { stumble: 0, pedal: 0, knees: 0, aside: 0, roll: 0 };
   const TUCK = {
     height: [1.6, 0.5], // m, the soles over the ground: from here on, and from here on all of it
     speed: [5, 7.5], // m/s over the ground: slower than the first the feet are left to run
@@ -687,6 +694,8 @@ SW.pilotPose = (() => {
        prone    { f, y, turn }: where the shoulders are when prone, in the glider's own frame, and the body's nose up from its line (hang)
        monkey   { k: 0 .. 1 how far up on the bar, pull, shift, swing, sway, sink, bar: as in hang, shift 1 at the most bank it gives } (yours only)
        at       { f, y, lean } (replays only): where the shoulders are and how the torso leans, instead of working it out
+       trouble  a launch that goes wrong (render/launch-fall.js pose), yours only: { stumble 0..1: pitched forward over a knee; pedal 0..1: the legs
+                run on in the air; knees 0..1: down behind the bar, as dragged; aside m, roll rad: swung out to one side of the control frame }
      } */
   const G_ = { f: 0, y: 0, lean: 0 };
   function step(P, I, dt) {
@@ -769,11 +778,12 @@ SW.pilotPose = (() => {
       flaring = I.final * smooth(6 * DEG, 40 * DEG, I.pitch),
       hips = down ? lerp(upright, RUN.hip, running) : lerp(lerp(FINAL.hip, FINAL.skim.hip, P.skim), FINAL.flare.hip, flaring), // over the ground, at least
       ownLean = lerp(lerp(airLean, G_.lean, footing), FINAL.flare.lean, flaring),
-      drag = I.dragged || 0,
-      toLean = lerp(lerp(ownLean, 62 * DEG, I.thrown), DRAG.lean, drag),
+      X = I.trouble || CALM,
+      drag = Math.max(I.dragged || 0, X.knees),
+      toLean = lerp(lerp(ownLean, 62 * DEG, I.thrown), DRAG.lean, drag) + TROUBLE.lean * X.stumble,
       lowest = under + hips + BODY.torso * Math.cos(ownLean),
       standsAt = lerp(Math.max(lerp(hangY, G_.y, carried), footing * lowest + (1 - footing) * -99), under + DRAG.high, drag);
-    let toY = standsAt,
+    let toY = standsAt - TROUBLE.drop * X.stumble * footing,
       toF = lerp(lerp(hangF, G_.f, carried), DRAG.ahead, drag);
     if (flaring > 0) {
       // under the hands, which hold on where they are: as low as the arms reach in the air, on straight legs on the ground
@@ -852,6 +862,8 @@ SW.pilotPose = (() => {
       P.roll = mk * M.roll;
       P.yaw = mk * M.yaw;
     }
+    P.aside += X.aside * up;
+    P.roll += X.roll * up;
     if (I.at) Object.assign(P, I.at);
     else if (stepping && P.landed) {
       // no higher over a foot that stands behind than its leg is long
@@ -880,6 +892,7 @@ SW.pilotPose = (() => {
     /* The legs. */
     P.trails = first ? 0 : lerp(P.trails, P.skim * footing, Math.min(1, dt * 9));
     P.gait += (I.speed * dt) / (2 * stepLong);
+    P.pedal = X.pedal ? (P.pedal || 0) + dt * TROUBLE.pedal.hz : 0;
     const hF = P.f - BODY.torso * Math.sin(P.lean),
       hY = P.y - BODY.torso * Math.cos(P.lean),
       gHip = I.ground(hF),
@@ -902,6 +915,12 @@ SW.pilotPose = (() => {
       const before = [l.phi, l.kap];
       phi = lerp(phi, DRAG.legs[0] - (i ? 0.06 : 0), drag);
       kap = lerp(kap, DRAG.legs[1] + (i ? 0.12 : 0), drag);
+      if (X.pedal) {
+        // still running, with nothing under the feet
+        const at = (P.pedal + i / 2) * 2 * Math.PI;
+        phi = lerp(phi, TROUBLE.pedal.thigh[0] + TROUBLE.pedal.thigh[1] * Math.sin(at), X.pedal);
+        kap = lerp(kap, TROUBLE.pedal.knee[0] + TROUBLE.pedal.knee[1] * Math.cos(at), X.pedal);
+      }
       if (first) Object.assign(l, { phi, kap });
       for (let left = dt; left > 1e-6;) {
         const h = Math.min(1 / 120, left),

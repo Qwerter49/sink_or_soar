@@ -265,7 +265,8 @@
   let rolled = 0; // rad, about the keel: what the pilot does not go along with
   const moved = new THREE.Vector3(); // m: how far the glider is drawn from where it is because of that (no step of the pilot's)
   function drawWing(glider) {
-    const share = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0;
+    // (a wingtip on the ground: the glider turns about that and no longer about the bar, src/render/launch-fall.js)
+    const share = (state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0) * SW.launchFall.sways();
     moved.set(0, 0, 0);
     if ((state === 'paused' || state === 'watch') && rolled) return shift(glider);
     rolled = share ? share * _e.setFromQuaternion(glider.quaternion, 'YXZ').z : 0;

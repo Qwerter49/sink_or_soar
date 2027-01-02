@@ -279,6 +279,7 @@ const CRASH = (() => {
       q: S.q.clone(),
       dur: 0.7
     };
+    SW.launchFall.wreck(C.wreck); // (a launch that went wrong: from the pose its fall ended in, src/render/launch-fall.js)
   }
   function wreckUpdate(dt) {
     const W = C.wreck;
@@ -565,6 +566,7 @@ const CRASH = (() => {
     post,
     camOn,
     camera: camera3,
+    puff,
     reset,
     get damage() {
       return C.on ? C.damage : '';

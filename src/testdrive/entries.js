@@ -257,7 +257,8 @@
       mins: 4,
       max: true,
       builds: 'Build 854',
-      chose: 'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
+      chose:
+        'The brake keeps the graphics card under three quarters of its time. The picture can get a little softer for it, never softer than Auto starts at.',
       title: '150% on Max: the brake',
       do: 'SKIP THIS until we know why the screen went out. Later, with your other work saved: pause, GRAPHICS, RESOLUTION 150%, fly for a minute, then open GRAPHICS again.',
       look: 'Does it stay smooth? If the card had too much to do, the page says how many percent are drawn. Can you see the picture change while you fly?',
@@ -612,6 +613,31 @@
       look: 'Is it the Paradise you know? Are the clubhouse, hangars, trailers, road, slot and ponds in the right places, and what is missing or wrong? Can you tell the runways and the breakdown area from the air?',
       saved: { world: 'paradise', mode: 'free', windLevel: '1' },
       run: () => world(beginCountdown)
+    },
+    {
+      id: 'launchFall',
+      group: 'flying',
+      mins: 4,
+      phone: true,
+      builds: 'Build 858',
+      chose:
+        'No video of a blown launch could be watched from the cloud, so the motion follows written accounts. When the glider is lost the camera leaves the helmet and the chase view and films from out in front of the launch. The glider ends nose in with the tail up, leaning on the low wing. The leading edge does not bend yet.',
+      title: 'Blown launches: watch them play out',
+      do: 'GO plays a blown launch at Lookout by itself, whatever the wind. Press GO again for the next one, four in all: the wingtip that catches, the stall that turns back into the hill, ripped up and thrown back onto the ramp, and a dragged tip that comes free.',
+      look: 'Does the glider pivot round the tip, go over the edge and turn back into the mountain the way you have seen it? Is the pilot believable: stumbling, pulled off the feet, swinging to the side, legs pedalling? Is the camera in a good place, and can you hear the scrape and the sail? What is missing compared with the videos you know?',
+      saved: { world: 'lookout', mode: 'free', windLevel: '1' },
+      run: () =>
+        world(() => {
+          beginCountdown();
+          const plays = [['W3', 1], ['N2', -1, -0.6], ['N4', 1], ['W2', -1, 1]], // prettier-ignore
+            n = +(localStorage.getItem('sos.testLaunchFall') || 0),
+            [kind, side, help] = plays[n % plays.length];
+          localStorage.setItem('sos.testLaunchFall', n + 1);
+          when(
+            () => state === 'ready',
+            () => SW.launchTrouble.rehearse(kind, side, 0.7, help)
+          );
+        })
     },
     {
       id: 'floridaTasks',
