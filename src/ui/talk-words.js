@@ -222,6 +222,28 @@ SW.talkWords = (() => {
             'Get high before you leave a climb, and keep height for the last ridge before the lake. Enter under EVENTS.'
           );
         },
+        dolomites: () => {
+          const [first, card, last] = says(
+            'greg',
+            'I have something for you that I keep for pilots who have put in the hours. Nives guides in the Dolomites, in Italy, and she asked who is ready.',
+            '“Bon dì! Here you fly between walls of rock a mile high, and in the evening they turn pink. I keep you a place on Col Rodella. Nives”',
+            `I flew there once and still dream of it. The ticket is $${SW.careerDolomites.RULE.price}, there and back: it’s on the map of where to fly.`
+          );
+          card.html = SW.careerDolomitesUi.POSTCARD;
+          return [first, card, last];
+        },
+        doloEast: () =>
+          says(
+            'nives',
+            'You know my valley now. Time to cross the mountains: Duca d’Aosta, over Cortina, right under the walls of the Tofane.',
+            'That slope looks to the east, so the sun leaves it early. Best is around noon. You pick the launch before your first flight, under SITE.'
+          ),
+        doloDone: () =>
+          says(
+            'nives',
+            'The whole Fassa tour! Sassolungo, Vajolet, the Marmolada, the Sella, and home for supper. Some pilots here wait years for that day.',
+            'Nobody gives a cup for it. But tonight, at the hut, everybody will want to hear it. Stay as long as you like.'
+          ),
         moabDone: () =>
           says(
             'cody',

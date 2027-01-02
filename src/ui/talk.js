@@ -166,6 +166,22 @@ SW.talk = (() => {
             `<circle cx="88" cy="98" r="4" fill="#c8452f" stroke="${INK}" stroke-width="2"/>`
         )
     },
+    nives: {
+      name: 'Nives',
+      role: 'Guide from Campitello, Dolomites',
+      pitch: 265,
+      face: () =>
+        face(
+          '#dca27c',
+          '#3d6b4a',
+          filled('M32 48Q28 18 60 18T88 48L90 84L80 88L83 46H37L40 88L30 84Z', '#8f8a86'),
+          filled('M32 42Q38 12 64 14T88 40Q60 34 32 42Z', '#3d4f45') +
+            line('M32 42Q60 34 89 40', '#a33a2c', 5) +
+            line('M80 20L92 4', '#e9e4d6', 4) +
+            line('M42 49Q48 45 55 48M65 48Q72 45 78 49', INK) +
+            `<g fill="#cf7a5c" fill-opacity=".5"><circle cx="43" cy="66" r="5"/><circle cx="77" cy="66" r="5"/></g>`
+        )
+    },
     bia: {
       name: 'Bia',
       role: 'Pilot from São Conrado, Rio',

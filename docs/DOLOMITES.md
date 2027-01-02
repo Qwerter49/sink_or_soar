@@ -1,4 +1,4 @@
-# The Dolomites map (DEV only, all 4 steps, since Build 849)
+# The Dolomites map (DEV only, all 4 steps since Build 849, career trip since Build 851)
 
 The owner (2027-01-01) asked for the Dolomites "to the same level of research and detail as we did the alps or Rio", saw seven mockups, then: "all looks good, make sure to
 research and apply the weather of the real place here. Their cloudbase, what kind of thermals they have, where the ridge lift is, etc". The research with its sources:
@@ -10,7 +10,7 @@ both launches to their fields), `node tests/dolomites-tasks.cjs` (every task). P
 
 **Frame:** metres, x east, z south, 0,0 at 46.49615 N, 11.75606 E, on the south slope of Col Rodella (the launch is 470 m west of it). The square: x -12500 to 31500, z -20500 to 23500.
 
-**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 valley winds, tasks (done, Build 849, "The valley winds", "The tasks"). Next, in a thread of its own: the career trip.
+**Steps:** 1 ground, launches, landing fields, the day (done, Build 811). 2 rock towers, scree, light (done, Build 821). 3 towns, roads, lifts, waterfalls (done, Build 847, "The towns"; Max photos left out). 4 valley winds, tasks (done, Build 849, "The valley winds", "The tasks"). The career trip: done, Build 851, "In career mode".
 
 ## The data
 
@@ -143,6 +143,27 @@ Built in Build 849 (`dolomites-air.js`), through `world.localWind`, which Valle 
 - The Tofana's turnpoint stands in front of its south wall, not on the summit: that is only 75 m under Cortina's cloud base, and the test pilot needed up to three hours for it.
 - The times are the test pilot's (Sport 3, or Litespeed RX in the open class), which climbs to the top of every thermal. One of its flights sank out at Canazei, one struck a wing at launch.
 
+## In career mode (Build 851)
+
+A trip like the ones to Rio, Moab and Valle de Bravo (docs/RIO.md, docs/MOAB.md, docs/VALLE.md), behind the map's own switch, with a launch to pick in the morning like the Swiss one. The rules are in
+`src/modes/career-dolomites.js`, the pages in `src/ui/career-dolomites-ui.js`, set-up areas, van and places in `src/world/worlds/dolomites-career.js`, the flight in in `src/scenes/alps-arrival.js` (`WAYS.rodella`).
+
+1. **The invitation** comes after 30 flights on anything above the Falcon and the Malibu (`RULE.after`); the goal line counts the last five. Greg brings Nives's postcard. In older saves the flights are estimated as for Rio.
+2. **The ticket:** $300, there and back.
+3. **The flight in** passes the Tofana, the Cinque Torri, the Marmolada, the Sella and the Sassolungo, and comes to Col Rodella from behind.
+4. **Nives** is the guru at both launches: a chalk talk with the field close up, points in the air on the first flight (`GUIDE`), a card when Duca d'Aosta opens, and one after the Fassa tour.
+5. **Two launches:** Col Rodella first. Duca d'Aosta opens after five tasks (`RULE.east`), or at once by flying the course across to Cortina.
+6. **The work there:** eleven tasks, two of them only from Duca d'Aosta, and the map's six courses (`COURSE`; all but the first want a Sport 3 or better). Twenty-two places to find, for both launches together.
+
+- **No competition:** none was found in these mountains, so none is made up. The Fassa tour is the big thing to do.
+- **On a day with a clock** the valley winds grow from 9 to 13 (`GROWN` in dolomites-air.js) on top of the day's own curve: at 11 they have a bit over a quarter of the afternoon's strength, as the sources say. Free flight keeps its fixed hours.
+- **The evening:** on a warm day smooth lift stands in front of the Sassolungo from about 18:00 until sunset, as the sources say; its strength, 1.8 m/s, is our guess (`EVENING`).
+- **Light:** the walls' own slopes and shadows were worked out for the site's hour. On a career day `world.rockClock` gives them the hour's sun and leaves the shadows to `render/hill-shade.js`.
+- **Duca d'Aosta is best around noon** in the game: thermals follow the day's clock (sim/day.js) and are weak before 12 on every map. Before that, a flight from there ends in the woods.
+- **At Col Rodella you stand 45 m above the launch,** on the level ground by the top: the launch itself is a slope of 30 degrees.
+- **Real:** the nicknames (shoe box, enrosadira, the Queen of the Dolomites, the Lord's armchair), the places, the course of the Fassa tour. **Made up:** Nives. Every number here is Claude's; the owner may change any.
+- Test: `node tests/career-dolomites.cjs`, from the invitation to the flight home.
+
 ## The rock (step 2, Build 821)
 
 Three things made the towers look like clay: ground from contour lines, one slope and one colour at each corner of triangles 20 to 80 m wide, and nothing drawn on the walls.
@@ -178,6 +199,6 @@ Cost: a phone downloads 1.75 MB (1.66 before), a computer 3.8 MB (3.4). About 1,
 
 - Cortina's side (Tofane, Averau, Pelmo, Civetta) has TINITALY's softer shapes under the new drawing: no open laser survey. The glacier is only a colour.
 - No air photos on Max (the terms of the Veneto side's pictures are not checked). Churches are all one shape.
-- No career trip yet. Not seen on a real phone or graphics card.
+- Not seen on a real phone or graphics card.
 
 Not found in any source: measured valley winds at Cortina, how cloud base rises through the day, climb rates on the Cortina side.

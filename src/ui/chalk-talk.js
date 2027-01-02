@@ -15,7 +15,7 @@
      ['text', [x, z], words]           ['name', [x, z], words]  the name of a place, small
    close: the last page, { text, wind, along }: wind = [dx, dz] the air at the field goes toward, where it is not the wind of the launch; along = [dx, dz] the
      way of the final, where it is not straight into the wind.
-   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES, SW.moab.PLACES, SW.valle.PLACES).
+   On the Jungfrau and Rio maps the peaks, villages and lakes on the board are named by themselves (SW.jungfrau.PLACES, SW.rio.PLACES, SW.moab.PLACES, SW.valle.PLACES, SW.dolomites.PLACES).
    A site without an entry gets a short talk of launch and landing field.
    Uses: ui/chalk-map.js, ui/talk.js, app/shared.js. Used by: ui/career-ui.js, ui/van-home.js. Test: npm run chalk. */
 'use strict';
@@ -179,6 +179,71 @@ SW.chalk = (() => {
         ]
       ],
       close: { text: 'This is the Piano. Land into the wind, feet on the straw. The tacos are at that corner, by the cars.' }
+    },
+    rodella: {
+      who: 'nives',
+      points: [
+        [
+          'Bon dì! I am Nives. This is Col Rodella. The meadow is steep, so two good steps and you fly. The wind comes up the slope.',
+          ['launch'],
+          ['wind']
+        ],
+        [
+          'Right in front of you stands our house thermal. We call it the shoe box, because it is small. Circle tight and climb there first.',
+          ['thermal', [-430, 232], 'SHOE BOX', true]
+        ],
+        [
+          'Then right, along the west flank, in the afternoon sun. Behind the big walls the air goes down, so stay on the bright side.',
+          [
+            'path',
+            [
+              [-430, 232],
+              [-1150, 500],
+              [-900, 1500]
+            ]
+          ]
+        ],
+        [
+          'You land at Campitello. In the afternoon the valley wind is strong there, up the valley from the south-west. Land into it.',
+          ['field'],
+          ['wind', [-700, 1950], [0.77, -0.64]]
+        ]
+      ],
+      close: {
+        text: 'This is Campitello, the field by the river. Final goes up the board, into the valley wind.',
+        wind: [0.77, -0.64]
+      }
+    },
+    cortina: {
+      who: 'nives',
+      points: [
+        [
+          'Duca d’Aosta. An easy slope, and the Tofane right behind you. It looks to the east: be in the air around noon, before the sun goes round.',
+          ['launch'],
+          ['wind']
+        ],
+        [
+          'Straight out over the meadow stands a thermal. Climb before you go anywhere: between here and the field there are only woods.',
+          ['thermal', [25600, -4460], 'CLIMB HERE', true]
+        ],
+        [
+          'Then past the town to Campo di Sotto, two miles out and 3,000 ft down. The wind there comes up the valley, from the south.',
+          [
+            'path',
+            [
+              [25600, -4460],
+              [27600, -3300],
+              [28841, -2771]
+            ]
+          ],
+          ['field'],
+          ['wind', [28841, -2771], [-0.17, -0.98]]
+        ]
+      ],
+      close: {
+        text: 'This is Campo di Sotto. Final goes up the board, into the south wind.',
+        wind: [-0.17, -0.98]
+      }
     },
     niederhorn: {
       who: 'lena',
@@ -486,9 +551,12 @@ SW.chalk = (() => {
       return {
         points: [[s.x, s.z]],
         draw(F) {
-          const [u, v] = F.at(s.x, s.z);
+          const [u, v] = F.at(s.x, s.z),
+            // (beside the cross where the site's name stands below it, in the bottom left corner)
+            low = v > H - 45 && u < world.name.length * 9 + 30;
           return (
-            stroke(`M${f1(u - 6)} ${f1(v - 6)}l12 12M${f1(u + 6)} ${f1(v - 6)}l-12 12`, 'white bold') + words(u, v + 19, 'LAUNCH', 'white')
+            stroke(`M${f1(u - 6)} ${f1(v - 6)}l12 12M${f1(u + 6)} ${f1(v - 6)}l-12 12`, 'white bold') +
+            (low ? words(u + 11, v + 5, 'LAUNCH', 'white', 'start') : words(u, v + 19, 'LAUNCH', 'white'))
           );
         }
       };
@@ -676,7 +744,7 @@ SW.chalk = (() => {
     return stroke(`M${f1(u - l)} ${v - 4}v4h${f1(l)}v-4`, 'white') + words(u - l / 2, v - 6, text, 'white', 'middle');
   }
 
-  /* Names of peaks, villages and lakes on the Jungfrau, Rio, Moab and Valle de Bravo maps, the most important first, where they lie clear of the marks, of each other and
+  /* Names of peaks, villages and lakes on the Jungfrau, Rio, Moab, Valle de Bravo and Dolomites maps, the most important first, where they lie clear of the marks, of each other and
      of the board's edge */
   function names(world, F, marks, said) {
     const places =
@@ -688,7 +756,9 @@ SW.chalk = (() => {
               ? SW.moab.PLACES
               : world.key === 'penon'
                 ? SW.valle.PLACES
-                : [],
+                : world.key === 'rodella' || world.key === 'cortina'
+                  ? SW.dolomites.PLACES
+                  : [],
       taken = marks.flatMap(m => m.points).map(p => F.at(...p)),
       out = [];
     for (const { name, x, z } of [...places].sort((a, b) => a.rank - b.rank)) {

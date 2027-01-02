@@ -19,6 +19,7 @@
      Moab                   a trip of the same kind for the better gliders: at once on a topless one, sooner on a Gecko than on a Sport 3 (modes/career-moab.js, docs/MOAB.md).
                             Behind SW_FEATURES.moab
      Valle de Bravo         the last of the trips: the El Peñón Classic Race, three days of cross-country (modes/career-valle.js, docs/VALLE.md). Behind SW_FEATURES.valle
+     The Dolomites          a trip with two launches, over the Val di Fassa and over Cortina (modes/career-dolomites.js, docs/DOLOMITES.md). Behind SW_FEATURES.dolomites
      Payment plans          half now and the rest by the day, one at a time (PLAN).
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
@@ -39,7 +40,7 @@
      career      see fresh()
      callsign    the pilot's name (ui/scoreboard-ui.js). Not part of the career: starting it again keeps it
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
-   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, modes/career-alps.js, modes/career-rio.js, modes/career-moab.js, modes/career-valle.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
+   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, modes/career-alps.js, modes/career-rio.js, modes/career-moab.js, modes/career-valle.js, modes/career-dolomites.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
    Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
      sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
@@ -145,17 +146,19 @@
 
   /* ---------- Sites ---------- */
   const HENSONS = { flights: 20, price: 100 }; // flights behind you, and $ once
-  // The trips. All four files answer the same questions (siteOf, todo, goal, ...): away(s) is the one you are on, while abroad(s)
+  // The trips. All five files answer the same questions (siteOf, todo, goal, ...): away(s) is the one you are on, while abroad(s)
   const Alps = SW.careerAlps,
     Rio = SW.careerRio,
     Moab = SW.careerMoab,
     Valle = SW.careerValle,
-    TRIPS = { alps: Alps, rio: Rio, moab: Moab, valle: Valle },
+    Dolo = SW.careerDolomites,
+    TRIPS = { alps: Alps, rio: Rio, moab: Moab, valle: Valle, dolomites: Dolo },
     tripTo = site => Object.values(TRIPS).find(t => t.isSite(site)), // the trip a launch belongs to
     far = site => !!tripTo(site),
     mountain = site => site === 'lookout' || site === 'hensons' || far(site),
-    away = s => [Rio, Moab, Valle].find(t => t.there(s)) || Alps,
+    away = s => [Rio, Moab, Valle, Dolo].find(t => t.there(s)) || Alps,
     abroad = s => daily(s) && away(s).there(s),
+    tripOn = s => Object.keys(TRIPS).find(k => TRIPS[k] === away(s)), // its key in TRIPS
     cupOn = s => away(s).cupOn(s); // a day of the Jungfrau Cup, or of the race at Valle de Bravo
   const sitesOpen = s =>
     !!(window.SW_FEATURES || {}).hensonsCareer && daily(s) && !(s.event && !s.event.over) && (!!s.hensons || s.flights >= HENSONS.flights);
@@ -184,10 +187,11 @@
     });
   const pickSite = site =>
     change(s => {
-      if (abroad(s) && away(s) !== Alps) return; // (one launch)
       if (abroad(s)) {
-        const a = Alps.of(s);
-        if (Alps.open(s, site)) a.site = site;
+        const trip = away(s),
+          a = trip.of(s);
+        if (!trip.open) return; // (one launch)
+        if (trip.open(s, site)) a.site = site;
         a.siteDay = s.day;
         return;
       }
@@ -419,6 +423,7 @@
     rio: null, // the trip to Rio (modes/career-rio.js fresh), from your first mountain flight on
     moab: null, // the trip to Moab (modes/career-moab.js fresh), likewise
     valle: null, // the trip to Valle de Bravo (modes/career-valle.js fresh), likewise
+    dolomites: null, // the trip to the Dolomites (modes/career-dolomites.js fresh), likewise
     site: 'lookout', // where you fly your days
     siteDay: 0, // the day you last picked it on
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
@@ -823,6 +828,7 @@
       s.flew = s.day;
       Moab.count(s, current.glider); // (before Rio's: an older save's points come from that count)
       Valle.count(s, current.glider);
+      Dolo.count(s, current.glider);
       Rio.count(s, current.glider); // (before s.flights: what an older save has flown is worked out from it)
       s.flights++;
       if (current.site === 'hensons') s.hensonsFlights++;
@@ -830,6 +836,7 @@
       if (Rio.isSite(current.site)) Rio.flew(s, current.site, f);
       if (Moab.isSite(current.site)) Moab.flew(s, current.site, f);
       if (Valle.isSite(current.site)) Valle.flew(s, current.site, f);
+      if (Dolo.isSite(current.site)) Dolo.flew(s, current.site, f);
       if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
       s.streak = f.feet && f.spot !== null ? s.streak + 1 : 0;
@@ -1656,7 +1663,13 @@
       [!s.kit.helmet, 'a full face helmet'],
       [!s.kit.chute, 'a parachute']
     ].filter(([no]) => no);
-    const trip = (Alps.invited(s) && Alps.goalHome(s)) || Rio.goalHome(s) || Moab.goalHome(s) || Alps.goalHome(s) || Valle.goalHome(s);
+    const trip =
+      (Alps.invited(s) && Alps.goalHome(s)) ||
+      Rio.goalHome(s) ||
+      Moab.goalHome(s) ||
+      Alps.goalHome(s) ||
+      Valle.goalHome(s) ||
+      Dolo.goalHome(s);
     if (trip && !lacks.length) return trip;
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
     // What is still to fly for a gate (SPORT_CLASS, SENIOR, OPEN_CLASS), in words
@@ -1869,7 +1882,8 @@
     ['promoted', s => daily(s) && senior(s)],
     ['open', s => daily(s) && advanced(s) && !ownsRx(s)], // (Greg: the open class gliders are for sale)
     ['alps', s => daily(s) && Alps.invited(s)], // (Greg brings Lena's postcard)
-    ['valle', s => daily(s) && Valle.invited(s)] // (Willie, who runs the comps, brings Lupe's)
+    ['valle', s => daily(s) && Valle.invited(s)], // (Willie, who runs the comps, brings Lupe's)
+    ['dolomites', s => daily(s) && Dolo.invited(s)] // (Greg brings Nives's)
   ];
   // Over there only Lena talks
   const ALPS_CARDS = [
@@ -1888,10 +1902,17 @@
   const MOAB_CARDS = [['moabDone', s => !!s.done['moab.town']]];
   // ...and at Valle de Bravo Lupe
   const VALLE_CARDS = [['valleRace', s => Valle.cupOpen(s)]];
+  // ...and in the Dolomites Nives
+  const DOLO_CARDS = [
+    ['doloEast', s => Dolo.open(s, Dolo.EAST)],
+    ['doloDone', s => !!s.done[Dolo.TOUR]]
+  ];
+  const cardsOf = s =>
+    !abroad(s) ? CARDS : { rio: RIO_CARDS, moab: MOAB_CARDS, valle: VALLE_CARDS, dolomites: DOLO_CARDS, alps: ALPS_CARDS }[tripOn(s)];
   function cards() {
     const s = look();
     if (s.event && !s.event.over) return [];
-    return (!abroad(s) ? CARDS : Rio.there(s) ? RIO_CARDS : Moab.there(s) ? MOAB_CARDS : Valle.there(s) ? VALLE_CARDS : ALPS_CARDS)
+    return cardsOf(s)
       .filter(([key, when]) => !s.seen[key] && when(s))
       .map(([key]) => key);
   }
@@ -1935,7 +1956,9 @@
     RIO_AT = { step: 4, day: 24, flights: 29, air: 4.5 * 3600, xc: 130 },
     RIO_IN = { ...Rio.fresh(), big: 5, there: 1, trips: 1 },
     VALLE_AT = { step: 4, day: 55, flights: 50, air: 9 * 3600, xc: SPORT_AT, weekendEnd: 54 },
-    VALLE_IN = { ...Valle.fresh(), big: Valle.RULE.after, there: 1, trips: 1 };
+    VALLE_IN = { ...Valle.fresh(), big: Valle.RULE.after, there: 1, trips: 1 },
+    DOLO_AT = { step: 4, day: 65, flights: 60, air: 12 * 3600, xc: SPORT_AT, weekendEnd: 64 },
+    DOLO_IN = { ...Dolo.fresh(), big: Dolo.RULE.after, there: 1, trips: 1, siteDay: 65 };
   const STAGES = [
     ['start', 'The welcome card', {}],
     ['h1', 'H1, the big hill', { lesson: 1 }],
@@ -1987,6 +2010,17 @@
         valle: { ...VALLE_IN, guided: 1 }
       }
     ],
+    ['dolomites', 'The Dolomites: invited', { ...DOLO_AT, dolomites: { ...Dolo.fresh(), big: Dolo.RULE.after } }],
+    ['dolomitesDay', 'At Col Rodella', { ...DOLO_AT, dolomites: DOLO_IN }],
+    [
+      'dolomitesEast',
+      'Over Cortina, at Duca d’Aosta',
+      {
+        ...DOLO_AT,
+        done: Object.fromEntries(Dolo.TASKS.slice(0, Dolo.RULE.east).map(t => [t.key, 1])),
+        dolomites: { ...DOLO_IN, site: Dolo.EAST, guided: { rodella: 1 } }
+      }
+    ],
     ['tour', 'The Tour, before its first comp', { step: 4, day: 40, flights: 60, air: 12 * 3600, xc: 600, weekendEnd: 38, tourAt: 0 }],
     [
       'tourFinal',
@@ -2025,13 +2059,16 @@
     valle: 'valle',
     valleDay: 'valle',
     valleRace: 'valle',
+    dolomites: 'dolomites',
+    dolomitesDay: 'dolomites',
+    dolomitesEast: 'dolomites',
     tour: 'open',
     tourFinal: 'open'
   };
   // No card can have been heard before it was due: takes those out of `seen` that a jump or a step of the test list put there too early, or the
   // person would never come (and an invitation counts as open once it was read)
   function unhear(s) {
-    for (const [key, when] of [...CARDS, ...ALPS_CARDS, ...RIO_CARDS, ...MOAB_CARDS, ...VALLE_CARDS]) {
+    for (const [key, when] of [...CARDS, ...ALPS_CARDS, ...RIO_CARDS, ...MOAB_CARDS, ...VALLE_CARDS, ...DOLO_CARDS]) {
       if (!s.seen[key] || key === 'gift') continue; // (the free Falcon comes as the save is read)
       s.seen[key] = 0;
       if (when(s)) s.seen[key] = 1;
@@ -2075,6 +2112,13 @@
       s.done.hills = 1;
       if (key !== 'valle') s.seen.valle = s.valle.arrived = 1;
       if (key === 'valleRace') s.seen.talk_penon = 1;
+    }
+    if (key.startsWith('dolomites')) {
+      Object.assign(s, { money: 800, wings: { ...ownFalcon(), sport: withParts('sport') }, fly: 'sport' });
+      s.kit.nav = 1;
+      s.done.hills = 1;
+      if (key !== 'dolomites') s.seen.dolomites = s.dolomites.arrived = 1;
+      if (key === 'dolomitesEast') s.seen.talk_rodella = s.seen.doloEast = 1;
     }
     if ('tourAt' in at) {
       delete s.tourAt;
@@ -2153,11 +2197,12 @@
     joinHensons,
     pickSite,
     travel,
-    // Are you on a trip (modes/career-alps.js, career-rio.js, career-moab.js, career-valle.js)? inRio, inMoab, inValle: on that one. trip: your part of its save
+    // Are you on a trip (modes/career-alps.js, career-rio.js, career-moab.js, career-valle.js, career-dolomites.js)? inRio, inMoab, inValle, inDolomites: on that one. trip: your part of its save
     abroad: () => abroad(look()),
     inRio: () => abroad(look()) && Rio.there(look()),
     inMoab: () => abroad(look()) && Moab.there(look()),
     inValle: () => abroad(look()) && Valle.there(look()),
+    inDolomites: () => abroad(look()) && Dolo.there(look()),
     trip: () => away(look()).of(look()),
     // The points of a first flight at `site` that are still to be flown (ui/alps-guide.js), or null
     guide: site => (tripTo(site) || Alps).guide(look(), site),
@@ -2169,6 +2214,8 @@
     moabOpen: () => tripOpen(look(), Moab),
     valleTrips: () => Valle.feat() && Valle.of(look()).trips,
     valleOpen: () => tripOpen(look(), Valle),
+    dolomitesTrips: () => Dolo.feat() && Dolo.of(look()).trips,
+    dolomitesOpen: () => tripOpen(look(), Dolo),
     // The race of the trip you are on: its rules (modes/career-alps.js, career-valle.js), and how it stands, or null
     race: () => away(look()),
     cup: () => away(look()).of(look()).cup || null,

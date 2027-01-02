@@ -41,7 +41,7 @@
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area; inVan: or wake up
   // in the van
   const ALL_CARDS =
-    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone valle talk_penon valleRace'.split(
+    'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow hensons van talk_hensons talk_niederhorn talk_murren talk_mannlichen talk_schilthorn talk_paradise alps alpsNieder alpsWall alpsRidge alpsSummit alpsCup rio talk_rio rioRun rioDone moab talk_moab moabDone valle talk_penon valleRace dolomites talk_rodella doloEast talk_cortina doloDone'.split(
       ' '
     );
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
@@ -275,6 +275,60 @@
       do: 'Opens on Max. On the ramp pause (P or Esc), GRAPHICS, pick Ultra, BACK, then Max again. Launch, fly low along the ridge, then climb past a cloud and look far round. Then start a flight on another map.',
       look: 'The flight stands still for a second or two after picking Max, then goes on. The far ground sharpens in the first second of a flight: is that in your way? Ground and trees stay sharp, no circle of trees loading round you, clean edges on the pod and the clouds, sky blue enough, distance neither hazy nor too clear.',
       run: ramp
+    },
+    {
+      id: 'dolomites-career',
+      group: 'career',
+      order: 29,
+      mins: 8,
+      phone: true,
+      builds: 'Build 851',
+      chose:
+        'Greg brings the postcard after 30 flights on anything above the Falcon and the Malibu. The ticket is $300, there and back. Nives, the guide, is made up. I found no hang gliding competition in these mountains, so there is none: the goal is the Fassa tour, the long round of the valley.',
+      title: 'Career: the trip to the Dolomites',
+      do: 'This starts with the postcard waiting in your van. Open WHERE TO FLY, buy the ticket, watch the flight in, listen to Nives at the board, then go outside. Wait for noon or later, launch, circle in the thermal right in front of you, and land at Campitello.',
+      look: 'Is the flight in good to watch? Do you find the thermal Nives talks about? Is the place where you stand with your van right? Are 30 flights and $300 right? Does it need a contest?',
+      run: () => career('dolomites')
+    },
+    {
+      id: 'dolomites-career-east',
+      group: 'career',
+      order: 29,
+      mins: 6,
+      phone: true,
+      builds: 'Build 851',
+      chose:
+        'The launch over Cortina opens after five tasks there, or at once when you fly across to it. It has two tasks and two courses of its own. You pick the launch each morning.',
+      title: 'Career: the launch over Cortina',
+      do: 'You are at Duca d’Aosta, over Cortina. Listen to Nives, wait for noon, launch straight out and climb before you go anywhere. Fly to the Cinque Torri if you get high, then land at Campo di Sotto, past the town.',
+      look: 'Is it clear that you have to climb first? Is it too easy to end up in the woods? Do the tasks make you want to stay?',
+      run: () => career('dolomitesEast')
+    },
+    {
+      id: 'dolomites-evening',
+      group: 'career',
+      order: 29,
+      mins: 5,
+      phone: true,
+      builds: 'Build 851',
+      chose: 'How strong the evening lift is (up to 350 ft a minute) is a guess: pilots describe it, but nobody gives a number.',
+      title: 'Dolomites: sunset in career mode',
+      do: 'You stand at Col Rodella at 6:40 PM on a warm day. Launch, turn right, and fly along the slope toward the Sassolungo behind the launch.',
+      look: 'Do the walls glow in the last sun? Does the smooth air hold you up in front of the Sassolungo? Is the light on the rock right as the sun goes down?',
+      run: () =>
+        career(
+          'dolomitesDay',
+          s => Object.assign(s.dolomites, { guided: { rodella: 1 } }),
+          () => {
+            SW.career.stop = () => ''; // (no wind that keeps you on the ground)
+            SW.career.timeShut = () => false;
+            SW.day.weather = null; // (a fine, warm day: only those have the evening's lift)
+            SW.day.high = 78;
+            SW.day.start(18.67);
+            setupStages.finish();
+            setupArea.toRamp();
+          }
+        )
     },
     {
       id: 'valle-career',

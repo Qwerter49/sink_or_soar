@@ -19,7 +19,7 @@
 const ffOn = () =>
   (mode === 'free' || xcMode()) &&
   (['lookout', 'hensons', 'hills', 'paradise'].includes(worldKey) ||
-    (SW.career.on() && [SW.careerAlps, SW.careerRio, SW.careerMoab, SW.careerValle].some(t => t.isSite(worldKey)))); // (they all score alike)
+    (SW.career.on() && [SW.careerAlps, SW.careerRio, SW.careerMoab, SW.careerValle, SW.careerDolomites].some(t => t.isSite(worldKey)))); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },

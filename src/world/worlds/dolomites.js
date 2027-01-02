@@ -1,5 +1,5 @@
 /* World: the Dolomites, flown from the hang gliders' launches at Col Rodella, over the Val di Fassa, and Duca d'Aosta, over Cortina (docs/DOLOMITES.md). The real
-   mountains from the Rosengarten to Monte Pelmo, on laser heights. Free flight only so far. What is still rough: docs/DOLOMITES.md.
+   mountains from the Rosengarten to Monte Pelmo, on laser heights. What career mode adds: dolomites-career.js. What is still rough: docs/DOLOMITES.md.
 
    One map, two sites: each is a world of its own in SW.worlds that differs in its launch, its field and its hour of the day (SITES).
    The frame: metres, x to the east, z to the south (-z is north), 0,0 on the south slope of Col Rodella. Heights are metres above the sea.
@@ -148,8 +148,9 @@
   }
 
   // At each launch a few pilots with their gliders and a small windsock; on each field the rings of the target, a windsock and somebody who has just landed
-  function furnish(api) {
-    const { mat, windsock, targetRings } = SW.siteParts.builder(api),
+  // setup: where your van stands (dolomites-career.js)
+  function furnish(api, setup) {
+    const { mat, windsock, targetRings, parkVan } = SW.siteParts.builder(api),
       P = SW.rioProps,
       S = P.pile(),
       rand = U.makeRand(1919),
@@ -159,6 +160,7 @@
         put(x, z, turn);
         P.person(S, ['look', 'stand', 'hips', 'photo'][(rand() * 4) | 0], P.anyone(rand, 'town'));
       };
+    if (setup) parkVan(setup.van, 0.05);
     for (const { start: s } of Object.values(SITES)) {
       const at = (u, v) => [s.x + s.dx * u - s.dz * v, s.z + s.dz * u + s.dx * v], // u m down the run, v m to its right
         down = Math.atan2(s.dx, s.dz);
@@ -224,7 +226,8 @@
         west.newFlight();
         east.newFlight();
       };
-      furnish(api);
+      furnish(api, W.setup);
+      api.onUpdate(W.rockClock);
       SW.jungfrauLabels.make(api, { places: PLACES, height: G.height });
       // Houses, roads, lifts and waterfalls. The fields and the launches stay open: what the map has there is left out
       W.towns = SW.dolomitesTowns.make(api, {
