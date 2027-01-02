@@ -45,24 +45,4 @@ A turn presses you into the harness and raises the stall speed. Worked out from 
 
 Thin air makes every true speed higher, although the wind on your face feels the same. At Valle de Bravo's 1,800 to 2,300 m the landing is about 9% faster over the ground. Turns get wider too: at 10,000 ft they need 40 to 45% more room. {gfh10}
 
-## What real gliders do
-
-Wills Wing's figures for flight computers. They are estimates for a pilot at 130% of the lightest allowed weight, meant for comparing these gliders only, and not a promise. {wwpolar} The last column is worked out from them: speed divided by sink.
-
-| Glider | Gentle speed and sink | Fast speed and sink | Glide at the gentle speed |
-| --- | --- | --- | --- |
-| Falcon (single surface) | 19 mph, 215 ft/min | 34 mph, 530 ft/min | 7.8 to 1 |
-| Eagle | 22 mph, 205 ft/min | 37 mph, 530 ft/min | 9.4 to 1 |
-| Ultra Sport, Super Sport | 22 mph, 196 ft/min | 40 mph, 530 ft/min | 9.9 to 1 |
-| Sport 2 | 22 mph, 185 ft/min | 40 mph, 445 ft/min | 10.5 to 1 |
-| U2, Fusion | 23 mph, 176 ft/min | 44 mph, 530 ft/min | 11.5 to 1 |
-| Talon (topless) | 24 mph, 176 ft/min | 47 mph, 530 ft/min | 12.0 to 1 |
-
-Published figures for other gliders in our notes. The Alpha sinks least at 17 mph. {alpha}
-
-| Glider | Area, span | Stall | Never exceed | Best glide | Pilot weight |
-| --- | --- | --- | --- | --- | --- |
-| Alpha 235, a training glider {alpha} | 235 sq ft, 32.9 ft | Not published | 45 mph | Not published | |
-| Moyes Malibu 2 166 {moyesmalibu} | 15.4 m², 9.2 m | 22 km/h | 85 km/h | 9.5 to 1 at 38 km/h | 60 to 110 kg |
-| Moyes Gecko 155 {moyesgecko} | 14.4 m², 9.66 m | 32 km/h | 85 km/h in the manual | 13 to 1 at 40 km/h | 55 to 86 kg |
-| Wills Wing T3 144 {t3} | 13.4 m², 10.0 m | 34 km/h | 85 km/h | Not published | 73 to 107 kg |
+The figures of real gliders stand in Part Five, "Gliders, model by model".
