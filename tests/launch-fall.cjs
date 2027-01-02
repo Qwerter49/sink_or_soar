@@ -1,6 +1,5 @@
 /* The animation of a launch that goes wrong (src/render/launch-fall.js) draws on top of the physics and never changes it: the wingtip that drags is
-   drawn on its place, the pilot goes to the right side of the control frame, the sail goes slack, the camera takes over only where the glider is
-   lost, and a clean launch is drawn as before. About 3 s.
+   drawn on its place, the pilot goes to the right side of the control frame, the sail goes slack, the camera pans softly and never whips round or jumps, and a clean launch is drawn as before. About 3 s.
    Run: node tests/launch-fall.cjs [rootDir]
    Uses: harness.cjs. */
 'use strict';
@@ -14,8 +13,9 @@ H.run(`store.set('mode', 'free'); mode = 'free'; worldKey = 'lookout'; readInput
   // One launch, drawn every step as the game's own loop does. kind '': a clean one, held level. Returns what was seen on the way.
   var play = (kind, side, help) => { resetRun(); resetPilot(); state = 'ready'; for (let i = 0; i < 6; i++) flyStep(1 / 60, 0);
     if (kind) SW.launchTrouble.rehearse(kind, side, 0.7, help); else startLaunch();
-    const seen = { kinds: [], tipOff: 0, moved: 0, out: [], pedal: 0, slack: 0, cam: 0, stumble: 0, sways: 1, changed: 0, end: '' },
-      tip = new THREE.Vector3(), was = new THREE.Vector3(), wasQ = new THREE.Quaternion();
+    const seen = { kinds: [], tipOff: 0, moved: 0, out: [], pedal: 0, slack: 0, cam: 0, stumble: 0, sways: 1, changed: 0, end: '', turn: 0, noCam: '' },
+      tip = new THREE.Vector3(), was = new THREE.Vector3(), wasQ = new THREE.Quaternion(), ahead = new THREE.Vector3(), now = new THREE.Vector3();
+    let first = true;
     for (let t = 0; t < 4; t += 1 / 60) {
       if (!kind && state === 'launch') { input.pitch = 0.28 + S.lA * 0.05; input.roll = -S.lB * 0.12; }
       flyStep(1 / 60, 0);
@@ -35,7 +35,13 @@ H.run(`store.set('mode', 'free'); mode = 'free'; worldKey = 'lookout'; readInput
       if (T) seen.out.push([T.kind, T.phase, P.aside]);
       seen.pedal = Math.max(seen.pedal, P.pedal); seen.stumble = Math.max(seen.stumble, P.stumble);
       seen.slack = Math.max(seen.slack, SW.launchFall.slack());
-      if (SW.launchFall.camOn()) seen.cam++;
+      // the view, as the game's loop places it after the glider is drawn: how fast it turns, deg/s
+      const mine = SW.launchFall.camOn();
+      if (mine) seen.cam++;
+      try { updateCamera(1 / 60); } catch (e) { seen.noCam = String(e); }
+      now.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      if (!first && T) seen.turn = Math.max(seen.turn, Math.acos(Math.min(1, now.dot(ahead))) * 60 / DEG);
+      ahead.copy(now); first = false;
     }
     seen.end = state + (S.trouble ? ' ' + S.trouble.phase : '');
     return seen; };`);
@@ -55,12 +61,26 @@ for (const side of [1, -1]) {
 const n4 = H.run(`play('N4', 1)`);
 check(`N4: the legs run on in the air (${n4.pedal.toFixed(2)}), the sail flogs (${n4.slack.toFixed(3)} m), the camera takes over (${n4.cam})`, n4.pedal > 0.6 && n4.slack > 0.06 && n4.cam > 40); // prettier-ignore
 const n2 = H.run(`play('N2', 1)`);
-check(
-  `N2 saved: the view stays the player's own (${n2.cam} pictures from outside), and it ends ${n2.end}`,
-  n2.cam === 0 && /flying/.test(n2.end)
-);
+check(`N2 saved: it ends ${n2.end}`, /flying/.test(n2.end));
 const trip = H.run(`play('trip', 1)`);
 check(`a trip: the pilot stumbles (${trip.stumble.toFixed(2)})`, trip.stumble > 0.3);
+// The view pans: it never whips round with the glider, and never jumps (in Build 858 it turned at up to 800 deg/s)
+for (const [kind, side, help] of [
+  ['W3', 1],
+  ['W3', -1],
+  ['N2', 1, -0.6],
+  ['N4', 1],
+  ['W4', 1],
+  ['W2', -1, 1],
+  ['N2', 1],
+  ['W1', 1]
+]) {
+  const v = H.run(`play('${kind}', ${side}${help === undefined ? '' : ', ' + help})`);
+  check(
+    `${kind}${help === undefined ? '' : ' with help ' + help}: the view turns at ${v.turn.toFixed(0)} deg/s at most (${v.kinds}, ends ${v.end}) ${v.noCam}`,
+    !v.noCam && v.turn < 120
+  );
+}
 if (H.errors.length) {
   bad++;
   console.log('Scripts that failed:\n' + H.errors.join('\n'));

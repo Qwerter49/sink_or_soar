@@ -9,8 +9,8 @@
                   render/pilot-pose.js)
      the ground   dust where the tip drags, leaves where it brushes a tree
      the sound    the scrape of the tip, the sail thundering and filling with a snap (audio/sound-engine.js)
-     the camera   lets go of the glider and films from out in front of the launch, a little on the high wing's side, so that the launch, the hill
-                  under it and the whole turn back into it are in the picture (camOn(), camera())
+     the camera   lets go of the glider: it pans after it softly and drifts to a place out in front of the launch, a little on the high wing's side,
+                  so that the launch, the hill under it and the whole turn back into it are in the picture (camOn(), camera())
    To change: ROCK, SLACK, PILOT, END, CAM.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: sim/launch-trouble.js (S.trouble), sim/flight-state.js, render/glider-model.js (glider, rig), render/crash-fx.js (CRASH), render/wing-shape.js,
@@ -42,10 +42,15 @@ SW.launchFall = (() => {
   };
   const CAM = {
     kinds: ['N3', 'N4', 'W3', 'W4'], // the ones where the glider is lost; in the others the view stays as it is
-    stays: 0.3, // s: where it is, at first
-    ease: 1.2, // s: to its place
-    holds: 1.4, // s after it has hit something, before the crash camera takes over (render/crash-fx.js)
-    far: { N3: 24, W3: 24, N4: 15, W4: 14 }, // m from the glider
+    stays: 0.2, // s: where it is, at first
+    ease: 1.8, // s: to its place
+    pans: 4, // 1/s: how fast what it looks at goes after the glider. Lower: softer, and the glider wanders more in the picture
+    drifts: 0.9, // 1/s: how fast the point that its place hangs on goes after the glider
+    moves: 2.2, // 1/s: how fast it goes to its place
+    follows: 2.5, // 1/s: the same two before the glider is lost, while the view only goes along behind it
+    keeps: 4,
+    holds: 99, // s after it has hit something, before the crash camera takes over (render/crash-fx.js). As it is: never, a change of camera is a jerk
+    far: { N3: 24, W3: 24, N4: 16, W4: 16 }, // m from the glider
     high: 22 * RAD,
     most: 65 * RAD,
     round: 125 * RAD, // from straight behind the launch, toward the high wing's side: out in front of the hill
@@ -53,7 +58,7 @@ SW.launchFall = (() => {
     over: 3, // m over the launch, at least, while it goes round
     launch: 0.3, // how much of the way back to the launch it looks
     fov: 58,
-    back: 0.9 // s: it flies again, and the view goes back behind the glider
+    back: 1.6 // s: it flies again, and the view goes back behind the glider
   };
 
   const K = {
@@ -76,6 +81,7 @@ SW.launchFall = (() => {
     pedal: 0,
     knees: 0,
     cam: -1, // s since the camera took over; -1: it has not
+    go: 0, // s since it set off for its place out in front
     camBack: 0 // s since it flies again
   };
   const POSE = { stumble: 0, pedal: 0, aside: 0, roll: 0, knees: 0 },
@@ -92,19 +98,28 @@ SW.launchFall = (() => {
     home = new THREE.Vector3(), // where it began: the launch
     way = new THREE.Vector3(), // the way the launch faces, level
     from = new THREE.Vector3(),
-    fromQ = new THREE.Quaternion(),
     spot = new THREE.Vector3(),
     aim = new THREE.Vector3(),
     onWay = new THREE.Vector3(),
-    start = { az: 0, el: 0, far: 0 }; // where the camera was when it took over, round what it looks at
-  let high = CAM.high;
+    start = { az: 0, el: 0, far: 0 }, // where the camera was when it took over, round what it looks at
+    mid = new THREE.Vector3(), // what its place is worked out from: goes after the glider slowly
+    look = new THREE.Vector3(), // what it looks at: goes after the glider softly
+    at = new THREE.Vector3(), // where it is
+    up = new THREE.Vector3(0, 1, 0),
+    _look = new THREE.Vector3(),
+    panV = new THREE.Vector3(), // m/s: how what it looks at moves
+    vel = new THREE.Vector3(), // m/s: how the view was moving when it was taken over
+    was = new THREE.Vector3(); // where the view was a picture ago
+  let wasDt = 0;
+  let high = CAM.high,
+    far = 20;
 
   const ease = (now, to, dt, rate) => now + (to - now) * (1 - Math.exp(-dt * rate));
   const sound = name => SW.audio && SW.audio[name];
 
   function reset() {
     Object.assign(K, { on: false, kind: '', t: 0, all: 0, down: 0, rock: 0, slack: 0, end: 0, pinned: 0, dust: 0, noise: 0, leaves: false }); // prettier-ignore
-    Object.assign(K, { out: 0, vOut: 0, stumble: 0, pedal: 0, knees: 0, cam: -1, camBack: 0 });
+    Object.assign(K, { out: 0, vOut: 0, stumble: 0, pedal: 0, knees: 0, cam: -1, go: 0, camBack: 0 });
     Object.assign(POSE, NONE);
   }
   function begin() {
@@ -136,8 +151,18 @@ SW.launchFall = (() => {
     g.position.add(_a).sub(_b.copy(at).applyQuaternion(g.quaternion));
   }
 
+  // Where the view was when this picture began, to know how it moves (the camera is placed after the glider is drawn)
+  const seen = new THREE.Vector3();
+  let seenDt = 0;
+  function remember(dt) {
+    was.copy(seen);
+    wasDt = seenDt;
+    seen.copy(camera.position);
+    seenDt = dt / (typeof gamePace === 'undefined' ? 1 : gamePace || 1);
+  }
   /* Every picture, once the glider is where the physics has it (app/main-loop.js). dt: s of the game. */
   function draw(g, dt) {
+    remember(dt);
     const T = S.trouble;
     if (!T) {
       if (K.on) reset();
@@ -265,31 +290,33 @@ SW.launchFall = (() => {
     }
   }
 
-  /* ---------- The camera ---------- */
-  const watched = () => {
-    const T = S.trouble;
-    return !!T && K.on && (CAM.kinds.includes(T.kind) || (K.cam >= 0 && T.phase !== 'saved'));
-  };
-  // True while this file has the camera: from the moment the glider is lost until the crash camera takes it, or it flies again and the view is back.
+  /* ---------- The camera ----------
+     It does not ride on the glider. It looks at a point that goes after the glider softly (CAM.pans), and stands at a place worked out from a
+     second point that goes after it more slowly still (CAM.drifts), which it moves to softly in turn (CAM.moves). So the glider swings, rocks and
+     turns inside a picture that only pans. */
+  const lost = T => CAM.kinds.includes(T.kind),
+    // (the chase view turns with the glider's nose, which is thrown about from the first moment. A stumble alone is not worth a change of view)
+    soft = T => T.kind !== 'trip' && typeof camMode !== 'undefined' && camMode !== 'helmet';
+  // True while this file has the camera: from the moment it goes wrong until the crash camera takes it, or it flies again and the view is back.
   function camOn() {
     const T = S.trouble;
     if (!T || !K.on || typeof state === 'undefined' || !['launch', 'flying', 'crashed'].includes(state)) return false;
     if (T.phase === 'saved') return K.cam >= 0 && K.camBack < CAM.back;
     if (T.phase === 'down' && CRASH.camOn() && K.down > CAM.holds) return false;
-    return watched();
+    return K.cam >= 0 || lost(T) || soft(T);
   }
   const turned = () => -(camLook.yawS || 0);
   function place(az, el, far) {
     return spot.set(
-      aim.x + Math.sin(az + turned()) * far * Math.cos(el),
-      aim.y + far * Math.sin(el),
-      aim.z + Math.cos(az + turned()) * far * Math.cos(el)
+      mid.x + Math.sin(az + turned()) * far * Math.cos(el),
+      mid.y + far * Math.sin(el),
+      mid.z + Math.cos(az + turned()) * far * Math.cos(el)
     );
   }
   // Clear of the ground and the trees, there and on the way to the glider (as render/breakup-cam.js)
   function free() {
     for (const k of [0, 0.35, 0.65]) {
-      onWay.copy(spot).lerp(aim, k);
+      onWay.copy(spot).lerp(mid, k);
       if (onWay.y < E.groundAt(onWay.x, onWay.z) + 2 || E.treeClear(onWay) < 4 - 5 * k) return false;
     }
     return true;
@@ -298,40 +325,77 @@ SW.launchFall = (() => {
     const T = S.trouble,
       side = T.side || 1;
     // (the glider as it is drawn: a wreck slides on from where the flight ended)
-    aim.copy(glider.position).lerp(home, CAM.launch * smooth(40, 15, S.pos.distanceTo(home)) * (1 - 0.6 * smooth(0, 1, K.down)));
+    aim.copy(glider.position).lerp(home, CAM.launch * smooth(40, 15, S.pos.distanceTo(home)) * (1 - smooth(0, 1, K.down)));
     if (K.cam < 0) {
       K.cam = 0;
-      // where the view is now, as a place on a ball round what it will look at: it goes round the glider to its new place, not through it
-      from.copy(camera.position).sub(aim);
+      K.go = 0;
+      // where the view is now, as a place on a ball round what it looks at: it goes round the glider to its new place, not through it
+      mid.copy(aim);
+      from.copy(camera.position).sub(mid);
       start.far = Math.max(6, from.length());
       start.az = Math.atan2(from.x, from.z);
       start.el = Math.asin(clamp(from.y / start.far, -1, 1));
-      fromQ.copy(camera.quaternion);
+      at.copy(camera.position);
+      vel.copy(camera.position).sub(was).divideScalar(Math.max(wasDt, 1e-3)).clampLength(0, 6);
+      // (what it looks at now: as far ahead of it as the glider is)
+      look.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(start.far).add(camera.position);
+      up.copy(camera.up);
+      panV.set(0, 0, 0);
       high = CAM.high;
+      far = start.far;
     }
     K.cam += dt;
+    if (lost(T) || K.go > 0) K.go += dt; // (once it has set off it goes on, whatever the kind becomes)
+    const gone = smooth(0, 0.8, K.go); // 0 .. 1: it is on its way out in front, or there
+    mid.lerp(aim, 1 - Math.exp(-dt * lerp(CAM.follows, CAM.drifts, gone)));
+    // (a spring that starts from rest: the pan picks up speed and loses it again, and never starts with a jerk)
+    for (let left = dt; left > 1e-6;) {
+      const h = Math.min(1 / 120, left),
+        w = CAM.pans;
+      left -= h;
+      panV.addScaledVector(_a.copy(aim).sub(look), w * w * h).multiplyScalar(Math.max(0, 1 - 2 * w * h));
+      look.addScaledVector(panV, h);
+    }
     // out in front of the launch, on the high wing's side: the glider turns away from it, so it is seen from above and then from the front
     const to = Math.atan2(-way.x, -way.z) + side * CAM.round,
-      far = (CAM.far[T.kind] || CAM.far[T.was] || 20) * lerp(1, CAM.nearer, smooth(0, 1.5, K.down)),
-      k = smooth(CAM.stays, CAM.stays + CAM.ease, K.cam),
+      k = smooth(CAM.stays, CAM.stays + CAM.ease, K.go),
       az = start.az + k * (((((to - start.az) % 6.2832) + 9.4248) % 6.2832) - 3.1416); // (the short way round)
+    far = ease(far, (CAM.far[T.kind] || CAM.far[T.was] || 20) * lerp(1, CAM.nearer, smooth(0, 1.5, K.down)), dt, 0.8);
     let el = CAM.high;
     while (place(to, el, far) && !free() && el < CAM.most) el += 7 * RAD;
-    high = ease(high, el, dt, 2);
+    high = ease(high, el, dt, 1.2);
     place(az, clamp(lerp(start.el, high, k) - (camLook.pitS || 0), 2 * RAD, 80 * RAD), lerp(start.far, far, k));
     // (on its way round it stays over the launch: the glider drops below the edge, and the view would follow it through the ramp)
-    spot.y = Math.max(spot.y, E.groundAt(spot.x, spot.z) + 2, home.y + CAM.over - 60 * smooth(0.55, 1, k));
+    spot.y = Math.max(spot.y, home.y + CAM.over - 60 * smooth(0.55, 1, k));
+    at.lerp(spot, 1 - Math.exp(-dt * lerp(CAM.keeps, CAM.moves, gone)));
+    at.addScaledVector(vel, dt); // (what is left of the speed the view had when it was taken over)
+    vel.multiplyScalar(Math.exp(-dt * 3));
+    at.y += Math.max(0, E.groundAt(at.x, at.z) + 2 - at.y) * (1 - Math.exp(-dt * 6)); // (never into the ground, and not with a step)
+    up.lerp(_a.set(0, 1, 0), 1 - Math.exp(-dt * 3)).normalize(); // (the chase view may have been leaning)
+    camera.up.copy(up);
+    camera.position.copy(at);
+    _look.copy(look);
     if (T.phase === 'saved') {
-      // back to behind the glider, where the chase view picks it up
-      _a.copy(S.pos)
-        .addScaledVector(S.vdir, -10.5)
-        .setY(S.pos.y + 2.8);
-      spot.lerp(_a, smooth(0, CAM.back, K.camBack));
+      // it flies again: over to where the chase view (render/camera.js) will be and what it will look at, so that it takes over without a step
+      const back = smooth(0, CAM.back, K.camBack);
+      _b.set(0, 0, -1).applyQuaternion(S.q);
+      camera.position.lerp(
+        _a
+          .copy(S.pos)
+          .addScaledVector(S.vdir, -(10.5 + S.v * 0.1))
+          .addScaledVector(camUp, 2.8),
+        back
+      );
+      _look.lerp(
+        _a
+          .copy(S.pos)
+          .addScaledVector(_b, CHASE.ahead * clamp(camera.aspect, 0.4, 1))
+          .addScaledVector(camUp, -0.2),
+        back
+      );
+      camera.up.lerp(camUp, back).normalize();
     }
-    camera.up.set(0, 1, 0);
-    camera.position.copy(spot);
-    camera.lookAt(aim);
-    if (k < 1) camera.quaternion.copy(fromQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 5)));
+    camera.lookAt(_look);
     easeFov(CAM.fov, dt);
   }
 

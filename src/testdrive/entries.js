@@ -619,12 +619,12 @@
       group: 'flying',
       mins: 4,
       phone: true,
-      builds: 'Build 858',
+      builds: 'Builds 858, @@@',
       chose:
-        'No video of a blown launch could be watched from the cloud, so the motion follows written accounts. When the glider is lost the camera leaves the helmet and the chase view and films from out in front of the launch. The glider ends nose in with the tail up, leaning on the low wing. The leading edge does not bend yet.',
+        'Build @@@, after you said the camera was too jittery: it now pans softly after the glider from the first moment of trouble, moves on a slow path of its own, and no longer cuts to the crash camera after the impact. No video of a blown launch could be watched from the cloud, so the motion follows written accounts. When the glider is lost the camera leaves the helmet and the chase view and films from out in front of the launch. The glider ends nose in with the tail up, leaning on the low wing. The leading edge does not bend yet.',
       title: 'Blown launches: watch them play out',
       do: 'GO plays a blown launch at Lookout by itself, whatever the wind. Press GO again for the next one, four in all: the wingtip that catches, the stall that turns back into the hill, ripped up and thrown back onto the ramp, and a dragged tip that comes free.',
-      look: 'Does the glider pivot round the tip, go over the edge and turn back into the mountain the way you have seen it? Is the pilot believable: stumbling, pulled off the feet, swinging to the side, legs pedalling? Is the camera in a good place, and can you hear the scrape and the sail? What is missing compared with the videos you know?',
+      look: 'Does the glider pivot round the tip, go over the edge and turn back into the mountain the way you have seen it? Is the pilot believable: stumbling, pulled off the feet, swinging to the side, legs pedalling? Is the camera calm enough now, and in a good place? Can you hear the scrape and the sail? What is missing compared with the videos you know?',
       saved: { world: 'lookout', mode: 'free', windLevel: '1' },
       run: () =>
         world(() => {
