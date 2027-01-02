@@ -336,7 +336,9 @@
         grid.append(b);
       }
       const prev = button('‹ TURN BACK', () => (page--, list()), 'tdBtn'),
-        on = button('TURN OVER ›', () => (page++, list()), 'tdBtn');
+        on = button('TURN PAGE ›', () => (page++, list()), 'tdBtn');
+      prev.dataset.turn = '-1';
+      on.dataset.turn = '1';
       prev.disabled = page === 0;
       on.disabled = page >= pages - 1;
       show(

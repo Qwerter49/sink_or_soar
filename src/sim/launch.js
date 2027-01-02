@@ -303,7 +303,7 @@ function launchInfo(stance) {
 function updateLaunchUI() {
   $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
   if (SW.lessons.on() && (state === 'ready' || state === 'launch')) updatePip(); // (the lesson's barrel, from the start: ui/hud.js)
-  const tap = coarseUI() ? 'TAP' : 'SPACE',
+  const tap = pad.on ? tapWord() : coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
     prone = !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);

@@ -214,7 +214,7 @@
       here = 0;
       if (tap) tapped = true;
     },
-    text: () => 'ALONG THE RIDGE · TAP TO STOP'
+    text: () => `ALONG THE RIDGE · ${tapWord()} TO STOP`
   };
   SW.ridgeRun = { RUN, on: () => SW.autopilot.is(run), good: () => good };
   SW.autopilot.modes.push(run); // (after the others)

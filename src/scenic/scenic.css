@@ -617,7 +617,7 @@ body:has(#pauseMenu:not([hidden])) #scenic {
     transform 0.15s,
     background 0.3s;
 }
-#scenic .sGo:hover {
+#scenic .sGo:is(:hover, .padFocus) {
   background: #3a352c;
 }
 #scenic .sGo:active {

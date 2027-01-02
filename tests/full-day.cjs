@@ -492,9 +492,13 @@ const PARTS = {
     await P.wait(1);
     P.run('setupArea.pad([], () => false)');
     check('controller: X held speeds up the day', near(A.hour() - h, 0.4, 0.03), A.hour() - h);
+    // (your glider's next step is on the button at the bottom: that is A's, and Y goes to the ramp in any case)
     P.run('setupArea.pad([true], () => false)');
     await P.wait(1);
-    check('controller: A goes to the ramp', A.state() === 'ready');
+    check('controller: A does what the button at the bottom says', A.state() === 'setup');
+    P.run('setupArea.pad([false, false, false, true], () => false)');
+    await P.wait(1);
+    check('controller: Y goes to the ramp', A.state() === 'ready');
     const before = A.hour();
     P.run(`state = 'launch'`);
     await P.wait(0.1);
