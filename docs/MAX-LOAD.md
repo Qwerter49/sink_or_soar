@@ -23,7 +23,7 @@ Only a little since 29 December. Lookout, per picture, on the ramp and low over 
   144 a second. Max lowers its resolution only when a picture takes over 12.5 ms: about 75% of the card's time at 60 a second, all of it
   on a faster screen.
 
-The blur in fast turns (Build @@@, docs/TURN-VIEW.md) adds no pass and no memory: the last pass reads the picture 8 times instead of once at the edges, in fast turns only. Not timed on a real card.
+The blur in fast turns (Build 877, docs/TURN-VIEW.md) adds no pass and no memory: the last pass reads the picture 8 times instead of once at the edges, in fast turns only. Not timed on a real card.
 
 ## Where the load jumps
 Loading a map, or starting a flight more than 1,500 m away, paints pictures of the ground, trees and clouds.

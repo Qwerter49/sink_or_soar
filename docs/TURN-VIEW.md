@@ -6,7 +6,7 @@ Code: `src/render/turn-view.js`. Test: `node tests/turn-view.cjs`. Pictures: `te
 ## How fast the land sweeps past
 Measured at the players' game speed (custom, 175/125%), full roll with the bar a quarter in, chase cam, fastest moment in deg/s:
 
-| | Going into the turn, before | Build @@@ | Later in the same turn (both) |
+| | Going into the turn, before | Build 877 | Later in the same turn (both) |
 | --- | --- | --- | --- |
 | Falcon | 193 | 144 | 105 to 125 |
 | Sport 3 | 169 | 122 | 90 to 100 |

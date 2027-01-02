@@ -958,7 +958,7 @@
       id: 'fastTurns',
       mins: 3,
       phone: true,
-      builds: 'Build @@@',
+      builds: 'Build 877',
       chose:
         'The camera lets the glider turn up to 42° ahead of it in a hard turn. The view does not get narrower in a turn: that would only move the speed from the edges to the middle. The blur is on for everyone.',
       title: 'Fast turns: a calmer view',
@@ -970,7 +970,7 @@
       id: 'fastTurnsMax',
       mins: 2,
       max: true,
-      builds: 'Build @@@',
+      builds: 'Build 877',
       chose:
         'On Max the blur is part of a step that runs anyway, so it should cost next to nothing. That is not timed on a real graphics card. Skip this one as long as Max blacks out your screen.',
       title: 'Max: fast turns',
