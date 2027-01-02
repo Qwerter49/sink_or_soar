@@ -542,6 +542,19 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'max-bare-ground',
+      group: 'world',
+      order: 3,
+      mins: 3,
+      max: true,
+      builds: 'Build 864',
+      title: 'Max: bare ground right below you',
+      do: 'Opens on Max at Moab. Look at the red ground round your feet, launch, and fly low over sand and rock.',
+      look: 'Does the ground right below you have grain and stones, with no smooth circle round you that moves along as you fly?',
+      saved: { world: 'moab', mode: 'free', windLevel: '2' },
+      run: () => world(beginCountdown)
+    },
+    {
       id: 'max-near-ground',
       group: 'world',
       order: 3,

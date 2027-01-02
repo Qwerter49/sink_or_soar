@@ -46,6 +46,8 @@
         uWoodsK: woodsK,
         uReach: X.forest.reach
       });
+      // Max has pictures of its own up to 32 m from you (swMeadow), but not for bare ground that keeps the world's colours (uTrue): that is drawn here at any distance
+      const NEAR = X.max ? ' && (gd > 32.0 || uTrue > 0.0)' : '';
       if (X.max) Object.assign(sh.uniforms, X.maxGround.uniforms(), { uTrue: X.maxGround.trueColours, uRed: X.maxGround.redRock });
       sh.vertexShader =
         'varying vec3 vGPos; varying vec3 vGNor;\n' +
@@ -81,7 +83,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
   vec3 base = swNatural(vColor, green, dry);
   float n1 = 1.0 - smoothstep(12.0, 75.0, gd), n2 = 1.0 - smoothstep(60.0, 520.0, gd), n3 = 1.0 - smoothstep(350.0, 1300.0, gd);
   float steep = smoothstep(0.84, 0.66, gn.y), stone = max(steep, (1.0 - green) * 0.35);
-  if (steep < 1.0${X.max ? ' && gd > 32.0' : ''}) { // turf and earth
+  if (steep < 1.0${NEAR}) { // turf and earth
     vec4 a = texture2D(tGround, vGPos.xz / 3.1), b = texture2D(tGround, vGPos.zx / 13.7 + 0.3);
     float h = mix(mix(a.b, a.r, green), mix(b.b, b.r, green), 0.45);
     float hk = mix(0.42, h, max(n1, n2 * 0.75));
@@ -90,7 +92,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     vec2 s = (texture2D(tGroundN, vGPos.xz / 3.1).rg - 0.5) * n1 + (texture2D(tGroundN, vGPos.zx / 13.7 + 0.3).gr - 0.5) * n2 * 0.7;
     swTilt -= vec3(s.x, 0.0, s.y) * 0.75 * (1.0 - steep);
   }
-  if (stone > 0.02${X.max ? ' && gd > 32.0' : ''}) { // stone: beds and cracks, lichen and dark streaks
+  if (stone > 0.02${NEAR}) { // stone: beds and cracks, lichen and dark streaks
     vec3 w = pow(abs(gn), vec3(4.0)); w /= w.x + w.y + w.z;
     vec4 a = swRock(vGPos, w, 1.0 / 17.0), b = swRock(vGPos, w, 1.0 / 3.7);
     float h = mix(mix(0.42, a.x, max(n3, 0.35 * steep)), b.x, 0.4 * n2);
