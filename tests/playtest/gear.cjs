@@ -77,7 +77,7 @@ const [root, out, level = 'phone', hour = '10', only = ''] = process.argv.slice(
   shot('0-arrive');
   stand(-34, 24, -41, 9);
   shot('1-walking-up');
-  stand(-39.7, 14, -39.7, 8);
+  stand(-39.9, 11.9, -39.9, 8);
   shot('2-gear');
   close('3-harnesses', -40.8, 1.6, 10.9, -40.8, 1.5, 8.2, 62);
   close('4-clothes', -38.5, 1.7, 10.9, -38.5, 1.6, 8.2, 55);
